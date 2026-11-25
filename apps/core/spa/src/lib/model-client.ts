@@ -60,6 +60,7 @@ export type ModelLayoutNode = {
   component?: string | null
   size?: string | null
   span?: number | null
+  resizable?: boolean | null
   items?: ModelLayoutNode[] | null
 }
 
@@ -67,6 +68,8 @@ export type ModelView = {
   name: string
   kind: string
   model: string
+  label?: string | null
+  labelKey?: string | null
   columns?: ModelColumn[]
   fields?: ModelField[]
   filterPresets?: ModelFilterPreset[]
@@ -75,6 +78,9 @@ export type ModelView = {
   defaultView?: string | null
   views?: string[] | null
   groupBy?: string[] | null
+  itemClick?: string | null
+  itemForm?: string | null
+  itemOpen?: string | null
   layout?: ModelLayoutNode | null
   components?: string[] | null
   listQuery?: string | null
@@ -200,12 +206,12 @@ export async function fetchModelViews(app: string): Promise<ModelView[]> {
           filterPresets { id label labelKey domain q searchIn groupBy }
           chartPresets { id label labelKey type types xField yField seriesField measure }
           groups { id label labelKey columns order }
-          defaultView views groupBy components
-          layout { direction component size span
-            items { direction component size span
-              items { direction component size span
-                items { direction component size span
-                  items { direction component size span }
+          defaultView views groupBy itemClick itemForm itemOpen components
+          layout { direction component size span resizable
+            items { direction component size span resizable
+              items { direction component size span resizable
+                items { direction component size span resizable
+                  items { direction component size span resizable }
                 }
               }
             }

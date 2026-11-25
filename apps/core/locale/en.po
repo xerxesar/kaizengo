@@ -66,6 +66,9 @@ msgstr "Go home"
 msgid "keymap.shell.form-save"
 msgstr "Save form"
 
+msgid "keymap.shell.data_refresh"
+msgstr "Refresh data"
+
 msgid "keymap.shell.search_focus"
 msgstr "Focus search"
 
@@ -152,3 +155,42 @@ msgstr "App not found"
 
 msgid "shell.not_found"
 msgstr "Not found"
+
+msgid "k.form.save"
+msgstr "Save"
+
+msgid "k.form.cancel"
+msgstr "Cancel"
+
+msgid "k.form.create"
+msgstr "Create"
+
+msgid "k.form.edit"
+msgstr "Edit"
+
+msgid "k.form.new"
+msgstr "New"
+
+msgid "k.form.saved"
+msgstr "Saved."
+
+msgid "k.form.created"
+msgstr "Created."
+
+msgid "k.form.saving"
+msgstr "Saving…"
+
+msgid "k.form.refresh"
+msgstr "Refresh"
+
+msgid "k.relation.placeholder"
+msgstr "Select…"
+
+msgid "k.relation.search"
+msgstr "Search…"
+
+msgid "k.relation.empty"
+msgstr "No matches"
+
+msgid "k.relation.clear"
+msgstr "Clear"

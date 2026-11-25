@@ -23,6 +23,7 @@ func (l *ViewLayoutSpec) UnmarshalYAML(node *yaml.Node) error {
 		Component string           `yaml:"component,omitempty"`
 		Size      string           `yaml:"size,omitempty"`
 		Span      int              `yaml:"span,omitempty"`
+		Resizable bool             `yaml:"resizable,omitempty"`
 		Items     []ViewLayoutSpec `yaml:"items,omitempty"`
 	}
 	if err := node.Decode(&plain); err != nil {
@@ -30,7 +31,7 @@ func (l *ViewLayoutSpec) UnmarshalYAML(node *yaml.Node) error {
 	}
 	*l = ViewLayoutSpec{
 		Direction: plain.Direction, Component: plain.Component,
-		Size: plain.Size, Span: plain.Span, Items: plain.Items,
+		Size: plain.Size, Span: plain.Span, Resizable: plain.Resizable, Items: plain.Items,
 	}
 	return nil
 }

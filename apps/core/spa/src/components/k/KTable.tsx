@@ -1,7 +1,9 @@
 import { useMemo, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import type { ModelRecord } from '@/lib/model-client'
 import { resolveFieldWidget } from '@/lib/field-widgets'
+import { enumBadgeVariant, titleCase } from '@/lib/labels'
 import type { Column } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { buildGroupedTableRows } from './group-by'
@@ -25,6 +27,8 @@ export type KTableViewProps<T extends Record<string, unknown> = ModelRecord> = {
   actions?: (row: T) => ReactNode
   keyField?: string
   keyOf?: (row: T) => string
+  onRowClick?: (row: T) => void
+  selectedRowKey?: string
   className?: string
 }
 
@@ -49,10 +53,11 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
 
   if (!props.rows.length) {
     return (
-      <div className="rounded border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
-        <p className="text-base font-medium text-[var(--kg-text)]">
+      <div className="border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-12 text-center">
+        <p className="text-sm font-medium text-[var(--kg-text)]">
           {props.emptyMessage ?? 'No records found'}
         </p>
+        <p className="mt-1 text-sm text-[var(--kg-text-muted)]">Try another search or clear filters.</p>
       </div>
     )
   }
@@ -75,7 +80,15 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
         />
       )
     }
-    return col.cell ? col.cell(row) : cellText(row, col)
+    if (col.cell) return col.cell(row)
+    const kind = (col.type ?? '').toLowerCase()
+    if (kind === 'enum') {
+      const raw = row[col.key]
+      if (raw == null || raw === '') return ''
+      const text = titleCase(String(raw))
+      return <Badge variant={enumBadgeVariant(String(raw))}>{text}</Badge>
+    }
+    return cellText(row, col)
   }
 
   const colSpan = props.columns.length + (props.actions ? 1 : 0)
@@ -93,14 +106,16 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
             {props.columns.map((col) => (
               <th
                 key={col.key}
-                className="px-4 py-3 text-left font-semibold text-[var(--kg-text)]"
+                className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-[var(--kg-text-secondary)]"
                 style={{ width: col.width, textAlign: col.align ?? 'left' }}
               >
                 {col.label}
               </th>
             ))}
             {props.actions ? (
-              <th className="kg-table-actions-col px-4 py-3 text-left">Actions</th>
+              <th className="kg-table-actions-col px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-[var(--kg-text-secondary)]">
+                Actions
+              </th>
             ) : null}
           </tr>
         </thead>
@@ -134,22 +149,52 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
               )
             }
             const row = entry.data
+            const key = entry.key
+            const clickable = Boolean(props.onRowClick)
+            const selected = Boolean(props.selectedRowKey && props.selectedRowKey === key)
             return (
-              <tr key={entry.key} className="border-b border-l border-r border-[var(--kg-border)]">
+              <tr
+                key={entry.key}
+                className={cn(
+                  'border-b border-l border-r border-[var(--kg-border)]',
+                  clickable && 'cursor-pointer hover:bg-[var(--kg-surface-hover)]',
+                  selected && 'bg-[var(--kg-primary-subtle)]',
+                )}
+                onClick={
+                  clickable
+                    ? (e) => {
+                        const target = e.target as HTMLElement
+                        if (target.closest('button, a, input, select, textarea, [role="button"]')) {
+                          return
+                        }
+                        props.onRowClick?.(row)
+                      }
+                    : undefined
+                }
+              >
                 {props.columns.map((col, colIndex) => (
                   <td
                     key={col.key}
-                    className={cn('px-4 py-3', col.mono && 'font-mono text-xs')}
+                    className={cn(
+                      'px-3 py-2.5 text-[var(--kg-text)]',
+                      colIndex === 0 && 'font-medium',
+                      col.mono && 'font-mono text-xs font-normal',
+                    )}
                     style={{
                       textAlign: col.align ?? 'left',
-                      paddingLeft: colIndex === 0 ? 16 + entry.level * 28 : undefined,
+                      paddingLeft: colIndex === 0 ? 12 + entry.level * 28 : undefined,
                     }}
                   >
                     {renderTableCell(row, col)}
                   </td>
                 ))}
                 {props.actions ? (
-                  <td className="kg-table-actions px-4 py-3">{props.actions(row)}</td>
+                  <td
+                    className="kg-table-actions px-4 py-3"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {props.actions(row)}
+                  </td>
                 ) : null}
               </tr>
             )

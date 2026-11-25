@@ -22,6 +22,9 @@ func diffSpecs(old *appspec.AppSpec, next appspec.AppSpec) ([]string, error) {
 		for _, c := range next.Commands {
 			changes = append(changes, "add command "+c.Name)
 		}
+		for _, w := range next.Workflows {
+			changes = append(changes, "add workflow "+w.Name)
+		}
 		if n := len(next.Security.Entries); n > 0 {
 			changes = append(changes, fmt.Sprintf("apply %d policy entries", n))
 		}
@@ -85,6 +88,7 @@ func diffSpecs(old *appspec.AppSpec, next appspec.AppSpec) ([]string, error) {
 	changes = append(changes, diffNames("view", viewKeys(old.Views), viewKeys(next.Views))...)
 	changes = append(changes, diffNames("query", queryNames(old.Queries), queryNames(next.Queries))...)
 	changes = append(changes, diffNames("command", commandNames(old.Commands), commandNames(next.Commands))...)
+	changes = append(changes, diffNames("workflow", workflowNames(old.Workflows), workflowNames(next.Workflows))...)
 	if len(old.Security.Entries) != len(next.Security.Entries) || len(old.Security.Roles) != len(next.Security.Roles) {
 		changes = append(changes, fmt.Sprintf("policies: %d → %d entries", len(old.Security.Entries), len(next.Security.Entries)))
 	}
@@ -153,6 +157,14 @@ func queryNames(qs []appspec.QuerySpec) map[string]string {
 	out := map[string]string{}
 	for _, q := range qs {
 		out[q.Name] = fmt.Sprintf("%s|%s|%s|%d", q.List, q.Get, q.Returns, len(q.Args))
+	}
+	return out
+}
+
+func workflowNames(ws []appspec.WorkflowSpec) map[string]string {
+	out := map[string]string{}
+	for _, w := range ws {
+		out[w.Name] = fmt.Sprintf("%s|%d", w.Trigger.Command, len(w.Steps))
 	}
 	return out
 }

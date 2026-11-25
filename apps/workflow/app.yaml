@@ -1,0 +1,16 @@
+name: workflow
+title: Workflow
+summary: Runs, approvals, and notifications for spec-driven workflows
+depends:
+  - core
+  - identity
+  - auth
+  - permissions
+provides:
+  - workflow.engine
+autoInstall: true
+
+nav:
+  label: Workflow
+  route: workflow
+  order: 55

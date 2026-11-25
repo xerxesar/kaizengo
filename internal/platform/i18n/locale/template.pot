@@ -19,6 +19,10 @@ msgid "nav.auth"
 msgstr ""
 
 #: app.yaml
+msgid "nav.billing"
+msgstr ""
+
+#: app.yaml
 msgid "nav.hellospec"
 msgstr ""
 
@@ -27,7 +31,15 @@ msgid "nav.identity"
 msgstr ""
 
 #: app.yaml
+msgid "nav.inventory"
+msgstr ""
+
+#: app.yaml
 msgid "nav.permissions"
+msgstr ""
+
+#: app.yaml
+msgid "nav.procure"
 msgstr ""
 
 #: app.yaml
@@ -40,6 +52,10 @@ msgstr ""
 
 #: app.yaml
 msgid "nav.typesense"
+msgstr ""
+
+#: app.yaml
+msgid "nav.workflow"
 msgstr ""
 
 #: app.yaml

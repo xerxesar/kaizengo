@@ -15,11 +15,41 @@ msgstr "Say hello…"
 msgid "hellospec.create"
 msgstr "Add greeting"
 
+msgid "hellospec.save"
+msgstr "Save"
+
+msgid "hellospec.edit"
+msgstr "Edit greeting"
+
 msgid "hellospec.created"
 msgstr "Greeting added."
 
 msgid "hellospec.saved"
 msgstr "Greeting saved."
+
+msgid "hellospec.field.message"
+msgstr "Message"
+
+msgid "hellospec.field.mood"
+msgstr "Mood"
+
+msgid "hellospec.field.topicId"
+msgstr "Topic"
+
+msgid "hellospec.field.tagIds"
+msgstr "Tags"
+
+msgid "hellospec.field.internalNote"
+msgstr "Internal note"
+
+msgid "hellospec.form.greeting"
+msgstr "Greeting"
+
+msgid "hellospec.form.topic"
+msgstr "Topic"
+
+msgid "hellospec.form.tag"
+msgstr "Tag"
 
 msgid "hellospec.empty"
 msgstr "No greetings yet. Add one above."
@@ -29,6 +59,9 @@ msgstr "Search greetings…"
 
 msgid "hellospec.ping"
 msgstr "API status"
+
+msgid "hellospec.collection.recent"
+msgstr "Recent"
 
 msgid "hellospec.menu.greetings"
 msgstr "Greetings"

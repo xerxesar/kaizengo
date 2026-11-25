@@ -1,19 +1,21 @@
 package engine
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"strings"
 
+	sdkgql "kaizengo/internal/gql"
 	"kaizengo/internal/module"
 	"kaizengo/packages/sdk-go/acl"
 	"kaizengo/packages/sdk-go/appspec"
-	sdkgql "kaizengo/internal/gql"
 
 	"github.com/graphql-go/graphql"
 )
 
 func registerCQRS(host *module.Host, spec appspec.AppSpec, models *ModelRegistry, handlers *handlerRegistry) error {
+	clearAppOps(spec.Name)
 	objs := map[string]*graphql.Object{}
 	for _, m := range spec.Models {
 		if m.Virtual {
@@ -170,16 +172,13 @@ func buildQueryField(
 		if obj == nil {
 			return nil, fmt.Errorf("query %q: missing type for model %q", q.Name, model)
 		}
+		modelName := model
 		return &graphql.Field{
 			Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(obj))),
 			Args: listPageArgs(),
-			Resolve: func(p graphql.ResolveParams) (any, error) {
-				pr, err := sdkgql.RequireAction(host, acl.ServiceName, p, resource, acl.ActRead)
-				if err != nil {
-					return nil, err
-				}
-				rc := RequestContext{Context: p.Context, OrgID: pr.OrgID, UserID: pr.UserID}
-				page, err := listCQRSPage(spec.Name, models, model, rc, parseListPageOpts(p.Args))
+			Resolve: opResolve(host, spec.Name, KindQuery, q.Name, resource, acl.ActRead, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
+				rc := RequestContext{Context: ctx, OrgID: orgID, UserID: userID}
+				page, err := listCQRSPage(spec.Name, models, modelName, rc, parseListPageOpts(args))
 				if err != nil {
 					return nil, err
 				}
@@ -187,7 +186,7 @@ func buildQueryField(
 					page.Items = []Record{}
 				}
 				return page.Items, nil
-			},
+			}),
 		}, nil
 	}
 	if model := strings.TrimSpace(q.Get); model != "" {
@@ -195,19 +194,16 @@ func buildQueryField(
 		if obj == nil {
 			return nil, fmt.Errorf("query %q: missing type for model %q", q.Name, model)
 		}
+		modelName := model
 		return &graphql.Field{
 			Type: obj,
 			Args: graphql.FieldConfigArgument{
 				"id": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.ID)},
 			},
-			Resolve: func(p graphql.ResolveParams) (any, error) {
-				pr, err := sdkgql.RequireAction(host, acl.ServiceName, p, resource, acl.ActRead)
-				if err != nil {
-					return nil, err
-				}
-				id, _ := p.Args["id"].(string)
-				return models.Get(p.Context, pr.OrgID, model, id)
-			},
+			Resolve: opResolve(host, spec.Name, KindQuery, q.Name, resource, acl.ActRead, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
+				id, _ := args["id"].(string)
+				return models.Get(ctx, orgID, modelName, id)
+			}),
 		}, nil
 	}
 
@@ -222,16 +218,12 @@ func buildQueryField(
 	return &graphql.Field{
 		Type: outType,
 		Args: fieldSpecsArgs(q.Args, true),
-		Resolve: func(p graphql.ResolveParams) (any, error) {
-			pr, err := sdkgql.RequireAction(host, acl.ServiceName, p, resource, acl.ActRead)
-			if err != nil {
-				return nil, err
-			}
+		Resolve: opResolve(host, spec.Name, KindQuery, q.Name, resource, acl.ActRead, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
 			return fn(HandlerCtx{
-				Context: p.Context, OrgID: pr.OrgID, UserID: pr.UserID,
+				Context: ctx, OrgID: orgID, UserID: userID,
 				Models: models, Host: host, Spec: spec,
-			}, p.Args)
-		},
+			}, args)
+		}),
 	}, nil
 }
 
@@ -250,17 +242,13 @@ func buildCommandField(
 		if !ok || obj == nil {
 			return nil, fmt.Errorf("command %q: unknown model %q", c.Name, model)
 		}
+		modelName := model
 		return &graphql.Field{
 			Type: graphql.NewNonNull(obj),
 			Args: fieldArgs(m, true),
-			Resolve: func(p graphql.ResolveParams) (any, error) {
-				pr, err := sdkgql.RequireAction(host, acl.ServiceName, p, resource, acl.ActExecute)
-				if err != nil {
-					return nil, err
-				}
-				ctx := WithInternalWrite(p.Context)
-				return models.Create(ctx, pr.OrgID, pr.UserID, model, p.Args)
-			},
+			Resolve: opResolve(host, spec.Name, KindCommand, c.Name, resource, acl.ActExecute, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
+				return models.Create(WithInternalWrite(ctx), orgID, userID, modelName, args)
+			}),
 		}, nil
 	}
 	if model := strings.TrimSpace(c.Update); model != "" {
@@ -269,48 +257,40 @@ func buildCommandField(
 		if !ok || obj == nil {
 			return nil, fmt.Errorf("command %q: unknown model %q", c.Name, model)
 		}
+		modelName := model
 		return &graphql.Field{
 			Type: graphql.NewNonNull(obj),
 			Args: withIDArgs(fieldArgs(m, false)),
-			Resolve: func(p graphql.ResolveParams) (any, error) {
-				pr, err := sdkgql.RequireAction(host, acl.ServiceName, p, resource, acl.ActExecute)
-				if err != nil {
-					return nil, err
-				}
-				id, _ := p.Args["id"].(string)
+			Resolve: opResolve(host, spec.Name, KindCommand, c.Name, resource, acl.ActExecute, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
+				id, _ := args["id"].(string)
 				fields := map[string]any{}
-				for k, v := range p.Args {
+				for k, v := range args {
 					if k == "id" {
 						continue
 					}
 					fields[k] = v
 				}
-				ctx := WithInternalWrite(p.Context)
-				return models.Update(ctx, pr.OrgID, model, id, fields)
-			},
+				return models.Update(WithInternalWrite(ctx), orgID, modelName, id, fields)
+			}),
 		}, nil
 	}
 	if model := strings.TrimSpace(c.Delete); model != "" {
 		if _, ok := modelByName(spec, model); !ok {
 			return nil, fmt.Errorf("command %q: unknown model %q", c.Name, model)
 		}
+		modelName := model
 		return &graphql.Field{
 			Type: graphql.NewNonNull(graphql.Boolean),
 			Args: graphql.FieldConfigArgument{
 				"id": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.ID)},
 			},
-			Resolve: func(p graphql.ResolveParams) (any, error) {
-				pr, err := sdkgql.RequireAction(host, acl.ServiceName, p, resource, acl.ActExecute)
-				if err != nil {
-					return nil, err
-				}
-				id, _ := p.Args["id"].(string)
-				ctx := WithInternalWrite(p.Context)
-				if err := models.Delete(ctx, pr.OrgID, model, id); err != nil {
+			Resolve: opResolve(host, spec.Name, KindCommand, c.Name, resource, acl.ActExecute, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
+				id, _ := args["id"].(string)
+				if err := models.Delete(WithInternalWrite(ctx), orgID, modelName, id); err != nil {
 					return nil, err
 				}
 				return true, nil
-			},
+			}),
 		}, nil
 	}
 
@@ -325,17 +305,24 @@ func buildCommandField(
 	return &graphql.Field{
 		Type: outType,
 		Args: fieldSpecsArgs(c.Args, true),
-		Resolve: func(p graphql.ResolveParams) (any, error) {
-			pr, err := sdkgql.RequireAction(host, acl.ServiceName, p, resource, acl.ActExecute)
-			if err != nil {
-				return nil, err
-			}
+		Resolve: opResolve(host, spec.Name, KindCommand, c.Name, resource, acl.ActExecute, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
 			return fn(HandlerCtx{
-				Context: p.Context, OrgID: pr.OrgID, UserID: pr.UserID,
+				Context: ctx, OrgID: orgID, UserID: userID,
 				Models: models, Host: host, Spec: spec,
-			}, p.Args)
-		},
+			}, args)
+		}),
 	}, nil
+}
+
+func opResolve(host *module.Host, app, kind, name, resource, action string, fn OpFunc) graphql.FieldResolveFn {
+	call := registerAndResolve(host, app, kind, name, resource, action, fn)
+	return func(p graphql.ResolveParams) (any, error) {
+		pr, err := sdkgql.RequireAction(host, acl.ServiceName, p, resource, action)
+		if err != nil {
+			return nil, err
+		}
+		return call(p.Context, pr.OrgID, pr.UserID, p.Args)
+	}
 }
 
 func fieldSpecsArgs(fields []appspec.FieldSpec, requiredOnly bool) graphql.FieldConfigArgument {

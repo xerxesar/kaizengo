@@ -1,0 +1,181 @@
+package workflow
+
+import (
+	"context"
+
+	"kaizengo/internal/auth"
+	"kaizengo/internal/engine"
+	"kaizengo/internal/module"
+	wf "kaizengo/internal/platform/workflow"
+
+	"github.com/graphql-go/graphql"
+)
+
+func init() {
+	module.Register(engine.New(engine.Options{
+		AppName: "workflow",
+		Version: "0.1.0",
+		Setup: func(host *module.Host, _ *engine.EventsSetup) error {
+			registerAPI(host)
+			return nil
+		},
+	}))
+}
+
+func registerAPI(host *module.Host) {
+	stepType := graphql.NewObject(graphql.ObjectConfig{
+		Name: "WorkflowStep",
+		Fields: graphql.Fields{
+			"id":     mapField("id", graphql.NewNonNull(graphql.ID)),
+			"key":    mapField("key", graphql.NewNonNull(graphql.String)),
+			"type":   mapField("type", graphql.NewNonNull(graphql.String)),
+			"status": mapField("status", graphql.NewNonNull(graphql.String)),
+			"error":  mapField("error", graphql.String),
+		},
+	})
+	runType := graphql.NewObject(graphql.ObjectConfig{
+		Name: "WorkflowRun",
+		Fields: graphql.Fields{
+			"id":       mapField("id", graphql.NewNonNull(graphql.ID)),
+			"app":      mapField("app", graphql.NewNonNull(graphql.String)),
+			"workflow": mapField("workflow", graphql.NewNonNull(graphql.String)),
+			"status":   mapField("status", graphql.NewNonNull(graphql.String)),
+			"error":    mapField("error", graphql.String),
+			"steps": &graphql.Field{
+				Type: graphql.NewList(graphql.NewNonNull(stepType)),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					m, _ := p.Source.(map[string]any)
+					return m["steps"], nil
+				},
+			},
+		},
+	})
+	noteType := graphql.NewObject(graphql.ObjectConfig{
+		Name: "WorkflowNotification",
+		Fields: graphql.Fields{
+			"id":       mapField("id", graphql.NewNonNull(graphql.ID)),
+			"runId":    mapField("runId", graphql.NewNonNull(graphql.ID)),
+			"stepKey":  mapField("stepKey", graphql.String),
+			"kind":     mapField("kind", graphql.NewNonNull(graphql.String)),
+			"audience": mapField("audience", graphql.String),
+			"message":  mapField("message", graphql.NewNonNull(graphql.String)),
+		},
+	})
+
+	host.GQL.RegisterQuery("workflowRuns", &graphql.Field{
+		Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(runType))),
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			rt, pr, err := runtimeFor(p.Context, host)
+			if err != nil {
+				return nil, err
+			}
+			runs, err := rt.Runs(p.Context, pr.OrgID)
+			if err != nil {
+				return nil, err
+			}
+			out := make([]any, len(runs))
+			for i, run := range runs {
+				out[i] = runMap(run, nil)
+			}
+			return out, nil
+		},
+	})
+	host.GQL.RegisterQuery("workflowRun", &graphql.Field{
+		Type: runType,
+		Args: graphql.FieldConfigArgument{
+			"id": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.ID)},
+		},
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			rt, _, err := runtimeFor(p.Context, host)
+			if err != nil {
+				return nil, err
+			}
+			id, _ := p.Args["id"].(string)
+			run, steps, err := rt.Run(p.Context, id)
+			if err != nil {
+				return nil, err
+			}
+			return runMap(run, steps), nil
+		},
+	})
+	host.GQL.RegisterQuery("workflowNotifications", &graphql.Field{
+		Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(noteType))),
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			rt, pr, err := runtimeFor(p.Context, host)
+			if err != nil {
+				return nil, err
+			}
+			notes, err := rt.Notifications(p.Context, pr.OrgID)
+			if err != nil {
+				return nil, err
+			}
+			out := make([]any, len(notes))
+			for i, n := range notes {
+				out[i] = map[string]any{
+					"id": n.ID, "runId": n.RunID, "stepKey": n.StepKey,
+					"kind": n.Kind, "audience": n.Audience, "message": n.Message,
+				}
+			}
+			return out, nil
+		},
+	})
+	host.GQL.RegisterMutation("workflowApprove", &graphql.Field{
+		Type: graphql.NewNonNull(runType),
+		Args: graphql.FieldConfigArgument{
+			"runId":    &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.ID)},
+			"decision": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+		},
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			rt, pr, err := runtimeFor(p.Context, host)
+			if err != nil {
+				return nil, err
+			}
+			runID, _ := p.Args["runId"].(string)
+			decision, _ := p.Args["decision"].(string)
+			run, err := rt.Approve(p.Context, pr.OrgID, runID, decision)
+			if err != nil {
+				return nil, err
+			}
+			_, steps, err := rt.Run(p.Context, run.ID)
+			if err != nil {
+				return nil, err
+			}
+			return runMap(run, steps), nil
+		},
+	})
+}
+
+func runtimeFor(ctx context.Context, host *module.Host) (*wf.Runtime, *auth.Principal, error) {
+	pr, err := auth.MustPrincipal(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	rt, err := wf.FromHost(host)
+	if err != nil {
+		return nil, nil, err
+	}
+	return rt, pr, nil
+}
+
+func runMap(run wf.Run, steps []wf.Step) map[string]any {
+	var list []any
+	for _, st := range steps {
+		list = append(list, map[string]any{
+			"id": st.ID, "key": st.Key, "type": st.Type, "status": st.Status, "error": st.Error,
+		})
+	}
+	return map[string]any{
+		"id": run.ID, "app": run.App, "workflow": run.Workflow,
+		"status": run.Status, "error": run.Error, "steps": list,
+	}
+}
+
+func mapField(name string, t graphql.Output) *graphql.Field {
+	return &graphql.Field{
+		Type: t,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			m, _ := p.Source.(map[string]any)
+			return m[name], nil
+		},
+	}
+}

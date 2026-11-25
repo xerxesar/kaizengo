@@ -144,46 +144,49 @@ views:
       - id: list
         kind: collection
         model: greeting
+        labelKey: hellospec.menu.list
         defaultView: table
+        itemForm: GreetingForm
+        itemOpen: dialog
         views: [table, kanban]
         groupBy: [mood]
         columns:
           - field: message
             width: 2fr
             order: 1
-          - field: label
-            order: 2
           - field: mood
             width: 8rem
             align: left
+            order: 2
+          - field: topicName
+            width: 10rem
             order: 3
           - field: length
             width: 5rem
             order: 4
-          - field: topicName
-            order: 5
-          - field: shout
-            order: 6
-          - field: preview
-            order: 7
           - field: internalNote
-            order: 8
+            order: 5
           - field: updatedAt
-            order: 9
+            width: 11rem
+            order: 6
   - name: GreetingForm
     layout:
-      direction: column
+      direction: row
+      resizable: true
       items:
-        - direction: column
-          items:
-            - component: form
-              span: 1
-            - component: recent
-              span: 2
+        - component: form
+          span: 5
+        - component: recent
+          span: 3
     components:
       - id: recent
         kind: collection
         model: greeting
+        labelKey: hellospec.collection.recent
+        defaultView: table
+        views: [table]
+        itemForm: form
+        itemOpen: inline
         columns:
           - field: message
             width: 1fr
@@ -194,7 +197,7 @@ views:
         kind: form
         model: greeting
         groups:
-          - labelKey: hellospec.menu.group
+          - labelKey: hellospec.form.greeting
             columns: 2
             fields:
               - field: message
@@ -206,9 +209,11 @@ views:
                 order: 2
               - field: topicId
                 span: 1
+                widget: relation
                 order: 3
               - field: tagIds
                 span: 2
+                widget: relation
                 order: 4
               - field: internalNote
                 span: 2
@@ -226,6 +231,8 @@ views:
       - id: board
         kind: collection
         model: greeting
+        labelKey: hellospec.menu.board
+        itemForm: composer
         defaultView: kanban
         views: [kanban, table]
         groupBy: [mood]
@@ -248,15 +255,17 @@ views:
         kind: form
         model: greeting
         groups:
-          - labelKey: hellospec.menu.new
-            columns: 1
+          - labelKey: hellospec.form.greeting
+            columns: 2
             fields:
               - field: message
+                span: 2
                 widget: textarea
                 order: 1
               - field: mood
                 order: 2
               - field: topicId
+                widget: relation
                 order: 3
   - name: TopicList
     layout: column
@@ -264,6 +273,7 @@ views:
       - id: list
         kind: collection
         model: topic
+        labelKey: hellospec.menu.topics
         columns:
           - field: name
             order: 1
@@ -274,7 +284,7 @@ views:
         kind: form
         model: topic
         groups:
-          - labelKey: hellospec.menu.topics
+          - labelKey: hellospec.form.topic
             columns: 1
             fields:
               - field: name
@@ -285,6 +295,7 @@ views:
       - id: list
         kind: collection
         model: tag
+        labelKey: hellospec.menu.tags
         columns:
           - field: name
             order: 1
@@ -295,7 +306,7 @@ views:
         kind: form
         model: tag
         groups:
-          - labelKey: hellospec.menu.tags
+          - labelKey: hellospec.form.tag
             columns: 1
             fields:
               - field: name

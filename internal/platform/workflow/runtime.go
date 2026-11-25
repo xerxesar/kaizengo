@@ -1,0 +1,350 @@
+package workflow
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"strings"
+	"sync"
+	"time"
+
+	"kaizengo/internal/auth"
+	"kaizengo/internal/engine"
+	"kaizengo/internal/module"
+	"kaizengo/packages/sdk-go/appspec"
+
+	"github.com/google/uuid"
+)
+
+const ServiceName = "platform.workflow"
+
+// Invoker calls a command or query by app.name.
+type Invoker interface {
+	Invoke(ctx context.Context, ref, orgID, userID string, args map[string]any) (any, error)
+}
+
+type engineInvoker struct{}
+
+func (engineInvoker) Invoke(ctx context.Context, ref, orgID, userID string, args map[string]any) (any, error) {
+	ctx = auth.WithPrincipal(ctx, &auth.Principal{UserID: userID, OrgID: orgID})
+	return engine.Invoke(ctx, ref, engine.Call{OrgID: orgID, UserID: userID, FromWorkflow: true}, args)
+}
+
+// Runtime binds workflow specs and drains the run queue.
+type Runtime struct {
+	store  Store
+	invoke Invoker
+	worker string
+	log    *slog.Logger
+
+	mu        sync.Mutex
+	byCommand map[string][]bound
+	wake      chan struct{}
+	cancel    context.CancelFunc
+	tickMu    sync.Mutex
+}
+
+type bound struct {
+	app  string
+	spec appspec.WorkflowSpec
+}
+
+// Open creates the platform tables, binds loaded apps, and starts the runner.
+func Open(ctx context.Context, host *module.Host) (*Runtime, error) {
+	db, err := poolFromHost(host)
+	if err != nil {
+		return nil, err
+	}
+	store, err := OpenStore(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	rt := New(store, engineInvoker{})
+	if host != nil && host.Log != nil {
+		rt.log = host.Log
+	}
+	engine.OnCommand(rt.onCommand)
+	engine.OnSpecMounted(func(_ *module.Host, spec appspec.AppSpec) {
+		rt.Bind(spec)
+	})
+	if host != nil {
+		for _, mf := range host.Loaded {
+			if app, ok := engine.AppFromHost(host, mf.Name); ok {
+				rt.Bind(app.Spec())
+			}
+		}
+		host.Provide(ServiceName, rt)
+		host.OnStop(func(context.Context) error {
+			rt.Stop()
+			return nil
+		})
+	}
+	rt.Start()
+	return rt, nil
+}
+
+// New builds a runtime over an existing store. Tests pass a memory store and a fake invoker.
+func New(store Store, invoke Invoker) *Runtime {
+	return &Runtime{
+		store: store, invoke: invoke, worker: uuid.NewString(),
+		byCommand: map[string][]bound{},
+		wake:      make(chan struct{}, 1),
+		log:       slog.Default(),
+	}
+}
+
+// FromHost returns the runtime provided at boot.
+func FromHost(host *module.Host) (*Runtime, error) {
+	if host == nil {
+		return nil, fmt.Errorf("host is nil")
+	}
+	raw, ok := host.Lookup(ServiceName)
+	if !ok {
+		return nil, fmt.Errorf("%s not registered", ServiceName)
+	}
+	rt, ok := raw.(*Runtime)
+	if !ok || rt == nil {
+		return nil, fmt.Errorf("%s has unexpected type %T", ServiceName, raw)
+	}
+	return rt, nil
+}
+
+// Bind replaces the workflows contributed by one app.
+func (rt *Runtime) Bind(spec appspec.AppSpec) {
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	for key, list := range rt.byCommand {
+		var kept []bound
+		for _, b := range list {
+			if b.app != spec.Name {
+				kept = append(kept, b)
+			}
+		}
+		if len(kept) == 0 {
+			delete(rt.byCommand, key)
+		} else {
+			rt.byCommand[key] = kept
+		}
+	}
+	for _, w := range spec.Workflows {
+		ref := w.TriggerRef(spec.Name)
+		rt.byCommand[ref] = append(rt.byCommand[ref], bound{app: spec.Name, spec: w})
+	}
+}
+
+func (rt *Runtime) onCommand(ctx context.Context, ev engine.CommandDone) {
+	rt.mu.Lock()
+	matched := append([]bound(nil), rt.byCommand[ev.App+"."+ev.Name]...)
+	rt.mu.Unlock()
+	input := asMap(ev.Result)
+	for k, v := range ev.Args {
+		if _, ok := input[k]; !ok {
+			input[k] = v
+		}
+	}
+	for _, b := range matched {
+		if _, err := rt.start(ctx, ev.OrgID, ev.UserID, b, input); err != nil && rt.log != nil {
+			rt.log.Error("workflow start", "workflow", b.spec.Name, "err", err)
+		}
+	}
+}
+
+func (rt *Runtime) start(ctx context.Context, orgID, userID string, b bound, input map[string]any) (string, error) {
+	runID := uuid.NewString()
+	steps := make([]Step, len(b.spec.Steps))
+	for i, spec := range b.spec.Steps {
+		steps[i] = Step{
+			ID: uuid.NewString(), RunID: runID, Key: spec.ID, Type: spec.Type,
+			Position: i, Status: StepPending, Spec: spec,
+		}
+	}
+	run := Run{
+		ID: runID, OrgID: orgID, UserID: userID,
+		App: b.app, Workflow: b.spec.Name, Status: RunRunning,
+		Input: input, Definition: b.spec, CreatedAt: time.Now(),
+	}
+	if err := rt.store.CreateRun(ctx, run, steps); err != nil {
+		return "", err
+	}
+	rt.kick()
+	return runID, nil
+}
+
+// Start begins the background drain loop.
+func (rt *Runtime) Start() {
+	ctx, cancel := context.WithCancel(context.Background())
+	rt.mu.Lock()
+	rt.cancel = cancel
+	rt.mu.Unlock()
+	go rt.loop(ctx)
+}
+
+// Stop cancels the drain loop.
+func (rt *Runtime) Stop() {
+	rt.mu.Lock()
+	cancel := rt.cancel
+	rt.cancel = nil
+	rt.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+}
+
+func (rt *Runtime) loop(ctx context.Context) {
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+			_ = rt.Tick(ctx)
+		case <-rt.wake:
+			_ = rt.Tick(ctx)
+		}
+	}
+}
+
+func (rt *Runtime) kick() {
+	select {
+	case rt.wake <- struct{}{}:
+	default:
+	}
+}
+
+// Tick claims and finishes every step that can run now.
+func (rt *Runtime) Tick(ctx context.Context) error {
+	rt.tickMu.Lock()
+	defer rt.tickMu.Unlock()
+	for {
+		step, err := rt.store.Claim(ctx, rt.worker)
+		if err != nil || step == nil {
+			return err
+		}
+		if err := rt.execute(ctx, step); err != nil && rt.log != nil {
+			rt.log.Error("workflow step", "step", step.Key, "err", err)
+		}
+	}
+}
+
+func (rt *Runtime) execute(ctx context.Context, step *Step) error {
+	run, steps, err := rt.store.GetRun(ctx, step.RunID)
+	if err != nil {
+		return err
+	}
+	outputs := map[string]map[string]any{}
+	for _, st := range steps {
+		if st.Status == StepSucceeded && st.Output != nil {
+			outputs[st.Key] = st.Output
+		}
+	}
+	switch step.Spec.Type {
+	case appspec.StepNotify:
+		msg := bindString(step.Spec.Message, run.Input, outputs)
+		if msg == "" {
+			msg = "workflow " + run.Workflow
+		}
+		if err := rt.store.Notify(ctx, Notification{
+			OrgID: run.OrgID, RunID: run.ID, StepKey: step.Key,
+			Kind: NoteNotify, Audience: step.Spec.To, Message: msg,
+		}); err != nil {
+			return err
+		}
+		return rt.succeed(ctx, run, step, map[string]any{"message": msg})
+	case appspec.StepApproval:
+		if err := rt.store.Notify(ctx, Notification{
+			OrgID: run.OrgID, RunID: run.ID, StepKey: step.Key,
+			Kind: NoteNotify, Audience: step.Spec.Assignees,
+			Message: fmt.Sprintf("%s is waiting for approval", run.Workflow),
+		}); err != nil {
+			return err
+		}
+		return rt.store.FinishStep(ctx, run.ID, step.ID, StepWaiting, RunWaiting, "", nil)
+	case appspec.StepCommand, appspec.StepQuery:
+		ref := step.Spec.OpRef(run.App)
+		args, err := bindArgs(step.Spec.Args, run.Input, outputs)
+		if err != nil {
+			return rt.fail(ctx, run, step, err)
+		}
+		out, err := rt.invoke.Invoke(ctx, ref, run.OrgID, run.UserID, args)
+		if err != nil {
+			return rt.fail(ctx, run, step, err)
+		}
+		return rt.succeed(ctx, run, step, asMap(out))
+	default:
+		return rt.fail(ctx, run, step, fmt.Errorf("unknown step type %q", step.Spec.Type))
+	}
+}
+
+func (rt *Runtime) succeed(ctx context.Context, run Run, step *Step, output map[string]any) error {
+	status := RunRunning
+	if step.Position+1 >= len(run.Definition.Steps) {
+		status = RunSucceeded
+	}
+	return rt.store.FinishStep(ctx, run.ID, step.ID, StepSucceeded, status, "", output)
+}
+
+func (rt *Runtime) fail(ctx context.Context, run Run, step *Step, cause error) error {
+	msg := cause.Error()
+	_ = rt.store.Notify(ctx, Notification{
+		OrgID: run.OrgID, RunID: run.ID, StepKey: step.Key,
+		Kind: NoteFailure, Audience: "role:manager",
+		Message: fmt.Sprintf("%s step %s failed: %s", run.Workflow, step.Key, msg),
+	})
+	if err := rt.store.FinishStep(ctx, run.ID, step.ID, StepFailed, RunFailed, msg, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Approve acks the waiting approval step on a run.
+// decision is "approved" or "rejected". Rejection fails the run and does not continue.
+func (rt *Runtime) Approve(ctx context.Context, orgID, runID, decision string) (Run, error) {
+	run, steps, err := rt.store.GetRun(ctx, runID)
+	if err != nil {
+		return Run{}, err
+	}
+	if orgID != "" && run.OrgID != orgID {
+		return Run{}, fmt.Errorf("workflow run %s not found", runID)
+	}
+	var waiting *Step
+	for i := range steps {
+		if steps[i].Status == StepWaiting && steps[i].Type == appspec.StepApproval {
+			waiting = &steps[i]
+			break
+		}
+	}
+	if waiting == nil {
+		return Run{}, fmt.Errorf("run %s has no approval waiting", runID)
+	}
+	switch strings.ToLower(strings.TrimSpace(decision)) {
+	case "approved":
+		if err := rt.succeed(ctx, run, waiting, map[string]any{"decision": "approved"}); err != nil {
+			return Run{}, err
+		}
+	case "rejected":
+		if err := rt.fail(ctx, run, waiting, fmt.Errorf("approval rejected")); err != nil {
+			return Run{}, err
+		}
+	default:
+		return Run{}, fmt.Errorf("decision must be approved or rejected")
+	}
+	rt.kick()
+	updated, _, err := rt.store.GetRun(ctx, runID)
+	return updated, err
+}
+
+// Runs lists recent runs for an org.
+func (rt *Runtime) Runs(ctx context.Context, orgID string) ([]Run, error) {
+	return rt.store.ListRuns(ctx, orgID)
+}
+
+// Run returns one run and its steps.
+func (rt *Runtime) Run(ctx context.Context, id string) (Run, []Step, error) {
+	return rt.store.GetRun(ctx, id)
+}
+
+// Notifications lists ack messages for an org.
+func (rt *Runtime) Notifications(ctx context.Context, orgID string) ([]Notification, error) {
+	return rt.store.ListNotifications(ctx, orgID)
+}

@@ -521,6 +521,12 @@ func layoutNodeType(name string) *graphql.Object {
 		}
 		return p.Source.(views.LayoutNode).Span, nil
 	}})
+	node.AddFieldConfig("resizable", &graphql.Field{Type: graphql.Boolean, Resolve: func(p graphql.ResolveParams) (any, error) {
+		if !p.Source.(views.LayoutNode).Resizable {
+			return nil, nil
+		}
+		return true, nil
+	}})
 	node.AddFieldConfig("items", &graphql.Field{
 		Type: graphql.NewList(graphql.NewNonNull(node)),
 		Resolve: func(p graphql.ResolveParams) (any, error) {
@@ -620,6 +626,18 @@ func newViewType(name string) *graphql.Object {
 					return string(p.Source.(views.View).Kind), nil
 				},
 			},
+			"label": &graphql.Field{
+				Type: graphql.String,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(views.View).Label, nil
+				},
+			},
+			"labelKey": &graphql.Field{
+				Type: graphql.String,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(views.View).LabelKey, nil
+				},
+			},
 			"columns": &graphql.Field{
 				Type: graphql.NewList(graphql.NewNonNull(columnType)),
 				Resolve: func(p graphql.ResolveParams) (any, error) {
@@ -666,6 +684,24 @@ func newViewType(name string) *graphql.Object {
 				Type: graphql.NewList(graphql.NewNonNull(graphql.String)),
 				Resolve: func(p graphql.ResolveParams) (any, error) {
 					return p.Source.(views.View).GroupBy, nil
+				},
+			},
+			"itemClick": &graphql.Field{
+				Type: graphql.String,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(views.View).ItemClick, nil
+				},
+			},
+			"itemForm": &graphql.Field{
+				Type: graphql.String,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(views.View).ItemForm, nil
+				},
+			},
+			"itemOpen": &graphql.Field{
+				Type: graphql.String,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(views.View).ItemOpen, nil
 				},
 			},
 			"layout": &graphql.Field{

@@ -282,6 +282,7 @@ function completeView(
   if (/\.widget$/.test(path)) return vocab(VIEW_WIDGETS, replace, "widget");
   if (/\.align$/.test(path)) return vocab(VIEW_ALIGNS, replace, "align");
   if (path.endsWith(".direction") || /^views\[\d+\]\.layout$/.test(path)) return vocab(VIEW_DIRS, replace, "direction");
+  if (path.endsWith(".resizable")) return vocab(["true", "false"], replace, "resizable");
   const component = path.match(/^(views\[\d+\])\.layout(\.items\[\d+\])*\.component$/);
   if (component) {
     const ids = symbols

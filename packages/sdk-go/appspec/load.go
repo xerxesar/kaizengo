@@ -15,29 +15,30 @@ import (
 const PageSuffix = ".page.tsx"
 
 type fileSpec struct {
-	Name        string       `yaml:"name"`
-	Title       string       `yaml:"title"`
-	Summary     string       `yaml:"summary"`
-	Depends     []string     `yaml:"depends"`
-	Provides    []string     `yaml:"provides"`
-	Uses        []string     `yaml:"uses"`
-	Extensions  *bool        `yaml:"extensions"`
-	Schema      string       `yaml:"schema"`
-	Resource    string       `yaml:"resource"`
-	SPA         *bool        `yaml:"spa"`
-	I18n        *bool        `yaml:"i18n"`
-	AutoInstall *bool        `yaml:"autoInstall"`
-	Nav         NavSpec      `yaml:"nav"`
-	Menus       []MenuSpec   `yaml:"menus"`
-	Models      yaml.Node    `yaml:"models"`
-	Queries     []fileCQRS   `yaml:"queries"`
-	Commands    []fileCQRS   `yaml:"commands"`
+	Name        string         `yaml:"name"`
+	Title       string         `yaml:"title"`
+	Summary     string         `yaml:"summary"`
+	Depends     []string       `yaml:"depends"`
+	Provides    []string       `yaml:"provides"`
+	Uses        []string       `yaml:"uses"`
+	Extensions  *bool          `yaml:"extensions"`
+	Schema      string         `yaml:"schema"`
+	Resource    string         `yaml:"resource"`
+	SPA         *bool          `yaml:"spa"`
+	I18n        *bool          `yaml:"i18n"`
+	AutoInstall *bool          `yaml:"autoInstall"`
+	Nav         NavSpec        `yaml:"nav"`
+	Menus       []MenuSpec     `yaml:"menus"`
+	Models      yaml.Node      `yaml:"models"`
+	Queries     []fileCQRS     `yaml:"queries"`
+	Commands    []fileCQRS     `yaml:"commands"`
+	Workflows   []WorkflowSpec `yaml:"workflows"`
 	Views       []ViewSpec     `yaml:"views"`
 	Locales     []fileLocale   `yaml:"locales"`
-	Extends     []ExtendSpec `yaml:"extends"`
-	Exports     ExportSpec   `yaml:"exports"`
-	Security    yaml.Node    `yaml:"security"` // list of relative security YAML paths, or an inline mapping
-	Keymap      yaml.Node    `yaml:"keymap"`   // file list, or an inline mapping (dynamic domain documents)
+	Extends     []ExtendSpec   `yaml:"extends"`
+	Exports     ExportSpec     `yaml:"exports"`
+	Security    yaml.Node      `yaml:"security"` // list of relative security YAML paths, or an inline mapping
+	Keymap      yaml.Node      `yaml:"keymap"`   // file list, or an inline mapping (dynamic domain documents)
 }
 
 type fileModel struct {
@@ -210,6 +211,7 @@ func decode(b []byte, appRoot, source string) (AppSpec, error) {
 			Args: c.Args, Returns: c.Returns,
 		})
 	}
+	spec.Workflows = append([]WorkflowSpec(nil), raw.Workflows...)
 	if appRoot != "" {
 		pages, err := discoverPages(appRoot)
 		if err != nil {

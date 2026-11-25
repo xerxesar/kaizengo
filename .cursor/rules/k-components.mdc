@@ -42,7 +42,20 @@ Model lists and forms on a page come from `app.yaml` `components` + `layout`. Re
 ## Forms
 
 - `KForm` + `KFormField` with `command` or `model` — same CQRS resolve pattern.
-- Refresh sibling tables via `refreshToken` after successful create.
+- Forms and collections show a header with refresh (`k-data-refresh`, Alt+Shift+R) in front of the title. Collection titles come from component `label` / `labelKey` (else the model name). After a successful save (or delete), `KForm` / `useKQuery` bump the screen `dataRevision` so visible collections and sibling forms refetch. `refreshToken` remains for pages outside `ScreenRecordProvider`.
+- `chrome="plain"` for dialogs: no card header, no group banners, Cancel+Save in the form footer. Default `panel` is the page card. Never show raw i18n keys as labels.
+- many2one / many2many render a searchable relation picker; submit labels fall back to `k.form.save` / `k.form.create` when the app has no key.
+
+## Collection row click (`itemClick` / `itemForm` / `itemOpen`)
+
+Default `openForm` uses the same catalog form view as a full-page `KForm`. `itemOpen` controls presentation:
+
+| `itemOpen` | Behavior |
+|------------|----------|
+| `auto` | Inline when a sibling form is on the screen; else modal dialog |
+| `inline` | Only select into a sibling form (no dialog) |
+| `dialog` | Always modal |
+| `navigate` | Menu navigation to the target screen + load record in the form |
 
 ## Hotkeys
 

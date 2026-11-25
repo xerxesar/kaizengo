@@ -12,6 +12,7 @@ export type Column<T> = {
   align?: 'left' | 'center' | 'right'
   mono?: boolean
   widget?: string
+  type?: string
   render?: (row: T) => string
   cell?: (row: T) => ReactNode
 }

@@ -21,6 +21,14 @@ bindings:
     hint: true
     inForm: true
 
+  - id: data_refresh
+    action: element:k-data-refresh
+    keys: alt+shift+r
+    labelKey: keymap.shell.data_refresh
+    scope: global
+    hint: true
+    inForm: true
+
   - id: search_focus
     action: element:k-search
     keys: alt+f

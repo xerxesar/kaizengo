@@ -42,15 +42,7 @@ dev-apps: generate
 	wait
 
 dev: generate
-	@echo ""
-	@echo "  Shell   → http://localhost:5173/app/"
-	@echo "  API     → http://localhost:8080 (proxied via Vite)"
-	@echo ""
-	@trap 'kill 0' INT TERM EXIT; \
-	go run ./cmd/server & \
-	(cd $(SPA_DIR) && npm run dev) & \
-	make docs &\
-	wait
+	go run ./cmd/kaizengo dev
 
 cli:
 	go build -o bin/kaizengo ./cmd/kaizengo

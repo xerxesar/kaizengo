@@ -7,6 +7,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: app.yaml
+msgid "hellospec.collection.recent"
+msgstr ""
+
+#: app.yaml
 msgid "hellospec.create"
 msgstr ""
 
@@ -92,6 +96,18 @@ msgstr ""
 
 #: app.yaml
 msgid "hellospec.filter.happy"
+msgstr ""
+
+#: app.yaml
+msgid "hellospec.form.greeting"
+msgstr ""
+
+#: app.yaml
+msgid "hellospec.form.tag"
+msgstr ""
+
+#: app.yaml
+msgid "hellospec.form.topic"
 msgstr ""
 
 #: app.yaml

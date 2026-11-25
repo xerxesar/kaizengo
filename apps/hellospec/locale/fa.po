@@ -15,17 +15,50 @@ msgstr "سلام بگویید…"
 msgid "hellospec.create"
 msgstr "افزودن سلام"
 
+msgid "hellospec.save"
+msgstr "ذخیره"
+
+msgid "hellospec.edit"
+msgstr "ویرایش سلام"
+
 msgid "hellospec.created"
 msgstr "سلام اضافه شد."
 
 msgid "hellospec.saved"
 msgstr "سلام ذخیره شد."
 
+msgid "hellospec.field.message"
+msgstr "پیام"
+
+msgid "hellospec.field.mood"
+msgstr "حال"
+
+msgid "hellospec.field.topicId"
+msgstr "موضوع"
+
+msgid "hellospec.field.tagIds"
+msgstr "برچسب‌ها"
+
+msgid "hellospec.field.internalNote"
+msgstr "یادداشت داخلی"
+
+msgid "hellospec.form.greeting"
+msgstr "سلام"
+
+msgid "hellospec.form.topic"
+msgstr "موضوع"
+
+msgid "hellospec.form.tag"
+msgstr "برچسب"
+
 msgid "hellospec.empty"
 msgstr "هنوز سلامی نیست."
 
 msgid "hellospec.ping"
 msgstr "وضعیت API"
+
+msgid "hellospec.collection.recent"
+msgstr "اخیر"
 
 msgid "hellospec.menu.greetings"
 msgstr "سلام‌ها"

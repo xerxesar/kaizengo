@@ -40,6 +40,23 @@ export function currentMenuPage(pathname = window.location.pathname): string {
   return m?.[1] ?? ''
 }
 
+/** First menu leaf whose `view` matches a screen name (e.g. GreetingForm). */
+export function findMenuByView(items: MenuItem[], viewName: string): MenuItem | null {
+  const want = viewName.trim()
+  if (!want) return null
+  for (const leaf of flattenMenuItems(items)) {
+    if (leaf.view?.trim() === want) return leaf
+  }
+  return null
+}
+
+export function formScreenFromCatalogView(formView?: string): string | undefined {
+  const name = formView?.trim()
+  if (!name) return undefined
+  const dot = name.indexOf('.')
+  return dot > 0 ? name.slice(0, dot) : name
+}
+
 export function findMenuByRoute(items: MenuItem[], page: string): MenuItem | null {
   const want = page.trim().replace(/^\/+|\/+$/g, '')
   if (!want) return null

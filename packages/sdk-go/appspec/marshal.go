@@ -51,6 +51,7 @@ func MarshalDomain(spec AppSpec) ([]byte, error) {
 			Name: c.Name, Create: c.Create, Update: c.Update, Delete: c.Delete, Args: outFields(c.Args), Returns: c.Returns,
 		})
 	}
+	doc.Workflows = append([]WorkflowSpec(nil), spec.Workflows...)
 	doc.Views = declaredViews(spec.Views)
 	sec := spec.Security
 	if len(spec.Exports.Menus) > 0 {
@@ -83,25 +84,26 @@ func MarshalDomain(spec AppSpec) ([]byte, error) {
 }
 
 type outSpec struct {
-	Name       string       `yaml:"name"`
-	Title      string       `yaml:"title,omitempty"`
-	Summary    string       `yaml:"summary,omitempty"`
-	Depends    []string     `yaml:"depends,omitempty"`
-	Provides   []string     `yaml:"provides,omitempty"`
-	Uses       []string     `yaml:"uses,omitempty"`
-	Schema     string       `yaml:"schema,omitempty"`
-	Resource   string       `yaml:"resource,omitempty"`
-	Extensions *bool        `yaml:"extensions,omitempty"`
-	Nav        NavSpec      `yaml:"nav,omitempty"`
-	Menus      []MenuSpec   `yaml:"menus,omitempty"`
-	Models     []outModel   `yaml:"models,omitempty"`
-	Queries    []outCQRS    `yaml:"queries,omitempty"`
-	Commands   []outCQRS    `yaml:"commands,omitempty"`
-	Views      []ViewSpec   `yaml:"views,omitempty"`
-	Locales    []LocaleSpec `yaml:"locales,omitempty"`
-	Exports    *outExports  `yaml:"exports,omitempty"`
-	Security   *outSecurity `yaml:"security,omitempty"`
-	Keymap     KeymapSpec   `yaml:"keymap,omitempty"`
+	Name       string         `yaml:"name"`
+	Title      string         `yaml:"title,omitempty"`
+	Summary    string         `yaml:"summary,omitempty"`
+	Depends    []string       `yaml:"depends,omitempty"`
+	Provides   []string       `yaml:"provides,omitempty"`
+	Uses       []string       `yaml:"uses,omitempty"`
+	Schema     string         `yaml:"schema,omitempty"`
+	Resource   string         `yaml:"resource,omitempty"`
+	Extensions *bool          `yaml:"extensions,omitempty"`
+	Nav        NavSpec        `yaml:"nav,omitempty"`
+	Menus      []MenuSpec     `yaml:"menus,omitempty"`
+	Models     []outModel     `yaml:"models,omitempty"`
+	Queries    []outCQRS      `yaml:"queries,omitempty"`
+	Commands   []outCQRS      `yaml:"commands,omitempty"`
+	Workflows  []WorkflowSpec `yaml:"workflows,omitempty"`
+	Views      []ViewSpec     `yaml:"views,omitempty"`
+	Locales    []LocaleSpec   `yaml:"locales,omitempty"`
+	Exports    *outExports    `yaml:"exports,omitempty"`
+	Security   *outSecurity   `yaml:"security,omitempty"`
+	Keymap     KeymapSpec     `yaml:"keymap,omitempty"`
 }
 
 type outExports struct {

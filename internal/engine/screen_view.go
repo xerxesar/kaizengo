@@ -43,7 +43,9 @@ func publishScreen(out []views.View, sc appspec.ViewSpec) []views.View {
 }
 
 func layoutNode(n appspec.ViewLayoutSpec) views.LayoutNode {
-	out := views.LayoutNode{Direction: n.Direction, Component: n.Component, Size: n.Size, Span: n.Span}
+	out := views.LayoutNode{
+		Direction: n.Direction, Component: n.Component, Size: n.Size, Span: n.Span, Resizable: n.Resizable,
+	}
 	for _, child := range n.Items {
 		out.Items = append(out.Items, layoutNode(child))
 	}
@@ -85,6 +87,11 @@ func overlayView(v views.View, sc appspec.ViewSpec, m appspec.ModelSpec) views.V
 	if len(sc.Filters) > 0 {
 		v.FilterPresets = filterPresetsFromList(sc.Filters)
 	}
+	v.ItemClick = sc.ItemClick
+	v.ItemForm = sc.ItemForm
+	v.ItemOpen = sc.ItemOpen
+	v.Label = sc.Label
+	v.LabelKey = sc.LabelKey
 	return v
 }
 

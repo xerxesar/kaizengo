@@ -20,8 +20,10 @@ export function Dialog({ open, onOpenChange, children, className }: DialogProps)
         onClick={() => onOpenChange(false)}
       />
       <div
+        role="dialog"
+        aria-modal="true"
         className={cn(
-          'relative z-[9001] flex max-h-[90vh] w-full max-w-lg flex-col bg-[var(--kg-surface)] shadow-lg outline-none',
+          'relative z-[9001] flex max-h-[min(90vh,40rem)] w-full max-w-lg flex-col overflow-hidden bg-[var(--kg-surface)] shadow-[var(--kg-shadow-lg)] outline-none',
           className,
         )}
       >
@@ -44,11 +46,16 @@ export function DialogContent({
 }
 
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('border-b border-[var(--kg-border)] px-5 py-4', className)} {...props} />
+  return (
+    <div
+      className={cn('shrink-0 border-b border-[var(--kg-border)] px-5 py-3', className)}
+      {...props}
+    />
+  )
 }
 
 export function DialogTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn('text-lg font-semibold text-[var(--kg-text)]', className)} {...props} />
+  return <h2 className={cn('text-base font-semibold text-[var(--kg-text)]', className)} {...props} />
 }
 
 export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

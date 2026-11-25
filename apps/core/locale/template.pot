@@ -23,6 +23,10 @@ msgid "keymap.shell.command_palette"
 msgstr ""
 
 #: keymap.yaml
+msgid "keymap.shell.data_refresh"
+msgstr ""
+
+#: keymap.yaml
 msgid "keymap.shell.form"
 msgstr ""
 

@@ -4,6 +4,7 @@ import { I18nProvider } from '@/lib/I18nProvider'
 import { contentAppForMenu } from '@/lib/spa-mount'
 import { getMenuContext } from '@/lib/layout-context'
 import type { MenuItem } from '@/lib/types'
+import { ScreenRecordProvider } from '@/components/k/k-screen-record'
 import { PageViewProvider } from '@/lib/page-view'
 import { resolveView } from '@/lib/views/registry'
 
@@ -67,7 +68,9 @@ export function ViewHost({ hostApp, onerror }: Props) {
       {viewMountKey && ViewComponent ? (
         <I18nProvider app={contentApp} key={viewMountKey}>
           <PageViewProvider app={contentApp} view={menu.selected?.view?.trim() || ''}>
-            <ViewComponent />
+            <ScreenRecordProvider>
+              <ViewComponent />
+            </ScreenRecordProvider>
           </PageViewProvider>
         </I18nProvider>
       ) : null}

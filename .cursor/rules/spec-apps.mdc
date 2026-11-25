@@ -27,6 +27,7 @@ Mirror `apps/hellospec` for CQRS (`queries` / `commands`) and `docs/tutorial/app
 - Computed fields use `compute:` (expression or `hook`) or `related:`. They are not form input. `store: false` is filled on read. See hellospec `length`, `label`, `topicName`, `shout`, and `preview`.
 - `one2many` `inverse` must be a `many2one` on the related model in this spec that points back. Indexes: btree keys may be `field:desc`; `include` and `where` are btree-only. `indexed: true` is `(org_id, column)`.
 - Without CQRS, generic GraphQL CRUD still exists; prefer named CQRS for public APIs.
+- `workflows:` on the owning app is a durable process. `trigger.command` is a command in this app or `app.command`. Steps are `notify`, `approval`, `command`, or `query`. Command and query steps name `app.op`. Arg paths are `$.input.field` and `$.steps.stepId.field`. The runner and run log are platform; do not call Go functions from a step. See `apps/procure/app.yaml`.
 - Register with `engine.New(...)` in `module.go` + `module.Register`.
 - **Virtual models** (`virtual: true`): no Postgres table; declare fields for `{app}Views`, implement `engine.RegisterModel` List in Setup (before CQRS mounts). Example: appman.
 
@@ -44,6 +45,7 @@ views:
       - id: list
         kind: collection       # collection | table | kanban | chart | form
         model: greeting
+        labelKey: hellospec.menu.list
         defaultView: table
         views: [table, kanban]
         groupBy: [mood]
@@ -55,11 +57,17 @@ views:
             labelKey: hellospec.filter.happy
             domain:
               - [mood, "=", happy]
+        itemClick: openForm      # openForm (default) | none — row/card opens form
+        itemForm: composer         # component id on this screen (→ GreetingBoard.composer)
+        itemForm: GreetingForm     # screen name → that screen’s form (→ GreetingForm.form)
+        itemForm: GreetingForm.form  # explicit catalog view name
+        itemOpen: auto             # auto | inline | dialog | navigate (default auto)
   - name: GreetingForm
     layout:                    # nested regions; span = track weight, size = track (1fr, 18rem, 40%, auto)
       direction: column
       items:
         - direction: row
+          resizable: true
           items:
             - { component: form, span: 2 }
             - { component: recent, span: 1, size: 18rem }
@@ -98,7 +106,7 @@ views:
 Rules:
 
 - One component: `layout: column` (or `row`) and a single `components` entry. `span` / `size` on that entry apply.
-- Several components: a `layout` mapping. A node is either `component: <id>` or `direction` + `items`. Nest rows inside columns. `span` defaults to 1 (`Nfr`). `size` overrides the track (`1fr`, `2fr`, `18rem`, `40%`, `auto`).
+- Several components: a `layout` mapping. A node is either `component: <id>` or `direction` + `items`. Nest rows inside columns. `span` defaults to 1 (`Nfr`). `size` overrides the track (`1fr`, `2fr`, `18rem`, `40%`, `auto`). `resizable: true` adds drag handles between sibling tracks (double-click a handle to reset).
 - `path:` is a compiled `views/<Name>.page.tsx`. The page renders `<SpecLayout />` when it has a layout tree, or `<SpecScreen id="…" />` for one component. Do not hardcode columns, filters, or group-by in the `.tsx`.
 - A page with no model screen (settings chrome, wizards) is `path` only.
 - Do not set both top-level `kind` and `components`.

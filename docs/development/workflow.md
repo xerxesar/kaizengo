@@ -8,7 +8,7 @@ Part of [Development](index.md). For architecture and boot flow, see [Internals]
 
 | Process | URL | Role |
 |---------|-----|------|
-| Go server | http://localhost:8080 | API, GraphQL, production SPA at `/app/` |
+| Go server | http://localhost:8080 | API, GraphQL. In `make dev`, `/app/` is proxied to Vite so you always get live UI. |
 | Vite (dev) | http://localhost:5173/app/ | Central SPA HMR; proxies API |
 
 ## Standard workflow
@@ -30,6 +30,9 @@ Open **http://localhost:5173/app/** → sign in → open any app from the Apps m
 
 ```bash
 make dev              # Go + central Vite SPA (also runs make generate)
+# While make dev is running (interactive terminal): r gen-types + restart API
+#   (spec errors print as [dev] generate failed: … and the old API stays up),
+#   R reload shell only, q quit
 make dev-server       # Go API only
 make dev-apps         # Vite shell only
 make generate         # Regenerate apps/*/__types__ and locale/template.pot

@@ -122,6 +122,7 @@ useKQuery → KQueryShell (KSearch + KPagination) → KTableView | KKanbanBoard 
 ```
 
 - Prefer `query` / `model` props; do not hand-fetch in normal app pages.
+- Row click (`itemOpen: dialog`) opens `KForm` with `chrome="plain"` so the dialog title is the only heading. Relation fields (`many2one` / `many2many`) use a searchable picker, not raw ids.
 - Presentational escape hatches: `KTableView`, `KKanbanBoard`, or `KCollection` **`items`** mode for ad-hoc client lists. Prefer a **virtual model** + `query=` (see appman) when the data is a platform registry.
 - Agent conventions: repo-root `AGENTS.md` and `.cursor/rules/k-components.mdc`.
 
@@ -137,22 +138,19 @@ const data = await listModelRecordsPage('hellospec', 'greeting', ['message'], { 
 ## Spec-driven pages
 
 ```tsx
-import { useState } from 'react'
-import { t } from '@/lib'
-import { KForm, KFormField, KTable } from '@/k'
+import { KForm, KTable } from '@/k'
 
 export default function GreetingForm() {
-  const [refreshToken, setRefreshToken] = useState(0)
   return (
     <>
-      <KForm command="hellospec.postGreeting" onsuccess={() => setRefreshToken((n) => n + 1)}>
-        <KFormField field="message" label={t('hellospec.create')} />
-      </KForm>
-      <KTable query="hellospec.greetings" refreshToken={refreshToken} />
+      <KForm command="hellospec.postGreeting" />
+      <KTable query="hellospec.greetings" paginated searchable />
     </>
   )
 }
 ```
+
+On a spec screen (`ScreenRecordProvider`), a successful form save or row delete refetches visible collections and sibling forms. Each form and list also has a refresh control.
 
 ## View registry
 

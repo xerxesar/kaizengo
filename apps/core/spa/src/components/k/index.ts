@@ -58,6 +58,7 @@ export type { KPaginationProps } from './KPagination'
 export { KSearch } from './KSearch'
 export type { KSearchProps } from './KSearch'
 export { KQueryShell } from './KQueryShell'
+export { KDataRefreshButton } from './KDataRefreshButton'
 export type { KQueryShellProps } from './KQueryShell'
 export {
   useKQuery,
@@ -113,4 +114,21 @@ export {
   saveSearchTemplate,
 } from './search/templates'
 export { getKFormContext, useKForm } from './kform-context'
+export {
+  ScreenRecordProvider,
+  recordIdOf,
+  useScreenRecord,
+  useScreenRecordOptional,
+} from './k-screen-record'
+export {
+  resolveItemClick,
+  resolveFormCatalogView,
+  resolveItemClickFormView,
+  type KCollectionItemAction,
+  type KCollectionItemClick,
+  type KCollectionItemOpen,
+  type ResolvedItemClick,
+} from './k-collection-click'
+export type { OpenRecordOptions } from './k-screen-record'
+export type { ScreenRecordDialog } from './k-screen-record'
 export type { KFormActionsContext, KFormContext, KFormFieldContext } from './kform-types'

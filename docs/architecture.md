@@ -155,6 +155,7 @@ The command grammar is implemented once, on the server (`internal/shell`), and e
 | `domain revert <app> <rev>` / `delete <app>` | Restore an earlier tip / soft-clear tip (data kept) |
 | `domain export [app …]` / `import <<EOF … EOF` | Back up / restore tips |
 | `plugins` | Loaded gRPC plugins |
+| `workflow runs` / `show` / `notifications` / `approve` | Durable runs and approval ack |
 | `gql <document>` | Raw GraphQL (power users) |
 
 Values are coerced by the argument's GraphQL type (`count=3`, `done=true`, `tags=a,b` or `tags=["a","b"]`, input objects as JSON); quote values with spaces (`message="hello world"`).
@@ -185,3 +186,4 @@ Details and the protobuf contract: [gRPC plugins](grpc-plugins.md).
 - The shell grammar lives on the server so every client shares it.
 - In-process compiled-in apps (`blank-import` + `module.Register`) remain the default; plugins and dynamic apps are additional load paths.
 - The UI is React; there is no event store (direct SQL writes through the engine).
+- Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/workflow` is the run and approval surface. Sample processes are compiled apps (`procure`, `inventory`, `billing`), not dynamic domains.

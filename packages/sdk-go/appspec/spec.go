@@ -29,6 +29,7 @@ type AppSpec struct {
 	Models           []ModelSpec
 	Queries          []QuerySpec
 	Commands         []CommandSpec
+	Workflows        []WorkflowSpec
 	Views            []ViewSpec // yaml views: (path and/or layout) plus discovered pages
 	Locales          []LocaleSpec
 	Extends          []ExtendSpec
@@ -125,12 +126,17 @@ type ViewComponentSpec struct {
 	ID          string             `yaml:"id"`
 	Kind        string             `yaml:"kind"` // collection | table | kanban | chart | form
 	Model       string             `yaml:"model"`
+	Label       string             `yaml:"label,omitempty"`
+	LabelKey    string             `yaml:"labelKey,omitempty"`
 	DefaultView string             `yaml:"defaultView,omitempty"`
 	Views       []string           `yaml:"views,omitempty"`
 	GroupBy     []string           `yaml:"groupBy,omitempty"`
 	Columns     []ViewColumnSpec   `yaml:"columns,omitempty"`
 	Groups      []ViewGroupSpec    `yaml:"groups,omitempty"`
 	Filters     []FilterPresetSpec `yaml:"filters,omitempty"`
+	ItemClick   string             `yaml:"itemClick,omitempty"` // openForm | none (default openForm)
+	ItemForm    string             `yaml:"itemForm,omitempty"`  // form component id or catalog view name
+	ItemOpen    string             `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
 	Span        int                `yaml:"span,omitempty"`
 	Size        string             `yaml:"size,omitempty"`
 }
@@ -139,8 +145,10 @@ type ViewComponentSpec struct {
 func (c ViewComponentSpec) Layout(page string) ViewSpec {
 	return ViewSpec{
 		Name: page + "." + c.ID, Kind: c.Kind, Model: c.Model,
+		Label: c.Label, LabelKey: c.LabelKey,
 		DefaultView: c.DefaultView, Views: c.Views, GroupBy: c.GroupBy,
 		Columns: c.Columns, Groups: c.Groups, Filters: c.Filters,
+		ItemClick: c.ItemClick, ItemForm: c.ItemForm, ItemOpen: c.ItemOpen,
 	}
 }
 
@@ -153,13 +161,18 @@ type ViewSpec struct {
 	Type        string              `yaml:"type,omitempty"` // page — discovered or path-backed
 	Kind        string              `yaml:"kind,omitempty"` // collection | table | kanban | chart | form
 	Model       string              `yaml:"model,omitempty"`
+	Label       string              `yaml:"label,omitempty"`
+	LabelKey    string              `yaml:"labelKey,omitempty"`
 	DefaultView string              `yaml:"defaultView,omitempty"`
 	Views       []string            `yaml:"views,omitempty"` // collection modes: table | kanban | …
 	GroupBy     []string            `yaml:"groupBy,omitempty"`
 	Columns     []ViewColumnSpec    `yaml:"columns,omitempty"`
 	Groups      []ViewGroupSpec     `yaml:"groups,omitempty"`
-	Filters     []FilterPresetSpec  `yaml:"filters,omitempty"` // when set, replaces the model's presets for this screen
-	Layout      ViewLayoutSpec      `yaml:"layout,omitempty"`  // direction, or a nested tree of regions
+	Filters     []FilterPresetSpec  `yaml:"filters,omitempty"`   // when set, replaces the model's presets for this screen
+	ItemClick   string              `yaml:"itemClick,omitempty"` // openForm | none (collections)
+	ItemForm    string              `yaml:"itemForm,omitempty"`  // target form component or catalog view
+	ItemOpen    string              `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
+	Layout      ViewLayoutSpec      `yaml:"layout,omitempty"`    // direction, or a nested tree of regions
 	Components  []ViewComponentSpec `yaml:"components,omitempty"`
 }
 
@@ -170,6 +183,7 @@ type ViewLayoutSpec struct {
 	Component string           `yaml:"component,omitempty"` // components[].id
 	Size      string           `yaml:"size,omitempty"`      // track size: 1fr, 2fr, 20rem, 40%
 	Span      int              `yaml:"span,omitempty"`      // track weight when size is empty
+	Resizable bool             `yaml:"resizable,omitempty"` // drag handles between child tracks
 	Items     []ViewLayoutSpec `yaml:"items,omitempty"`
 }
 
@@ -299,6 +313,9 @@ func (s AppSpec) validate(appRoot string) error {
 		return err
 	}
 	if err := validateQueriesCommands(s, models); err != nil {
+		return err
+	}
+	if err := validateWorkflows(s); err != nil {
 		return err
 	}
 	for _, l := range s.Locales {

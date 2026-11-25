@@ -50,6 +50,7 @@ func init() {
 		"domain":   {domainUsage, "Show, apply, revert, back up, and restore app domains", cmdDomain},
 		"plugins":  {"plugins", "External Go apps loaded over gRPC", cmdPlugins},
 		"gql":      {"gql <document> [variables-json]", "Run raw GraphQL", cmdGQL},
+		"workflow": {"workflow runs | show <id> | notifications | approve <runId> <approved|rejected>", "List runs, show steps, or ack an approval", cmdWorkflow},
 	}
 }
 

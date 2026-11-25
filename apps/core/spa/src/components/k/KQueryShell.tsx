@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
+import { KDataRefreshButton } from './KDataRefreshButton'
 import { KPagination } from './KPagination'
 import { KSearch } from './KSearch'
 import type { UseKQueryResult } from './useKQuery'
@@ -16,6 +17,8 @@ export type KQueryShellProps = {
   className?: string
   /** Treat as empty when total is 0 (paginated/search) or items empty. */
   isEmpty?: boolean
+  /** Show the refresh control next to search (default true). */
+  showRefresh?: boolean
 }
 
 /**
@@ -28,30 +31,44 @@ export function KQueryShell(props: KQueryShellProps) {
     (kq.items.length === 0 && (!(kq.paginated || kq.searchable) || kq.total === 0))
 
   return (
-    <div className={cn('flex flex-col gap-5', props.className)}>
+    <div className={cn('flex flex-col gap-3', props.className)}>
       {kq.error ? <Alert variant="danger">{kq.error}</Alert> : null}
 
-      {kq.searchProps ? <KSearch {...kq.searchProps} /> : null}
+      {kq.searchProps || props.showRefresh !== false ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {kq.searchProps ? (
+            <div className="min-w-0 flex-1">
+              <KSearch {...kq.searchProps} className="border-0 bg-transparent p-0" />
+            </div>
+          ) : (
+            <div className="min-w-0 flex-1" />
+          )}
+          {props.showRefresh !== false ? (
+            <KDataRefreshButton onClick={() => void kq.refresh()} loading={kq.loading} />
+          ) : null}
+        </div>
+      ) : null}
 
       {props.toolbar}
-
-      {kq.pagerProps ? <KPagination {...kq.pagerProps} /> : null}
 
       {kq.loading ? (
         <div className="flex items-center justify-center py-8" role="status" aria-label="Loading">
           <Progress indeterminate className="w-48 max-w-full" />
         </div>
       ) : empty ? (
-        <div className="rounded border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
-          <p className="text-base font-medium text-[var(--kg-text)]">
+        <div className="border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-5 py-10 text-center">
+          <p className="text-sm font-medium text-[var(--kg-text)]">
             {props.emptyMessage ?? 'No records found'}
           </p>
+          <p className="mt-1 text-sm text-[var(--kg-text-muted)]">Try another search or clear filters.</p>
         </div>
       ) : (
         props.children
       )}
 
-      {kq.pagerProps && !kq.loading && !empty ? <KPagination {...kq.pagerProps} /> : null}
+      {kq.pagerProps && !kq.loading ? (
+        <KPagination {...kq.pagerProps} className="border-0 bg-transparent px-0 py-1" />
+      ) : null}
     </div>
   )
 }

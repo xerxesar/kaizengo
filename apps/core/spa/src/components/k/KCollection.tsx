@@ -1,4 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { fetchModelViews, type ModelView } from '@/lib/model-client'
+import { usePageView } from '@/lib/page-view'
 import { BarChart3, Columns3, Grid3x3, Table2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,11 +14,15 @@ import {
 import { Progress } from '@/components/ui/progress'
 import type { ModelRecord } from '@/lib/model-client'
 import type { Column } from '@/lib/types'
+import { getI18n } from '@/lib/i18n-context'
+import { humanizeLabel, looksLikeMessageKey, translateOr } from '@/lib/labels'
+import { kRecordShellBodyClass, kRecordShellClass, kRecordShellHeaderClass } from '@/lib/styles/classes'
 import { cn } from '@/lib/utils'
 import { KChartView, chartConfigFromPreset, DEFAULT_CHART_TYPES, type KChartMeasure, type KChartType } from './KChart'
 import { KKanbanBoard, type KKanbanColumn } from './KKanban'
 import { KPagination } from './KPagination'
 import { KPivotView, type KPivotMeasure } from './KPivot'
+import { KDataRefreshButton } from './KDataRefreshButton'
 import { KQueryShell } from './KQueryShell'
 import { KTableView } from './KTable'
 import {
@@ -31,6 +37,12 @@ import {
   type KQueryPaginationConfig,
   type KQuerySearchConfig,
 } from './useKQuery'
+import {
+  resolveItemClick,
+  type KCollectionItemClick,
+  type KCollectionItemOpen,
+} from './k-collection-click'
+import { recordIdOf, useScreenRecordOptional } from './k-screen-record'
 import { useCollectionViewParam } from './url-state'
 
 export type KCollectionView = 'table' | 'kanban' | 'chart' | 'pivot'
@@ -74,12 +86,19 @@ export type KCollectionSearchConfig = KQuerySearchConfig
 const DEFAULT_VIEWS: KCollectionView[] = ['table', 'kanban']
 
 function defaultCollectionCard(item: ModelRecord, columns: Column<ModelRecord>[]) {
-  const keys = columns.map((col) => col.key).filter((key) => key !== 'id').slice(0, 4)
+  const cols = columns.filter((col) => col.key !== 'id').slice(0, 3)
+  const title = cols[0]
+  const rest = cols.slice(1)
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      {keys.map((key) => (
-        <div key={key} className="truncate text-sm text-[var(--kg-text)]">
-          {String(item[key] ?? '')}
+    <div className="flex min-w-0 flex-col gap-0.5">
+      {title ? (
+        <div className="truncate text-sm font-medium text-[var(--kg-text)]">
+          {String(item[title.key] ?? '')}
+        </div>
+      ) : null}
+      {rest.map((col) => (
+        <div key={col.key} className="truncate text-xs text-[var(--kg-text-muted)]">
+          {String(item[col.key] ?? '')}
         </div>
       ))}
     </div>
@@ -95,6 +114,9 @@ type SharedProps = {
   /** Sync selected view to `?view=` (default true when uncontrolled). */
   url?: boolean
   emptyMessage?: string
+  /** Header title. Spec `label` / `labelKey` wins when unset. */
+  title?: string
+  titleKey?: string
   className?: string
   /** @deprecated use className */
   class?: string
@@ -119,6 +141,17 @@ type QueryProps<T extends Record<string, unknown> = ModelRecord> = SharedProps &
   pivot?: KCollectionPivotConfig
   onerror?: (message: string) => void
   refreshToken?: number
+  /**
+   * Row/card click behavior. Default `openForm` opens the model form
+   * (inline on the screen, otherwise a dialog). Override with `onItemClick`.
+   */
+  itemClick?: KCollectionItemClick
+  /** How openForm presents: auto (default), inline, dialog, or navigate. */
+  itemOpen?: KCollectionItemOpen
+  /** Custom handler; when set, replaces default `itemClick` behavior. */
+  onItemClick?: (item: T) => void
+  /** @deprecated use itemClick: 'none' */
+  linkForm?: boolean
   items?: undefined
 }
 
@@ -195,7 +228,7 @@ function ViewToggle(props: {
 
   return (
     <div
-      className="inline-flex shrink-0 border border-[var(--kg-border-strong)] bg-[var(--kg-surface)]"
+      className="inline-flex shrink-0 overflow-hidden border border-[var(--kg-border)]"
       role="group"
       aria-label="Collection view"
     >
@@ -210,6 +243,7 @@ function ViewToggle(props: {
             variant={props.view === id ? 'secondary' : 'ghost'}
             aria-pressed={props.view === id}
             aria-label={meta.label}
+            className="px-2"
             onClick={() => props.onChange(id)}
           >
             <Icon className="size-4" aria-hidden />
@@ -218,6 +252,41 @@ function ViewToggle(props: {
         )
       })}
     </div>
+  )
+}
+
+function collectionHeading(opts: {
+  title?: string
+  titleKey?: string
+  app?: string
+  model?: string
+  viewName?: string
+  specLabel?: string | null
+  specLabelKey?: string | null
+}): string {
+  const i18n = getI18n()
+  const explicit = opts.title?.trim()
+  if (explicit) return explicit
+  const key = opts.titleKey?.trim() || opts.specLabelKey?.trim()
+  const label = opts.specLabel?.trim()
+  if (key || label) {
+    const text = key
+      ? translateOr(i18n.t, [key], label || humanizeLabel(key.split('.').pop() || ''))
+      : label || ''
+    if (text && !looksLikeMessageKey(text)) return text
+  }
+  const app = opts.app?.trim() || ''
+  const model = opts.model?.trim() || ''
+  const id = opts.viewName?.includes('.') ? opts.viewName.slice(opts.viewName.lastIndexOf('.') + 1) : ''
+  const fallback = humanizeLabel(model) || 'Records'
+  return translateOr(
+    i18n.t,
+    [
+      app && id ? `${app}.collection.${id}` : '',
+      app && model ? `${app}.menu.${model}s` : '',
+      app && model ? `${app}.menu.${model}` : '',
+    ].filter(Boolean),
+    fallback,
   )
 }
 
@@ -358,17 +427,123 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     [kq.view?.chartPresets],
   )
 
+  const { view: screenView } = usePageView()
+  const screenRecord = useScreenRecordOptional()
+  const modelRef = kq.modelRef
+  const [catalogViews, setCatalogViews] = useState<ModelView[]>([])
+  useEffect(() => {
+    if (!kq.app) return
+    let cancelled = false
+    void fetchModelViews(kq.app).then((views) => {
+      if (!cancelled) setCatalogViews(views)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [kq.app])
+
+  const itemClickConfig = useMemo(() => {
+    if (props.linkForm === false) {
+      return resolveItemClick({ itemClick: 'none' })
+    }
+    return resolveItemClick({
+      itemClick: props.itemClick,
+      itemOpen: props.itemOpen,
+      specItemClick: kq.view?.itemClick,
+      specItemForm: kq.view?.itemForm,
+      specItemOpen: kq.view?.itemOpen,
+      screenView: screenView || undefined,
+      catalogViews,
+    })
+  }, [
+    props.itemClick,
+    props.itemOpen,
+    props.linkForm,
+    kq.view?.itemClick,
+    kq.view?.itemForm,
+    kq.view?.itemOpen,
+    screenView,
+    catalogViews,
+  ])
+  const openFormEnabled =
+    itemClickConfig.action === 'openForm' && Boolean(modelRef && screenRecord) && !props.onItemClick
+  const selectedRecordId =
+    openFormEnabled && modelRef && screenRecord
+      ? screenRecord.selectedId(modelRef)
+      : ''
+
+  function itemKey(item: T, index: number): string {
+    return props.keyOf?.(item) ?? recordIdOf(item as Record<string, unknown>) ?? String(index)
+  }
+
+  function handleItemClick(item: T) {
+    if (props.onItemClick) {
+      props.onItemClick(item)
+      return
+    }
+    if (!screenRecord || !modelRef) return
+    const click =
+      props.linkForm === false
+        ? resolveItemClick({ itemClick: 'none' })
+        : resolveItemClick({
+            itemClick: props.itemClick,
+            itemOpen: props.itemOpen,
+            specItemClick: kq.view?.itemClick,
+            specItemForm: kq.view?.itemForm,
+            specItemOpen: kq.view?.itemOpen,
+            screenView: screenView || undefined,
+            catalogViews,
+          })
+    if (click.action !== 'openForm') return
+    const id = recordIdOf(item as Record<string, unknown>)
+    if (!id) return
+    screenRecord.openRecord(modelRef, id, {
+      view: click.formView,
+      open: click.open,
+      app: kq.app,
+    })
+  }
+
+  const openHandlers =
+    props.onItemClick || openFormEnabled
+      ? {
+          onRowClick: handleItemClick,
+          onCardClick: handleItemClick,
+          selectedRowKey: openFormEnabled && selectedRecordId ? selectedRecordId : undefined,
+          selectedCardKey: openFormEnabled && selectedRecordId ? selectedRecordId : undefined,
+        }
+      : {}
+
+  const heading = collectionHeading({
+    title: props.title,
+    titleKey: props.titleKey,
+    app: kq.app,
+    model: kq.view?.model || kq.model,
+    viewName: kq.view?.name,
+    specLabel: kq.view?.label,
+    specLabelKey: kq.view?.labelKey,
+  })
+
   return (
-    <KQueryShell
-      query={kq}
-      emptyMessage={props.emptyMessage}
-      className={props.className ?? props.class}
-      toolbar={
-        <div className="flex justify-end">
-          <ViewToggle view={view} views={availableViews} onChange={setView} />
-        </div>
-      }
-    >
+    <section className={cn(kRecordShellClass, props.className ?? props.class)}>
+      <header className={kRecordShellHeaderClass}>
+        <KDataRefreshButton onClick={() => void kq.refresh()} loading={kq.loading} />
+        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--kg-text)]">
+          {heading}
+        </h2>
+        {kq.paginated || kq.searchable ? (
+          <span className="shrink-0 text-xs tabular-nums text-[var(--kg-text-muted)]">
+            {kq.total}
+          </span>
+        ) : null}
+        <ViewToggle view={view} views={availableViews} onChange={setView} />
+      </header>
+      <div className={kRecordShellBodyClass}>
+        <KQueryShell
+          query={kq}
+          emptyMessage={props.emptyMessage}
+          showRefresh={false}
+        >
       {view === 'kanban' ? (
         <KKanbanBoard
           items={items}
@@ -385,7 +560,9 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
             props.card ??
             ((item) => defaultCollectionCard(item as ModelRecord, columns as Column<ModelRecord>[]))
           }
-          keyOf={props.keyOf}
+          keyOf={props.keyOf ?? ((item) => itemKey(item as T, 0))}
+          onCardClick={openHandlers.onCardClick}
+          selectedCardKey={openHandlers.selectedCardKey}
         />
       ) : view === 'chart' ? (
         <KChartView
@@ -427,7 +604,9 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
           rows={items}
           groupBy={kq.groupByFields}
           fieldLabel={(field) => fieldLabelOf(kq.searchFields, field)}
-          keyOf={props.keyOf}
+          keyOf={props.keyOf ?? ((row) => itemKey(row as T, 0))}
+          onRowClick={openHandlers.onRowClick}
+          selectedRowKey={openHandlers.selectedRowKey}
           actions={
             props.actions ??
             (props.deletable
@@ -444,7 +623,9 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
           }
         />
       )}
-    </KQueryShell>
+        </KQueryShell>
+      </div>
+    </section>
   )
 }
 
@@ -595,9 +776,24 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
       }
     : null
 
+  const heading = collectionHeading({
+    title: props.title,
+    titleKey: props.titleKey,
+  })
+
   return (
-    <div className={cn('flex flex-col gap-4', props.className ?? props.class)}>
-      <div className="flex flex-col gap-3 border border-[var(--kg-border)] bg-[var(--kg-surface)] p-3">
+    <section className={cn(kRecordShellClass, props.className ?? props.class)}>
+      <header className={kRecordShellHeaderClass}>
+        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--kg-text)]">
+          {heading}
+        </h2>
+        <span className="shrink-0 text-xs tabular-nums text-[var(--kg-text-muted)]">
+          {filtered.length}
+        </span>
+        <ViewToggle view={view} views={availableViews} onChange={setView} />
+      </header>
+      <div className={kRecordShellBodyClass}>
+      <div className="flex flex-col gap-3">
         <div className="flex min-h-10 flex-wrap items-end justify-between gap-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
             <div className="flex min-w-[14rem] max-w-sm flex-1 flex-col gap-1">
@@ -630,8 +826,6 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
               />
             ))}
           </div>
-
-          <ViewToggle view={view} views={availableViews} onChange={setView} />
         </div>
 
         {query.trim() || Object.values(filterValues).some((v) => v && v !== ALL) ? (
@@ -653,8 +847,6 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
           </div>
         ) : null}
       </div>
-
-      {pagerProps ? <KPagination {...pagerProps} /> : null}
 
       {props.loading ? (
         <div className="flex items-center justify-center py-8" role="status" aria-label="Loading">
@@ -711,7 +903,10 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
         />
       )}
 
-      {pagerProps ? <KPagination {...pagerProps} /> : null}
-    </div>
+      {pagerProps ? (
+        <KPagination {...pagerProps} className="border-0 bg-transparent px-0 py-1" />
+      ) : null}
+      </div>
+    </section>
   )
 }

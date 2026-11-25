@@ -1,0 +1,287 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { getI18n } from '@/lib/i18n-context'
+import { humanizeLabel, translateOr } from '@/lib/labels'
+import { isNamespaced, parseNamespace } from '@/lib/namespace'
+import { fetchAppMenus } from '@/lib/menu-client'
+import {
+  formScreenFromCatalogView,
+  findMenuByView,
+  menuItemHref,
+  navigateApp,
+} from '@/lib/menu-route'
+import type { KCollectionItemOpen } from './k-collection-click'
+import { KForm } from './KForm'
+
+export type ScreenRecordDialog = {
+  modelRef: string
+  id: string
+  view?: string
+}
+
+export type OpenRecordOptions = {
+  view?: string
+  open?: KCollectionItemOpen
+  app?: string
+}
+
+type ScreenRecordContextValue = {
+  selectedId: (modelRef: string) => string
+  openRecord: (modelRef: string, id: string, options?: OpenRecordOptions) => void
+  clearRecord: (modelRef: string) => void
+  registerInlineForm: (modelRef: string, formView?: string) => () => void
+  hasInlineForm: (modelRef: string, formView?: string) => boolean
+  /** Bumped after a form save/delete so visible collections and forms refetch. */
+  dataRevision: number
+  notifyDataChanged: () => void
+}
+
+function inlineFormKey(modelRef: string, formView?: string): string {
+  const model = modelRef.trim()
+  const view = formView?.trim()
+  if (!model) return ''
+  return view ? `${model}\0${view}` : model
+}
+
+function hasAnyInlineForm(keys: Set<string>, modelRef: string): boolean {
+  const model = modelRef.trim()
+  if (!model) return false
+  if (keys.has(model)) return true
+  for (const key of keys) {
+    if (key.startsWith(model + '\0')) return true
+  }
+  return false
+}
+
+const ScreenRecordContext = createContext<ScreenRecordContextValue | null>(null)
+
+export function recordIdOf(
+  item: Record<string, unknown>,
+  keyField = 'id',
+): string | null {
+  const raw = item[keyField] ?? item.id
+  if (raw == null) return null
+  const id = String(raw).trim()
+  return id ? id : null
+}
+
+export function useScreenRecord(): ScreenRecordContextValue {
+  const ctx = useContext(ScreenRecordContext)
+  if (!ctx) {
+    throw new Error('useScreenRecord() requires <ScreenRecordProvider>')
+  }
+  return ctx
+}
+
+/** Safe for presentational widgets used outside a spec screen. */
+export function useScreenRecordOptional(): ScreenRecordContextValue | null {
+  return useContext(ScreenRecordContext)
+}
+
+export function ScreenRecordProvider({ children }: { children: ReactNode }) {
+  const [selected, setSelected] = useState<Record<string, string>>({})
+  const [dialog, setDialog] = useState<ScreenRecordDialog | null>(null)
+  const [dataRevision, setDataRevision] = useState(0)
+  const inlineFormsRef = useRef(new Set<string>())
+  const [, bump] = useState(0)
+
+  const notifyDataChanged = useCallback(() => {
+    setDataRevision((n) => n + 1)
+  }, [])
+
+  const registerInlineForm = useCallback((modelRef: string, formView?: string) => {
+    const key = inlineFormKey(modelRef, formView)
+    if (!key) return () => {}
+    inlineFormsRef.current.add(key)
+    bump((v) => v + 1)
+    return () => {
+      inlineFormsRef.current.delete(key)
+      bump((v) => v + 1)
+    }
+  }, [])
+
+  const hasInlineForm = useCallback((modelRef: string, formView?: string) => {
+    const keys = inlineFormsRef.current
+    const key = inlineFormKey(modelRef, formView)
+    if (formView?.trim()) return keys.has(key)
+    return hasAnyInlineForm(keys, modelRef)
+  }, [])
+
+  const selectedId = useCallback(
+    (modelRef: string) => selected[modelRef.trim()] ?? '',
+    [selected],
+  )
+
+  const clearRecord = useCallback((modelRef: string) => {
+    const key = modelRef.trim()
+    if (!key) return
+    setSelected((prev) => {
+      if (!prev[key]) return prev
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+    setDialog((prev) => (prev?.modelRef === key ? null : prev))
+  }, [])
+
+  const selectRecord = useCallback((modelRef: string, recordId: string) => {
+    const key = modelRef.trim()
+    if (!key || !recordId) return
+    setSelected((prev) => ({ ...prev, [key]: recordId }))
+    setDialog(null)
+  }, [])
+
+  const openDialog = useCallback((modelRef: string, recordId: string, view?: string) => {
+    setDialog({
+      modelRef: modelRef.trim(),
+      id: recordId,
+      view: view?.trim() || undefined,
+    })
+  }, [])
+
+  const openRecord = useCallback(
+    (modelRef: string, id: string, options?: OpenRecordOptions) => {
+      const key = modelRef.trim()
+      const recordId = id.trim()
+      if (!key || !recordId) return
+
+      const open = options?.open ?? 'auto'
+      const viewName = options?.view?.trim() || undefined
+      const inlineAvailable =
+        (viewName && hasInlineForm(key, viewName)) || (!viewName && hasInlineForm(key))
+
+      if (open === 'inline') {
+        if (inlineAvailable) selectRecord(key, recordId)
+        return
+      }
+
+      if (open === 'navigate') {
+        selectRecord(key, recordId)
+        const app = options?.app?.trim()
+        const screen =
+          formScreenFromCatalogView(viewName) ?? formScreenFromCatalogView(options?.view)
+        if (!app || !screen) {
+          openDialog(key, recordId, viewName)
+          return
+        }
+        void fetchAppMenus(app).then((menus) => {
+          const item = findMenuByView(menus, screen)
+          if (!item) {
+            openDialog(key, recordId, viewName)
+            return
+          }
+          navigateApp(menuItemHref(app, item))
+        })
+        return
+      }
+
+      if (open === 'dialog') {
+        openDialog(key, recordId, viewName)
+        return
+      }
+
+      // auto: inline when a sibling form is mounted, else dialog
+      if (inlineAvailable) {
+        selectRecord(key, recordId)
+        return
+      }
+      openDialog(key, recordId, viewName)
+    },
+    [hasInlineForm, openDialog, selectRecord],
+  )
+
+  const value = useMemo(
+    () => ({
+      selectedId,
+      openRecord,
+      clearRecord,
+      registerInlineForm,
+      hasInlineForm,
+      dataRevision,
+      notifyDataChanged,
+    }),
+    [
+      selectedId,
+      openRecord,
+      clearRecord,
+      registerInlineForm,
+      hasInlineForm,
+      dataRevision,
+      notifyDataChanged,
+    ],
+  )
+
+  return (
+    <ScreenRecordContext.Provider value={value}>
+      {children}
+      <Dialog
+        open={Boolean(dialog)}
+        onOpenChange={(open) => {
+          if (!open) setDialog(null)
+        }}
+        className="max-w-2xl"
+      >
+        {dialog ? (
+          <RecordDialogBody dialog={dialog} onClose={() => setDialog(null)} />
+        ) : null}
+      </Dialog>
+    </ScreenRecordContext.Provider>
+  )
+}
+
+function RecordDialogBody({
+  dialog,
+  onClose,
+}: {
+  dialog: ScreenRecordDialog
+  onClose: () => void
+}) {
+  const i18n = getI18n()
+  const modelName = isNamespaced(dialog.modelRef)
+    ? parseNamespace(dialog.modelRef).name
+    : dialog.modelRef
+  const app = isNamespaced(dialog.modelRef) ? parseNamespace(dialog.modelRef).app : ''
+  const title = translateOr(
+    i18n.t,
+    app ? [`${app}.edit`] : [],
+    `Edit ${humanizeLabel(modelName)}`,
+  )
+  const formId = 'k-record-dialog-form'
+  return (
+    <>
+      <DialogHeader className="flex shrink-0 flex-row items-center gap-2">
+        <DialogTitle className="min-w-0 flex-1 truncate">{title}</DialogTitle>
+        <Button type="button" variant="ghost" size="sm" className="px-2" onClick={onClose} aria-label="Close">
+          <X className="h-4 w-4" />
+        </Button>
+      </DialogHeader>
+      <DialogContent className="min-h-0 flex-1 px-5 py-4">
+        <KForm
+          key={`${dialog.modelRef}:${dialog.id}:${dialog.view ?? ''}`}
+          model={dialog.modelRef}
+          id={dialog.id}
+          view={dialog.view}
+          formId={formId}
+          linkSelection={false}
+          chrome="plain"
+          onCancel={onClose}
+        />
+      </DialogContent>
+    </>
+  )
+}

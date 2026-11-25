@@ -15,8 +15,11 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { resolveFieldWidget } from '@/lib/field-widgets'
 import { KEYMAP_ID_ATTR } from '@/lib/keymap/types'
-import { fieldLabelClass } from '@/lib/styles/classes'
+import { fieldLabelClass, kRecordShellBodyClass, kRecordShellClass, kRecordShellHeaderClass } from '@/lib/styles/classes'
 import { getI18n } from '@/lib/i18n-context'
+import { humanizeLabel, looksLikeMessageKey, titleCase, translateOr } from '@/lib/labels'
+import { KDataRefreshButton } from './KDataRefreshButton'
+import { KRelationField } from './KRelationField'
 import {
   createModelRecord,
   fetchModelViews,
@@ -34,6 +37,8 @@ import {
 } from '@/lib/model-client'
 import { KFormCtx } from './kform-context'
 import type { KFormFieldContext } from './kform-types'
+import { useScreenRecordOptional } from './k-screen-record'
+import { cn } from '@/lib/utils'
 
 type Props = {
   command?: string
@@ -46,10 +51,24 @@ type Props = {
   onerror?: (message: string) => void
   field?: (ctx: KFormFieldContext) => ReactNode
   children?: ReactNode
+  /** Bind to the selected record from a sibling collection (default true). */
+  linkSelection?: boolean
+  /** `plain` drops the card header — used inside record dialogs. */
+  chrome?: 'panel' | 'plain'
+  /** html `id` on the <form> so an external footer can submit it. */
+  formId?: string
+  /** Render the Save (and optional Cancel) row. Default true. */
+  showActions?: boolean
+  onCancel?: () => void
+  className?: string
 }
 
 export function KForm(props: Props) {
   const formRef = useRef<HTMLFormElement>(null)
+  const skipDataRevisionRef = useRef<number | null>(null)
+  const screenRecord = useScreenRecordOptional()
+  const dataRevision = screenRecord?.dataRevision ?? 0
+  const linkSelection = props.linkSelection !== false && Boolean(screenRecord)
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -65,11 +84,25 @@ export function KForm(props: Props) {
   const [updateCommand, setUpdateCommand] = useState<string | undefined>()
 
   const i18n = getI18n()
-  const editing = Boolean(props.id?.trim())
+  const explicitId = props.id?.trim() ?? ''
+  const modelKey = modelRef || props.model?.trim() || ''
+  const boundId =
+    explicitId ||
+    (linkSelection && modelKey ? screenRecord?.selectedId(modelKey) ?? '' : '')
+  const editing = Boolean(boundId)
+
+  useEffect(() => {
+    const key = modelKey
+    if (!linkSelection || !screenRecord || !key) return
+    const formView = props.view?.trim() || undefined
+    return screenRecord.registerInlineForm(key, formView)
+  }, [linkSelection, screenRecord, modelKey, props.view])
 
   const buttonLabel =
     props.submitLabel ||
-    (editing ? i18n.t(`${boundApp}.save`) : i18n.t(`${boundApp}.create`))
+    (editing
+      ? translateOr(i18n.t, [`${boundApp}.save`, 'k.form.save'], 'Save')
+      : translateOr(i18n.t, [`${boundApp}.create`, 'k.form.create'], 'Create'))
 
   function reportError(message: string) {
     setSuccess('')
@@ -78,19 +111,25 @@ export function KForm(props: Props) {
   }
 
   function defaultSuccessMessage(): string {
-    const key = editing ? `${boundApp}.saved` : `${boundApp}.created`
-    const message = i18n.t(key)
-    return message !== key ? message : editing ? 'Saved.' : 'Created.'
+    return editing
+      ? translateOr(i18n.t, [`${boundApp}.saved`, 'k.form.saved'], 'Saved.')
+      : translateOr(i18n.t, [`${boundApp}.created`, 'k.form.created'], 'Created.')
   }
 
   function fieldLabel(field: ModelField, index: number): string {
-    const keyed = i18n.t(`${boundApp}.field.${field.key}`)
-    if (keyed !== `${boundApp}.field.${field.key}`) return keyed
-    if (fields.length === 1) {
-      const create = i18n.t(`${boundApp}.create`)
-      if (create !== `${boundApp}.create`) return create
-    }
-    return field.label
+    const snake = field.key
+      .replace(/([A-Z])/g, '_$1')
+      .replace(/^_/, '')
+      .toLowerCase()
+    return translateOr(
+      i18n.t,
+      [
+        `${boundApp}.field.${field.key}`,
+        `${boundApp}.${snake}`,
+        `${boundApp}.${field.key}`,
+      ],
+      humanizeLabel(field.label || field.key) || field.key,
+    )
   }
 
   function fieldPlaceholder(field: ModelField, index: number): string {
@@ -109,6 +148,11 @@ export function KForm(props: Props) {
         return false
       case 'int':
         return ''
+      case 'enum':
+        return field.required && field.values?.length ? field.values[0] : ''
+      case 'many2many':
+      case 'one2many':
+        return []
       default:
         return ''
     }
@@ -130,6 +174,9 @@ export function KForm(props: Props) {
         return true
       case 'int':
         return value !== '' && !Number.isNaN(Number(value))
+      case 'many2many':
+      case 'one2many':
+        return Array.isArray(value) ? value.length > 0 : String(value).trim() !== ''
       default:
         return String(value).trim() !== ''
     }
@@ -202,10 +249,12 @@ export function KForm(props: Props) {
     throw new Error('KForm requires command (preferred) or model')
   }
 
-  async function refresh() {
-    setError('')
-    setSuccess('')
-    setLoading(true)
+  async function refresh(opts?: { silent?: boolean }) {
+    if (!opts?.silent) {
+      setError('')
+      setSuccess('')
+      setLoading(true)
+    }
     try {
       const { app, view } = await resolveFormView()
       setBoundApp(app)
@@ -217,11 +266,11 @@ export function KForm(props: Props) {
       setGroups(view.groups ?? [])
       await fetchViewSlots(app, view.name)
 
-      if (editing) {
+      if (editing && boundId) {
         const record = await getModelRecord(
           app,
           view.model,
-          props.id!.trim(),
+          boundId,
           (view.fields ?? []).map((field) => field.key),
           view.getQuery?.trim() || undefined,
         )
@@ -248,7 +297,7 @@ export function KForm(props: Props) {
         ? await updateModelRecord(
             boundApp,
             boundModel,
-            props.id!.trim(),
+            boundId,
             fields,
             draft,
             updateCommand,
@@ -261,6 +310,10 @@ export function KForm(props: Props) {
       }
       setSuccess(props.successMessage?.trim() || defaultSuccessMessage())
       props.onsuccess?.(record)
+      if (screenRecord) {
+        skipDataRevisionRef.current = screenRecord.dataRevision + 1
+        screenRecord.notifyDataChanged()
+      }
     } catch (e) {
       reportError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -271,7 +324,14 @@ export function KForm(props: Props) {
   useEffect(() => {
     void refresh()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.command, props.model, props.id, props.view])
+  }, [props.command, props.model, props.id, props.view, boundId])
+
+  useEffect(() => {
+    if (dataRevision <= 0) return
+    if (skipDataRevisionRef.current === dataRevision) return
+    void refresh({ silent: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataRevision])
 
   function renderDefaultField(fieldDef: ModelField, index: number) {
     const type = (fieldDef.type ?? 'string').toLowerCase()
@@ -307,9 +367,28 @@ export function KForm(props: Props) {
       )
     }
 
+    if (
+      widget === 'relation' ||
+      ['many2one', 'fk', 'relation', 'many2many', 'one2many'].includes(type)
+    ) {
+      return (
+        <KRelationField
+          app={boundApp}
+          relation={fieldDef.relation}
+          value={value}
+          multiple={type === 'many2many' || type === 'one2many'}
+          placeholder={placeholder}
+          ariaLabel={fieldLabel(fieldDef, index)}
+          onChange={(next) => setFieldValue(fieldDef.key, next)}
+        />
+      )
+    }
+
     if (widget === 'textarea' || (!widget && ['text', 'html', 'json'].includes(type))) {
       return (
         <Textarea
+          rows={3}
+          className="min-h-[4.5rem]"
           value={String(value ?? '')}
           placeholder={placeholder}
           onChange={(e) => setFieldValue(fieldDef.key, e.target.value)}
@@ -322,12 +401,12 @@ export function KForm(props: Props) {
       return (
         <Select value={current || undefined} onValueChange={(next) => setFieldValue(fieldDef.key, next)}>
           <SelectTrigger aria-label={fieldLabel(fieldDef, index)}>
-            <SelectValue placeholder={placeholder} />
+            <SelectValue placeholder={placeholder || translateOr(i18n.t, ['k.relation.placeholder'], 'Select…')} />
           </SelectTrigger>
           <SelectContent>
             {(fieldDef.values ?? []).map((option) => (
               <SelectItem key={option} value={option}>
-                {option}
+                {titleCase(option)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -394,7 +473,7 @@ export function KForm(props: Props) {
       const cols = Math.max(1, columns)
       return (
         <div
-          className="grid w-full gap-5"
+          className="grid w-full gap-x-5 gap-y-4"
           style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
         >
           {items.map((fieldDef) => box(fieldDef, cols))}
@@ -406,17 +485,23 @@ export function KForm(props: Props) {
     if (!orderedGroups.length) return grid(ordered, 2)
 
     const used = new Set<string>()
+    const hideGroupTitles = props.chrome === 'plain' || orderedGroups.length <= 1
     return (
-      <div className="flex w-full flex-col gap-6">
+      <div className="flex w-full flex-col gap-5">
         {orderedGroups.map((group) => {
           const items = ordered.filter((field) => (field.group ?? '') === group.id)
           items.forEach((field) => used.add(field.key))
           const titleKey = group.labelKey?.trim()
-          const translated = titleKey ? i18n.t(titleKey) : ''
-          const title = translated && translated !== titleKey ? translated : group.label || titleKey
+          const rawTitle = titleKey
+            ? translateOr(i18n.t, [titleKey], group.label?.trim() || '')
+            : (group.label?.trim() || '')
+          const title =
+            hideGroupTitles || !rawTitle || looksLikeMessageKey(rawTitle) ? '' : rawTitle
           return (
             <section key={group.id} className="flex w-full flex-col gap-3">
-              {title ? <h3 className="text-sm font-semibold text-[var(--kg-text)]">{title}</h3> : null}
+              {title ? (
+                <h3 className="text-xs font-semibold text-[var(--kg-text-secondary)]">{title}</h3>
+              ) : null}
               {grid(items, group.columns && group.columns > 0 ? group.columns : 1)}
             </section>
           )
@@ -431,9 +516,37 @@ export function KForm(props: Props) {
     )
   }
 
+  const modelTitle = humanizeLabel(boundModel)
+  const headerTitle = editing
+    ? translateOr(i18n.t, [`${boundApp}.edit`], modelTitle ? `Edit ${modelTitle}` : 'Edit')
+    : translateOr(i18n.t, [`${boundApp}.create`], modelTitle ? `New ${modelTitle}` : 'Create')
+  const newLabel = translateOr(i18n.t, [`${boundApp}.create`, 'k.form.new'], 'New')
+  const cancelLabel = translateOr(i18n.t, ['k.form.cancel'], 'Cancel')
+  const embedded = props.chrome === 'plain'
+  const showActions = props.showActions !== false
+
+  function startNew() {
+    if (linkSelection && screenRecord && modelKey) screenRecord.clearRecord(modelKey)
+  }
+
   return (
     <KFormCtx.Provider value={formContext}>
-      <div className="flex flex-col gap-5">
+      <section className={cn(!embedded && kRecordShellClass, props.className)}>
+        {!embedded ? (
+          <header className={kRecordShellHeaderClass}>
+            <KDataRefreshButton onClick={() => void refresh()} loading={loading} />
+            <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--kg-text)]">
+              {headerTitle}
+            </h2>
+            {editing && linkSelection && !explicitId && modelKey ? (
+              <Button type="button" variant="ghost" size="sm" onClick={startNew}>
+                {newLabel}
+              </Button>
+            ) : null}
+          </header>
+        ) : null}
+
+        <div className={cn(embedded ? 'flex min-w-0 flex-col gap-4' : cn(kRecordShellBodyClass, 'pt-4'))}>
         {success ? (
           <Alert variant="success">
             <div className="min-w-0 flex-1">{success}</div>
@@ -467,24 +580,44 @@ export function KForm(props: Props) {
             <Progress indeterminate className="w-48 max-w-full" />
           </div>
         ) : (
-          <form ref={formRef} onSubmit={submit}>
+          <form ref={formRef} id={props.formId} onSubmit={submit}>
             {props.children ? (
               <div className="flex flex-wrap items-start gap-5">{props.children}</div>
             ) : (
               renderSpecFields()
             )}
-            <div className="mt-2 flex flex-wrap items-center">
-              <Button
-                type="submit"
-                disabled={saving || !canSubmit}
-                {...{ [KEYMAP_ID_ATTR]: 'form-save' }}
+            {showActions ? (
+              <div
+                className={cn(
+                  'mt-6 flex flex-wrap items-center gap-2 border-t border-[var(--kg-border)] pt-4',
+                  embedded ? 'justify-end' : 'justify-start',
+                )}
               >
-                {saving ? '…' : buttonLabel}
-              </Button>
-            </div>
+                {embedded ? (
+                  <KDataRefreshButton
+                    className="mr-auto"
+                    onClick={() => void refresh()}
+                    loading={loading || saving}
+                  />
+                ) : null}
+                {props.onCancel ? (
+                  <Button type="button" variant="ghost" onClick={props.onCancel}>
+                    {cancelLabel}
+                  </Button>
+                ) : null}
+                <Button
+                  type="submit"
+                  disabled={saving || !canSubmit}
+                  {...{ [KEYMAP_ID_ATTR]: 'form-save' }}
+                >
+                  {saving ? translateOr(i18n.t, ['k.form.saving'], 'Saving…') : buttonLabel}
+                </Button>
+              </div>
+            ) : null}
           </form>
         )}
-      </div>
+        </div>
+      </section>
     </KFormCtx.Provider>
   )
 }

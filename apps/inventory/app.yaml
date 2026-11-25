@@ -1,0 +1,38 @@
+name: inventory
+title: Inventory
+summary: Draft receipts created by the purchasing workflow
+depends:
+  - core
+  - identity
+  - auth
+  - permissions
+autoInstall: true
+
+nav:
+  label: Inventory
+  route: inventory
+  order: 56
+
+models:
+  - name: receipt_draft
+    internal: true
+    fields:
+      - { name: requestId, type: string, required: true }
+      - { name: title, type: string, required: true }
+
+queries:
+  - { name: receiptDrafts, list: receipt_draft }
+  - { name: receiptDraft, get: receipt_draft }
+
+commands:
+  - name: createReceiptDraft
+    args:
+      - { name: requestId, type: string, required: true }
+      - { name: title, type: string, required: true }
+      - { name: fail, type: bool }
+    returns: receipt_draft
+
+menus:
+  - id: drafts
+    label: Receipt drafts
+    model: receipt_draft

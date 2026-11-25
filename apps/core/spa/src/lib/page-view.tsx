@@ -1,8 +1,44 @@
-import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react'
 import { Progress } from '@/components/ui/progress'
 import { KCollection, type KCollectionView } from '@/components/k/KCollection'
 import { KForm } from '@/components/k/KForm'
+import type { KCollectionItemClick, KCollectionItemOpen } from '@/components/k/k-collection-click'
 import { fetchModelViews, type ModelLayoutNode, type ModelView } from '@/lib/model-client'
+
+function parseItemOpen(raw?: string | null): KCollectionItemOpen | undefined {
+  const v = raw?.trim().toLowerCase()
+  if (v === 'auto' || v === 'inline' || v === 'dialog' || v === 'navigate') return v
+  return undefined
+}
+
+export function buildItemClickFromSpec(spec: ModelView): {
+  click?: KCollectionItemClick
+  open?: KCollectionItemOpen
+} {
+  const open = parseItemOpen(spec.itemOpen)
+  if (spec.itemClick === 'none') {
+    return { click: 'none', open }
+  }
+  if (spec.itemForm?.trim()) {
+    return {
+      click: { action: 'openForm', form: spec.itemForm.trim(), ...(open ? { open } : {}) },
+      open,
+    }
+  }
+  return { click: undefined, open }
+}
 
 const collectionViews = new Set<KCollectionView>(['table', 'kanban', 'chart', 'pivot'])
 
@@ -25,15 +61,53 @@ function trackSize(node: ModelLayoutNode): string {
   return `minmax(0, ${span}fr)`
 }
 
-/** Renders a screen layout tree: nested rows and columns, sized by span or size. */
-export function ScreenLayout({ layout }: { layout: ModelLayoutNode }) {
-  return <LayoutFrame node={layout} />
+function trackWeight(node: ModelLayoutNode): number {
+  const fr = node.size?.trim().match(/^(\d+(?:\.\d+)?)fr$/)
+  if (fr) return Number(fr[1])
+  if (node.span && node.span > 0) return node.span
+  return 1
 }
 
-function LayoutFrame({ node }: { node: ModelLayoutNode }) {
+function layoutStorageKey(app: string, view: string, path: string): string {
+  return `kaizengo:layout:${app}.${view}:${path}`
+}
+
+function readStoredWeights(key: string, count: number): number[] | null {
+  try {
+    const raw = sessionStorage.getItem(key) ?? localStorage.getItem(key)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed) || parsed.length !== count) return null
+    const weights = parsed.map((n) => Number(n))
+    if (weights.some((n) => !Number.isFinite(n) || n <= 0)) return null
+    return weights
+  } catch {
+    return null
+  }
+}
+
+function writeStoredWeights(key: string, weights: number[]) {
+  const raw = JSON.stringify(weights)
+  try {
+    localStorage.setItem(key, raw)
+  } catch {
+    /* ignore quota */
+  }
+}
+
+/** Renders a screen layout tree: nested rows and columns, sized by span or size. */
+export function ScreenLayout({ layout }: { layout: ModelLayoutNode }) {
+  return <LayoutFrame node={layout} path="root" />
+}
+
+function LayoutFrame({ node, path }: { node: ModelLayoutNode; path: string }) {
   if (node.component) return <SpecScreen id={node.component} />
   const items = node.items ?? []
   const row = (node.direction ?? 'column') === 'row'
+  const resizable = Boolean(node.resizable) && items.length >= 2
+  if (resizable) {
+    return <ResizableTracks items={items} row={row} path={path} />
+  }
   const template = items.map(trackSize).join(' ') || 'minmax(0, 1fr)'
   const style: CSSProperties = {
     display: 'grid',
@@ -46,10 +120,135 @@ function LayoutFrame({ node }: { node: ModelLayoutNode }) {
   return (
     <div style={style}>
       {items.map((child, i) => (
-        <div key={child.component || i} className="min-w-0">
-          <LayoutFrame node={child} />
+        <div key={child.component || `${path}.${i}`} className="min-w-0">
+          <LayoutFrame node={child} path={`${path}.${i}`} />
         </div>
       ))}
+    </div>
+  )
+}
+
+function ResizableTracks({
+  items,
+  row,
+  path,
+}: {
+  items: ModelLayoutNode[]
+  row: boolean
+  path: string
+}) {
+  const { app, view } = usePageView()
+  const storageKey = layoutStorageKey(app, view, path)
+  const defaults = useMemo(() => items.map(trackWeight), [items])
+  const [weights, setWeights] = useState(() => readStoredWeights(storageKey, items.length) ?? defaults)
+  const drag = useRef<{ index: number; start: number; left: number; right: number; size: number } | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const labelId = useId()
+
+  useEffect(() => {
+    const stored = readStoredWeights(storageKey, items.length)
+    setWeights(stored ?? defaults)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey, items.length])
+
+  const onPointerDown = useCallback(
+    (index: number, e: ReactPointerEvent<HTMLButtonElement>) => {
+      const box = rootRef.current?.getBoundingClientRect()
+      if (!box) return
+      e.preventDefault()
+      e.currentTarget.setPointerCapture(e.pointerId)
+      drag.current = {
+        index,
+        start: row ? e.clientX : e.clientY,
+        left: weights[index],
+        right: weights[index + 1],
+        size: row ? box.width : box.height,
+      }
+    },
+    [row, weights],
+  )
+
+  const onPointerMove = useCallback(
+    (e: ReactPointerEvent<HTMLButtonElement>) => {
+      const state = drag.current
+      if (!state || state.size <= 0) return
+      const pos = row ? e.clientX : e.clientY
+      const pair = state.left + state.right
+      const min = pair * 0.18
+      let nextLeft = state.left + ((pos - state.start) / state.size) * pair
+      nextLeft = Math.min(pair - min, Math.max(min, nextLeft))
+      const nextRight = pair - nextLeft
+      setWeights((prev) => {
+        const next = [...prev]
+        next[state.index] = nextLeft
+        next[state.index + 1] = nextRight
+        return next
+      })
+    },
+    [row],
+  )
+
+  const endDrag = useCallback(
+    (e: ReactPointerEvent<HTMLButtonElement>) => {
+      if (!drag.current) return
+      drag.current = null
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId)
+      } catch {
+        /* ignore */
+      }
+      setWeights((current) => {
+        writeStoredWeights(storageKey, current)
+        return current
+      })
+    },
+    [storageKey],
+  )
+
+  const reset = useCallback(() => {
+    setWeights(defaults)
+    writeStoredWeights(storageKey, defaults)
+  }, [defaults, storageKey])
+
+  const template = weights.map((w) => `minmax(0, ${w}fr)`).join(' ')
+  const style: CSSProperties = {
+    display: 'grid',
+    gap: row ? '0 8px' : '8px 0',
+    alignItems: 'stretch',
+    minWidth: 0,
+    minHeight: 0,
+  }
+  if (row) style.gridTemplateColumns = template
+  else style.gridTemplateRows = template
+
+  return (
+    <div ref={rootRef} style={style} className="relative">
+      {items.map((child, i) => (
+        <div key={child.component || `${path}.${i}`} className="relative min-h-0 min-w-0">
+          <LayoutFrame node={child} path={`${path}.${i}`} />
+          {i < items.length - 1 ? (
+            <button
+              type="button"
+              className={
+                row
+                  ? 'absolute top-0 right-[-8px] z-20 h-full w-2 cursor-col-resize border-0 bg-transparent p-0 hover:bg-[var(--kg-primary)]/25'
+                  : 'absolute bottom-[-8px] left-0 z-20 h-2 w-full cursor-row-resize border-0 bg-transparent p-0 hover:bg-[var(--kg-primary)]/25'
+              }
+              aria-labelledby={labelId}
+              aria-orientation={row ? 'vertical' : 'horizontal'}
+              role="separator"
+              onPointerDown={(e) => onPointerDown(i, e)}
+              onPointerMove={onPointerMove}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onDoubleClick={reset}
+            />
+          ) : null}
+        </div>
+      ))}
+      <span id={labelId} className="sr-only">
+        Resize layout
+      </span>
     </div>
   )
 }
@@ -150,6 +349,7 @@ export function SpecScreen({ id }: { id: string }) {
     ? (spec.defaultView as KCollectionView)
     : undefined
   const groupBy = spec.groupBy?.[0]
+  const itemClick = buildItemClickFromSpec(spec)
   return (
     <KCollection
       model={modelRef}
@@ -159,6 +359,8 @@ export function SpecScreen({ id }: { id: string }) {
       views={modes.length ? modes : undefined}
       defaultView={preferred}
       groupByField={groupBy}
+      itemClick={itemClick.click}
+      itemOpen={itemClick.open}
     />
   )
 }

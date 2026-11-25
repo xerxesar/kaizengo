@@ -142,6 +142,7 @@ func (a *App) Setup(host *module.Host) error {
 	q3, m3 := host.GQL.FieldNames()
 	a.ownedQueries = append(added(q0, q1), added(q2, q3)...)
 	a.ownedMutations = append(added(m0, m1), added(m2, m3)...)
+	notifySpecMounted(host, spec)
 	return nil
 }
 
@@ -181,6 +182,7 @@ func (a *App) remount(host *module.Host, next appspec.AppSpec) error {
 	q1, m1 := host.GQL.FieldNames()
 	a.ownedQueries, a.ownedMutations = added(q0, q1), added(m0, m1)
 	a.spec = next
+	notifySpecMounted(host, next)
 	return nil
 }
 

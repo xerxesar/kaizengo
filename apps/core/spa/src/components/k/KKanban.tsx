@@ -26,6 +26,8 @@ export type KKanbanBoardProps<T> = {
   nestedGroupLabel?: (value: string) => string
   card: (item: T) => ReactNode
   keyOf?: (item: T) => string
+  onCardClick?: (item: T) => void
+  selectedCardKey?: string
   emptyMessage?: string
   className?: string
 }
@@ -44,19 +46,42 @@ export function KKanbanBoard<T>(props: KKanbanBoardProps<T>) {
     if (!items.length) {
       return (
         <p className="col-span-full px-1 py-6 text-center text-xs text-[var(--kg-text-muted)]">
-          Empty
+          No items
         </p>
       )
     }
-    return items.map((item, i) => (
+    return items.map((item, i) => {
+      const cardKey = keyOf(item, i)
+      const clickable = Boolean(props.onCardClick)
+      const selected = Boolean(props.selectedCardKey && props.selectedCardKey === cardKey)
+      return (
       <div
-        key={keyOf(item, i)}
-        className="h-full min-h-0 min-w-0 overflow-hidden border border-[var(--kg-border)] bg-[var(--kg-surface)] p-4 shadow-sm [&_:is(h1,h2,h3,h4,h5,h6)]:truncate [&_p]:line-clamp-2"
-        data-kanban-card={keyOf(item, i)}
+        key={cardKey}
+        role={clickable ? 'button' : undefined}
+        tabIndex={clickable ? 0 : undefined}
+        className={cn(
+          'h-full min-h-0 min-w-0 overflow-hidden border border-[var(--kg-border)] bg-[var(--kg-surface)] p-2.5 shadow-sm [&_:is(h1,h2,h3,h4,h5,h6)]:truncate [&_p]:line-clamp-2',
+          clickable &&
+            'cursor-pointer transition-colors hover:border-[var(--kg-border-strong)] hover:bg-[var(--kg-surface-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kg-primary)]',
+          selected && 'border-[var(--kg-primary)] bg-[var(--kg-primary-subtle)]',
+        )}
+        data-kanban-card={cardKey}
+        onClick={clickable ? () => props.onCardClick?.(item) : undefined}
+        onKeyDown={
+          clickable
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  props.onCardClick?.(item)
+                }
+              }
+            : undefined
+        }
       >
         <div className="h-full min-h-0 overflow-hidden">{props.card(item)}</div>
       </div>
-    ))
+      )
+    })
   }
 
   if (props.items.length === 0) {

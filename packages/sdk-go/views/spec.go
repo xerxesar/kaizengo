@@ -73,6 +73,8 @@ type View struct {
 	Name          string
 	Model         string
 	Kind          Kind
+	Label         string
+	LabelKey      string
 	Columns       []Column
 	Fields        []Field
 	FilterPresets []FilterPreset
@@ -85,6 +87,12 @@ type View struct {
 	DefaultView   string
 	Views         []string
 	GroupBy       []string
+	// ItemClick is row/card behavior: openForm (default) or none.
+	ItemClick string
+	// ItemForm is a sibling component id or catalog form view name when opening a form.
+	ItemForm string
+	// ItemOpen is how openForm presents: auto | inline | dialog | navigate.
+	ItemOpen string
 	Groups        []ViewGroup
 	// Layout is the nested region tree for a screen view.
 	Layout *LayoutNode
@@ -98,5 +106,6 @@ type LayoutNode struct {
 	Component string
 	Size      string
 	Span      int
+	Resizable bool
 	Items     []LayoutNode
 }

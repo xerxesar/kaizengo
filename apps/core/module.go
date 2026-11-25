@@ -41,6 +41,9 @@ func mount(host *module.Host) error {
 
 	r.Get("/", http.RedirectHandler("/app/", http.StatusFound).ServeHTTP)
 	r.Get("/health", module.Health)
+	if module.DevMode() {
+		r.Get("/__kaizengo_dev/reload-sse", module.DevReloadSSE)
+	}
 
 	gql, err := host.GQL.Handler()
 	if err != nil {
@@ -59,15 +62,19 @@ func mount(host *module.Host) error {
 		http.ServeFile(w, req, "static/icon.ico")
 	})
 
-	spa := module.SPA("apps/core/spa/dist")
 	r.Handle("/app", http.RedirectHandler("/app/", http.StatusMovedPermanently))
-	r.Handle("/app/*", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		req.URL.Path = strings.TrimPrefix(req.URL.Path, "/app")
-		if req.URL.Path == "" {
-			req.URL.Path = "/"
-		}
-		spa.ServeHTTP(w, req)
-	}))
+	if module.DevMode() {
+		r.Handle("/app/*", module.SPADevProxy(module.ViteDevOrigin))
+	} else {
+		spa := module.SPA("apps/core/spa/dist", false)
+		r.Handle("/app/*", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			req.URL.Path = strings.TrimPrefix(req.URL.Path, "/app")
+			if req.URL.Path == "" {
+				req.URL.Path = "/"
+			}
+			spa.ServeHTTP(w, req)
+		}))
+	}
 
 	return nil
 }

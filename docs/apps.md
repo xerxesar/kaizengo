@@ -21,7 +21,7 @@ kaizengo is organized as a **platform kernel** plus **apps** (products):
 | `permissions` | RBAC service + Identity Access UI (`exports.menus`); guards engine CRUD — see [ACL system](acl.md) |
 | `settings` | Locale, default calendar, shell title |
 
-Compiled-in apps (see `apps/apps.go`) include **core**, **auth**, **identity**, **permissions**, **appman**, **settings**, **hellospec**, **typesense**, and **audit**. Additional sample trees such as `apps/status` may exist in the repo without a blank import until you wire them in. See [auth.md](auth.md) for identity and permissions.
+Compiled-in apps (see `apps/apps.go`) include **core**, **auth**, **identity**, **permissions**, **appman**, **settings**, **hellospec**, **typesense**, **audit**, **workflow**, **procure**, **inventory**, and **billing**. The last four are the workflow testbed: they auto-install, and the purchase flow is `workflows:` in `apps/procure/app.yaml`. Additional sample trees such as `apps/status` may exist in the repo without a blank import until you wire them in. See [auth.md](auth.md) for identity and permissions.
 For the module convention, see [Go SDK](internals/go-sdk.md).
 
 Every app has an **`app.yaml`** manifest (name, depends, nav, locales, models). Apps using **`internal/engine`** (`hellospec`, `status`, `identity`, `auth`) are spec-driven; others load the spec for manifest/nav and keep custom `Setup` code.

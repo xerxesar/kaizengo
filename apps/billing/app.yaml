@@ -1,0 +1,39 @@
+name: billing
+title: Billing
+summary: Draft purchase invoices created by the purchasing workflow
+depends:
+  - core
+  - identity
+  - auth
+  - permissions
+autoInstall: true
+
+nav:
+  label: Billing
+  route: billing
+  order: 57
+
+models:
+  - name: invoice_draft
+    internal: true
+    fields:
+      - { name: requestId, type: string, required: true }
+      - { name: title, type: string, required: true }
+      - { name: amount, type: int, required: true }
+
+queries:
+  - { name: invoiceDrafts, list: invoice_draft }
+  - { name: invoiceDraft, get: invoice_draft }
+
+commands:
+  - name: createInvoiceDraft
+    args:
+      - { name: requestId, type: string, required: true }
+      - { name: title, type: string, required: true }
+      - { name: amount, type: int, required: true }
+    returns: invoice_draft
+
+menus:
+  - id: drafts
+    label: Invoice drafts
+    model: invoice_draft

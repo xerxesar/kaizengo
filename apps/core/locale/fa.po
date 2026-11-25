@@ -66,6 +66,9 @@ msgstr "رفتن به خانه"
 msgid "keymap.shell.form-save"
 msgstr "ذخیره فرم"
 
+msgid "keymap.shell.data_refresh"
+msgstr "نوسازی داده‌ها"
+
 msgid "keymap.shell.search_focus"
 msgstr "تمرکز روی جستجو"
 
@@ -152,3 +155,42 @@ msgstr "برنامه مورد نظر یافت نشد"
 
 msgid "shell.not_found"
 msgstr "یافت نشد"
+
+msgid "k.form.save"
+msgstr "ذخیره"
+
+msgid "k.form.cancel"
+msgstr "لغو"
+
+msgid "k.form.create"
+msgstr "ایجاد"
+
+msgid "k.form.edit"
+msgstr "ویرایش"
+
+msgid "k.form.new"
+msgstr "جدید"
+
+msgid "k.form.saved"
+msgstr "ذخیره شد."
+
+msgid "k.form.created"
+msgstr "ایجاد شد."
+
+msgid "k.form.saving"
+msgstr "در حال ذخیره…"
+
+msgid "k.form.refresh"
+msgstr "نوسازی"
+
+msgid "k.relation.placeholder"
+msgstr "انتخاب…"
+
+msgid "k.relation.search"
+msgstr "جستجو…"
+
+msgid "k.relation.empty"
+msgstr "موردی نیست"
+
+msgid "k.relation.clear"
+msgstr "پاک کردن"

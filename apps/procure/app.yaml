@@ -1,0 +1,66 @@
+name: procure
+title: Purchasing
+summary: Purchase requests that start the approval workflow
+depends:
+  - core
+  - identity
+  - auth
+  - permissions
+  - workflow
+  - inventory
+  - billing
+uses:
+  - workflow.engine
+autoInstall: true
+
+nav:
+  label: Purchasing
+  route: procure
+  order: 58
+
+models:
+  - name: purchase_request
+    internal: true
+    fields:
+      - { name: title, type: string, required: true }
+      - { name: amount, type: int, required: true }
+      - { name: failReceipt, type: bool }
+
+queries:
+  - { name: purchaseRequests, list: purchase_request }
+  - { name: purchaseRequest, get: purchase_request }
+
+commands:
+  - { name: submitRequest, create: purchase_request }
+
+workflows:
+  - name: purchaseApproval
+    trigger:
+      command: submitRequest
+    steps:
+      - id: notifyManagers
+        type: notify
+        to: role:manager
+        message: Purchase request submitted
+      - id: waitApproval
+        type: approval
+        assignees: role:manager
+      - id: draftReceipt
+        type: command
+        command: inventory.createReceiptDraft
+        args:
+          requestId: $.input.id
+          title: $.input.title
+          fail: $.input.failReceipt
+      - id: draftInvoice
+        type: command
+        command: billing.createInvoiceDraft
+        args:
+          requestId: $.input.id
+          title: $.input.title
+          amount: $.input.amount
+
+menus:
+  - id: requests
+    label: Purchase requests
+    model: purchase_request

@@ -26,6 +26,11 @@ func main() {
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)
 			os.Exit(1)
 		}
+	case "dev":
+		if err := runDev(os.Args[2:]); err != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			os.Exit(1)
+		}
 	case "version", "-v", "--version":
 		fmt.Println(version)
 	case "help", "-h", "--help":
@@ -46,6 +51,7 @@ Usage:
 Commands:
   new-app    Bootstrap a new app under apps/
   gen-types  Generate apps/<app>/__types__ and locale/template.pot
+  dev        Go API + Vite shell (r = gen-types + API, R = shell, q = quit)
   version    Print CLI version
   help       Show this help
 

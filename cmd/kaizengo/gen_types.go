@@ -11,6 +11,10 @@ import (
 )
 
 func runGenTypes(args []string) error {
+	return generateAppTypes(args, true)
+}
+
+func generateAppTypes(args []string, verbose bool) error {
 	root, err := findModuleRoot()
 	if err != nil {
 		return err
@@ -39,6 +43,12 @@ func runGenTypes(args []string) error {
 		return fmt.Errorf("no apps with app.yaml found")
 	}
 
+	logf := func(format string, a ...any) {
+		if verbose {
+			fmt.Printf(format, a...)
+		}
+	}
+
 	var specs []appspec.AppSpec
 	for _, name := range apps {
 		appDir := filepath.Join(appsRoot, name)
@@ -51,11 +61,11 @@ func runGenTypes(args []string) error {
 			return fmt.Errorf("%s: %w", name, err)
 		}
 		if len(spec.Models) == 0 {
-			fmt.Printf("generated apps/%s/__types__ (no models)\n", name)
+			logf("generated apps/%s/__types__ (no models)\n", name)
 		} else {
 			for _, m := range spec.Models {
-				fmt.Printf("generated apps/%s/__types__/%s.go\n", name, m.Name)
-				fmt.Printf("generated apps/%s/__types__/%s.ts\n", name, m.Name)
+				logf("generated apps/%s/__types__/%s.go\n", name, m.Name)
+				logf("generated apps/%s/__types__/%s.ts\n", name, m.Name)
 			}
 		}
 		n, err := codegen.GenerateLocaleTemplate(spec, appDir)
@@ -63,7 +73,7 @@ func runGenTypes(args []string) error {
 			return fmt.Errorf("%s locale: %w", name, err)
 		}
 		if n > 0 {
-			fmt.Printf("generated apps/%s/locale/template.pot (%d keys)\n", name, n)
+			logf("generated apps/%s/locale/template.pot (%d keys)\n", name, n)
 		}
 	}
 	if !single {
@@ -71,7 +81,7 @@ func runGenTypes(args []string) error {
 		if err != nil {
 			return fmt.Errorf("platform locale: %w", err)
 		}
-		fmt.Printf("generated internal/platform/i18n/locale/template.pot (%d keys)\n", n)
+		logf("generated internal/platform/i18n/locale/template.pot (%d keys)\n", n)
 	}
 	return nil
 }

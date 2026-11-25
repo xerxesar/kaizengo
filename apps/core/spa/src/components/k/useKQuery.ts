@@ -15,6 +15,7 @@ import {
   type ModelView,
 } from '@/lib/model-client'
 import type { Column } from '@/lib/types'
+import { formatFieldValue, humanizeLabel } from '@/lib/labels'
 import {
   DEFAULT_PAGE_SIZE,
   usePaginationParams,
@@ -27,6 +28,7 @@ import type { SearchField, SearchTemplate } from './search/types'
 import type { KPaginationProps } from './KPagination'
 import type { KSearchProps } from './KSearch'
 import { topLevelGroupColumns } from './group-by'
+import { useScreenRecordOptional } from './k-screen-record'
 
 export type KQueryPaginationConfig = {
   pageSize?: number
@@ -147,38 +149,32 @@ function toSearchFields(
   if (fields?.length) {
     return fields.map((f) => ({
       key: f.key,
-      label: f.label,
+      label: humanizeLabel(f.label || f.key),
       type: f.type,
       values: f.values,
       relation: f.relation,
     }))
   }
-  return columns.map((c) => ({ key: c.key, label: c.label, type: 'string' }))
-}
-
-function formatCell(key: string, value: unknown): string {
-  if (value == null) return ''
-  if (key === 'updatedAt' || key === 'createdAt') {
-    try {
-      return new Date(String(value)).toLocaleString()
-    } catch {
-      return String(value)
-    }
-  }
-  return String(value)
+  return columns.map((c) => ({ key: c.key, label: humanizeLabel(c.label || c.key), type: 'string' }))
 }
 
 function buildColumns(
   keys: { key: string; label: string; width?: string; align?: string; widget?: string | null }[],
+  fields?: ModelField[],
 ): Column<ModelRecord>[] {
-  return keys.map((col) => ({
-    key: col.key,
-    label: col.label,
-    width: col.width,
-    align: (col.align as 'left' | 'center' | 'right' | undefined) ?? 'left',
-    widget: col.widget?.trim() || undefined,
-    render: (row: ModelRecord) => formatCell(col.key, row[col.key]),
-  }))
+  const types = new Map((fields ?? []).map((f) => [f.key, f.type]))
+  return keys.map((col) => {
+    const type = types.get(col.key)
+    return {
+      key: col.key,
+      label: humanizeLabel(col.label || col.key),
+      width: col.width,
+      align: (col.align as 'left' | 'center' | 'right' | undefined) ?? 'left',
+      widget: col.widget?.trim() || undefined,
+      type,
+      render: (row: ModelRecord) => formatFieldValue(col.key, row[col.key], type),
+    }
+  })
 }
 
 async function resolveListView(
@@ -244,6 +240,9 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
     onFilterChange: resetPage,
   })
 
+  const screenRecord = useScreenRecordOptional()
+  const dataRevision = screenRecord?.dataRevision ?? 0
+
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [items, setItems] = useState<ModelRecord[]>([])
@@ -304,7 +303,7 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
       setModelRef(`${nextApp}.${nextView.model}`)
       setView(nextView)
       setDeleteCommand(nextView.deleteCommand?.trim() || undefined)
-      setColumns(buildColumns(nextView.columns ?? []))
+      setColumns(buildColumns(nextView.columns ?? [], nextView.fields))
       setSearchFields(toSearchFields(nextView.fields, nextView.columns ?? []))
 
       const modelKey = `${nextApp}.${nextView.model}`
@@ -441,8 +440,11 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
       setError('')
       try {
         await deleteModelRecord(app, model, id, deleteCommand)
-        if (paging || searching) await refresh()
-        else {
+        if (screenRecord) {
+          screenRecord.notifyDataChanged()
+        } else if (paging || searching) {
+          await refresh()
+        } else {
           setItems((prev) => prev.filter((row) => String(row.id) !== id))
           setTotal((n) => Math.max(0, n - 1))
         }
@@ -450,7 +452,7 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
         reportError(e instanceof Error ? e.message : String(e))
       }
     },
-    [app, model, deleteCommand, paging, searching, refresh, reportError],
+    [app, model, deleteCommand, paging, searching, refresh, reportError, screenRecord],
   )
 
   useEffect(() => {
@@ -461,6 +463,11 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
     if (options.refreshToken != null && options.refreshToken > 0) void refresh()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [options.refreshToken])
+
+  useEffect(() => {
+    if (dataRevision > 0) void refresh()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataRevision])
 
   const groupColumns = useMemo(
     () => topLevelGroupColumns(columnField, groups, items),

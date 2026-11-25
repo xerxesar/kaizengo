@@ -35,6 +35,22 @@ EXAMPLES
   help domain
   man domain set-view`,
 
+	"workflow": `SYNOPSIS
+  workflow runs
+  workflow show <id>
+  workflow notifications
+  workflow approve <runId> <approved|rejected>
+
+DESCRIPTION
+  Inspects durable workflow runs and acks a waiting approval.
+  A failed step stays failed, notifies, and does not run later steps.
+  Submit a purchase request with run procure.submitRequest, then approve the run here.
+
+EXAMPLES
+  workflow runs
+  workflow show 6f0e
+  workflow approve 6f0e approved`,
+
 	"man": `SYNOPSIS
   man <command> [domain-sub]
 
@@ -212,6 +228,7 @@ func cmdHelp(_ *session, args []string) (string, any, error) {
 		{"Inspection", []string{"help", "man", "whoami", "apps", "ls", "describe", "plugins"}},
 		{"Invoke", []string{"query", "run", "gql"}},
 		{"Domain", []string{"domain"}},
+		{"Workflow", []string{"workflow"}},
 	}
 	var b strings.Builder
 	for _, g := range groups {
