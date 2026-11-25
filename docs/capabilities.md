@@ -89,7 +89,7 @@ Default backend is in-memory (dev-friendly). Set `KaizenGo_TYPESENSE_URL` and lo
 The Typesense addon:
 
 - Registers `platform.search.query` middleware so GraphQL `search` / SearchBar hits Typesense for indexed fields (falls back to memory on error or when unset)
-- Owns the search settings UI (`apps/typesense/spa`) and injects a **Search** tab into the Settings app via `exports.views` (`slot: tabs`)
+- Owns the search settings UI (`apps/typesense/views/SearchSettings.page.tsx`) and injects a **Search** tab into the Settings app via `exports.views` (`slot: tabs`)
 - Exposes GraphQL `searchConfig`, `updateSearchModelConfig`, `reindexSearchModel`
 
 ## Identity users — GraphQL contract

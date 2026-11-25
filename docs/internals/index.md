@@ -2,7 +2,7 @@
 
 How KaizenGo’s host and SDKs are structured and how data moves through the process. Trees, lifecycles, and data-flow maps for the host.
 
-SDK usage recipes: [Go SDK](go-sdk.md) · [React SPA](solid-sdk.md). Day-to-day workflow: [Development](../development/index.md).
+SDK usage recipes: [Go SDK](go-sdk.md) · [React SPA](react-spa.md). Day-to-day workflow: [Development](../development/index.md).
 
 ## Guides
 
@@ -10,7 +10,7 @@ SDK usage recipes: [Go SDK](go-sdk.md) · [React SPA](solid-sdk.md). Day-to-day 
 |-----|----------------|
 | [This page](index.md) | Layer map, project tree, boot & load lifecycle, mutation & UI data flows |
 | [Go SDK](go-sdk.md) | Engine, hooks runtime, extension dispatch, package map |
-| [React SPA](solid-sdk.md) | View registry, Vite aliases, `useKQuery` / K* ↔ GraphQL naming |
+| [React SPA](react-spa.md) | View registry, Vite aliases, `useKQuery` / K* ↔ GraphQL naming |
 | `AGENTS.md` | AI agent conventions + `.cursor/rules/` (repo root, not a site page) |
 
 ## Layer map
@@ -217,7 +217,7 @@ flowchart LR
 
 There is **one** shell SPA (`apps/core/spa`). Pages under `apps/<name>/views/*.page.tsx` are discovered at build time and keyed as `{app}.{ViewName}`.
 
-→ Writing pages: [React SPA](solid-sdk.md) · registry details: [React SPA](solid-sdk.md)
+→ Writing pages: [React SPA](react-spa.md#view-registry)
 
 ## Worked map: hellospec
 

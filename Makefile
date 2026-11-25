@@ -49,6 +49,7 @@ dev: generate
 	@trap 'kill 0' INT TERM EXIT; \
 	go run ./cmd/server & \
 	(cd $(SPA_DIR) && npm run dev) & \
+	make docs &\
 	wait
 
 cli:
@@ -68,9 +69,9 @@ proto:
 	protoc --go_out=. --go_opt=module=kaizengo --go-grpc_out=. --go-grpc_opt=module=kaizengo \
 		packages/sdk-go/plugin/proto/plugin.proto
 
-# Usage: make new-app NAME=notes TYPE=solid EXTRA='--with-graphql'
+# Usage: make new-app NAME=notes TYPE=react EXTRA='--with-graphql'
 new-app: cli
-	./bin/kaizengo new-app $(NAME) --type $(or $(TYPE),solid) $(EXTRA)
+	./bin/kaizengo new-app $(NAME) --type $(or $(TYPE),react) $(EXTRA)
 
 tidy:
 	go mod tidy

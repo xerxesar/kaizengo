@@ -26,7 +26,7 @@ Library: [`graphql-go/graphql`](https://github.com/graphql-go/graphql) + handler
 
 `/graphql` is behind `auth.RequireAuth`. Unauthenticated requests get **401**. Browser and SPA clients must send the session cookie (`credentials: 'include'`) or `Authorization: Bearer <sessionID>`. See [auth.md](auth.md).
 
-Some fields also enforce **permissions** (e.g. identity mutations, counter). Failures surface as GraphQL errors / forbidden from the resolver.
+Some fields also enforce **permissions** (e.g. identity mutations). Failures surface as GraphQL errors / forbidden from the resolver.
 
 ## Endpoint
 
@@ -88,14 +88,6 @@ query { identityMemberships { id userId orgUnitId role } }
 mutation { identityPostOrgUnit(name: "…", type: "team") { id name type } }
 ```
 
-**Counter** (`apps/counter` — also requires permissions)
-
-```graphql
-query { counter }
-mutation { addCounter(by: 1) }
-mutation { resetCounter }
-```
-
 **HelloSpec** (`apps/hellospec` — CQRS public API)
 
 ```graphql
@@ -117,17 +109,18 @@ mutation { updateSettings(locale: "fa", defaultCalendar: "persian", shellTitle: 
 
 ```graphql
 query { apps { name title version installed upgrade autoInstall depends } }
-mutation { installApp(name: "inventory") { name installed version } }
-mutation { upgradeApp(name: "inventory") { name version installedVersion } }
+mutation { installApp(name: "typesense") { name installed version } }
+mutation { upgradeApp(name: "typesense") { name version installedVersion } }
 ```
 
-**Notes** (`apps/notes` — ownership + sharing; requires permissions)
+**Domains** (platform meta — see [CLI](cli.md) `domain` / [Architecture](architecture.md))
 
 ```graphql
-query { notes { id title body access ownerId updatedAt } }
-mutation { createNote(title: "Hello", body: "…") { id access } }
-mutation { shareNote(noteId: "…", userId: "…", permission: "read") { userId permission } }
+query { platformDomains { app revision rebaseStatus loaded error } }
+mutation { platformApplyDomain(app: "crm", doc: "…yaml…", dryRun: true) { changes } }
 ```
+
+External **notes**-style apps ship as [gRPC plugins](grpc-plugins.md) (`plugins/notes`); their GraphQL fields appear after the plugin applies its domain.
 
 ## Client usage (SPA)
 
@@ -140,7 +133,7 @@ const res = await fetch('/graphql', {
   method: 'POST',
   credentials: 'include',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ query: '{ counter }' }),
+  body: JSON.stringify({ query: '{ hellospecGreetings { id message } }' }),
 })
 const { data, errors } = await res.json()
 ```
@@ -157,7 +150,7 @@ Keep mutable state in your app package, `Provide` it on the host if other apps n
 
 ```bash
 KaizenGo_APPS=core,identity ./bin/server
-# { counter } → Cannot query field "counter"
+# { hellospecGreetings } → Cannot query field "hellospecGreetings"
 ```
 
 ## Related

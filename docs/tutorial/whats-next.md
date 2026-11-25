@@ -31,7 +31,7 @@ Addons that listen to *other* apps use `extension.Register` / `extends:` in `app
 
 ## Where to read next
 
-[Development](../development/index.md) covers install and day-to-day workflow. [Platform](../platform.md) covers auth, ACL, GraphQL, and the CLI. [Internals](../internals/index.md) explain boot order, the Host bag, and data-flow maps. Package notes: [Go SDK](../internals/go-sdk.md), [React SPA](../internals/solid-sdk.md).
+[Development](../development/index.md) covers install and day-to-day workflow. [Platform](../platform.md) covers auth, ACL, GraphQL, and the CLI. [Internals](../internals/index.md) explain boot order, the Host bag, and data-flow maps. Package notes: [Go SDK](../internals/go-sdk.md), [React SPA](../internals/react-spa.md).
 
 ## Reference in this repo
 

@@ -55,7 +55,7 @@ Core wraps these with `auth.RequireAuth` (401 without a valid principal):
 - `POST` / `GET` `/graphql`
 - `GET` `/api/apps` (nav catalog for the shell)
 
-`/health`, `/auth/*`, static assets, and `/app-assets/*` stay public.
+`/health`, `/auth/*`, and static assets (including the built shell at `/app/*`) stay public.
 
 ### Shell
 

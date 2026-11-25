@@ -19,7 +19,7 @@ Start with **Tutorial → Develop a Kaizen app**.
 | [Tutorial](tutorial/index.md) | Run the platform, app anatomy, Todo app, hooks, advanced pages |
 | [Development](development/index.md) | [Installation](installation.md), [workflow](development/workflow.md), [platform APIs](development/platform.md) |
 | [Platform](platform.md) | [Apps](apps.md), [auth](auth.md), [ACL](acl.md), [capabilities](capabilities.md), [GraphQL](graphql.md), [CLI](cli.md), [external Go apps](grpc-plugins.md) |
-| [Reference](internals/index.md) | Internals, [Go SDK](internals/go-sdk.md), [React SPA](internals/solid-sdk.md) |
+| [Reference](internals/index.md) | Internals, [Go SDK](internals/go-sdk.md), [React SPA](internals/react-spa.md) |
 | [Extension plan](extension-platform.md) | Capabilities, global hooks, shared UI — roadmap |
 
 ## Quick start
@@ -35,6 +35,5 @@ Or for hot UI reload:
 
 ```bash
 make cli            # builds bin/kaizengo
-make spa-build      # once: build all app modules
-make dev APP=clock  # Go :8080 + Vite :5173/app/ + watch one app
+make dev            # Go :8080 + Vite :5173/app/ (all app views in one bundle)
 ```

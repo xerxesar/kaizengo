@@ -11,7 +11,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// PageSuffix marks a Solid page under views/ as a menu-mountable page.
+// PageSuffix marks a React page under views/ as a menu-mountable page.
 const PageSuffix = ".page.tsx"
 
 type fileSpec struct {

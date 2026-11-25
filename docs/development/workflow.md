@@ -23,36 +23,35 @@ Open **http://localhost:5173/app/** → sign in → open any app from the Apps m
 | What you edit | What happens |
 |---------------|--------------|
 | `apps/core/spa/src/` (shell, login, K*) | Vite HMR — instant |
-| `apps/*/views/*.tsx` (app views) | Vite HMR — instant |
+| `apps/*/views/*.page.tsx` (app views) | Vite HMR — instant |
 | Go code (`apps/*/module.go`, services) | Restart `make dev` (or run Go in a separate terminal) |
 
 ### Commands
 
 ```bash
-make dev              # Go + central Vite SPA
+make dev              # Go + central Vite SPA (also runs make generate)
+make dev-server       # Go API only
+make dev-apps         # Vite shell only
+make generate         # Regenerate apps/*/__types__ and locale/template.pot
 make spa-build        # production SPA build
 make run              # production build + Go (no HMR)
 ```
 
-### First-time / switching modules
+All app views (`apps/*/views/*.page.tsx`) compile into the **single** central SPA via the view registry — there is no per-app Vite bundle or `make dev APP=…` flag.
 
-- **`make dev APP=clock`** builds and watches clock automatically.
-- To **click around other apps** without watchers, run **`make spa-build`** once. Their prebuilt `dist/` bundles are served from Go.
-- Default login: `admin@kaizengo.local` / `changeme`
+Default login: `admin@kaizengo.local` / `changeme`
 
 ### Split terminals (optional)
 
-Same as `make dev APP=clock`, but easier to read logs:
+Easier log separation than one `make dev`:
 
 ```bash
 # Terminal 1
-make run
+make dev-server
 
 # Terminal 2
-cd apps/core/spa && npm run dev
-
-# Terminal 3
-cd apps/clock/spa && npm run dev
+make dev-apps
+# or: cd apps/core/spa && npm run dev
 ```
 
 ## Debugging
@@ -60,12 +59,10 @@ cd apps/clock/spa && npm run dev
 | Layer | Where to look |
 |-------|----------------|
 | Shell UI | Browser DevTools on `:5173/app/` |
-| Mounted app | DevTools Network → `spa.js?dev=…` should be 200 |
+| App views | Vite HMR in the `dev-apps` terminal; views resolve via `apps/core/spa/src/lib/views/registry.ts` |
 | GraphQL | http://localhost:8080/playground |
 | Go API | Terminal running `go run ./cmd/server` |
 | Auth | Network tab → `/auth/me`, `/auth/login` |
-
-After editing a mounted app, wait for the terminal line `built in …ms` from that app's watcher before expecting UI changes.
 
 ## PostgreSQL
 
@@ -73,7 +70,7 @@ Apps with models need PostgreSQL. Start a local instance with Docker:
 
 ```bash
 make db-up          # starts Postgres and creates .env if missing
-make dev APP=hello  # loads DSN from .env automatically
+make dev            # loads DSN from .env automatically
 ```
 
 | Command | Action |
@@ -107,7 +104,6 @@ Docker maps Postgres to host port **6432** (not 5432) so it does not clash with 
 | `KaizenGo_IDENTITY_SCHEMA` | Identity schema (default `identity`) |
 | `KaizenGo_AUTH_SCHEMA` | Auth schema (default `auth`) |
 | `KaizenGo_PERMISSIONS_SCHEMA` | Permissions schema (default `permissions`) |
-| `KaizenGo_NOTES_SCHEMA` | Notes schema in PostgreSQL (default `notes`) |
 | `KaizenGo_MONGO_URI` | Optional Mongo URI for projection sinks |
 | `KaizenGo_ADMIN_EMAIL` | Seed admin email (default `admin@kaizengo.local`) |
 | `KaizenGo_ADMIN_PASSWORD` | Seed admin password (default `changeme`) |

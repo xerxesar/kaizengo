@@ -25,7 +25,7 @@ The engine turns `app.yaml` into model CRUD, GraphQL, nav, and [ACL checks](acl.
 |---------|---------|
 | [Architecture](architecture.md) | 3+1 layers, GraphQL vs gRPC, CLI, dynamic domain |
 | [Tutorial](tutorial/index.md) | Build a first app on the spec path |
-| [Development](development/index.md) | Install the repo, `make dev`, platform APIs (time, i18n, settings) |
+| [Development](development/index.md) | Install, `make dev`, platform APIs, [Domains UI](development/domains-ui.md) testing |
 | [Platform](platform.md) | Apps, auth, ACL, capabilities, GraphQL, CLI, external Go apps |
 | [Reference](internals/index.md) | Internals, Go SDK, React SPA |
 | [Extension plan](extension-platform.md) | Roadmap for cross-app addons |

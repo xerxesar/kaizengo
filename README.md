@@ -52,10 +52,10 @@ Or run with hot-reload during development:
 
 ```bash
 cd apps/core/spa && npm install && cd -
-make dev APP=clock   # Go :8080 + Vite :5173/app/ + watch one app
+make dev   # Go :8080 + Vite :5173/app/ — shell and every app view hot-reload together
 ```
 
-Open **http://localhost:5173/app/** (Vite `base` is `/app/`). Sign in with `admin@kaizengo.local` / `changeme`. Use `make spa-build` once to browse every module without watchers. See [Development](docs/development/index.md) and [Auth](docs/auth.md).
+Open **http://localhost:5173/app/** (Vite `base` is `/app/`). Sign in with `admin@kaizengo.local` / `changeme`. See [Development](docs/development/index.md) and [Auth](docs/auth.md).
 
 
 ## Documentation
@@ -73,16 +73,17 @@ Open **http://localhost:5173/app/** (Vite `base` is `/app/`). Sign in with `admi
 ## Create a new app
 
 ```bash
-./bin/kaizengo new-app notes
-make spa-build
+make cli
+./bin/kaizengo new-app myapp
+make generate && make dev   # views under apps/myapp/views/ hot-reload in the shell
 ```
 
-Details: [CLI](docs/cli.md) · [Apps system](docs/apps.md) · [React SPA](docs/internals/solid-sdk.md)
+Details: [CLI](docs/cli.md) · [Apps system](docs/apps.md) · [React SPA](docs/internals/react-spa.md)
 
 ## Project layout
 
 ```text
-apps/           # Registered apps (core shell, identity, clock, …)
+apps/           # Registered apps (core, identity, hellospec, settings, …)
 packages/
   sdk-go/       # Go app SDK contracts (appspec, acl, i18n, views, plugin)
 cmd/            # server, kaizen runtime CLI, kaizengo scaffolding CLI

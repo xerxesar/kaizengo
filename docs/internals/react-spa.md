@@ -154,11 +154,35 @@ export default function GreetingForm() {
 }
 ```
 
+## View registry
+
+Menu leaves resolve to React components in `apps/core/spa/src/lib/views/registry.ts`:
+
+```text
+{app}Menus → ViewHost → resolveView({ app, view, component, model })
+```
+
+| Menu metadata | Resolution |
+|---------------|------------|
+| `view: GreetingList` (no `path` in spec) | `ModelRecordPage` — layout from `{app}Views` / `SpecLayout` |
+| `view: GreetingBoard` with `path: views/GreetingBoard.page.tsx` | Eager glob: `viewByKey.get("hellospec.GreetingBoard")` |
+| `component: platform.SearchBar` | `exports.components` → `registerComponentExport` (addon injection) |
+| `model:` only | `ModelRecordPage` for record chrome |
+
+Build-time discovery:
+
+```ts
+import.meta.glob('@apps/*/views/**/*.page.tsx', { eager: true })
+// keys: {app}.{Name}  e.g. hellospec.GreetingBoard
+```
+
+Cross-app pages and shell widgets can be registered explicitly when a glob edge case needs it (see `settings.Domains` in the same file). There is **no** per-app Vite bundle and **no** runtime `/app-assets/<app>/spa.js` load — everything ships in the central `make spa-build` output.
+
 ## Auth and routing
 
 - Go owns sessions (`/auth/*`, GraphQL `RequireAuth`).
 - The SPA checks `/auth/me` client-side and mounts Login vs shell.
-- `react-router` basename `/app`; menu-driven views resolve via ViewHost + `*.page.tsx` registry (not one Next/file route per Go view).
+- `react-router` basename `/app`; menu-driven views go through **ViewHost** + the registry above (not one file route per menu leaf).
 
 ## Dependencies
 

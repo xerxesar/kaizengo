@@ -4,7 +4,7 @@ How apps use kernel APIs: time, i18n, settings, and the fork-vs-patch model.
 
 Part of [Development](index.md). Driver registration and catalog loading internals: [Internals](../internals/index.md) · [Go SDK](../internals/go-sdk.md).
 
-kaizengo follows a **Linux-like** model: a small platform (“kernel”) exposes stable APIs; **apps** are products that *use* the platform. Customize a product by **forking the app**, not by patching another app’s internals.
+kaizengo follows a **Linux-like** model: a small platform (“kernel”) exposes stable APIs; **apps** are products that *use* the platform. Customize a product by **forking the app**, not by patching another app's internals.
 
 ## Settings
 
@@ -13,11 +13,12 @@ The **settings** app (`apps/settings`) is the UI for platform + shell knobs:
 | Setting | Backed by | Effect |
 |---------|-----------|--------|
 | Locale | `i18n.SetLocale` | Active catalog for `i18n.T`, GraphQL `i18n`, nav titles, and `dir`/`lang` on `<html>` |
-| Default calendar | `config.DefaultCalendar` | Clock uses it when no calendar arg is passed |
+| Default calendar | `config.DefaultCalendar` | Platform `ptime.Format` default when no calendar arg is passed |
 | Shell title | `config.ShellTitle` | Core SPA brand; live via `kaizengo:settings` event |
 
 GraphQL: `settings`, `updateSettings(locale, defaultCalendar, shellTitle)`.
 Locales are returned as `{ id, name, dir }` — Farsi (`fa`) has `dir: "rtl"`.
+The settings query also lists registered calendars from `internal/platform/time`.
 
 ## Time / calendars
 
@@ -34,7 +35,7 @@ ptime.Format("persian", time.Now())
 2. `init()` → `ptime.Register(yourCalendar)`
 3. Blank-import it from `internal/platform/drivers`
 
-Clock already lists registered calendars via GraphQL `clockCalendars` / `clockNow`.
+Apps read the user's default calendar from settings (`defaultCalendar` on the `settings` query) and format timestamps with `ptime.Format` in Go or display using app-specific views.
 
 ## Localization
 
@@ -49,16 +50,16 @@ apps/<name>/locale/fa.po
 ```
 
 ```po
-msgid "clock.title"
-msgstr "Clock"
+msgid "hellospec.menu.greetings"
+msgstr "Greetings"
 ```
 
 `make generate` writes `locale/template.pot` (msgid list). Translate in `en.po` / `fa.po`.
 
-Load in the app’s `Setup`:
+Load in the app's `Setup` (engine apps do this automatically from `app.yaml` `locales:`):
 
 ```go
-i18n.MustLoadLocaleDir("apps/clock/locale")
+i18n.MustLoadLocaleDir("apps/hellospec/locale")
 ```
 
 Platform/nav strings live in embedded `internal/platform/i18n/locale/*.po`.
@@ -68,18 +69,18 @@ Platform/nav strings live in embedded `internal/platform/i18n/locale/*.po`.
 ```go
 import "kaizengo/packages/sdk-go/i18n"
 
-i18n.T("clock.title")
+i18n.T("hellospec.menu.greetings")
 i18n.Tf("welcome.user", name)
-i18n.Error("inventory.error.qty_positive")
+i18n.Error("hellospec.error.message_required")
 ```
 
-App Go should import `kaizengo/packages/sdk-go/i18n`, not `internal/platform/i18n`. The engine loads each app’s `locale/*.po` at Setup.
+App Go should import `kaizengo/packages/sdk-go/i18n`, not `internal/platform/i18n`. The engine loads each app's `locale/*.po` at Setup.
 
 GraphQL:
 
 ```graphql
 query {
-  i18n(prefix: "clock.") {
+  i18n(prefix: "hellospec.") {
     locale
     dir
     entries { key value }
@@ -96,7 +97,7 @@ import { t, setI18nLocale, syncDocumentLocale } from '@/lib'
 const { locale } = await syncDocumentLocale()
 setI18nLocale(locale)
 
-t('clock.title') // from Vite-compiled apps/*/locale/*.po
+t('hellospec.menu.greetings') // from Vite-compiled apps/*/locale/*.po
 ```
 
 `.po` files stay the source of truth (Go loads them for menus and GraphQL). Vite compiles them into the SPA at build/dev time so `t()` is synchronous. GraphQL `i18n` remains for server-rendered labels (`GET /api/apps`).
@@ -122,8 +123,8 @@ t('clock.title') // from Vite-compiled apps/*/locale/*.po
 |-------|-----|
 | New calendar for everyone | Platform driver + blank-import in `drivers` |
 | New language for an app | Add `apps/<app>/locale/<id>.po` (+ platform `nav` .po if needed) |
-| Different Clock UX for a customer | Fork `apps/clock` → ship `apps/acme_clock` |
-| Patch Clock from another app | **Don’t** — not supported by design |
+| Different HelloSpec UX for a customer | Fork `apps/hellospec` → ship `apps/acme_hellospec` |
+| Patch another app's views from code | Use `exports.components` / `extends` on an addon app — not private imports |
 | Login / sessions / org users | Use `auth` + `identity` + `internal/auth` ([auth.md](../auth.md)) |
 | Authorize an action | Use `permissions` / `acl.Authorizer` — see [ACL system](../acl.md) |
 | Cross-app behavior (audit, search) | Install an addon app; use [extension points](../extension-platform.md) |
@@ -141,5 +142,5 @@ Cross-app addons register on global extension points instead of patching product
 
 ## Try it
 
-1. Open **Apps → Settings**: set locale **فارسی (rtl)**, default calendar **Persian** — the shell flips to RTL and labels switch to Farsi.
-2. Open **Apps → Clock**: copy comes from `apps/clock/locale/*.po`; Jalali formatting via `clockNow`.
+1. Open **Apps → Settings**: set locale **فارسی (rtl)** and default calendar **Persian** — the shell flips to RTL and labels switch to Farsi.
+2. Open **Apps → HelloSpec**: copy comes from `apps/hellospec/locale/*.po`; timestamps in views respect the selected calendar when you format them with platform time helpers in Go hooks or custom pages.

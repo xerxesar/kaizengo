@@ -88,7 +88,7 @@ export {
   type MenuState,
   type LayoutRegistry,
 } from './layout-context'
-export { appModuleUrl, contentAppForMenu, type SpaMountContext } from './spa-mount'
+export { contentAppForMenu, type SpaMountContext } from './spa-mount'
 export {
   fetchI18n,
   applyLocale,

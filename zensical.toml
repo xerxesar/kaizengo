@@ -29,6 +29,7 @@ nav = [
     "installation.md",
     { "Workflow" = "development/workflow.md" },
     { "Platform APIs" = "development/platform.md" },
+    { "Domains UI" = "development/domains-ui.md" },
   ] },
   { "Platform" = [
     "platform.md",
@@ -43,7 +44,7 @@ nav = [
   { "Reference" = [
     "internals/index.md",
     { "Go SDK" = "internals/go-sdk.md" },
-    { "React SPA" = "internals/solid-sdk.md" },
+    { "React SPA" = "internals/react-spa.md" },
   ] },
   { "Extension plan" = "extension-platform.md" },
 ]

@@ -23,9 +23,9 @@ npm install
 cd -
 ```
 
-App SPAs install their own deps the first time you build them (`make spa-build` or `make build`).
+All app views compile into that single bundle; there are no separate per-app npm projects.
 
-## Build the server + SPAs
+## Build the server + SPA
 
 ```bash
 make build
@@ -33,10 +33,9 @@ make build
 
 This:
 
-1. Runs GraphQL Code Generator for the core shell (optional typed client)
-2. Builds `apps/core/spa` → `apps/core/spa/dist`
-3. Builds every app listed in `APP_SPAS` (counter, identity, notes, clock, status, settings, oracle, …)
-4. Compiles `./cmd/server` → `bin/server`
+1. Runs `kaizengo gen-types` (`make generate`) for `apps/*/__types__` and `locale/template.pot`
+2. Builds `apps/core/spa` → `apps/core/spa/dist` (shell + every `apps/*/views/*.page.tsx`)
+3. Compiles `./cmd/server` → `bin/server`
 
 ## Install the CLI
 

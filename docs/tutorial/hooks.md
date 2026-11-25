@@ -34,7 +34,7 @@ func init() {
 }
 ```
 
-Blank-import that package from the app (see `apps/inventory/models.go`). `engine.New` picks the hooks up automatically.
+Alternatively register in `module.go` with `module.Register(app.Hooks("task", taskHooks()))` as in the block above — the engine picks hooks up during `Setup`.
 
 ## Trim titles
 

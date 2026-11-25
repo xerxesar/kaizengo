@@ -1,6 +1,8 @@
 # Extension platform plan
 
-**Status:** design plan. The running UI is the React SPA in `apps/core/spa` (`@/k`, `@/lib`, `@/components/ui`). Names below that say `@kaizengo/sdk-solid` are this plan’s sketch of that shared UI layer. Shipped behavior is [Platform](platform.md), [capabilities](capabilities.md), and [external Go apps](grpc-plugins.md).
+**Status:** living roadmap. **Shipped today:** capability validation (`provides` / `uses`), global extension registry + `app.yaml` `extends`, view/menu `exports` for addons (`apps/typesense` injects `platform.SearchBar`), audit/typesense addon apps, external Go apps over gRPC ([grpc-plugins.md](grpc-plugins.md)). **Still open:** packaged cross-app React widgets (e.g. `UserPicker`) and a dedicated platform search GraphQL field beyond list `KSearch`.
+
+The UI is one React shell: `apps/core/spa` (`@/k`, `@/lib`, `@/components/ui`). Product and addon views compile into that bundle — see [React SPA](internals/react-spa.md).
 
 **Goal:** Odoo-like composability (install an addon → behavior changes across apps) **without** Odoo-style `_inherit` (no app patches another app’s code or generated artifacts).
 
@@ -16,8 +18,8 @@
 | Per-app `Hooks` in `module.go` | Only the owning app can register |
 | `host.Provide` / `Lookup` | Ad hoc Go coupling |
 | GraphQL flat schema | Public API, but no formal `uses` / `provides` |
-| `@kaizengo/sdk-solid/ui` | Shared widgets, no pluggable backends (search) |
-| Notes → `users(orgId)` | Works, but types/clients duplicated per SPA |
+| Shared React widgets | Live in the core shell (`@/k`, `@/components/shell`); no separate npm SDK package yet |
+| Custom views → `users(orgId)` | Works via GraphQL + `@/lib`; reusable pickers not extracted yet |
 
 We cannot install `typesense` and have every list view upgrade automatically. We cannot extend `hellospec.greeting.beforeCreate` from a separate addon module.
 
@@ -48,18 +50,17 @@ We cannot install `typesense` and have every list view upgrade automatically. We
                            │
         ┌──────────────────┼──────────────────┐
         ▼                  ▼                  ▼
-  sdk/engine          apps/notes         apps/identity
-  emits points        manual emit        provides capabilities
+  sdk/engine          plugins/notes      apps/identity
+  emits points        gRPC domains       provides capabilities
         │                  │                  │
         └──────────────────┴──────────────────┘
                            │
 ┌──────────────────────────▼──────────────────────────────────┐
-│  packages/sdk-solid — components (UserPicker), clients (identity) │
-│  packages/sdk-solid/ui — SearchInput → platform.search                │
+│  apps/core/spa — ViewHost, registry, K*, exports.components   │
 └──────────────────────────┬──────────────────────────────────┘
                            │
 ┌──────────────────────────▼──────────────────────────────────┐
-│  internal/platform — search, (future: audit, notify)        │
+│  internal/platform — search driver, time, i18n, …             │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -109,17 +110,15 @@ platform.search.query                  # driver slot
 
 Handlers receive a context struct (same shape as today’s `engine.HookContext`, extended with `Point`, `Priority`).
 
-### SDK components
+### Shared UI (today vs plan)
 
-Reusable SPA building blocks backed by published GraphQL:
+| Need | Today | Planned |
+|------|-------|---------|
+| List/search chrome | `KSearch`, `SearchBar` (`apps/typesense` exports into list toolbars) | Backend-aware `SearchInput` for global GraphQL `search` |
+| Identity pickers | Call GraphQL from your `views/*.page.tsx` via `@/lib` | Extract `UserPicker` / `OrgUnitTree` under `apps/core/spa` or a small shared package |
+| Cross-app injection | `exports.components` + `exports.views` in addon `app.yaml` | Component catalog GraphQL for discovery |
 
-| Component | Capability | Package |
-|-----------|------------|---------|
-| `UserPicker`, `UserTable` | `identity.users` | `packages/sdk-solid/identity` |
-| `SearchInput` (backend-aware) | `platform.search` | `packages/sdk-solid/ui` + `packages/sdk-solid/search` |
-| `OrgUnitTree` | `identity.organizations` | `packages/sdk-solid/identity` |
-
-Apps import from `@kaizengo/sdk-solid`, not from `apps/identity/spa`.
+Apps import platform code from `@/k` and `@/lib`, not from a removed `packages/sdk-solid` tree.
 
 ---
 
@@ -131,7 +130,7 @@ Apps import from `@kaizengo/sdk-solid`, not from `apps/identity/spa`.
 
 - [ ] This plan reviewed and linked from [internals/go-sdk.md](internals/go-sdk.md) and [development/platform.md](development/platform.md)
 - [ ] Glossary in [apps.md](apps.md): *capability*, *extension point*, *addon*, *provider*
-- [ ] Inventory of existing cross-app calls (Notes→users, counter→permissions, etc.)
+- [ ] Inventory of existing cross-app calls (plugins/notes→users, typesense→engine hooks, etc.)
 
 **Exit criteria:** team agrees on naming conventions and non-goals (no xpath view inherit).
 
@@ -148,7 +147,7 @@ Apps import from `@kaizengo/sdk-solid`, not from `apps/identity/spa`.
 - [ ] Add `provides` / `uses` to existing `app.yaml` files:
   - `identity` → provides users, orgs, auth
   - `permissions` → provides rbac
-  - `notes`, `hellospec`, `counter` → uses identity + permissions as needed
+  - `hellospec`, `typesense`, `audit` → uses / provides as needed
 - [ ] `host` helper: `ValidateCapabilities(loaded []Manifest)` or run in `module.Load` after resolve
 
 **Exit criteria:** server refuses to start if `notes` declares `uses: [identity.users]` but identity not loaded.
@@ -178,17 +177,15 @@ Apps import from `@kaizengo/sdk-solid`, not from `apps/identity/spa`.
 
 ---
 
-### Phase 3 — Identity SDK client + components (4–6 days)
+### Phase 3 — Identity client + components (4–6 days)
 
 **Deliverables**
 
-- [ ] `packages/sdk-solid/identity/`:
-  - `client.ts` — `fetchUsers`, `fetchUser`, types (move from Notes duplication)
-  - `UserPicker.tsx`, `UserTable.tsx` (minimal)
-- [ ] Export from `packages/sdk-solid/package.json`
-- [ ] Refactor `apps/notes/spa` to use SDK client + `UserPicker` for share dialog
-- [ ] GraphQL documented as stable under [auth.md](auth.md) or new `docs/capabilities.md`
-- [ ] `identity` app.yaml lists `provides: [identity.users, …]`
+- [ ] Shared `fetchUsers` / `fetchUser` helpers next to `@/lib` (or a thin `packages/` module)
+- [ ] `UserPicker.tsx`, `UserTable.tsx` (minimal) in the core shell
+- [ ] Example consumer in a tutorial or `plugins/notes` view
+- [x] GraphQL documented under [auth.md](auth.md) / [capabilities.md](capabilities.md)
+- [x] `identity` app.yaml lists `provides: [identity.users, …]`
 
 **Exit criteria:** new engine app can add assignee field with `<UserPicker />` and zero custom GraphQL.
 
@@ -204,9 +201,8 @@ Apps import from `@kaizengo/sdk-solid`, not from `apps/identity/spa`.
 - [ ] `packages/sdk-go/appspec`: optional `search.collections[]` on models
 - [ ] Engine: `AfterCreate`/`AfterUpdate`/`AfterDelete` → `search.Upsert/Delete` when collection declared
 - [ ] GraphQL: `search(q: String!, collections: [String!]): [SearchHit!]!`
-- [ ] `@kaizengo/sdk-solid/ui/SearchInput` — debounced query → GraphQL `search` → `onResults` callback
-- [ ] Migrate Notes list filter to `SearchInput` (Typesense-ready)
-- [ ] Stub app `apps/search` or `apps/typesense` (driver only, env-gated) registering `platform.search.backend`
+- [ ] Global `SearchInput` — debounced query → GraphQL `search` → `onResults` callback (list views already use `KSearch` + `platform.search.query`)
+- [x] `apps/typesense` addon registers `platform.search.backend` and list toolbar exports
 
 **Exit criteria:** with noop backend, behavior unchanged; with typesense driver, Notes search hits remote index without Notes code changes.
 
@@ -243,16 +239,16 @@ Apps import from `@kaizengo/sdk-solid`, not from `apps/identity/spa`.
         slot: toolbar
         component: platform.SearchBar
   ```
-- [ ] SPA shell or engine SPA reads slot manifest and dynamic-imports SDK components
+- [x] SPA shell reads slot manifest from `exports.views` and mounts exported components
 
-**Exit criteria:** typesense addon injects search bar into hellospec list without editing hellospec SPA.
+**Exit criteria:** typesense addon injects search bar into hellospec list without editing hellospec SPA. **Met today** via `apps/typesense/app.yaml` `exports.views`.
 
 ---
 
 ## Non-goals (explicit)
 
 - Odoo `_inherit` on models or views
-- Runtime patching of Go types or Solid AST
+- Runtime patching of Go types or React view trees
 - Cross-app direct database joins
 - Automatic GraphQL schema merging / federation per app
 - Extension handlers in interpreted scripts (WASM/JS) — Go only for v1
@@ -263,11 +259,11 @@ Apps import from `@kaizengo/sdk-solid`, not from `apps/identity/spa`.
 
 | App | Phase 1 | Phase 2 | Phase 3 | Phase 4 |
 |-----|---------|---------|---------|---------|
-| hellospec | uses/provides | extension proof target | — | search yaml |
-| notes | uses/provides | manual extension emit in service | UserPicker | SearchInput |
-| identity | provides | — | publish SDK | — |
-| counter | uses/provides | optional audit point | — | — |
-| clock, status, … | app.yaml only | — | — | — |
+| hellospec | target app | `exports.views` search bar | — | `search:` yaml |
+| typesense | addon | wildcard model hooks | SearchBar export | driver env |
+| audit | addon | mutation logging hooks | — | — |
+| identity | provides users/orgs | — | shared pickers (planned) | — |
+| plugins/notes | external domain | gRPC hooks | custom views in plugin | search index |
 
 ---
 
@@ -286,8 +282,8 @@ Apps import from `@kaizengo/sdk-solid`, not from `apps/identity/spa`.
 ## Success metrics
 
 1. **Audit addon** logs all engine model mutations with zero per-app code.
-2. **Notes** uses `@kaizengo/sdk-solid/identity` — no local `IdentityUser` type copy.
-3. **Typesense addon** indexes hellospec + notes via wildcard hook + yaml `search:` — no edits to those apps’ hooks.go.
+2. **Notes plugin** uses GraphQL `users` / generated types — no duplicated identity store.
+3. **Typesense addon** indexes models via wildcard hooks + yaml `search:` — no edits to product apps’ `hooks.go`.
 4. **New app** `uses: [identity.users]` fails fast if identity not in `KaizenGo_APPS`.
 5. Docs: a third-party developer can build an addon from [internals/go-sdk.md](internals/go-sdk.md) + this plan alone.
 
@@ -297,7 +293,7 @@ Apps import from `@kaizengo/sdk-solid`, not from `apps/identity/spa`.
 
 Week 1: **Phase 1 + Phase 2** (capabilities validation + global extension registry + audit proof).
 
-Week 2: **Phase 3** (identity SDK package + Notes refactor).
+Week 2: **Phase 3** (shared identity pickers + plugin/notes example).
 
 Defer Phase 4 (search platform) until extension registry is proven — search is the first real addon consumer of wildcards.
 

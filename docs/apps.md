@@ -21,7 +21,7 @@ kaizengo is organized as a **platform kernel** plus **apps** (products):
 | `permissions` | RBAC service + Identity Access UI (`exports.menus`); guards engine CRUD — see [ACL system](acl.md) |
 | `settings` | Locale, default calendar, shell title |
 
-Bundled apps include **appman**, **hellospec**, **inventory**, **settings**, **typesense**, and **audit**. See [auth.md](auth.md) for identity and permissions.
+Compiled-in apps (see `apps/apps.go`) include **core**, **auth**, **identity**, **permissions**, **appman**, **settings**, **hellospec**, **typesense**, and **audit**. Additional sample trees such as `apps/status` may exist in the repo without a blank import until you wire them in. See [auth.md](auth.md) for identity and permissions.
 For the module convention, see [Go SDK](internals/go-sdk.md).
 
 Every app has an **`app.yaml`** manifest (name, depends, nav, locales, models). Apps using **`internal/engine`** (`hellospec`, `status`, `identity`, `auth`) are spec-driven; others load the spec for manifest/nav and keep custom `Setup` code.
@@ -72,15 +72,15 @@ host.GQL.RegisterMutation("…", &graphql.Field{…})
 The core SPA (after login):
 
 1. `GET /api/apps` → nav catalog (requires session; see [auth.md](auth.md))
-2. On route change → resolve menu view → render matching `apps/<app>/views/<View>.tsx`
+2. On route change → `ViewHost` resolves menu metadata → `apps/<app>/views/<View>.page.tsx` or dynamic `ModelRecordPage`
 
-All views compile into the single central SPA at `apps/core/spa`. See [React SPA](internals/solid-sdk.md).
+All views compile into the single central SPA at `apps/core/spa`. See [React SPA](internals/react-spa.md).
 
 ## Creating an app without touching core
 
 1. Add `apps/myapp` (or use `kaizengo new-app`)
 2. Blank-import in `apps/apps.go`
-3. Add views under `apps/myapp/views/` (one `.tsx` per menu view)
+3. Add views under `apps/myapp/views/` (one `*.page.tsx` per menu `view:` that uses `path:` in `app.yaml`)
 4. Do **not** edit `apps/core` for GraphQL or nav — register on `host` in your `Setup`
 5. Locales load automatically from `apps/myapp/locale/*.po`; use `i18n.T` / `i18n.Error` from `kaizengo/packages/sdk-go/i18n`
 
@@ -99,7 +99,7 @@ Platform apps (`core`, `identity`, `auth`, `permissions`, `appman`, `settings`) 
 
 ```bash
 # Dev override: load exactly this list (still compiled in)
-KaizenGo_APPS=core,identity,auth,permissions,appman,inventory ./bin/server
+KaizenGo_APPS=core,identity,auth,permissions,appman,hellospec ./bin/server
 ```
 
 Install and upgrade from the App Manager UI (or GraphQL `installApp` / `upgradeApp`). That applies `apps/<name>/migrations/*.sql` and stamps `kaizengo.installed_apps`.

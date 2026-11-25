@@ -35,7 +35,7 @@ Problems in a view (unknown component, field, model, or kind) show in the panel 
 | `labelKey` | `msgid` in `locale/*.po` (and platform nav catalogs) |
 | `locales` id | `locale/<id>.po` |
 | `extends.handler` | `RegisterNamed("…")` in the app's Go code |
-| `exports.components.module` | the Solid/TS module |
+| `exports.components.module` | the React/TS module (`@apps/...`) |
 | `exports.*.app` | the target app's `app.yaml` |
 
 **Shift+F12** (Find All References) lists the other side: `uses` of a capability, `relation` fields of a model, menus that point at a view.

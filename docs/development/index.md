@@ -2,7 +2,7 @@
 
 How to work in this repository: install it, run it, and call platform services (time, i18n, settings).
 
-Product systems (apps, auth, ACL, GraphQL, the CLI) live under [Platform](../platform.md). Host mechanics and UI contracts live under **Reference**: [Internals](../internals/index.md) · [Go SDK](../internals/go-sdk.md) · [React SPA](../internals/solid-sdk.md).
+Product systems (apps, auth, ACL, GraphQL, the CLI) live under [Platform](../platform.md). Host mechanics and UI contracts live under **Reference**: [Internals](../internals/index.md) · [Go SDK](../internals/go-sdk.md) · [React SPA](../internals/react-spa.md).
 
 | Guide | Use when you need to… |
 |-------|------------------------|
@@ -27,4 +27,4 @@ apps/<name>/
 | Host APIs (in-tree) | `kaizengo/internal/engine`, `…/extension`, `…/module` |
 | UI | `@/k`, `@/lib`, `@/components/ui` in `apps/core/spa` |
 
-→ [Go SDK](../internals/go-sdk.md) · [React SPA](../internals/solid-sdk.md) · [Internals](../internals/index.md)
+→ [Go SDK](../internals/go-sdk.md) · [React SPA](../internals/react-spa.md) · [Internals](../internals/index.md)

@@ -132,7 +132,7 @@ Business data stays on the per-app CQRS fields (`hellospecGreetings`, `hellospec
 
 The backend ships two frontends by default; both use GraphQL only.
 
-1. **React pages** — `apps/core/spa` shell plus `apps/<name>/views/*.page.tsx` (see [React SPA](internals/solid-sdk.md)).
+1. **React pages** — `apps/core/spa` shell plus `apps/<name>/views/*.page.tsx` (see [React SPA](internals/react-spa.md)).
 2. **In-web CLI** — a command palette and a terminal panel in the shell.
 
 ### How the CLI works

@@ -20,7 +20,6 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    open: '/app/',
     fs: {
       allow: [repoRoot],
     },

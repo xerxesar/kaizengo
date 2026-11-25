@@ -27,7 +27,7 @@ views:
 exports:
   components:
     - id: platform.SearchBar
-      module: "@apps/core/spa/src/lib/search/SearchBar.tsx"
+      module: "@apps/core/spa/src/components/shell/SearchBar.tsx"
     - id: typesense.SearchSettings
       module: "@apps/typesense/views/SearchSettings.page.tsx"
   views:

@@ -4,7 +4,7 @@ How to declare apps, register hooks, and use Go contracts from app code.
 
 The portable SDK lives in `packages/sdk-go` (appspec, acl, i18n, views, codegen). The **engine**, hook runtime, extension registry, and GQL guards live under **`internal/`** — in-tree apps import them today; they are host APIs, not the future remote SDK surface.
 
-Architecture, boot, and data flows: [Internals](index.md). UI: [React SPA](solid-sdk.md). Day-to-day workflow: [Development](../development/index.md). Product systems: [Platform](../platform.md).
+Architecture, boot, and data flows: [Internals](index.md). UI: [React SPA](react-spa.md). Day-to-day workflow: [Development](../development/index.md). Product systems: [Platform](../platform.md).
 
 ## Package map
 
@@ -43,7 +43,7 @@ Import prefix: `kaizengo/internal/…`. **Cycle rule:** `engine` may import `mod
 | Spec-driven app | `kaizengo/internal/engine` + `kaizengo/internal/module` |
 | Cross-app hooks | `kaizengo/internal/extension` |
 
-UI lives in [React SPA](solid-sdk.md). Host boot and mutation pipeline: [Internals](index.md).
+UI lives in [React SPA](react-spa.md). Host boot and mutation pipeline: [Internals](index.md).
 
 App development is **spec-first**:
 
@@ -690,7 +690,7 @@ Full catalog: [capabilities.md](../capabilities.md).
 
 ### Frontend
 
-App views are React pages compiled into `apps/core/spa`. Import `@/k` for `KTable` / `KForm`, `@/lib` for `t()` and the model client, and `@/components/ui` for primitives. See [React SPA](solid-sdk.md).
+App views are React pages compiled into `apps/core/spa`. Import `@/k` for `KTable` / `KForm`, `@/lib` for `t()` and the model client, and `@/components/ui` for primitives. See [React SPA](react-spa.md).
 
 Search in list views is the shell search bar. `apps/typesense` exports it into other apps’ toolbars when that app is loaded (`exports.components` in `apps/typesense/app.yaml`).
 
