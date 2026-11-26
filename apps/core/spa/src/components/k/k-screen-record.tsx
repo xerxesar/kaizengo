@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -25,6 +26,7 @@ import {
   menuItemHref,
   navigateApp,
 } from '@/lib/menu-route'
+import { queueOpenRecord, takeQueuedRecord } from '@/lib/open-record'
 import type { KCollectionItemOpen } from './k-collection-click'
 import { KForm } from './KForm'
 
@@ -94,7 +96,7 @@ export function useScreenRecordOptional(): ScreenRecordContextValue | null {
 }
 
 export function ScreenRecordProvider({ children }: { children: ReactNode }) {
-  const [selected, setSelected] = useState<Record<string, string>>({})
+  const [selected, setSelected] = useState<Record<string, string>>(takeQueuedRecord)
   const [dialog, setDialog] = useState<ScreenRecordDialog | null>(null)
   const [dataRevision, setDataRevision] = useState(0)
   const inlineFormsRef = useRef(new Set<string>())
@@ -146,6 +148,18 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
     setDialog(null)
   }, [])
 
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<{ modelRef?: string; id?: string }>).detail
+      const modelRef = detail?.modelRef?.trim() ?? ''
+      const recordId = detail?.id?.trim() ?? ''
+      if (!modelRef || !recordId) return
+      selectRecord(modelRef, recordId)
+    }
+    window.addEventListener('kaizengo:open-record', onOpen)
+    return () => window.removeEventListener('kaizengo:open-record', onOpen)
+  }, [selectRecord])
+
   const openDialog = useCallback((modelRef: string, recordId: string, view?: string) => {
     setDialog({
       modelRef: modelRef.trim(),
@@ -185,6 +199,7 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
             openDialog(key, recordId, viewName)
             return
           }
+          queueOpenRecord(key, recordId)
           navigateApp(menuItemHref(app, item))
         })
         return

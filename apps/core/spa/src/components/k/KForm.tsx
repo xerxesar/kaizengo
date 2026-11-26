@@ -14,10 +14,11 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { resolveFieldWidget } from '@/lib/field-widgets'
+import './KStatus'
 import { KEYMAP_ID_ATTR } from '@/lib/keymap/types'
 import { fieldLabelClass, kRecordShellBodyClass, kRecordShellClass, kRecordShellHeaderClass } from '@/lib/styles/classes'
 import { getI18n } from '@/lib/i18n-context'
-import { humanizeLabel, looksLikeMessageKey, titleCase, translateOr } from '@/lib/labels'
+import { formatFieldValue, humanizeLabel, looksLikeMessageKey, titleCase, translateOr } from '@/lib/labels'
 import { KDataRefreshButton } from './KDataRefreshButton'
 import { KRelationField } from './KRelationField'
 import {
@@ -193,7 +194,7 @@ export function KForm(props: Props) {
   const canSubmit = useMemo(
     () =>
       fields.length > 0 &&
-      fields.filter((field) => field.required).every((field) => fieldHasValue(field)),
+      fields.filter((field) => field.required && !field.readonly).every((field) => fieldHasValue(field)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [fields, draft],
   )
@@ -266,17 +267,30 @@ export function KForm(props: Props) {
       setGroups(view.groups ?? [])
       await fetchViewSlots(app, view.name)
 
+      const viewFields = view.fields ?? []
       if (editing && boundId) {
         const record = await getModelRecord(
           app,
           view.model,
           boundId,
-          (view.fields ?? []).map((field) => field.key),
+          viewFields.map((field) => field.key),
           view.getQuery?.trim() || undefined,
         )
-        initDraft(view.fields ?? [], record)
+        initDraft(viewFields, record)
+        const readOnly =
+          viewFields.length > 0 &&
+          viewFields.every((field) => field.readonly) &&
+          !view.updateCommand?.trim() &&
+          !view.createCommand?.trim()
+        if (readOnly && (view.model === 'notification' || view.model === 'mail')) {
+          window.dispatchEvent(new Event('kaizengo:inbox-changed'))
+        }
+        if (readOnly && screenRecord) {
+          skipDataRevisionRef.current = screenRecord.dataRevision + 1
+          screenRecord.notifyDataChanged()
+        }
       } else {
-        initDraft(view.fields ?? [])
+        initDraft(viewFields)
       }
     } catch (e) {
       reportError(e instanceof Error ? e.message : String(e))
@@ -351,6 +365,7 @@ export function KForm(props: Props) {
             values: fieldDef.values,
           }}
           onChange={(next) => setFieldValue(fieldDef.key, next)}
+          surface="form"
         />
       )
     }
@@ -360,6 +375,7 @@ export function KForm(props: Props) {
         <label className="inline-flex cursor-pointer items-center gap-2">
           <Checkbox
             checked={Boolean(value)}
+            disabled={fieldDef.readonly}
             onCheckedChange={(checked) => setFieldValue(fieldDef.key, checked === true)}
           />
           <span className="text-sm text-[var(--kg-text)]">{placeholder || fieldDef.label}</span>
@@ -389,6 +405,7 @@ export function KForm(props: Props) {
         <Textarea
           rows={3}
           className="min-h-[4.5rem]"
+          readOnly={fieldDef.readonly}
           value={String(value ?? '')}
           placeholder={placeholder}
           onChange={(e) => setFieldValue(fieldDef.key, e.target.value)}
@@ -396,10 +413,14 @@ export function KForm(props: Props) {
       )
     }
 
+    if (fieldDef.readonly && ['datetime', 'timestamp', 'date'].includes(type)) {
+      return <Input readOnly value={formatFieldValue(fieldDef.key, value, type)} />
+    }
+
     if (widget === 'select' || (!widget && (fieldDef.values?.length ?? 0) > 0)) {
       const current = String(value ?? '')
       return (
-        <Select value={current || undefined} onValueChange={(next) => setFieldValue(fieldDef.key, next)}>
+        <Select value={current || undefined} disabled={fieldDef.readonly} onValueChange={(next) => setFieldValue(fieldDef.key, next)}>
           <SelectTrigger aria-label={fieldLabel(fieldDef, index)}>
             <SelectValue placeholder={placeholder || translateOr(i18n.t, ['k.relation.placeholder'], 'Select…')} />
           </SelectTrigger>
@@ -425,6 +446,7 @@ export function KForm(props: Props) {
     return (
       <Input
         type={inputType}
+        readOnly={fieldDef.readonly}
         placeholder={placeholder}
         value={String(value ?? '')}
         onChange={(e) => setFieldValue(fieldDef.key, e.target.value)}
@@ -458,10 +480,12 @@ export function KForm(props: Props) {
             props.field(ctx)
           ) : (
             <>
-              <Label className={fieldLabelClass}>
-                {ctx.label}
-                {fieldDef.required ? <span className="text-[var(--kg-danger)]"> *</span> : null}
-              </Label>
+              {fieldDef.widget?.trim() === 'status' ? null : (
+                <Label className={fieldLabelClass}>
+                  {ctx.label}
+                  {fieldDef.required ? <span className="text-[var(--kg-danger)]"> *</span> : null}
+                </Label>
+              )}
               {ctx.default()}
             </>
           )}
@@ -523,7 +547,12 @@ export function KForm(props: Props) {
   const newLabel = translateOr(i18n.t, [`${boundApp}.create`, 'k.form.new'], 'New')
   const cancelLabel = translateOr(i18n.t, ['k.form.cancel'], 'Cancel')
   const embedded = props.chrome === 'plain'
-  const showActions = props.showActions !== false
+  const readOnlyForm =
+    fields.length > 0 &&
+    fields.every((field) => field.readonly) &&
+    !updateCommand &&
+    !createCommand
+  const showActions = props.showActions !== false && !readOnlyForm
 
   function startNew() {
     if (linkSelection && screenRecord && modelKey) screenRecord.clearRecord(modelKey)
@@ -538,7 +567,7 @@ export function KForm(props: Props) {
             <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--kg-text)]">
               {headerTitle}
             </h2>
-            {editing && linkSelection && !explicitId && modelKey ? (
+            {editing && linkSelection && !explicitId && modelKey && !readOnlyForm ? (
               <Button type="button" variant="ghost" size="sm" onClick={startNew}>
                 {newLabel}
               </Button>

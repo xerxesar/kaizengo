@@ -4,6 +4,7 @@ export {
   KAppStatus,
   KForm,
   KFormField,
+  KStatus,
   KTable,
   KTableView,
   KChart,
@@ -106,4 +107,5 @@ export {
   type KFormActionsContext,
   type KFormContext,
   type KFormFieldContext,
+  type KStatusProps,
 } from '@/components/k'

@@ -26,6 +26,9 @@ export {
   fieldLabelClass,
   inputClass,
   kindTagClass,
+  kRecordShellBodyClass,
+  kRecordShellClass,
+  kRecordShellHeaderClass,
   menuContentClass,
   menuItemClass,
   menubarLinkClass,
@@ -77,10 +80,14 @@ export {
   type ViewSlot,
 } from './model-client'
 export {
+  HOME_APP,
+  HOME_PAGE,
   appPath,
   currentAppRoute,
   currentMenuPage,
   findMenuByRoute,
+  homeAppPath,
+  homeShellPath,
   menuItemHref,
   menuPagePath,
   menuRouteOf,
@@ -109,6 +116,7 @@ export {
 export { getI18n, t, useI18n, type I18nScope } from './i18n-context'
 export { I18nProvider } from './I18nProvider'
 export { AuthProvider, getCurrentUser, useAuth, type AuthContextValue, type AuthUser } from './auth-context'
+export { gqlFetch } from './auth'
 export { setI18nLocale, getI18nLocale } from './i18n-runtime'
 export {
   getTheme,
@@ -197,6 +205,15 @@ export { SearchableMultiSelect } from '@/components/shell/SearchableMultiSelect'
 export { TreeView } from '@/components/shell/TreeView'
 export { Card, Toolbar, StatCard, FormActions, FormSection, DataTable } from '@/components/shell/layout-bits'
 export { SearchBar } from '@/components/shell/SearchBar'
+export {
+  markInboxRead,
+  openInboxForm,
+  useInboxSelection,
+  useWorkflowInbox,
+  type InboxKind,
+  type InboxMail,
+  type InboxNote,
+} from './inbox'
 
 export function formatDate(iso: string): string {
   if (!iso) return '—'

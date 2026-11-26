@@ -462,7 +462,7 @@ func buildListView(spec appspec.AppSpec, m appspec.ModelSpec) views.View {
 		}
 		item.Columns = append(item.Columns, views.Column{Key: f.Name, Label: pascal(f.Name)})
 		item.Fields = append(item.Fields, views.Field{
-			Key: f.Name, Label: pascal(f.Name), Type: f.CanonicalType(), Required: f.Required,
+			Key: f.Name, Label: pascal(f.Name), Type: f.CanonicalType(), Required: f.Required, Readonly: f.Readonly,
 			Relation: f.Relation, Inverse: f.Inverse, Values: append([]string{}, f.Values...),
 		})
 	}
@@ -484,7 +484,7 @@ func buildFormView(spec appspec.AppSpec, m appspec.ModelSpec) views.View {
 			continue
 		}
 		item.Fields = append(item.Fields, views.Field{
-			Key: f.Name, Label: pascal(f.Name), Type: f.CanonicalType(), Required: f.Required,
+			Key: f.Name, Label: pascal(f.Name), Type: f.CanonicalType(), Required: f.Required, Readonly: f.Readonly,
 			Relation: f.Relation, Inverse: f.Inverse, Values: append([]string{}, f.Values...),
 		})
 	}
@@ -558,6 +558,7 @@ func newViewType(name string) *graphql.Object {
 			"label":    &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
 			"type":     &graphql.Field{Type: graphql.String},
 			"required": &graphql.Field{Type: graphql.Boolean},
+			"readonly": &graphql.Field{Type: graphql.Boolean},
 			"relation": &graphql.Field{Type: graphql.String},
 			"inverse":  &graphql.Field{Type: graphql.String},
 			"values":   &graphql.Field{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},

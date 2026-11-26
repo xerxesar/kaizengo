@@ -115,7 +115,7 @@ Demo seed includes **Acme Mining Corp** and a small org tree for UI exploration.
 | Host name | `permissions` (implements `acl.Authorizer`) |
 | Postgres | schema `permissions` (`KaizenGo_PERMISSIONS_SCHEMA`) |
 | API | `Can`, `CanCatalog`, `MustAllow`, `ListDomain`, `DeniedFields`, `Roles`, `AssignRole`, `EnsureRole`, `EnsureEntry`, `SeedDefaults` |
-| UI | Identity → **Access** tab — roles, rules, overrides |
+| UI | Identity → **Users** (people, roles, org placement), **Roles** (membership), **Access** (rules and overrides) |
 
 Identity supplies subjects and org context; auth proves identity; permissions evaluates access.
 

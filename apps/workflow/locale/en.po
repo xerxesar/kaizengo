@@ -1,0 +1,124 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "workflow.runs.title"
+msgstr "Runs"
+
+msgid "workflow.runs.subtitle"
+msgstr "Approvals and failures for workflows that are running now."
+
+msgid "workflow.runs.empty"
+msgstr "No runs yet."
+
+msgid "workflow.runs.refresh"
+msgstr "Refresh"
+
+msgid "workflow.runs.approve"
+msgstr "Approve"
+
+msgid "workflow.runs.reject"
+msgstr "Reject"
+
+msgid "workflow.runs.notifications"
+msgstr "Notifications"
+
+msgid "workflow.runs.steps"
+msgstr "Steps"
+
+msgid "workflow.editor.title"
+msgstr "Workflow editor"
+
+msgid "workflow.editor.subtitle"
+msgstr "Edit the workflows block on an app, then save it as the domain tip."
+
+msgid "workflow.editor.app"
+msgstr "App"
+
+msgid "workflow.editor.workflow"
+msgstr "Workflow"
+
+msgid "workflow.editor.new"
+msgstr "New workflow"
+
+msgid "workflow.editor.add_step"
+msgstr "Add step"
+
+msgid "workflow.editor.delete_step"
+msgstr "Delete step"
+
+msgid "workflow.editor.save"
+msgstr "Save"
+
+msgid "workflow.editor.saved"
+msgstr "Saved."
+
+msgid "workflow.editor.empty"
+msgstr "This app has no workflows yet."
+
+msgid "workflow.editor.trigger"
+msgstr "Trigger command"
+
+msgid "workflow.editor.name"
+msgstr "Name"
+
+msgid "workflow.editor.type"
+msgstr "Type"
+
+msgid "workflow.editor.command"
+msgstr "Command"
+
+msgid "workflow.editor.query"
+msgstr "Query"
+
+msgid "workflow.editor.to"
+msgstr "Notify"
+
+msgid "workflow.editor.assignees"
+msgstr "Assignees"
+
+msgid "workflow.editor.signal"
+msgstr "Release"
+
+msgid "workflow.editor.hold_hint"
+msgstr "approval waits for approved or rejected. resume only continues. yield is the same hold."
+
+msgid "workflow.runs.resume"
+msgstr "Continue"
+
+msgid "workflow.editor.audience_hint"
+msgstr "Audience is role:name, user:id, or a $.input path. role: looks up permissions."
+
+msgid "workflow.editor.step_status"
+msgstr "Record status"
+
+msgid "workflow.editor.record"
+msgstr "Record"
+
+msgid "workflow.editor.record_model"
+msgstr "Model"
+
+msgid "workflow.editor.status_field"
+msgstr "Status field"
+
+msgid "workflow.editor.on_start"
+msgstr "On start"
+
+msgid "workflow.editor.on_done"
+msgstr "On done"
+
+msgid "workflow.editor.on_fail"
+msgstr "On fail"
+
+msgid "workflow.editor.on_reject"
+msgstr "On reject"
+
+msgid "workflow.editor.message"
+msgstr "Message"
+
+msgid "workflow.editor.args"
+msgstr "Arguments"
+
+msgid "workflow.editor.args_hint"
+msgstr "One key: value per line. Use $.input.field or $.steps.stepId.field."

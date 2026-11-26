@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/select'
 import { Progress } from '@/components/ui/progress'
 import type { ModelRecord } from '@/lib/model-client'
+import { resolveFieldWidget } from '@/lib/field-widgets'
 import type { Column } from '@/lib/types'
 import { getI18n } from '@/lib/i18n-context'
 import { humanizeLabel, looksLikeMessageKey, translateOr } from '@/lib/labels'
@@ -85,6 +86,20 @@ export type KCollectionSearchConfig = KQuerySearchConfig
 
 const DEFAULT_VIEWS: KCollectionView[] = ['table', 'kanban']
 
+function collectionCell(item: ModelRecord, col: Column<ModelRecord>) {
+  const Widget = resolveFieldWidget(col.widget)
+  if (!Widget) return String(item[col.key] ?? '')
+  return (
+    <Widget
+      value={item[col.key]}
+      record={item}
+      field={{ key: col.key, label: col.label, type: col.type, values: col.values }}
+      surface="collection"
+      readOnly
+    />
+  )
+}
+
 function defaultCollectionCard(item: ModelRecord, columns: Column<ModelRecord>[]) {
   const cols = columns.filter((col) => col.key !== 'id').slice(0, 3)
   const title = cols[0]
@@ -93,12 +108,12 @@ function defaultCollectionCard(item: ModelRecord, columns: Column<ModelRecord>[]
     <div className="flex min-w-0 flex-col gap-0.5">
       {title ? (
         <div className="truncate text-sm font-medium text-[var(--kg-text)]">
-          {String(item[title.key] ?? '')}
+          {collectionCell(item, title)}
         </div>
       ) : null}
       {rest.map((col) => (
         <div key={col.key} className="truncate text-xs text-[var(--kg-text-muted)]">
-          {String(item[col.key] ?? '')}
+          {collectionCell(item, col)}
         </div>
       ))}
     </div>

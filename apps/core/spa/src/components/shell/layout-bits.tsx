@@ -101,6 +101,7 @@ export function DataTable<T extends Record<string, unknown>>({
   loading,
   emptyMessage,
   onRowClick,
+  rowClassName,
   actions,
   className,
 }: {
@@ -111,6 +112,7 @@ export function DataTable<T extends Record<string, unknown>>({
   loading?: boolean
   emptyMessage?: string
   onRowClick?: (row: T) => void
+  rowClassName?: (row: T) => string | undefined
   actions?: (row: T) => ReactNode
   className?: string
 }) {
@@ -153,7 +155,11 @@ export function DataTable<T extends Record<string, unknown>>({
             return (
               <tr
                 key={key}
-                className={cn('border-b border-[var(--kg-border)]', onRowClick && 'cursor-pointer hover:bg-[var(--kg-surface-hover)]')}
+                className={cn(
+                  'border-b border-[var(--kg-border)]',
+                  onRowClick && 'cursor-pointer hover:bg-[var(--kg-surface-hover)]',
+                  rowClassName?.(row),
+                )}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
               >
                 {columns.map((col) => (

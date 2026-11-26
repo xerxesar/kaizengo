@@ -18,7 +18,7 @@ cd apps/core/spa && npm install && cd -
 make dev
 ```
 
-Open **http://localhost:5173/app/** → sign in → open any app from the Apps menu.
+Open **http://localhost:5173/app/core/home** (or **http://localhost:8080/**) → sign in → use the Apps menu or Home.
 
 | What you edit | What happens |
 |---------------|--------------|

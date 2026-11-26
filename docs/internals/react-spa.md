@@ -123,6 +123,7 @@ useKQuery → KQueryShell (KSearch + KPagination) → KTableView | KKanbanBoard 
 
 - Prefer `query` / `model` props; do not hand-fetch in normal app pages.
 - Row click (`itemOpen: dialog`) opens `KForm` with `chrome="plain"` so the dialog title is the only heading. Relation fields (`many2one` / `many2many`) use a searchable picker, not raw ids.
+- `widget: status` on a field renders `KStatus`. A form shows the field's enum values as a stepper (current step active). A collection column or card shows only the current value as a badge.
 - Presentational escape hatches: `KTableView`, `KKanbanBoard`, or `KCollection` **`items`** mode for ad-hoc client lists. Prefer a **virtual model** + `query=` (see appman) when the data is a platform registry.
 - Agent conventions: repo-root `AGENTS.md` and `.cursor/rules/k-components.mdc`.
 
@@ -193,4 +194,4 @@ cd apps/core/spa && npm run dev
 # or from repo root: make dev
 ```
 
-Open **http://localhost:5173/app/**. Production: `make spa-build` → Go serves `apps/core/spa/dist` at `/app/*`.
+Open **http://localhost:5173/app/core/home** (default landing). `/` and `/app/` redirect to Core Home. Production: `make spa-build` → Go serves `apps/core/spa/dist` at `/app/*`.

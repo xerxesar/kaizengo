@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import type { ModelRecord } from '@/lib/model-client'
 import { resolveFieldWidget } from '@/lib/field-widgets'
+import './KStatus'
 import { enumBadgeVariant, titleCase } from '@/lib/labels'
 import type { Column } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -75,7 +76,8 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
         <Widget
           value={row[col.key]}
           record={row}
-          field={{ key: col.key, label: col.label }}
+          field={{ key: col.key, label: col.label, type: col.type, values: col.values }}
+          surface="collection"
           readOnly
         />
       )

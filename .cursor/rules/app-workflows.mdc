@@ -1,0 +1,48 @@
+---
+description: Prefer spec apps, and attach a workflow with workflows: on the owning app
+globs: apps/**/app.yaml,apps/**/module.go,apps/**/views/**/*.tsx
+alwaysApply: false
+---
+
+# Apps and workflows
+
+Prefer a spec app. Models, commands, queries, menus, and screens live in `app.yaml`. A screen is `components` plus a `layout` tree, rendered with `SpecLayout`. Add `views/*.page.tsx` only for behavior the spec cannot express.
+
+Do not add a bespoke stack, a workflow-only API, or a Go function as a step body. A step calls an existing command or query by dotted name.
+
+## New app
+
+1. `./bin/kaizengo new-app <name>` and blank-import it in `apps/apps.go`.
+2. Model names are `snake_case`. Commands and queries are camelCase and unique in the app.
+3. `depends:` lists apps this one calls. Add `uses: [workflow.engine]` when it defines a workflow.
+4. Keep status fields `readonly`. The runner writes them. Show them with `widget: status`.
+5. Run `make generate`. Do not hand-edit `__types__/` or `locale/template.pot`.
+
+Copy `apps/hellospec` for CQRS and `apps/procure` for a workflow.
+
+## Workflow
+
+Put `workflows:` on the app that owns the record. The platform runner starts a run after the trigger command succeeds.
+
+| Kind | Behavior |
+|------|----------|
+| `event` | Tell an audience, then continue. `notify` is the same. |
+| `hold` | Wait for an assignee. `yield` is the same. |
+| `command` | Call `app.command`. |
+| `query` | Call `app.query`. |
+
+`signal: approval` continues on approved and fails the run on rejected. `signal: resume` only continues. A step type of `approval` means a hold with `signal: approval`.
+
+An audience is `role:<permissions role>`, `user:<id>`, or a `$.input` / `$.steps` path. `role:` is a permissions role, not an identity membership. Each match gets a notification and a mail. Show approve and reject only when `workflowRun.canApprove` is true.
+
+`record:` writes the status and the run id onto the model. A step `status:` is written when that step starts. Args use `$.input.field` and `$.steps.stepId.field`.
+
+```yaml
+workflows:
+  - name: purchaseApproval
+    trigger: { command: submitRequest }
+    record: { model: purchase_request, statusField: status, runField: workflowRunId, start: submitted, done: done, fail: failed, reject: rejected }
+    steps:
+      - { id: waitApproval, type: hold, signal: approval, assignees: role:manager, status: approval }
+      - { id: draftReceipt, type: command, command: inventory.createReceiptDraft }
+```

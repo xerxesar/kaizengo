@@ -38,8 +38,8 @@ func purchaseWorkflow() appspec.WorkflowSpec {
 		Name:    "purchaseApproval",
 		Trigger: appspec.WorkflowTriggerSpec{Command: "submitRequest"},
 		Steps: []appspec.WorkflowStepSpec{
-			{ID: "notifyManagers", Type: appspec.StepNotify, To: "role:manager", Message: "Purchase request submitted"},
-			{ID: "waitApproval", Type: appspec.StepApproval, Assignees: "role:manager"},
+			{ID: "notifyManagers", Type: appspec.StepEvent, To: "role:manager", Message: "Purchase request submitted"},
+			{ID: "waitApproval", Type: appspec.StepHold, Signal: appspec.SignalApproval, Assignees: "role:manager"},
 			{ID: "draftReceipt", Type: appspec.StepCommand, Command: "inventory.createReceiptDraft", Args: map[string]any{
 				"requestId": "$.input.id", "title": "$.input.title", "fail": "$.input.failReceipt",
 			}},
@@ -69,7 +69,7 @@ func TestPurchaseApprovalSucceeds(t *testing.T) {
 	if len(notes) < 2 {
 		t.Fatalf("notifications %+v", notes)
 	}
-	if _, err := rt.Approve(context.Background(), "org", runs[0].ID, "approved"); err != nil {
+	if _, err := rt.Approve(context.Background(), "org", "user", runs[0].ID, "approved"); err != nil {
 		t.Fatal(err)
 	}
 	if err := rt.Tick(context.Background()); err != nil {
@@ -102,7 +102,7 @@ func TestPurchaseStopsWhenReceiptFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	runs, _ := rt.Runs(context.Background(), "org")
-	if _, err := rt.Approve(context.Background(), "org", runs[0].ID, "approved"); err != nil {
+	if _, err := rt.Approve(context.Background(), "org", "user", runs[0].ID, "approved"); err != nil {
 		t.Fatal(err)
 	}
 	if err := rt.Tick(context.Background()); err != nil {
@@ -130,5 +130,46 @@ func TestPurchaseStopsWhenReceiptFails(t *testing.T) {
 	}
 	if !failed {
 		t.Fatalf("notifications %+v", notes)
+	}
+}
+
+func TestAudienceFansOutToUsers(t *testing.T) {
+	rt := New(NewMemoryStore(), &fakeInvoke{})
+	rt.usersFor = func(_ context.Context, _, role string) ([]string, error) {
+		if role != "manager" {
+			t.Fatalf("role %s", role)
+		}
+		return []string{"m1", "m2"}, nil
+	}
+	rt.Bind(appspec.AppSpec{Name: "procure", Workflows: []appspec.WorkflowSpec{purchaseWorkflow()}})
+	rt.onCommand(context.Background(), engine.CommandDone{
+		OrgID: "org", UserID: "buyer", App: "procure", Name: "submitRequest",
+		Result: map[string]any{"id": "pr-3", "title": "paper"},
+	})
+	if err := rt.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	for _, uid := range []string{"m1", "m2"} {
+		notes, err := rt.store.ListForUser(context.Background(), "org", uid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(notes) != 2 {
+			t.Fatalf("%s notes %+v", uid, notes)
+		}
+		mail, err := rt.store.ListMail(context.Background(), "org", uid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(mail) != 2 {
+			t.Fatalf("%s mail %+v", uid, mail)
+		}
+	}
+	runs, _ := rt.Runs(context.Background(), "org")
+	if _, err := rt.Approve(context.Background(), "org", "buyer", runs[0].ID, "approved"); err == nil {
+		t.Fatal("buyer approved a manager step")
+	}
+	if _, err := rt.Approve(context.Background(), "org", "m1", runs[0].ID, "rejected"); err != nil {
+		t.Fatal(err)
 	}
 }

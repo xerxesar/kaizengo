@@ -16,6 +16,7 @@ type MemoryStore struct {
 	runs  map[string]*Run
 	steps map[string]*Step
 	notes []Notification
+	mail  []Mail
 }
 
 func NewMemoryStore() *MemoryStore {
@@ -113,6 +114,65 @@ func (s *MemoryStore) ListNotifications(_ context.Context, orgID string) ([]Noti
 		}
 	}
 	return out, nil
+}
+
+func (s *MemoryStore) ListForUser(_ context.Context, orgID, userID string) ([]Notification, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []Notification
+	for i := len(s.notes) - 1; i >= 0; i-- {
+		n := s.notes[i]
+		if n.UserID == userID && (orgID == "" || n.OrgID == orgID) {
+			out = append(out, n)
+		}
+	}
+	return out, nil
+}
+
+func (s *MemoryStore) ListMail(_ context.Context, orgID, userID string) ([]Mail, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []Mail
+	for i := len(s.mail) - 1; i >= 0; i-- {
+		m := s.mail[i]
+		if m.UserID == userID && (orgID == "" || m.OrgID == orgID) {
+			out = append(out, m)
+		}
+	}
+	return out, nil
+}
+
+func (s *MemoryStore) SaveMail(_ context.Context, m Mail) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if m.ID == "" {
+		m.ID = uuid.NewString()
+	}
+	if m.CreatedAt.IsZero() {
+		m.CreatedAt = time.Now()
+	}
+	s.mail = append(s.mail, m)
+	return nil
+}
+
+func (s *MemoryStore) MarkRead(_ context.Context, orgID, userID, kind, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch kind {
+	case "mail":
+		for i := range s.mail {
+			if s.mail[i].ID == id && s.mail[i].UserID == userID && (orgID == "" || s.mail[i].OrgID == orgID) {
+				s.mail[i].Read = true
+			}
+		}
+	default:
+		for i := range s.notes {
+			if s.notes[i].ID == id && s.notes[i].UserID == userID && (orgID == "" || s.notes[i].OrgID == orgID) {
+				s.notes[i].Read = true
+			}
+		}
+	}
+	return nil
 }
 
 func (s *MemoryStore) FinishStep(_ context.Context, runID, stepID, stepStatus, runStatus, errText string, output map[string]any) error {

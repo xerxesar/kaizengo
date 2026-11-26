@@ -33,7 +33,23 @@ commands:
       - { name: amount, type: int, required: true }
     returns: invoice_draft
 
+views:
+  - name: Drafts
+    layout: column
+    components:
+      - id: list
+        kind: collection
+        model: invoice_draft
+        label: Invoice drafts
+        defaultView: table
+        views: [table]
+        itemClick: none
+        columns:
+          - { field: title, width: 2fr, order: 1 }
+          - { field: requestId, order: 2 }
+          - { field: amount, order: 3 }
+
 menus:
   - id: drafts
     label: Invoice drafts
-    model: invoice_draft
+    view: Drafts

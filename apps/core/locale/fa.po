@@ -120,6 +120,57 @@ msgstr "ترمینال"
 msgid "shell.terminal.toggle"
 msgstr "ترمینال"
 
+msgid "shell.inbox.open"
+msgstr "صندوق"
+
+msgid "shell.inbox.notifications"
+msgstr "اعلان‌ها"
+
+msgid "shell.inbox.mail"
+msgstr "نامه‌ها"
+
+msgid "shell.inbox.empty"
+msgstr "چیزی برای شما نیست."
+
+msgid "shell.dismiss"
+msgstr "بستن"
+
+msgid "shell.inbox.form_empty"
+msgstr "برای باز کردن، یک مورد را انتخاب کنید."
+
+msgid "shell.inbox.read"
+msgstr "خوانده‌شده"
+
+msgid "shell.inbox.unread"
+msgstr "خوانده‌نشده"
+
+msgid "shell.inbox.field.message"
+msgstr "پیام"
+
+msgid "shell.inbox.field.kind"
+msgstr "نوع"
+
+msgid "shell.inbox.field.status"
+msgstr "وضعیت"
+
+msgid "shell.inbox.field.audience"
+msgstr "مخاطب"
+
+msgid "shell.inbox.field.step"
+msgstr "گام"
+
+msgid "shell.inbox.field.run"
+msgstr "اجرا"
+
+msgid "shell.inbox.field.created"
+msgstr "زمان"
+
+msgid "shell.inbox.field.subject"
+msgstr "موضوع"
+
+msgid "shell.inbox.field.body"
+msgstr "متن"
+
 msgid "shell.terminal.title"
 msgstr "ترمینال"
 

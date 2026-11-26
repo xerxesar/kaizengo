@@ -254,3 +254,111 @@ msgstr "Admin email env"
 
 msgid "identity.settings.admin_password"
 msgstr "Password env"
+
+msgid "identity.users.subtitle"
+msgstr "People in this organization, the access roles they hold, and where they sit in the structure."
+
+msgid "identity.users.loading"
+msgstr "Loading users…"
+
+msgid "identity.users.you"
+msgstr "You"
+
+msgid "identity.users.select"
+msgstr "Select a person to manage their profile, access, and org placement."
+
+msgid "identity.users.saved"
+msgstr "User updated."
+
+msgid "identity.users.status.all"
+msgstr "All statuses"
+
+msgid "identity.users.status.active"
+msgstr "Active"
+
+msgid "identity.users.status.suspended"
+msgstr "Suspended"
+
+msgid "identity.users.status.invited"
+msgstr "Invited"
+
+msgid "identity.users.filter_status"
+msgstr "Status"
+
+msgid "identity.users.stat.suspended"
+msgstr "Suspended"
+
+msgid "identity.users.stat.invited"
+msgstr "Invited"
+
+msgid "identity.users.col.roles"
+msgstr "Access roles"
+
+msgid "identity.users.security_roles"
+msgstr "Access roles"
+
+msgid "identity.users.no_roles"
+msgstr "No access roles"
+
+msgid "identity.users.add_roles"
+msgstr "Add roles"
+
+msgid "identity.users.add_roles_title"
+msgstr "Assign access roles"
+
+msgid "identity.users.no_more_roles"
+msgstr "No further active roles to assign."
+
+msgid "identity.users.initial_roles"
+msgstr "Initial access roles"
+
+msgid "identity.users.remove_role_confirm"
+msgstr "Remove the %s role from this user?"
+
+msgid "identity.users.last_admin"
+msgstr "The organization must keep at least one admin."
+
+msgid "identity.users.roles_updated"
+msgstr "Access roles updated."
+
+msgid "identity.users.suspended_hint"
+msgstr "Suspended accounts cannot sign in. Their access roles stay until you remove them."
+
+msgid "identity.users.password_hint"
+msgstr "Creating a user record does not set a sign-in password. Passwords are issued when an account is seeded."
+
+msgid "identity.users.create_title"
+msgstr "Create user"
+
+msgid "identity.users.add_membership"
+msgstr "Add to org unit"
+
+msgid "identity.users.position"
+msgstr "Position"
+
+msgid "identity.users.position_placeholder"
+msgstr "e.g. Site lead"
+
+msgid "identity.users.effective_from"
+msgstr "Effective from"
+
+msgid "identity.users.effective_to"
+msgstr "Effective to"
+
+msgid "identity.users.open_ended"
+msgstr "open"
+
+msgid "identity.users.no_units"
+msgstr "No org units yet. Add them under Organization Structure."
+
+msgid "identity.users.membership_added"
+msgstr "Placement added."
+
+msgid "identity.users.membership_exists"
+msgstr "This person is already placed in that org unit."
+
+msgid "identity.users.remove_membership_confirm"
+msgstr "Remove the placement in %s?"
+
+msgid "identity.users.date_order"
+msgstr "The end date must be on or after the start date."

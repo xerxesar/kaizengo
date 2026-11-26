@@ -3,6 +3,20 @@ import { flattenMenuItems, firstMenuLeaf } from './menu'
 
 const APP_BASE = '/app'
 
+/** Default shell landing: Core app Home screen (`apps/core`). */
+export const HOME_APP = 'core'
+export const HOME_PAGE = 'home'
+
+/** Full browser path, e.g. `/app/core/home`. */
+export function homeAppPath(): string {
+  return menuPagePath(HOME_APP, HOME_PAGE)
+}
+
+/** Path under the React Router basename (`/app`), e.g. `/core/home`. */
+export function homeShellPath(): string {
+  return `/${HOME_APP}/${HOME_PAGE}`
+}
+
 /** Path segment used for a leaf menu item (`route`, else `id`). */
 export function menuRouteOf(item: Pick<MenuItem, 'route' | 'id'>): string {
   const route = (item.route || item.id || '').trim()

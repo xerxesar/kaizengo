@@ -6,7 +6,7 @@ Hands-on checklist for **Settings → Domains** (tip-vs-code conflicts + data mi
 
 1. `make dev` (or restart after pulling these changes).
 2. Sign in: `admin@kaizengo.local` / `changeme`.
-3. Open the SPA (`http://localhost:5173/app/` or your usual URL).
+3. Open the SPA (`http://localhost:5173/app/core/home` or `http://localhost:8080/`).
 4. Confirm **Settings → Domains** appears in the settings menu (`/app/settings/domains`).
 
 Native CLI (optional):

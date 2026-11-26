@@ -60,13 +60,29 @@ func (s *PGStore) ensure(ctx context.Context) error {
 		`CREATE TABLE IF NOT EXISTS kaizengo.workflow_notification (
 			id TEXT PRIMARY KEY,
 			org_id TEXT NOT NULL,
+			user_id TEXT NOT NULL DEFAULT '',
 			run_id TEXT NOT NULL,
 			step_key TEXT NOT NULL DEFAULT '',
 			kind TEXT NOT NULL,
 			audience TEXT NOT NULL DEFAULT '',
 			message TEXT NOT NULL DEFAULT '',
+			read BOOLEAN NOT NULL DEFAULT false,
 			created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 		)`,
+		`ALTER TABLE kaizengo.workflow_notification ADD COLUMN IF NOT EXISTS user_id TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE kaizengo.workflow_notification ADD COLUMN IF NOT EXISTS read BOOLEAN NOT NULL DEFAULT false`,
+		`CREATE INDEX IF NOT EXISTS workflow_note_user ON kaizengo.workflow_notification (org_id, user_id, created_at DESC)`,
+		`CREATE TABLE IF NOT EXISTS kaizengo.workflow_mail (
+			id TEXT PRIMARY KEY,
+			org_id TEXT NOT NULL,
+			user_id TEXT NOT NULL,
+			run_id TEXT NOT NULL DEFAULT '',
+			subject TEXT NOT NULL DEFAULT '',
+			body TEXT NOT NULL DEFAULT '',
+			read BOOLEAN NOT NULL DEFAULT false,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+		)`,
+		`CREATE INDEX IF NOT EXISTS workflow_mail_user ON kaizengo.workflow_mail (org_id, user_id, created_at DESC)`,
 	}
 	for _, stmt := range stmts {
 		if _, err := s.pool.Exec(ctx, stmt); err != nil {
@@ -214,7 +230,7 @@ func (s *PGStore) ListRuns(ctx context.Context, orgID string) ([]Run, error) {
 
 func (s *PGStore) ListNotifications(ctx context.Context, orgID string) ([]Notification, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, org_id, run_id, step_key, kind, audience, message, created_at
+		SELECT id, org_id, user_id, run_id, step_key, kind, audience, message, read, created_at
 		FROM kaizengo.workflow_notification
 		WHERE ($1 = '' OR org_id = $1)
 		ORDER BY created_at DESC
@@ -226,12 +242,79 @@ func (s *PGStore) ListNotifications(ctx context.Context, orgID string) ([]Notifi
 	var out []Notification
 	for rows.Next() {
 		var n Notification
-		if err := rows.Scan(&n.ID, &n.OrgID, &n.RunID, &n.StepKey, &n.Kind, &n.Audience, &n.Message, &n.CreatedAt); err != nil {
+		if err := rows.Scan(&n.ID, &n.OrgID, &n.UserID, &n.RunID, &n.StepKey, &n.Kind, &n.Audience, &n.Message, &n.Read, &n.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, n)
 	}
 	return out, rows.Err()
+}
+
+func (s *PGStore) ListForUser(ctx context.Context, orgID, userID string) ([]Notification, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, org_id, user_id, run_id, step_key, kind, audience, message, read, created_at
+		FROM kaizengo.workflow_notification
+		WHERE org_id = $1 AND user_id = $2
+		ORDER BY created_at DESC
+		LIMIT 50`, orgID, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Notification
+	for rows.Next() {
+		var n Notification
+		if err := rows.Scan(&n.ID, &n.OrgID, &n.UserID, &n.RunID, &n.StepKey, &n.Kind, &n.Audience, &n.Message, &n.Read, &n.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, n)
+	}
+	return out, rows.Err()
+}
+
+func (s *PGStore) ListMail(ctx context.Context, orgID, userID string) ([]Mail, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, org_id, user_id, run_id, subject, body, read, created_at
+		FROM kaizengo.workflow_mail
+		WHERE org_id = $1 AND user_id = $2
+		ORDER BY created_at DESC
+		LIMIT 50`, orgID, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Mail
+	for rows.Next() {
+		var m Mail
+		if err := rows.Scan(&m.ID, &m.OrgID, &m.UserID, &m.RunID, &m.Subject, &m.Body, &m.Read, &m.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+func (s *PGStore) SaveMail(ctx context.Context, m Mail) error {
+	if m.ID == "" {
+		m.ID = uuid.NewString()
+	}
+	_, err := s.pool.Exec(ctx, `
+		INSERT INTO kaizengo.workflow_mail
+			(id, org_id, user_id, run_id, subject, body, read)
+		VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+		m.ID, m.OrgID, m.UserID, m.RunID, m.Subject, m.Body, m.Read)
+	return err
+}
+
+func (s *PGStore) MarkRead(ctx context.Context, orgID, userID, kind, id string) error {
+	table := "kaizengo.workflow_notification"
+	if kind == "mail" {
+		table = "kaizengo.workflow_mail"
+	}
+	_, err := s.pool.Exec(ctx, `
+		UPDATE `+table+` SET read = true
+		WHERE id = $1 AND org_id = $2 AND user_id = $3`, id, orgID, userID)
+	return err
 }
 
 func (s *PGStore) FinishStep(ctx context.Context, runID, stepID, stepStatus, runStatus, errText string, output map[string]any) error {
@@ -270,9 +353,9 @@ func (s *PGStore) Notify(ctx context.Context, n Notification) error {
 	}
 	_, err := s.pool.Exec(ctx, `
 		INSERT INTO kaizengo.workflow_notification
-			(id, org_id, run_id, step_key, kind, audience, message)
-		VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-		n.ID, n.OrgID, n.RunID, n.StepKey, n.Kind, n.Audience, n.Message)
+			(id, org_id, user_id, run_id, step_key, kind, audience, message, read)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+		n.ID, n.OrgID, n.UserID, n.RunID, n.StepKey, n.Kind, n.Audience, n.Message, n.Read)
 	return err
 }
 

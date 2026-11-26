@@ -13,6 +13,7 @@ export type Column<T> = {
   mono?: boolean
   widget?: string
   type?: string
+  values?: string[]
   render?: (row: T) => string
   cell?: (row: T) => ReactNode
 }

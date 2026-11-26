@@ -6,15 +6,15 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: views/Structure.page.tsx
+#: views/Structure.page.tsx views/Users.page.tsx
 msgid "identity.common.cancel"
 msgstr ""
 
-#: app.yaml
+#: app.yaml views/Users.page.tsx
 msgid "identity.create"
 msgstr ""
 
-#: app.yaml
+#: app.yaml views/Users.page.tsx
 msgid "identity.created"
 msgstr ""
 
@@ -158,11 +158,11 @@ msgstr ""
 msgid "identity.ping"
 msgstr ""
 
-#: app.yaml
+#: app.yaml views/Users.page.tsx
 msgid "identity.save"
 msgstr ""
 
-#: app.yaml
+#: app.yaml views/Users.page.tsx
 msgid "identity.saved"
 msgstr ""
 
@@ -250,7 +250,7 @@ msgstr ""
 msgid "identity.stat.units_hint"
 msgstr ""
 
-#: views/Overview.page.tsx
+#: views/Overview.page.tsx views/Users.page.tsx
 msgid "identity.stat.users"
 msgstr ""
 
@@ -334,7 +334,7 @@ msgstr ""
 msgid "identity.tab.structure"
 msgstr ""
 
-#: app.yaml
+#: app.yaml views/Users.page.tsx
 msgid "identity.tab.users"
 msgstr ""
 
@@ -366,12 +366,216 @@ msgstr ""
 msgid "identity.user.search"
 msgstr ""
 
-#: app.yaml
+#: views/Users.page.tsx
+msgid "identity.users.add_membership"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.add_roles"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.add_roles_title"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.col.email"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.col.name"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.col.roles"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.col.status"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.count"
+msgstr ""
+
+#: views/Users.page.tsx
 msgid "identity.users.create"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.create_title"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.date_order"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.detail_title"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.effective_from"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.effective_to"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.email"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.email_hint"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.empty"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.empty_search"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.filter_status"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.initial_roles"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.last_admin"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.loading"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.membership_added"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.membership_exists"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.memberships"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.name"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.no_memberships"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.no_more_roles"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.no_roles"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.no_units"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.open_ended"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.org_unit"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.password_hint"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.placeholder.email"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.placeholder.name"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.position"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.position_placeholder"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.remove_membership_confirm"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.remove_role_confirm"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.roles_updated"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.saved"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.search"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.security_roles"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.select"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.stat.invited"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.stat.suspended"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.status.active"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.status.all"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.subtitle"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.suspended_hint"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.you"
 msgstr ""
 
 #: app.yaml
 msgid "nav.identity"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "permissions.filter.status_inactive"
 msgstr ""
 
 #: app.yaml
@@ -384,5 +588,21 @@ msgstr ""
 
 #: app.yaml
 msgid "permissions.menu.roles"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "permissions.refresh"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "permissions.role.assign"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "permissions.role.remove"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "permissions.role.unassigned"
 msgstr ""
 

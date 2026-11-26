@@ -32,7 +32,22 @@ commands:
       - { name: fail, type: bool }
     returns: receipt_draft
 
+views:
+  - name: Drafts
+    layout: column
+    components:
+      - id: list
+        kind: collection
+        model: receipt_draft
+        label: Receipt drafts
+        defaultView: table
+        views: [table]
+        itemClick: none
+        columns:
+          - { field: title, width: 2fr, order: 1 }
+          - { field: requestId, order: 2 }
+
 menus:
   - id: drafts
     label: Receipt drafts
-    model: receipt_draft
+    view: Drafts

@@ -39,6 +39,10 @@ Model lists and forms on a page come from `app.yaml` `components` + `layout`. Re
 
 `items` (+ optional client filter/page) only for **non-CQRS** data. Prefer virtual model + `RegisterModel` (see appman) so `query="app.list"` still works.
 
+## Status
+
+`widget: status` renders `KStatus` from the field's enum `values`. Forms show every step with the current value active. Collections (table cells and cards) show a badge. The form omits the field label so the stepper is the status.
+
 ## Forms
 
 - `KForm` + `KFormField` with `command` or `model` — same CQRS resolve pattern.

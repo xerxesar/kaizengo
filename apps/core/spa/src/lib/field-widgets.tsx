@@ -1,11 +1,15 @@
 import type { ComponentType, ReactNode } from 'react'
 
+export type FieldWidgetSurface = 'form' | 'collection'
+
 export type FieldWidgetProps = {
   value: unknown
   record?: Record<string, unknown>
   field: { key: string; label?: string; type?: string; values?: string[] }
   onChange?: (value: unknown) => void
   readOnly?: boolean
+  /** Where the control is drawn. Status uses this to pick a stepper or a badge. */
+  surface?: FieldWidgetSurface
 }
 
 const builtins = new Set(['input', 'textarea', 'checkbox', 'select', 'relation'])

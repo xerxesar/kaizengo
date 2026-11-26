@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { CommandPalette } from '@/components/shell/CommandPalette'
+import { Inbox } from '@/components/shell/Inbox'
 import { Layout } from '@/components/shell/Layout'
 import { LayoutMain } from '@/components/shell/LayoutMain'
 import { LayoutMenu } from '@/components/shell/LayoutMenu'
@@ -30,6 +31,7 @@ import { KeymapProvider } from '@/lib/keymap'
 import { openTerminal } from '@/lib/platform-shell'
 import { getTheme, getThemeMode, themeIconHref, type ThemeId } from '@/lib/theme'
 import type { NavEntry } from '@/lib/nav'
+import { homeAppPath, homeShellPath } from '@/lib/menu-route'
 import { Login } from '@/pages/Login'
 
 function DebugBar() {
@@ -162,7 +164,7 @@ function Shell() {
     await logout()
     setUser(null)
     setApps([])
-    navigate('/')
+    navigate(homeShellPath())
   }
 
   useEffect(() => {
@@ -237,11 +239,11 @@ function Shell() {
           <header className="shell-bar">
             <a
               className="brand"
-              href="/app/"
+              href={homeAppPath()}
               data-keymap-id="go-home"
               onClick={(e) => {
                 e.preventDefault()
-                navigate('/')
+                navigate(homeShellPath())
               }}
             >
               <img src={brandIcon} alt="KaizenGo" className="brand-icon" />
@@ -271,6 +273,7 @@ function Shell() {
             </DropdownMenu>
 
             <div className="user-menu">
+              <Inbox />
               <button
                 type="button"
                 className="shell-tool"
@@ -362,9 +365,10 @@ export default function App() {
   return (
     <BrowserRouter basename="/app">
       <Routes>
-        <Route path="/" element={<Shell />} />
+        <Route path="/" element={<Navigate to={homeShellPath()} replace />} />
         <Route path="/:app/*" element={<Shell />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="/:app" element={<Shell />} />
+        <Route path="*" element={<Navigate to={homeShellPath()} replace />} />
       </Routes>
       <DebugBar />
     </BrowserRouter>

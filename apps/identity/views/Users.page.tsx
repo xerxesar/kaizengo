@@ -1,10 +1,867 @@
-import { KAppStatus, SpecLayout } from '@/k'
+import { useEffect, useMemo, useState } from 'react'
+import { Alert } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Progress } from '@/components/ui/progress'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  badgeVariants,
+  cn,
+  createModelRecord,
+  deleteModelRecord,
+  listModelRecords,
+  t,
+  updateModelRecord,
+  useAuth,
+  type Column,
+  Card,
+  Toolbar,
+  StatCard,
+  DataTable,
+  SearchableCombobox,
+} from '@/lib'
+import { KAppStatus } from '@/k'
+import { ChecklistPicker } from '../../permissions/lib/ChecklistPicker'
+import { formatUnitType } from '../lib/graphql'
+import {
+  isLastAdminHolder,
+  membershipWriteFields,
+  roleIdOf,
+  userIdOf,
+  userRoleFields,
+  userWriteFields,
+} from '../../permissions/lib/assignments'
+import type { Role, UserRole } from '../../permissions/lib/types'
+
+type Person = { id: string; name: string; email: string; status: string }
+type Unit = { id: string; name: string; type: string }
+type Membership = {
+  id: string
+  userId: string
+  orgUnitId: string
+  role: string
+  effectiveFrom: string
+  effectiveTo: string
+}
+type StatusFilter = 'all' | 'active' | 'suspended' | 'invited'
+
+const STATUSES = ['active', 'suspended', 'invited'] as const
 
 export default function Users() {
+  const { user: current } = useAuth()
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [people, setPeople] = useState<Person[]>([])
+  const [roles, setRoles] = useState<Role[]>([])
+  const [userRoles, setUserRoles] = useState<UserRole[]>([])
+  const [units, setUnits] = useState<Unit[]>([])
+  const [memberships, setMemberships] = useState<Membership[]>([])
+  const [selectedId, setSelectedId] = useState('')
+  const [query, setQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [draft, setDraft] = useState({ name: '', email: '', status: 'active' })
+  const [createOpen, setCreateOpen] = useState(false)
+  const [createDraft, setCreateDraft] = useState({ name: '', email: '', status: 'active', roles: [] as string[] })
+  const [rolesOpen, setRolesOpen] = useState(false)
+  const [pickedRoles, setPickedRoles] = useState<string[]>([])
+  const [placeOpen, setPlaceOpen] = useState(false)
+  const [place, setPlace] = useState({ orgUnitId: '', role: '', from: '', to: '' })
+
+  const rolesById = useMemo(() => {
+    const map: Record<string, Role> = {}
+    for (const role of roles) map[role.id] = role
+    return map
+  }, [roles])
+
+  const unitsById = useMemo(() => {
+    const map: Record<string, Unit> = {}
+    for (const unit of units) map[unit.id] = unit
+    return map
+  }, [units])
+
+  const rolesForUser = useMemo(() => {
+    const map = new Map<string, Role[]>()
+    for (const row of userRoles) {
+      const uid = userIdOf(row)
+      const role = rolesById[roleIdOf(row)]
+      if (!uid || !role) continue
+      const list = map.get(uid) ?? []
+      if (!list.some((item) => item.id === role.id)) list.push(role)
+      map.set(uid, list)
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => String(a.label || a.name).localeCompare(String(b.label || b.name)))
+    }
+    return map
+  }, [userRoles, rolesById])
+
+  const summary = useMemo(() => {
+    const assigned = new Set(userRoles.map((row) => userIdOf(row)).filter(Boolean))
+    return {
+      total: people.length,
+      active: people.filter((person) => person.status === 'active' || !person.status).length,
+      suspended: people.filter((person) => person.status === 'suspended').length,
+      invited: people.filter((person) => person.status === 'invited').length,
+      unassigned: people.filter((person) => !assigned.has(person.id)).length,
+    }
+  }, [people, userRoles])
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return people.filter((person) => {
+      const status = person.status || 'active'
+      if (statusFilter !== 'all' && status !== statusFilter) return false
+      if (!q) return true
+      const roleNames = (rolesForUser.get(person.id) ?? [])
+        .map((role) => `${role.label ?? ''} ${role.name ?? ''}`)
+        .join(' ')
+      return `${person.name} ${person.email} ${roleNames}`.toLowerCase().includes(q)
+    })
+  }, [people, query, statusFilter, rolesForUser])
+
+  const selected = people.find((person) => person.id === selectedId) ?? null
+  const selectedRoles = selected ? (rolesForUser.get(selected.id) ?? []) : []
+  const selectedMemberships = memberships.filter((row) => row.userId === selectedId)
+
+  const addableRoles = roles
+    .filter((role) => role.active !== false && !selectedRoles.some((item) => item.id === role.id))
+    .map((role) => ({
+      value: role.id,
+      label: `${role.label || role.name} (${role.name})`,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+
+  const unitOptions = units
+    .map((unit) => ({
+      value: unit.id,
+      label: `${unit.name} · ${formatUnitType(unit.type, t)}`,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+
+  const columns = useMemo<Column<Person>[]>(
+    () => [
+      {
+        key: 'name',
+        label: t('identity.users.col.name'),
+        cell: (row) => (
+          <span className="inline-flex items-center gap-2">
+            {row.name}
+            {row.id === current.id ? (
+              <Badge className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', badgeVariants.info)}>
+                {t('identity.users.you')}
+              </Badge>
+            ) : null}
+          </span>
+        ),
+      },
+      { key: 'email', label: t('identity.users.col.email'), mono: true, render: (row) => row.email },
+      {
+        key: 'status',
+        label: t('identity.users.col.status'),
+        cell: (row) => <UserStatusBadge status={row.status || 'active'} />,
+      },
+      {
+        key: 'roles',
+        label: t('identity.users.col.roles'),
+        cell: (row) => {
+          const list = rolesForUser.get(row.id) ?? []
+          if (list.length === 0) {
+            return <span className="text-[var(--kg-text-muted)]">{t('identity.users.no_roles')}</span>
+          }
+          const shown = list.slice(0, 3)
+          return (
+            <span className="flex flex-wrap gap-1">
+              {shown.map((role) => (
+                <Badge
+                  key={role.id}
+                  className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', badgeVariants.muted)}
+                >
+                  {String(role.label || role.name)}
+                </Badge>
+              ))}
+              {list.length > shown.length ? (
+                <span className="text-xs text-[var(--kg-text-muted)]">+{list.length - shown.length}</span>
+              ) : null}
+            </span>
+          )
+        },
+      },
+    ],
+    [current.id, rolesForUser],
+  )
+
+  async function loadAll(preferId?: string) {
+    setLoading(true)
+    setError('')
+    try {
+      const [userRows, roleRows, assignmentRows, unitRows, membershipRows] = await Promise.all([
+        listModelRecords('identity', 'user', ['name', 'email', 'status']),
+        listModelRecords('permissions', 'role', ['name', 'label', 'description', 'active']),
+        listModelRecords('permissions', 'user_role', ['userId', 'roleId']),
+        listModelRecords('identity', 'org_unit', ['name', 'type']),
+        listModelRecords('identity', 'membership', ['userId', 'orgUnitId', 'role', 'effectiveFrom', 'effectiveTo']),
+      ])
+      const nextPeople = (userRows as Array<Record<string, unknown>>)
+        .map((row) => ({
+          id: String(row.id),
+          name: String(row.name ?? ''),
+          email: String(row.email ?? ''),
+          status: String(row.status ?? 'active'),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+      setPeople(nextPeople)
+      setRoles(roleRows as Role[])
+      setUserRoles(assignmentRows as UserRole[])
+      setUnits(
+        (unitRows as Array<Record<string, unknown>>).map((row) => ({
+          id: String(row.id),
+          name: String(row.name ?? ''),
+          type: String(row.type ?? ''),
+        })),
+      )
+      setMemberships(
+        (membershipRows as Array<Record<string, unknown>>).map((row) => ({
+          id: String(row.id),
+          userId: String(row.userId ?? ''),
+          orgUnitId: String(row.orgUnitId ?? ''),
+          role: String(row.role ?? ''),
+          effectiveFrom: String(row.effectiveFrom ?? ''),
+          effectiveTo: String(row.effectiveTo ?? ''),
+        })),
+      )
+      setSelectedId((currentId) => {
+        const preferred = preferId || currentId
+        if (preferred && nextPeople.some((person) => person.id === preferred)) return preferred
+        return nextPeople[0]?.id ?? ''
+      })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void loadAll()
+  }, [])
+
+  useEffect(() => {
+    if (!selected) return
+    setDraft({ name: selected.name, email: selected.email, status: selected.status || 'active' })
+  }, [selected?.id, selected?.name, selected?.email, selected?.status])
+
+  async function saveProfile() {
+    if (!selected) return
+    const name = draft.name.trim()
+    const email = draft.email.trim().toLowerCase()
+    if (!name || !email) return
+    setSaving(true)
+    setError('')
+    try {
+      await updateModelRecord(
+        'identity',
+        'user',
+        selected.id,
+        userWriteFields,
+        { name, email, status: draft.status },
+        'identityReviseUser',
+      )
+      setNotice(t('identity.users.saved'))
+      await loadAll(selected.id)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function createUser() {
+    const name = createDraft.name.trim()
+    const email = createDraft.email.trim().toLowerCase()
+    if (!name || !email) return
+    setSaving(true)
+    setError('')
+    try {
+      const created = await createModelRecord(
+        'identity',
+        'user',
+        userWriteFields,
+        { name, email, status: createDraft.status },
+        'identityPostUser',
+      )
+      for (const roleId of createDraft.roles) {
+        await createModelRecord(
+          'permissions',
+          'user_role',
+          userRoleFields,
+          { userId: created.id, roleId },
+          'permissionsPostUserRole',
+        )
+      }
+      setCreateOpen(false)
+      setCreateDraft({ name: '', email: '', status: 'active', roles: [] })
+      setNotice(t('identity.created'))
+      await loadAll(String(created.id))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function assignRoles() {
+    if (!selected || pickedRoles.length === 0) return
+    setSaving(true)
+    setError('')
+    try {
+      for (const roleId of pickedRoles) {
+        await createModelRecord(
+          'permissions',
+          'user_role',
+          userRoleFields,
+          { userId: selected.id, roleId },
+          'permissionsPostUserRole',
+        )
+      }
+      setRolesOpen(false)
+      setPickedRoles([])
+      setNotice(t('identity.users.roles_updated'))
+      await loadAll(selected.id)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function removeRole(role: Role) {
+    if (!selected) return
+    if (isLastAdminHolder(roles, userRoles, role.id, selected.id)) {
+      setError(t('identity.users.last_admin'))
+      return
+    }
+    if (!window.confirm(t('identity.users.remove_role_confirm', String(role.label || role.name)))) return
+    setSaving(true)
+    setError('')
+    try {
+      const rows = userRoles.filter((row) => userIdOf(row) === selected.id && roleIdOf(row) === role.id)
+      for (const row of rows) {
+        await deleteModelRecord('permissions', 'user_role', row.id, 'permissionsDiscardUserRole')
+      }
+      setNotice(t('identity.users.roles_updated'))
+      await loadAll(selected.id)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function addMembership() {
+    if (!selected || !place.orgUnitId) return
+    if (place.from && place.to && place.to < place.from) {
+      setError(t('identity.users.date_order'))
+      return
+    }
+    if (selectedMemberships.some((row) => row.orgUnitId === place.orgUnitId)) {
+      setError(t('identity.users.membership_exists'))
+      return
+    }
+    setSaving(true)
+    setError('')
+    try {
+      await createModelRecord(
+        'identity',
+        'membership',
+        membershipWriteFields,
+        {
+          userId: selected.id,
+          orgUnitId: place.orgUnitId,
+          role: place.role.trim(),
+          effectiveFrom: place.from ? `${place.from}T00:00:00Z` : '',
+          effectiveTo: place.to ? `${place.to}T00:00:00Z` : '',
+        },
+        'identityPostMembership',
+      )
+      setPlaceOpen(false)
+      setPlace({ orgUnitId: '', role: '', from: '', to: '' })
+      setNotice(t('identity.users.membership_added'))
+      await loadAll(selected.id)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function removeMembership(row: Membership) {
+    if (!selected) return
+    const unit = unitsById[row.orgUnitId]
+    if (!window.confirm(t('identity.users.remove_membership_confirm', unit?.name || row.orgUnitId))) return
+    setSaving(true)
+    setError('')
+    try {
+      await deleteModelRecord('identity', 'membership', row.id, 'identityDiscardMembership')
+      setNotice(t('identity.saved'))
+      await loadAll(selected.id)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading && people.length === 0 && !error) {
+    return (
+      <>
+        <div className="flex items-center gap-[var(--kg-space-05)]">
+          <div className="w-32" role="status" aria-label="Loading">
+            <Progress indeterminate className="w-full" />
+          </div>
+          <p className="m-0 text-[var(--kg-text-muted)]">{t('identity.users.loading')}</p>
+        </div>
+        <KAppStatus />
+      </>
+    )
+  }
+
+  const roleChoices = roles
+    .filter((role) => role.active !== false)
+    .map((role) => ({ value: role.id, label: `${role.label || role.name} (${role.name})` }))
+
   return (
     <>
-      <SpecLayout />
+      <div className="flex flex-col gap-[var(--kg-space-06)]">
+        <Toolbar
+          start={
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1 className="m-0 text-2xl font-light tracking-tight text-[var(--kg-text)]">
+                {t('identity.tab.users')}
+              </h1>
+              <p className="m-0 text-sm text-[var(--kg-text-muted)]">{t('identity.users.subtitle')}</p>
+            </div>
+          }
+          end={
+            <>
+              <Button size="sm" variant="ghost" onClick={() => void loadAll(selectedId)}>
+                {t('permissions.refresh')}
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setCreateDraft({ name: '', email: '', status: 'active', roles: [] })
+                  setCreateOpen(true)
+                }}
+              >
+                {t('identity.users.create')}
+              </Button>
+            </>
+          }
+        />
+
+        {error ? (
+          <Alert variant="danger">
+            <div className="min-w-0 flex-1">{error}</div>
+            <button type="button" className="shrink-0" aria-label="Dismiss" onClick={() => setError('')}>
+              ×
+            </button>
+          </Alert>
+        ) : null}
+        {notice ? (
+          <Alert variant="success">
+            <div className="min-w-0 flex-1">{notice}</div>
+            <button type="button" className="shrink-0" aria-label="Dismiss" onClick={() => setNotice('')}>
+              ×
+            </button>
+          </Alert>
+        ) : null}
+
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
+          <StatCard label={t('identity.stat.users')} value={summary.total} />
+          <StatCard label={t('identity.users.status.active')} value={summary.active} />
+          <StatCard label={t('identity.users.stat.suspended')} value={summary.suspended} />
+          <StatCard label={t('identity.users.stat.invited')} value={summary.invited} />
+          <StatCard label={t('permissions.role.unassigned')} value={summary.unassigned} />
+        </div>
+
+        <div className="grid min-w-0 grid-cols-1 gap-[var(--kg-space-05)] xl:grid-cols-[minmax(0,1.3fr)_minmax(20rem,0.9fr)]">
+          <Card title={t('identity.users.count', visible.length, people.length)}>
+            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_11rem]">
+              <Input
+                value={query}
+                placeholder={t('identity.users.search')}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as StatusFilter)}>
+                <SelectTrigger aria-label={t('identity.users.filter_status')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('identity.users.status.all')}</SelectItem>
+                  {STATUSES.map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {t(`identity.users.status.${status}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {error && people.length === 0 ? null : visible.length > 0 ? (
+              <DataTable
+                columns={columns}
+                rows={visible}
+                onRowClick={(row) => setSelectedId(row.id)}
+                rowClassName={(row) => (row.id === selectedId ? 'bg-[var(--kg-primary-subtle)]' : undefined)}
+              />
+            ) : (
+              <p className="m-0 text-[var(--kg-text-muted)]">
+                {people.length === 0 ? t('identity.users.empty') : t('identity.users.empty_search')}
+              </p>
+            )}
+          </Card>
+
+          <Card title={t('identity.users.detail_title')}>
+            {selected ? (
+              <div className="flex flex-col gap-6">
+                <form
+                  className="flex flex-col gap-3"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    void saveProfile()
+                  }}
+                >
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="user-name">{t('identity.users.name')}</Label>
+                    <Input
+                      id="user-name"
+                      value={draft.name}
+                      onChange={(event) => setDraft((currentDraft) => ({ ...currentDraft, name: event.target.value }))}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="user-email">{t('identity.users.email')}</Label>
+                    <Input
+                      id="user-email"
+                      type="email"
+                      value={draft.email}
+                      onChange={(event) => setDraft((currentDraft) => ({ ...currentDraft, email: event.target.value }))}
+                    />
+                    <p className="m-0 text-xs text-[var(--kg-text-muted)]">{t('identity.users.email_hint')}</p>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label>{t('identity.users.col.status')}</Label>
+                    <Select
+                      value={draft.status}
+                      onValueChange={(value) => setDraft((currentDraft) => ({ ...currentDraft, status: value }))}
+                    >
+                      <SelectTrigger aria-label={t('identity.users.col.status')}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUSES.map((status) => (
+                          <SelectItem key={status} value={status}>
+                            {t(`identity.users.status.${status}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {draft.status === 'suspended' ? (
+                      <p className="m-0 text-xs text-[var(--kg-text-muted)]">{t('identity.users.suspended_hint')}</p>
+                    ) : null}
+                  </div>
+                  <div className="flex justify-end">
+                    <Button type="submit" size="sm" disabled={saving}>
+                      {t('identity.save')}
+                    </Button>
+                  </div>
+                </form>
+
+                <section className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="m-0 text-sm font-semibold">{t('identity.users.security_roles')}</h3>
+                    <Button size="sm" variant="secondary" disabled={saving} onClick={() => setRolesOpen(true)}>
+                      {t('identity.users.add_roles')}
+                    </Button>
+                  </div>
+                  {selectedRoles.length === 0 ? (
+                    <p className="m-0 text-sm text-[var(--kg-text-muted)]">{t('identity.users.no_roles')}</p>
+                  ) : (
+                    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                      {selectedRoles.map((role) => (
+                        <li key={role.id} className="flex items-center justify-between gap-2">
+                          <span className="min-w-0">
+                            <span className="font-medium">{String(role.label || role.name)}</span>
+                            <span className="ms-2 font-mono text-xs text-[var(--kg-text-muted)]">
+                              {String(role.name)}
+                            </span>
+                            {role.active === false ? (
+                              <Badge className={cn('ms-2 rounded px-1.5 py-0.5 text-[10px]', badgeVariants.muted)}>
+                                {t('permissions.filter.status_inactive')}
+                              </Badge>
+                            ) : null}
+                          </span>
+                          <Button size="sm" variant="ghost" disabled={saving} onClick={() => void removeRole(role)}>
+                            {t('permissions.role.remove')}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+
+                <section className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="m-0 text-sm font-semibold">{t('identity.users.memberships')}</h3>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={saving || units.length === 0}
+                      onClick={() => {
+                        setPlace({ orgUnitId: '', role: '', from: '', to: '' })
+                        setPlaceOpen(true)
+                      }}
+                    >
+                      {t('identity.users.add_membership')}
+                    </Button>
+                  </div>
+                  {units.length === 0 ? (
+                    <p className="m-0 text-sm text-[var(--kg-text-muted)]">{t('identity.users.no_units')}</p>
+                  ) : selectedMemberships.length === 0 ? (
+                    <p className="m-0 text-sm text-[var(--kg-text-muted)]">{t('identity.users.no_memberships')}</p>
+                  ) : (
+                    <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                      {selectedMemberships.map((row) => {
+                        const unit = unitsById[row.orgUnitId]
+                        return (
+                          <li key={row.id} className="flex items-start justify-between gap-2">
+                            <span className="min-w-0 text-sm">
+                              <span className="font-medium">{unit?.name || row.orgUnitId}</span>
+                              {unit ? (
+                                <span className="ms-2 text-[var(--kg-text-muted)]">
+                                  {formatUnitType(unit.type, t)}
+                                </span>
+                              ) : null}
+                              {row.role ? <span className="mt-0.5 block text-[var(--kg-text-muted)]">{row.role}</span> : null}
+                              <span className="mt-0.5 block text-xs text-[var(--kg-text-muted)]">
+                                {dateLabel(row.effectiveFrom)} – {dateLabel(row.effectiveTo) || t('identity.users.open_ended')}
+                              </span>
+                            </span>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={saving}
+                              onClick={() => void removeMembership(row)}
+                            >
+                              {t('permissions.role.remove')}
+                            </Button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </section>
+              </div>
+            ) : (
+              <p className="m-0 text-[var(--kg-text-muted)]">{t('identity.users.select')}</p>
+            )}
+          </Card>
+        </div>
+      </div>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            void createUser()
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{t('identity.users.create_title')}</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 px-5 py-4">
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="create-name">{t('identity.users.name')}</Label>
+              <Input
+                id="create-name"
+                value={createDraft.name}
+                placeholder={t('identity.users.placeholder.name')}
+                onChange={(event) => setCreateDraft((currentDraft) => ({ ...currentDraft, name: event.target.value }))}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="create-email">{t('identity.users.email')}</Label>
+              <Input
+                id="create-email"
+                type="email"
+                value={createDraft.email}
+                placeholder={t('identity.users.placeholder.email')}
+                onChange={(event) => setCreateDraft((currentDraft) => ({ ...currentDraft, email: event.target.value }))}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label>{t('identity.users.col.status')}</Label>
+              <Select
+                value={createDraft.status}
+                onValueChange={(value) => setCreateDraft((currentDraft) => ({ ...currentDraft, status: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUSES.map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {t(`identity.users.status.${status}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label>{t('identity.users.initial_roles')}</Label>
+              <ChecklistPicker
+                options={roleChoices}
+                value={createDraft.roles}
+                onChange={(roles) => setCreateDraft((currentDraft) => ({ ...currentDraft, roles }))}
+                placeholder={t('identity.users.add_roles')}
+                emptyLabel={t('identity.users.no_more_roles')}
+              />
+            </div>
+            <p className="m-0 text-xs text-[var(--kg-text-muted)]">{t('identity.users.password_hint')}</p>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>
+              {t('identity.common.cancel')}
+            </Button>
+            <Button type="submit" disabled={saving || !createDraft.name.trim() || !createDraft.email.trim()}>
+              {t('identity.create')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </Dialog>
+
+      <Dialog open={rolesOpen} onOpenChange={setRolesOpen}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            void assignRoles()
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{t('identity.users.add_roles_title')}</DialogTitle>
+          </DialogHeader>
+          <div className="px-5 py-4">
+            {addableRoles.length === 0 ? (
+              <p className="m-0 text-sm text-[var(--kg-text-muted)]">{t('identity.users.no_more_roles')}</p>
+            ) : (
+              <ChecklistPicker
+                options={addableRoles}
+                value={pickedRoles}
+                onChange={setPickedRoles}
+                placeholder={t('identity.users.add_roles')}
+                emptyLabel={t('identity.users.no_more_roles')}
+              />
+            )}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setRolesOpen(false)}>
+              {t('identity.common.cancel')}
+            </Button>
+            <Button type="submit" disabled={saving || pickedRoles.length === 0}>
+              {t('permissions.role.assign')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </Dialog>
+
+      <Dialog open={placeOpen} onOpenChange={setPlaceOpen}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            void addMembership()
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{t('identity.users.add_membership')}</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 px-5 py-4">
+            <div className="flex flex-col gap-1">
+              <Label>{t('identity.users.org_unit')}</Label>
+              <SearchableCombobox
+                options={unitOptions}
+                value={place.orgUnitId}
+                onChange={(orgUnitId) => setPlace((currentPlace) => ({ ...currentPlace, orgUnitId }))}
+                placeholder={t('identity.users.org_unit')}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="place-role">{t('identity.users.position')}</Label>
+              <Input
+                id="place-role"
+                value={place.role}
+                placeholder={t('identity.users.position_placeholder')}
+                onChange={(event) => setPlace((currentPlace) => ({ ...currentPlace, role: event.target.value }))}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="place-from">{t('identity.users.effective_from')}</Label>
+                <Input
+                  id="place-from"
+                  type="date"
+                  value={place.from}
+                  onChange={(event) => setPlace((currentPlace) => ({ ...currentPlace, from: event.target.value }))}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="place-to">{t('identity.users.effective_to')}</Label>
+                <Input
+                  id="place-to"
+                  type="date"
+                  value={place.to}
+                  onChange={(event) => setPlace((currentPlace) => ({ ...currentPlace, to: event.target.value }))}
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setPlaceOpen(false)}>
+              {t('identity.common.cancel')}
+            </Button>
+            <Button type="submit" disabled={saving || !place.orgUnitId}>
+              {t('identity.users.add_membership')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </Dialog>
+
       <KAppStatus />
     </>
   )
+}
+
+function UserStatusBadge({ status }: { status: string }) {
+  const tone =
+    status === 'suspended' ? badgeVariants.danger : status === 'invited' ? badgeVariants.warning : badgeVariants.success
+  return (
+    <Badge className={cn('inline-flex items-center rounded px-2 py-0.5 text-xs font-medium', tone)}>
+      {t(`identity.users.status.${status === 'suspended' || status === 'invited' ? status : 'active'}`)}
+    </Badge>
+  )
+}
+
+function dateLabel(value: string): string {
+  const trimmed = value.trim()
+  if (!trimmed) return ''
+  return trimmed.slice(0, 10)
 }

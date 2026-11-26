@@ -7,7 +7,75 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: app.yaml
+msgid "core.create"
+msgstr ""
+
+#: app.yaml
+msgid "core.created"
+msgstr ""
+
+#: app.yaml
+msgid "core.empty"
+msgstr ""
+
+#: app.yaml
+msgid "core.error.mail.internal"
+msgstr ""
+
+#: app.yaml
+msgid "core.error.notification.internal"
+msgstr ""
+
+#: app.yaml
+msgid "core.field.audience"
+msgstr ""
+
+#: app.yaml
+msgid "core.field.body"
+msgstr ""
+
+#: app.yaml
+msgid "core.field.createdAt"
+msgstr ""
+
+#: app.yaml
+msgid "core.field.kind"
+msgstr ""
+
+#: app.yaml
+msgid "core.field.message"
+msgstr ""
+
+#: app.yaml
+msgid "core.field.read"
+msgstr ""
+
+#: app.yaml
+msgid "core.field.runId"
+msgstr ""
+
+#: app.yaml
+msgid "core.field.stepKey"
+msgstr ""
+
+#: app.yaml
+msgid "core.field.subject"
+msgstr ""
+
+#: app.yaml
+msgid "core.new_placeholder"
+msgstr ""
+
+#: app.yaml
 msgid "core.ping"
+msgstr ""
+
+#: app.yaml
+msgid "core.save"
+msgstr ""
+
+#: app.yaml
+msgid "core.saved"
 msgstr ""
 
 #: app.yaml
@@ -115,6 +183,10 @@ msgid "shell.apps"
 msgstr ""
 
 #: views/Home.page.tsx
+msgid "shell.dismiss"
+msgstr ""
+
+#: views/Home.page.tsx
 msgid "shell.get_started"
 msgstr ""
 
@@ -124,6 +196,22 @@ msgstr ""
 
 #: app.yaml
 msgid "shell.home"
+msgstr ""
+
+#: spa/src/components/shell/Inbox.tsx
+msgid "shell.inbox.empty"
+msgstr ""
+
+#: app.yaml spa/src/components/shell/Inbox.tsx
+msgid "shell.inbox.mail"
+msgstr ""
+
+#: app.yaml spa/src/components/shell/Inbox.tsx
+msgid "shell.inbox.notifications"
+msgstr ""
+
+#: spa/src/components/shell/Inbox.tsx
+msgid "shell.inbox.open"
 msgstr ""
 
 #: spa/src/App.tsx
@@ -204,5 +292,129 @@ msgstr ""
 
 #: views/Home.page.tsx
 msgid "shell.welcome"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.add_step"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.app"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.args"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.args_hint"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.assignees"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.audience_hint"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.command"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.delete_step"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.empty"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.hold_hint"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.message"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.name"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.new"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.on_done"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.on_fail"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.on_reject"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.on_start"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.query"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.record"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.record_model"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.save"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.saved"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.signal"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.status_field"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.step_status"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.subtitle"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.title"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.to"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.trigger"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.type"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.workflow"
 msgstr ""
 

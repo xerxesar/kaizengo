@@ -120,6 +120,57 @@ msgstr "Terminal"
 msgid "shell.terminal.toggle"
 msgstr "Terminal"
 
+msgid "shell.inbox.open"
+msgstr "Inbox"
+
+msgid "shell.inbox.notifications"
+msgstr "Notifications"
+
+msgid "shell.inbox.mail"
+msgstr "Mail"
+
+msgid "shell.inbox.empty"
+msgstr "Nothing for you yet."
+
+msgid "shell.dismiss"
+msgstr "Dismiss"
+
+msgid "shell.inbox.form_empty"
+msgstr "Select an item to open it."
+
+msgid "shell.inbox.read"
+msgstr "Read"
+
+msgid "shell.inbox.unread"
+msgstr "Unread"
+
+msgid "shell.inbox.field.message"
+msgstr "Message"
+
+msgid "shell.inbox.field.kind"
+msgstr "Kind"
+
+msgid "shell.inbox.field.status"
+msgstr "Status"
+
+msgid "shell.inbox.field.audience"
+msgstr "Audience"
+
+msgid "shell.inbox.field.step"
+msgstr "Step"
+
+msgid "shell.inbox.field.run"
+msgstr "Run"
+
+msgid "shell.inbox.field.created"
+msgstr "Created"
+
+msgid "shell.inbox.field.subject"
+msgstr "Subject"
+
+msgid "shell.inbox.field.body"
+msgstr "Body"
+
 msgid "shell.terminal.title"
 msgstr "Terminal"
 

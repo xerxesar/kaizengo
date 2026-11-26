@@ -35,6 +35,7 @@ Canonical map: [`docs/architecture.md`](docs/architecture.md).
 | `.cursor/rules/keymap.mdc` | Hotkeys: `data-keymap-id`, `keymap.yaml` |
 | `.cursor/rules/spa-views.mdc` | App `views/*.page.tsx`, SPA imports |
 | `.cursor/rules/spec-apps.mdc` | `app.yaml`, modules, Go types |
+| `.cursor/rules/app-workflows.mdc` | New spec apps and `workflows:` |
 
 ## Stack map
 

@@ -19,7 +19,7 @@ msgid "permissions.access_subtitle"
 msgstr "سیاست‌های seed را بررسی کنید و بر اساس نقش و نوع منبع، جایگزین با اولویت بالا بسازید."
 
 msgid "permissions.roles_subtitle"
-msgstr "تعاریف نقش‌ها و کاربران اختصاص‌یافته را مدیریت کنید."
+msgstr "نقش‌ها را تعریف کنید و افرادی را که آن نقش را دارند اختصاص دهید."
 
 msgid "permissions.col.members"
 msgstr "اعضا"
@@ -329,3 +329,84 @@ msgstr "Seed"
 
 msgid "permissions.source.override"
 msgstr "جایگزین"
+
+msgid "permissions.role.new"
+msgstr "نقش جدید"
+
+msgid "permissions.role.edit"
+msgstr "ویرایش نقش"
+
+msgid "permissions.role.create"
+msgstr "ایجاد نقش"
+
+msgid "permissions.role.save"
+msgstr "ذخیره نقش"
+
+msgid "permissions.role.name"
+msgstr "نام نقش"
+
+msgid "permissions.role.name_hint"
+msgstr "شناسه با حروف کوچک که در سیاست‌ها استفاده می‌شود. بعداً قابل تغییر نیست."
+
+msgid "permissions.role.label"
+msgstr "نام نمایشی"
+
+msgid "permissions.role.description"
+msgstr "توضیح"
+
+msgid "permissions.role.description_empty"
+msgstr "توضیحی ثبت نشده است."
+
+msgid "permissions.role.active"
+msgstr "فعال"
+
+msgid "permissions.role.saved"
+msgstr "نقش ذخیره شد."
+
+msgid "permissions.role.assigned"
+msgstr "عضویت نقش به‌روز شد."
+
+msgid "permissions.role.add_members"
+msgstr "افزودن اعضا"
+
+msgid "permissions.role.add_members_title"
+msgstr "افزودن اعضا به %s"
+
+msgid "permissions.role.assign"
+msgstr "اختصاص"
+
+msgid "permissions.role.remove"
+msgstr "حذف"
+
+msgid "permissions.role.remove_confirm"
+msgstr "%s از این نقش حذف شود؟"
+
+msgid "permissions.role.search"
+msgstr "جستجوی نقش‌ها…"
+
+msgid "permissions.role.search_members"
+msgstr "جستجوی اعضا…"
+
+msgid "permissions.role.no_match"
+msgstr "موردی با فیلتر فعلی نیست."
+
+msgid "permissions.role.inactive_assign"
+msgstr "پیش از افزودن عضو، این نقش را فعال کنید."
+
+msgid "permissions.role.last_admin"
+msgstr "سازمان باید حداقل یک عضو در نقش admin داشته باشد."
+
+msgid "permissions.role.name_invalid"
+msgstr "نام را با حرف کوچک شروع کنید. فقط حرف، رقم و زیرخط مجاز است."
+
+msgid "permissions.role.name_taken"
+msgstr "نقشی با این نام وجود دارد."
+
+msgid "permissions.role.pick_users"
+msgstr "یک یا چند کاربر را انتخاب کنید"
+
+msgid "permissions.role.unassigned"
+msgstr "کاربران بدون نقش"
+
+msgid "permissions.role.everyone_assigned"
+msgstr "همه کاربران این نقش را دارند."

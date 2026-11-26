@@ -27,7 +27,7 @@ Mirror `apps/hellospec` for CQRS (`queries` / `commands`) and `docs/tutorial/app
 - Computed fields use `compute:` (expression or `hook`) or `related:`. They are not form input. `store: false` is filled on read. See hellospec `length`, `label`, `topicName`, `shout`, and `preview`.
 - `one2many` `inverse` must be a `many2one` on the related model in this spec that points back. Indexes: btree keys may be `field:desc`; `include` and `where` are btree-only. `indexed: true` is `(org_id, column)`.
 - Without CQRS, generic GraphQL CRUD still exists; prefer named CQRS for public APIs.
-- `workflows:` on the owning app is a durable process. `trigger.command` is a command in this app or `app.command`. Steps are `notify`, `approval`, `command`, or `query`. Command and query steps name `app.op`. Arg paths are `$.input.field` and `$.steps.stepId.field`. The runner and run log are platform; do not call Go functions from a step. See `apps/procure/app.yaml`.
+- `workflows:` on the owning app is a durable process. Kinds are `event`, `hold`, `command`, and `query` (`notify` is an event; `yield` and `approval` are holds). See `.cursor/rules/app-workflows.mdc` and `apps/procure/app.yaml`.
 - Register with `engine.New(...)` in `module.go` + `module.Register`.
 - **Virtual models** (`virtual: true`): no Postgres table; declare fields for `{app}Views`, implement `engine.RegisterModel` List in Setup (before CQRS mounts). Example: appman.
 

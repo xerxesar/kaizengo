@@ -151,6 +151,7 @@ func viewFields(m appspec.ModelSpec, group string, cols []appspec.ViewColumnSpec
 			item.Label = pascal(f.Name)
 			item.Type = f.CanonicalType()
 			item.Required = f.Required
+			item.Readonly = f.Readonly
 			item.Relation = f.Relation
 			item.Inverse = f.Inverse
 			item.Values = append([]string{}, f.Values...)

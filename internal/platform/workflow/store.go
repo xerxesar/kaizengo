@@ -42,10 +42,19 @@ type Step struct {
 	Output               map[string]any
 }
 
-// Notification is what a person or role is told about a run.
+// Notification is one person's notice about a run.
+// UserID is empty when the audience could not be resolved to a person.
 type Notification struct {
-	ID, OrgID, RunID, StepKey, Kind, Audience, Message string
-	CreatedAt                                          time.Time
+	ID, OrgID, UserID, RunID, StepKey, Kind, Audience, Message string
+	Read                                                       bool
+	CreatedAt                                                  time.Time
+}
+
+// Mail is a message in one person's mailbox.
+type Mail struct {
+	ID, OrgID, UserID, RunID, Subject, Body string
+	Read                                    bool
+	CreatedAt                               time.Time
 }
 
 // Store is the durable run log. Memory and Postgres both implement it.
@@ -55,7 +64,12 @@ type Store interface {
 	GetRun(ctx context.Context, id string) (Run, []Step, error)
 	ListRuns(ctx context.Context, orgID string) ([]Run, error)
 	ListNotifications(ctx context.Context, orgID string) ([]Notification, error)
+	// ListForUser returns that person's notifications, newest first.
+	ListForUser(ctx context.Context, orgID, userID string) ([]Notification, error)
+	ListMail(ctx context.Context, orgID, userID string) ([]Mail, error)
 	// FinishStep records a terminal step status and the run status that follows.
 	FinishStep(ctx context.Context, runID, stepID, stepStatus, runStatus, errText string, output map[string]any) error
 	Notify(ctx context.Context, n Notification) error
+	SaveMail(ctx context.Context, m Mail) error
+	MarkRead(ctx context.Context, orgID, userID, kind, id string) error
 }

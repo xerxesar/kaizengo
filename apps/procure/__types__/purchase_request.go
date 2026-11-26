@@ -4,15 +4,40 @@ package types
 
 import "time"
 
+// PurchaseRequestStatus is the enum for purchase_request.status.
+type PurchaseRequestStatus string
+
+const (
+	PurchaseRequestStatusDraft      PurchaseRequestStatus = "draft"
+	PurchaseRequestStatusSubmitted  PurchaseRequestStatus = "submitted"
+	PurchaseRequestStatusApproval   PurchaseRequestStatus = "approval"
+	PurchaseRequestStatusPurchasing PurchaseRequestStatus = "purchasing"
+	PurchaseRequestStatusDone       PurchaseRequestStatus = "done"
+	PurchaseRequestStatusRejected   PurchaseRequestStatus = "rejected"
+	PurchaseRequestStatusFailed     PurchaseRequestStatus = "failed"
+)
+
+// Valid reports whether v is a known PurchaseRequestStatus value.
+func (v PurchaseRequestStatus) Valid() bool {
+	switch v {
+	case PurchaseRequestStatusDraft, PurchaseRequestStatusSubmitted, PurchaseRequestStatusApproval, PurchaseRequestStatusPurchasing, PurchaseRequestStatusDone, PurchaseRequestStatusRejected, PurchaseRequestStatusFailed:
+		return true
+	default:
+		return false
+	}
+}
+
 // PurchaseRequest is the generated type for procure.purchase_request.
 type PurchaseRequest struct {
-	ID          string    `json:"id"`
-	OrgID       string    `json:"orgId"`
-	AuthorID    string    `json:"authorId"`
-	Deleted     bool      `json:"deleted"`
-	CreatedAt   time.Time `json:"createdAt"`
-	UpdatedAt   time.Time `json:"updatedAt"`
-	Title       string    `json:"title"`  // required
-	Amount      int       `json:"amount"` // required
-	FailReceipt bool      `json:"failReceipt"`
+	ID            string                `json:"id"`
+	OrgID         string                `json:"orgId"`
+	AuthorID      string                `json:"authorId"`
+	Deleted       bool                  `json:"deleted"`
+	CreatedAt     time.Time             `json:"createdAt"`
+	UpdatedAt     time.Time             `json:"updatedAt"`
+	Title         string                `json:"title"`  // required
+	Amount        int                   `json:"amount"` // required
+	FailReceipt   bool                  `json:"failReceipt"`
+	Status        PurchaseRequestStatus `json:"status"`        // readonly, default=draft, required
+	WorkflowRunId string                `json:"workflowRunId"` // readonly
 }

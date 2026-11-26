@@ -10,6 +10,7 @@ import (
 	"kaizengo/internal/auth"
 	"kaizengo/internal/engine"
 	"kaizengo/internal/module"
+	"kaizengo/packages/sdk-go/appspec"
 	i18ngql "kaizengo/internal/platform/i18n/gql"
 	chartpresetgql "kaizengo/internal/platform/chartpresets/gql"
 	listpresetgql "kaizengo/internal/platform/listpresets/gql"
@@ -30,7 +31,11 @@ func init() {
 			listpresetgql.Register(host)
 			chartpresetgql.Register(host)
 			searchgql.Register(host)
-			return nil
+			spec, err := appspec.LoadApp(appName)
+			if err != nil {
+				return err
+			}
+			return registerInboxModels(host, spec)
 		},
 		Mount: mount,
 	}))
@@ -39,7 +44,8 @@ func init() {
 func mount(host *module.Host) error {
 	r := host.Router
 
-	r.Get("/", http.RedirectHandler("/app/", http.StatusFound).ServeHTTP)
+	const shellHome = "/app/core/home"
+	r.Get("/", http.RedirectHandler(shellHome, http.StatusFound).ServeHTTP)
 	r.Get("/health", module.Health)
 	if module.DevMode() {
 		r.Get("/__kaizengo_dev/reload-sse", module.DevReloadSSE)
@@ -62,7 +68,8 @@ func mount(host *module.Host) error {
 		http.ServeFile(w, req, "static/icon.ico")
 	})
 
-	r.Handle("/app", http.RedirectHandler("/app/", http.StatusMovedPermanently))
+	r.Handle("/app", http.RedirectHandler(shellHome, http.StatusMovedPermanently))
+	r.Get("/app/", http.RedirectHandler(shellHome, http.StatusFound).ServeHTTP)
 	if module.DevMode() {
 		r.Handle("/app/*", module.SPADevProxy(module.ViteDevOrigin))
 	} else {

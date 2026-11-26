@@ -26,7 +26,7 @@ app.yaml + security.yaml
 | Authorizer API | `permissions` host service (`acl.ServiceName`) | `Can`, `CanCatalog`, `MustAllow`, `ListDomain`, `DeniedFields` |
 | Enforcement | `internal/engine` | Model CRUD, menu catalog, `{app}Ping`, custom GQL |
 | Declarative seed | `security.yaml` in each app | Upsert roles, entries, demo users on boot |
-| Admin UI | Identity → **Access** tab | Inspect roles, rules, create overrides |
+| Admin UI | Identity → **Users**, **Roles**, **Access** | People, role membership, rules, overrides |
 
 GraphQL `resources` and `aclActions` (permissions app) list every registered securable surface for policy authoring.
 

@@ -254,3 +254,111 @@ msgstr "ایمیل مدیر (env)"
 
 msgid "identity.settings.admin_password"
 msgstr "رمز عبور (env)"
+
+msgid "identity.users.subtitle"
+msgstr "افراد این سازمان، نقش‌های دسترسی آن‌ها، و جایگاهشان در ساختار."
+
+msgid "identity.users.loading"
+msgstr "در حال بارگذاری کاربران…"
+
+msgid "identity.users.you"
+msgstr "شما"
+
+msgid "identity.users.select"
+msgstr "یک نفر را انتخاب کنید تا پرونده، دسترسی و جایگاه سازمانی او را مدیریت کنید."
+
+msgid "identity.users.saved"
+msgstr "کاربر به‌روز شد."
+
+msgid "identity.users.status.all"
+msgstr "همه وضعیت‌ها"
+
+msgid "identity.users.status.active"
+msgstr "فعال"
+
+msgid "identity.users.status.suspended"
+msgstr "معلق"
+
+msgid "identity.users.status.invited"
+msgstr "دعوت‌شده"
+
+msgid "identity.users.filter_status"
+msgstr "وضعیت"
+
+msgid "identity.users.stat.suspended"
+msgstr "معلق"
+
+msgid "identity.users.stat.invited"
+msgstr "دعوت‌شده"
+
+msgid "identity.users.col.roles"
+msgstr "نقش‌های دسترسی"
+
+msgid "identity.users.security_roles"
+msgstr "نقش‌های دسترسی"
+
+msgid "identity.users.no_roles"
+msgstr "بدون نقش دسترسی"
+
+msgid "identity.users.add_roles"
+msgstr "افزودن نقش"
+
+msgid "identity.users.add_roles_title"
+msgstr "اختصاص نقش‌های دسترسی"
+
+msgid "identity.users.no_more_roles"
+msgstr "نقش فعال دیگری برای اختصاص نیست."
+
+msgid "identity.users.initial_roles"
+msgstr "نقش‌های دسترسی اولیه"
+
+msgid "identity.users.remove_role_confirm"
+msgstr "نقش %s از این کاربر حذف شود؟"
+
+msgid "identity.users.last_admin"
+msgstr "سازمان باید حداقل یک مدیر داشته باشد."
+
+msgid "identity.users.roles_updated"
+msgstr "نقش‌های دسترسی به‌روز شد."
+
+msgid "identity.users.suspended_hint"
+msgstr "حساب معلق نمی‌تواند وارد شود. نقش‌های دسترسی تا وقتی حذفشان نکنید باقی می‌مانند."
+
+msgid "identity.users.password_hint"
+msgstr "ایجاد پرونده کاربر رمز ورود تنظیم نمی‌کند. رمز هنگام seed شدن حساب صادر می‌شود."
+
+msgid "identity.users.create_title"
+msgstr "ایجاد کاربر"
+
+msgid "identity.users.add_membership"
+msgstr "افزودن به واحد سازمانی"
+
+msgid "identity.users.position"
+msgstr "سمت"
+
+msgid "identity.users.position_placeholder"
+msgstr "مثلاً مسئول سایت"
+
+msgid "identity.users.effective_from"
+msgstr "شروع اعتبار"
+
+msgid "identity.users.effective_to"
+msgstr "پایان اعتبار"
+
+msgid "identity.users.open_ended"
+msgstr "باز"
+
+msgid "identity.users.no_units"
+msgstr "هنوز واحد سازمانی نیست. آن‌ها را در ساختار سازمان اضافه کنید."
+
+msgid "identity.users.membership_added"
+msgstr "جایگاه اضافه شد."
+
+msgid "identity.users.membership_exists"
+msgstr "این شخص از قبل در آن واحد سازمانی قرار دارد."
+
+msgid "identity.users.remove_membership_confirm"
+msgstr "جایگاه در %s حذف شود؟"
+
+msgid "identity.users.date_order"
+msgstr "تاریخ پایان باید هم‌زمان با تاریخ شروع یا بعد از آن باشد."

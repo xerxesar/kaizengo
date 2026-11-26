@@ -25,6 +25,13 @@ models:
       - { name: title, type: string, required: true }
       - { name: amount, type: int, required: true }
       - { name: failReceipt, type: bool }
+      - name: status
+        type: enum
+        required: true
+        readonly: true
+        default: draft
+        values: [draft, submitted, approval, purchasing, done, rejected, failed]
+      - { name: workflowRunId, type: string, readonly: true }
 
 queries:
   - { name: purchaseRequests, list: purchase_request }
@@ -37,16 +44,27 @@ workflows:
   - name: purchaseApproval
     trigger:
       command: submitRequest
+    record:
+      model: purchase_request
+      statusField: status
+      runField: workflowRunId
+      start: submitted
+      done: done
+      fail: failed
+      reject: rejected
     steps:
       - id: notifyManagers
-        type: notify
+        type: event
         to: role:manager
         message: Purchase request submitted
       - id: waitApproval
-        type: approval
+        type: hold
+        signal: approval
         assignees: role:manager
+        status: approval
       - id: draftReceipt
         type: command
+        status: purchasing
         command: inventory.createReceiptDraft
         args:
           requestId: $.input.id
@@ -60,7 +78,37 @@ workflows:
           title: $.input.title
           amount: $.input.amount
 
+views:
+  - name: Requests
+    path: views/Requests.page.tsx
+    layout: column
+    components:
+      - id: list
+        kind: collection
+        model: purchase_request
+        label: Purchase requests
+        defaultView: table
+        views: [table]
+        itemForm: form
+        itemOpen: inline
+        columns:
+          - { field: title, width: 2fr, order: 1 }
+          - { field: status, width: 9rem, widget: status, order: 2 }
+          - { field: amount, order: 3 }
+          - { field: failReceipt, order: 4 }
+      - id: form
+        kind: form
+        model: purchase_request
+        groups:
+          - label: Request
+            columns: 2
+            fields:
+              - { field: status, span: 2, widget: status, order: 1 }
+              - { field: title, span: 2, order: 2 }
+              - { field: amount, span: 1, order: 3 }
+              - { field: failReceipt, span: 1, order: 4 }
+
 menus:
   - id: requests
     label: Purchase requests
-    model: purchase_request
+    view: Requests

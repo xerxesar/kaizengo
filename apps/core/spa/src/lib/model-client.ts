@@ -14,6 +14,7 @@ export type ModelField = {
   label: string
   type?: string
   required?: boolean
+  readonly?: boolean
   relation?: string
   inverse?: string
   values?: string[]
@@ -202,7 +203,7 @@ export async function fetchModelViews(app: string): Promise<ModelView[]> {
         ${field} {
           name kind model
           columns { key label width align widget span order group }
-          fields { key label type required relation inverse values span widget group order width align }
+          fields { key label type required readonly relation inverse values span widget group order width align }
           filterPresets { id label labelKey domain q searchIn groupBy }
           chartPresets { id label labelKey type types xField yField seriesField measure }
           groups { id label labelKey columns order }
@@ -552,6 +553,7 @@ function buildWriteMutation(
     mutationField?.trim() ||
     (kind === 'create' ? createMutationName(app, model) : updateMutationName(app, model))
   const used = fields.filter((field) => {
+    if (field.readonly) return false
     if (kind === 'create') {
       return field.required || fieldHasValue(field, values[field.key])
     }

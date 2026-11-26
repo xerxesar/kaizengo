@@ -209,7 +209,7 @@ func (s *modelService) Create(ctx context.Context, orgID, authorID string, field
 	if v, ok := fields["id"].(string); ok && strings.TrimSpace(v) != "" {
 		id = strings.TrimSpace(v)
 	}
-	payload, err := s.normalizeFields(fields, true)
+	payload, err := s.normalizeFields(ctx, fields, true)
 	if err != nil {
 		return nil, err
 	}
@@ -284,7 +284,7 @@ func (s *modelService) Update(ctx context.Context, orgID, id string, fields map[
 		}
 		fields = cleaned
 	}
-	payload, err := s.normalizeFields(fields, false)
+	payload, err := s.normalizeFields(ctx, fields, false)
 	if err != nil {
 		return nil, err
 	}
@@ -374,14 +374,14 @@ func (s *modelService) runHook(fn func(HookContext) error, hc HookContext) error
 	return fn(hc)
 }
 
-func (s *modelService) normalizeFields(in map[string]any, requireAll bool) (map[string]any, error) {
+func (s *modelService) normalizeFields(ctx context.Context, in map[string]any, requireAll bool) (map[string]any, error) {
 	out := map[string]any{}
 	for _, f := range s.model.Fields {
 		if f.Computed() {
 			continue
 		}
-		if f.Readonly && !requireAll {
-			// Updates may not change readonly fields.
+		if f.Readonly && !requireAll && !IsInternal(ctx) {
+			// Updates may not change readonly fields. System jobs may.
 			continue
 		}
 		v, ok := in[f.Name]

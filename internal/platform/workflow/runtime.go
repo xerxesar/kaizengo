@@ -32,10 +32,12 @@ func (engineInvoker) Invoke(ctx context.Context, ref, orgID, userID string, args
 
 // Runtime binds workflow specs and drains the run queue.
 type Runtime struct {
-	store  Store
-	invoke Invoker
-	worker string
-	log    *slog.Logger
+	store    Store
+	invoke   Invoker
+	host     *module.Host
+	worker   string
+	log      *slog.Logger
+	usersFor func(ctx context.Context, orgID, role string) ([]string, error)
 
 	mu        sync.Mutex
 	byCommand map[string][]bound
@@ -60,6 +62,7 @@ func Open(ctx context.Context, host *module.Host) (*Runtime, error) {
 		return nil, err
 	}
 	rt := New(store, engineInvoker{})
+	rt.host = host
 	if host != nil && host.Log != nil {
 		rt.log = host.Log
 	}
@@ -166,6 +169,7 @@ func (rt *Runtime) start(ctx context.Context, orgID, userID string, b bound, inp
 	if err := rt.store.CreateRun(ctx, run, steps); err != nil {
 		return "", err
 	}
+	rt.setRecordStatus(ctx, run, b.spec.Record.Start, true)
 	rt.kick()
 	return runID, nil
 }
@@ -238,25 +242,29 @@ func (rt *Runtime) execute(ctx context.Context, step *Step) error {
 			outputs[st.Key] = st.Output
 		}
 	}
-	switch step.Spec.Type {
-	case appspec.StepNotify:
+	if step.Spec.Status != "" {
+		rt.setRecordStatus(ctx, run, step.Spec.Status, false)
+	}
+	switch step.Spec.Kind() {
+	case appspec.StepEvent:
 		msg := bindString(step.Spec.Message, run.Input, outputs)
 		if msg == "" {
 			msg = "workflow " + run.Workflow
 		}
-		if err := rt.store.Notify(ctx, Notification{
-			OrgID: run.OrgID, RunID: run.ID, StepKey: step.Key,
-			Kind: NoteNotify, Audience: step.Spec.To, Message: msg,
-		}); err != nil {
+		if err := rt.deliver(ctx, run, step.Key, NoteNotify, step.Spec.To, msg); err != nil {
 			return err
 		}
 		return rt.succeed(ctx, run, step, map[string]any{"message": msg})
-	case appspec.StepApproval:
-		if err := rt.store.Notify(ctx, Notification{
-			OrgID: run.OrgID, RunID: run.ID, StepKey: step.Key,
-			Kind: NoteNotify, Audience: step.Spec.Assignees,
-			Message: fmt.Sprintf("%s is waiting for approval", run.Workflow),
-		}); err != nil {
+	case appspec.StepHold:
+		msg := bindString(step.Spec.Message, run.Input, outputs)
+		if msg == "" {
+			if step.Spec.HoldSignal() == appspec.SignalApproval {
+				msg = fmt.Sprintf("%s is waiting for approval", run.Workflow)
+			} else {
+				msg = fmt.Sprintf("%s is waiting", run.Workflow)
+			}
+		}
+		if err := rt.deliver(ctx, run, step.Key, NoteNotify, step.Spec.Assignees, msg); err != nil {
 			return err
 		}
 		return rt.store.FinishStep(ctx, run.ID, step.ID, StepWaiting, RunWaiting, "", nil)
@@ -280,26 +288,70 @@ func (rt *Runtime) succeed(ctx context.Context, run Run, step *Step, output map[
 	status := RunRunning
 	if step.Position+1 >= len(run.Definition.Steps) {
 		status = RunSucceeded
+		if run.Definition.Record.Done != "" {
+			rt.setRecordStatus(ctx, run, run.Definition.Record.Done, false)
+		}
 	}
 	return rt.store.FinishStep(ctx, run.ID, step.ID, StepSucceeded, status, "", output)
 }
 
 func (rt *Runtime) fail(ctx context.Context, run Run, step *Step, cause error) error {
 	msg := cause.Error()
-	_ = rt.store.Notify(ctx, Notification{
-		OrgID: run.OrgID, RunID: run.ID, StepKey: step.Key,
-		Kind: NoteFailure, Audience: "role:manager",
-		Message: fmt.Sprintf("%s step %s failed: %s", run.Workflow, step.Key, msg),
-	})
+	_ = rt.deliver(ctx, run, step.Key, NoteFailure, "role:manager",
+		fmt.Sprintf("%s step %s failed: %s", run.Workflow, step.Key, msg))
+	if run.UserID != "" {
+		_ = rt.deliver(ctx, run, step.Key, NoteFailure, "user:"+run.UserID,
+			fmt.Sprintf("%s step %s failed: %s", run.Workflow, step.Key, msg))
+	}
+	value := run.Definition.Record.Fail
+	if strings.Contains(msg, "approval rejected") && run.Definition.Record.Reject != "" {
+		value = run.Definition.Record.Reject
+	}
+	if value != "" {
+		rt.setRecordStatus(ctx, run, value, false)
+	}
 	if err := rt.store.FinishStep(ctx, run.ID, step.ID, StepFailed, RunFailed, msg, nil); err != nil {
 		return err
 	}
 	return nil
 }
 
+func (rt *Runtime) setRecordStatus(ctx context.Context, run Run, value string, writeRun bool) {
+	rec := run.Definition.Record
+	if rt.host == nil || strings.TrimSpace(rec.Model) == "" {
+		return
+	}
+	id := strings.TrimSpace(fmt.Sprint(run.Input["id"]))
+	if id == "" || id == "<nil>" {
+		return
+	}
+	raw, ok := rt.host.Lookup(engine.ModelsKey(run.App))
+	if !ok {
+		return
+	}
+	reg, ok := raw.(*engine.ModelRegistry)
+	if !ok || reg == nil {
+		return
+	}
+	fields := map[string]any{}
+	if rec.StatusField != "" && value != "" {
+		fields[rec.StatusField] = value
+	}
+	if writeRun && rec.RunField != "" {
+		fields[rec.RunField] = run.ID
+	}
+	if len(fields) == 0 {
+		return
+	}
+	if _, err := reg.Update(engine.WithInternal(ctx), run.OrgID, rec.Model, id, fields); err != nil && rt.log != nil {
+		rt.log.Error("workflow record status", "model", rec.Model, "err", err)
+	}
+}
+
 // Approve acks the waiting approval step on a run.
 // decision is "approved" or "rejected". Rejection fails the run and does not continue.
-func (rt *Runtime) Approve(ctx context.Context, orgID, runID, decision string) (Run, error) {
+// userID must be one of the step's assignees when a directory is configured.
+func (rt *Runtime) Approve(ctx context.Context, orgID, userID, runID, decision string) (Run, error) {
 	run, steps, err := rt.store.GetRun(ctx, runID)
 	if err != nil {
 		return Run{}, err
@@ -309,20 +361,30 @@ func (rt *Runtime) Approve(ctx context.Context, orgID, runID, decision string) (
 	}
 	var waiting *Step
 	for i := range steps {
-		if steps[i].Status == StepWaiting && steps[i].Type == appspec.StepApproval {
+		if steps[i].Status == StepWaiting && steps[i].Spec.Kind() == appspec.StepHold {
 			waiting = &steps[i]
 			break
 		}
 	}
 	if waiting == nil {
-		return Run{}, fmt.Errorf("run %s has no approval waiting", runID)
+		return Run{}, fmt.Errorf("run %s has no hold waiting", runID)
+	}
+	ok, err := rt.allowed(ctx, run, waiting.Spec.Assignees, userID)
+	if err != nil {
+		return Run{}, err
+	}
+	if !ok {
+		return Run{}, fmt.Errorf("you are not an assignee for this approval")
 	}
 	switch strings.ToLower(strings.TrimSpace(decision)) {
-	case "approved":
-		if err := rt.succeed(ctx, run, waiting, map[string]any{"decision": "approved"}); err != nil {
+	case "approved", "resumed":
+		if err := rt.succeed(ctx, run, waiting, map[string]any{"decision": strings.ToLower(strings.TrimSpace(decision))}); err != nil {
 			return Run{}, err
 		}
 	case "rejected":
+		if waiting.Spec.HoldSignal() != appspec.SignalApproval {
+			return Run{}, fmt.Errorf("this hold resumes; it does not reject")
+		}
 		if err := rt.fail(ctx, run, waiting, fmt.Errorf("approval rejected")); err != nil {
 			return Run{}, err
 		}
@@ -347,4 +409,30 @@ func (rt *Runtime) Run(ctx context.Context, id string) (Run, []Step, error) {
 // Notifications lists ack messages for an org.
 func (rt *Runtime) Notifications(ctx context.Context, orgID string) ([]Notification, error) {
 	return rt.store.ListNotifications(ctx, orgID)
+}
+
+// Inbox is one user's notifications and mail.
+func (rt *Runtime) Inbox(ctx context.Context, orgID, userID string) ([]Notification, []Mail, error) {
+	notes, err := rt.store.ListForUser(ctx, orgID, userID)
+	if err != nil {
+		return nil, nil, err
+	}
+	mail, err := rt.store.ListMail(ctx, orgID, userID)
+	return notes, mail, err
+}
+
+// MarkRead marks one notification or mail row read for that user.
+func (rt *Runtime) MarkRead(ctx context.Context, orgID, userID, kind, id string) error {
+	return rt.store.MarkRead(ctx, orgID, userID, kind, id)
+}
+
+// CanApprove reports whether userID may decide the run's waiting approval.
+func (rt *Runtime) CanApprove(ctx context.Context, userID string, run Run, steps []Step) bool {
+	for i := range steps {
+		if steps[i].Status == StepWaiting && steps[i].Spec.Kind() == appspec.StepHold {
+			ok, err := rt.allowed(ctx, run, steps[i].Spec.Assignees, userID)
+			return err == nil && ok
+		}
+	}
+	return false
 }

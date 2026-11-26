@@ -14,14 +14,156 @@ nav:
   route: core
   order: 0
 
+models:
+  - name: notification
+    internal: true
+    virtual: true
+    fields:
+      - { name: message, type: text, readonly: true }
+      - { name: kind, type: string, readonly: true }
+      - { name: audience, type: string, readonly: true }
+      - { name: stepKey, type: string, readonly: true }
+      - { name: runId, type: string, readonly: true }
+      - { name: createdAt, type: datetime, readonly: true }
+      - { name: read, type: bool, readonly: true }
+  - name: mail
+    internal: true
+    virtual: true
+    fields:
+      - { name: subject, type: string, readonly: true }
+      - { name: body, type: text, readonly: true }
+      - { name: runId, type: string, readonly: true }
+      - { name: createdAt, type: datetime, readonly: true }
+      - { name: read, type: bool, readonly: true }
+
+queries:
+  - name: notifications
+    list: notification
+  - name: notification
+    get: notification
+  - name: mails
+    list: mail
+  - name: mail
+    get: mail
+
 views:
   - name: Home
     path: views/Home.page.tsx
+    layout:
+      direction: row
+      resizable: true
+      items:
+        - { component: notifications, span: 1 }
+        - { component: mail, span: 2 }
+    components:
+      - id: notifications
+        kind: collection
+        model: notification
+        labelKey: shell.inbox.notifications
+        defaultView: table
+        views: [table]
+        itemForm: Notifications.form
+        itemOpen: navigate
+        columns:
+          - { field: message, order: 1 }
+          - { field: kind, order: 2 }
+          - { field: createdAt, order: 3 }
+      - id: mail
+        kind: collection
+        model: mail
+        labelKey: shell.inbox.mail
+        defaultView: table
+        views: [table]
+        itemForm: Mail.form
+        itemOpen: navigate
+        columns:
+          - { field: subject, order: 1 }
+          - { field: body, order: 2 }
+          - { field: createdAt, order: 3 }
+  - name: Notifications
+    path: views/Notifications.page.tsx
+    layout:
+      direction: row
+      resizable: true
+      items:
+        - { component: list, span: 1 }
+        - { component: form, span: 1 }
+    components:
+      - id: list
+        kind: collection
+        model: notification
+        labelKey: shell.inbox.notifications
+        defaultView: table
+        views: [table]
+        itemForm: form
+        itemOpen: inline
+        columns:
+          - { field: message, order: 1 }
+          - { field: kind, order: 2 }
+          - { field: read, order: 3 }
+          - { field: createdAt, order: 4 }
+      - id: form
+        kind: form
+        model: notification
+        groups:
+          - labelKey: shell.inbox.notifications
+            columns: 2
+            fields:
+              - { field: message, span: 2, order: 1 }
+              - { field: kind, order: 2 }
+              - { field: read, order: 3 }
+              - { field: audience, order: 4 }
+              - { field: stepKey, order: 5 }
+              - { field: runId, order: 6 }
+              - { field: createdAt, order: 7 }
+  - name: Mail
+    path: views/Mail.page.tsx
+    layout:
+      direction: row
+      resizable: true
+      items:
+        - { component: list, span: 1 }
+        - { component: form, span: 1 }
+    components:
+      - id: list
+        kind: collection
+        model: mail
+        labelKey: shell.inbox.mail
+        defaultView: table
+        views: [table]
+        itemForm: form
+        itemOpen: inline
+        columns:
+          - { field: subject, order: 1 }
+          - { field: body, order: 2 }
+          - { field: read, order: 3 }
+          - { field: createdAt, order: 4 }
+      - id: form
+        kind: form
+        model: mail
+        groups:
+          - labelKey: shell.inbox.mail
+            columns: 2
+            fields:
+              - { field: subject, span: 2, order: 1 }
+              - { field: body, span: 2, order: 2 }
+              - { field: runId, order: 3 }
+              - { field: createdAt, order: 4 }
+              - { field: read, order: 5 }
 
 menus:
   - id: home
     labelKey: shell.home
     view: Home
+    order: 1
+  - id: notifications
+    labelKey: shell.inbox.notifications
+    view: Notifications
+    order: 2
+  - id: mail
+    labelKey: shell.inbox.mail
+    view: Mail
+    order: 3
 
 i18n: true
 autoInstall: true

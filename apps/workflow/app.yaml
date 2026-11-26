@@ -14,3 +14,19 @@ nav:
   label: Workflow
   route: workflow
   order: 55
+
+views:
+  - name: Runs
+    path: views/Runs.page.tsx
+  - name: Editor
+    path: views/Editor.page.tsx
+
+menus:
+  - id: runs
+    label: Runs
+    view: Runs
+    order: 1
+  - id: editor
+    label: Editor
+    view: Editor
+    order: 2

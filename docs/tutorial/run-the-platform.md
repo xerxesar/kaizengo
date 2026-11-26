@@ -40,7 +40,8 @@ make dev
 
 | URL | Role |
 |-----|------|
-| http://localhost:5173/app/ | Shell with hot reload (use this while developing) |
+| http://localhost:5173/app/core/home | Shell Home (hot reload; bare `/app/` redirects here) |
+| http://localhost:8080/ | Same screen via Go redirect |
 | http://localhost:8080 | API, GraphQL, production SPA |
 
 Sign in with:

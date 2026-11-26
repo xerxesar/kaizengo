@@ -70,17 +70,24 @@ export function enumBadgeVariant(
     case 'success':
     case 'active':
     case 'done':
+    case 'approved':
     case 'open':
       return 'success'
     case 'warning':
     case 'pending':
     case 'neutral':
+    case 'submitted':
+    case 'approval':
+    case 'purchasing':
       return 'warning'
     case 'danger':
     case 'error':
     case 'blocked':
     case 'failed':
+    case 'rejected':
       return 'danger'
+    case 'draft':
+      return 'muted'
     case 'formal':
     case 'info':
       return 'info'

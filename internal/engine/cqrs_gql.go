@@ -202,6 +202,13 @@ func buildQueryField(
 			},
 			Resolve: opResolve(host, spec.Name, KindQuery, q.Name, resource, acl.ActRead, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
 				id, _ := args["id"].(string)
+				rc := RequestContext{Context: ctx, OrgID: orgID, UserID: userID}
+				if rec, handled, err := lookupRegisteredRecord(spec.Name, modelName, rc, id); handled {
+					return rec, err
+				}
+				if models == nil {
+					return nil, fmt.Errorf("model %q: not registered", modelName)
+				}
 				return models.Get(ctx, orgID, modelName, id)
 			}),
 		}, nil
@@ -414,6 +421,36 @@ func virtualModelObject(spec appspec.AppSpec, m appspec.ModelSpec) (*graphql.Obj
 		Name:   typeName(spec, m),
 		Fields: fields,
 	}), nil
+}
+
+// lookupRegisteredRecord reads one row from a RegisterModel handler.
+// handled is false when the model is not code-backed.
+func lookupRegisteredRecord(app, model string, rc RequestContext, id string) (any, bool, error) {
+	rm, ok := registeredModelByName(app, model)
+	if !ok {
+		return nil, false, nil
+	}
+	if rm.Get != nil {
+		rec, err := rm.Get(rc, id)
+		return rec, true, err
+	}
+	if rm.List == nil {
+		return nil, false, nil
+	}
+	list, err := rm.List(rc)
+	if err != nil {
+		return nil, true, err
+	}
+	for _, item := range list {
+		rec := anyToRecord(item)
+		if rec == nil {
+			continue
+		}
+		if fmt.Sprint(rec["id"]) == id {
+			return rec, true, nil
+		}
+	}
+	return nil, true, fmt.Errorf("record not found: %s/%s", model, id)
 }
 
 // listCQRSPage prefers a RegisteredModel List (virtual / code-backed), else ModelRegistry.

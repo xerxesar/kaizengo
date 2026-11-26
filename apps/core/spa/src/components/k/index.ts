@@ -3,6 +3,8 @@
 export { KAppStatus } from './KAppStatus'
 export { KForm } from './KForm'
 export { KFormField } from './KFormField'
+export { KStatus } from './KStatus'
+export type { KStatusProps } from './KStatus'
 export { KTable, KTableView } from './KTable'
 export type { KTablePaginationConfig, KTableSearchConfig, KTableViewProps } from './KTable'
 export { KChart, KChartView } from './KChart'

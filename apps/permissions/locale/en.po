@@ -19,7 +19,7 @@ msgid "permissions.access_subtitle"
 msgstr "Inspect seeded policies and create high-priority overrides by role and resource kind."
 
 msgid "permissions.roles_subtitle"
-msgstr "Manage role definitions and see which users are assigned."
+msgstr "Define roles, then assign the people who hold them."
 
 msgid "permissions.col.members"
 msgstr "Members"
@@ -329,3 +329,84 @@ msgstr "Seed"
 
 msgid "permissions.source.override"
 msgstr "Override"
+
+msgid "permissions.role.new"
+msgstr "New role"
+
+msgid "permissions.role.edit"
+msgstr "Edit role"
+
+msgid "permissions.role.create"
+msgstr "Create role"
+
+msgid "permissions.role.save"
+msgstr "Save role"
+
+msgid "permissions.role.name"
+msgstr "Role name"
+
+msgid "permissions.role.name_hint"
+msgstr "Lowercase identifier used by policies. It cannot be changed later."
+
+msgid "permissions.role.label"
+msgstr "Display name"
+
+msgid "permissions.role.description"
+msgstr "Description"
+
+msgid "permissions.role.description_empty"
+msgstr "No description."
+
+msgid "permissions.role.active"
+msgstr "Active"
+
+msgid "permissions.role.saved"
+msgstr "Role saved."
+
+msgid "permissions.role.assigned"
+msgstr "Role membership updated."
+
+msgid "permissions.role.add_members"
+msgstr "Add members"
+
+msgid "permissions.role.add_members_title"
+msgstr "Add members to %s"
+
+msgid "permissions.role.assign"
+msgstr "Assign"
+
+msgid "permissions.role.remove"
+msgstr "Remove"
+
+msgid "permissions.role.remove_confirm"
+msgstr "Remove %s from this role?"
+
+msgid "permissions.role.search"
+msgstr "Search roles…"
+
+msgid "permissions.role.search_members"
+msgstr "Search members…"
+
+msgid "permissions.role.no_match"
+msgstr "Nothing matches the current filters."
+
+msgid "permissions.role.inactive_assign"
+msgstr "Activate this role before adding members."
+
+msgid "permissions.role.last_admin"
+msgstr "The organization must keep at least one member of the admin role."
+
+msgid "permissions.role.name_invalid"
+msgstr "Use a lowercase name that starts with a letter. Letters, digits, and underscores only."
+
+msgid "permissions.role.name_taken"
+msgstr "A role with this name already exists."
+
+msgid "permissions.role.pick_users"
+msgstr "Select one or more users"
+
+msgid "permissions.role.unassigned"
+msgstr "Users without a role"
+
+msgid "permissions.role.everyone_assigned"
+msgstr "Every user already has this role."

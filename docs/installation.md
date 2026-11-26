@@ -55,7 +55,7 @@ go build -o bin/kaizengo ./cmd/kaizengo
 
 ```bash
 ./bin/server
-# open http://localhost:8080/app/
+# open http://localhost:8080/  (redirects to /app/core/home)
 # sign in: admin@kaizengo.local / changeme
 ```
 

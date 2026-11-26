@@ -241,7 +241,7 @@ func buildFormViewFromRegistered(m RegisteredModel) views.View {
 	}
 	for _, f := range m.Fields {
         item.Fields = append(item.Fields, views.Field{
-			Key: f.Name, Label: pascal(f.Name), Type: f.CanonicalType(), Required: f.Required,
+			Key: f.Name, Label: pascal(f.Name), Type: f.CanonicalType(), Required: f.Required, Readonly: f.Readonly,
 			Relation: f.Relation, Inverse: f.Inverse, Values: append([]string{}, f.Values...),
 		})
 	}

@@ -46,7 +46,7 @@ Build and serve:
 cd apps/core/spa && npm install && cd -
 make cli build
 ./bin/server
-# http://localhost:8080/app/
+# http://localhost:8080/ → Core Home (/app/core/home)
 ```
 Or run with hot-reload during development:
 
@@ -55,7 +55,7 @@ cd apps/core/spa && npm install && cd -
 make dev   # Go :8080 + Vite :5173/app/ — shell and every app view hot-reload together
 ```
 
-Open **http://localhost:5173/app/** (Vite `base` is `/app/`). Sign in with `admin@kaizengo.local` / `changeme`. See [Development](docs/development/index.md) and [Auth](docs/auth.md).
+Open **http://localhost:5173/app/core/home** (or `http://localhost:8080/` — both land on Core Home). Sign in with `admin@kaizengo.local` / `changeme`. See [Development](docs/development/index.md) and [Auth](docs/auth.md).
 
 
 ## Documentation

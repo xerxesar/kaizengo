@@ -6,6 +6,10 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: views/Roles.page.tsx
+msgid "identity.users.col.status"
+msgstr ""
+
 #: app.yaml
 msgid "nav.permissions"
 msgstr ""
@@ -18,11 +22,11 @@ msgstr ""
 msgid "permissions.access_title"
 msgstr ""
 
-#: views/Access.page.tsx
+#: views/Access.page.tsx views/Roles.page.tsx
 msgid "permissions.activate"
 msgstr ""
 
-#: views/Access.page.tsx
+#: views/Access.page.tsx views/Roles.page.tsx
 msgid "permissions.cancel"
 msgstr ""
 
@@ -82,7 +86,7 @@ msgstr ""
 msgid "permissions.created"
 msgstr ""
 
-#: views/Access.page.tsx
+#: views/Access.page.tsx views/Roles.page.tsx
 msgid "permissions.deactivate"
 msgstr ""
 
@@ -318,7 +322,7 @@ msgstr ""
 msgid "permissions.filter.status_active"
 msgstr ""
 
-#: views/Access.page.tsx
+#: views/Access.page.tsx views/Roles.page.tsx
 msgid "permissions.filter.status_all"
 msgstr ""
 
@@ -360,6 +364,114 @@ msgstr ""
 
 #: views/Access.page.tsx views/Roles.page.tsx
 msgid "permissions.refresh"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.active"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.add_members"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.add_members_title"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.assign"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.assigned"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.create"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.description"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.description_empty"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.edit"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.everyone_assigned"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.inactive_assign"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.label"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.last_admin"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.name"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.name_hint"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.name_invalid"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.name_taken"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.new"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.no_match"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.pick_users"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.remove"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.remove_confirm"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.save"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.saved"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.search"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.search_members"
+msgstr ""
+
+#: views/Roles.page.tsx
+msgid "permissions.role.unassigned"
 msgstr ""
 
 #: views/Access.page.tsx views/Roles.page.tsx
@@ -444,10 +556,6 @@ msgstr ""
 
 #: views/Access.page.tsx
 msgid "permissions.stat.app_hint"
-msgstr ""
-
-#: views/Roles.page.tsx
-msgid "permissions.stat.assigned_users"
 msgstr ""
 
 #: views/Roles.page.tsx

@@ -26,6 +26,7 @@ type Field struct {
 	Label    string
 	Type     string
 	Required bool
+	Readonly bool
 	Relation string
 	Inverse  string
 	Values   []string

@@ -1,1 +1,1 @@
-export { default } from '@apps/permissions/views/Roles.page'
+export { default } from '../../permissions/views/Roles.page'

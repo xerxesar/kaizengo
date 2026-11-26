@@ -162,9 +162,10 @@ function buildColumns(
   keys: { key: string; label: string; width?: string; align?: string; widget?: string | null }[],
   fields?: ModelField[],
 ): Column<ModelRecord>[] {
-  const types = new Map((fields ?? []).map((f) => [f.key, f.type]))
+  const byKey = new Map((fields ?? []).map((field) => [field.key, field]))
   return keys.map((col) => {
-    const type = types.get(col.key)
+    const field = byKey.get(col.key)
+    const type = field?.type
     return {
       key: col.key,
       label: humanizeLabel(col.label || col.key),
@@ -172,6 +173,7 @@ function buildColumns(
       align: (col.align as 'left' | 'center' | 'right' | undefined) ?? 'left',
       widget: col.widget?.trim() || undefined,
       type,
+      values: field?.values,
       render: (row: ModelRecord) => formatFieldValue(col.key, row[col.key], type),
     }
   })
