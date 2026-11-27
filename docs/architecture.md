@@ -18,17 +18,17 @@ flowchart TB
   subgraph dataLayer [3. Business data]
     Rows[Postgres rows per app schema]
   end
-  Static --> Revisions
-  Revisions --> Engine
-  Engine --> Rows
+  engineLayer --> domainLayer
+  domainLayer --> dynamicLayer
+  dynamicLayer --> dataLayer
 ```
 
 | Layer | What it is | Where it lives |
 |-------|------------|----------------|
 | **1. Platform engine** | Runs the system and applies domain logic: CQRS queries/commands, model CRUD, hooks, ACL, install, search | `internal/engine`, `internal/module`, `internal/platform`, `internal/auth` |
 | **2. Domain definition** | Spec-driven definitions: entities (models), fields, queries, commands, policies, menus | `apps/<name>/app.yaml` (+ `models/*/spec.yaml`, `security.yaml`), parsed by `packages/sdk-go/appspec` |
-| **3. Business data** | Records managed through commands and queries | Postgres tables in the app schema, read/written only through the engine |
 | **+1. Dynamic domain** | The same domain definition as layer 2, as git-like tip revisions applied at runtime | `kaizengo.domain_revisions`, applied through the domain API (GraphQL or gRPC) |
+| **3. Business data** | Records managed through commands and queries | Postgres tables in the app schema, read/written only through the engine |
 
 **Apps categorize domain and data.** An app is a namespace (`hellospec`, `crm`, …) that groups models, queries, commands, policies, and their schema. Compiled-in and dynamic apps use one pipeline; only how the first tip is seeded differs.
 
@@ -40,7 +40,7 @@ Every app's domain is the **tip revision** — a full effective document (`inter
 tip revision = full AppSpec snapshot (git commit analogy)
                  │
                  ├─ compiled: first tip from app.yaml (source=compiled); runtime apply/set/remove append tips
-                 └─ dynamic: empty until first apply; then full snapshots
+                 └─ dynamic: same as compiled with difference that the domain is empty until first runtime domain gets applied;
 ```
 
 - **Boot.** `engine.NewDomains` is provided before `module.Load`. Each compiled app's `Setup` ensures a tip exists from code when needed, then mounts the tip document (full snapshot, or a legacy overlay merged onto code). `Domains.LoadAll` mounts apps that only have stored tips. If code `app.yaml` changed under a tip that already has runtime edits, the engine runs a **three-way merge** (ancestor = last `compiled`/`rebase` tip, ours = current tip, theirs = new code). Untouched paths auto-take code; only paths both sides changed become conflicts. Clean → append tip `source=rebase` and mount. Conflicts → **keep the old tip mounted**, stash incoming code as pending (not tip), set `rebaseStatus=conflict`. Resolve in **Settings → Domains** (per-path tip vs code), or `domain rebase <app>` / `--force` (code wins every conflict). `platformRebaseDomain` accepts `resolutions: [{path, side}]`. Data-migration gates return structured `migrateHints` + `proposedSpec` for the Domains migrate wizard. Revert to any prior revision remains available.
