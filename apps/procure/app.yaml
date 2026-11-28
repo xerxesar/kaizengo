@@ -39,7 +39,6 @@ queries:
 
 commands:
   - { name: submitRequest, create: purchase_request }
-
 workflows:
   - name: purchaseApproval
     trigger:
@@ -52,31 +51,66 @@ workflows:
       done: done
       fail: failed
       reject: rejected
+    flow:
+      edges:
+        - from: trigger
+          to: byAmount
+        - from: byAmount
+          to: notifyHigh
+          when: yes
+        - from: byAmount
+          to: notifyRoutine
+          when: no
+        - from: notifyHigh
+          to: draftReceipt
+        - from: notifyRoutine
+          to: draftReceipt
+        - from: draftReceipt
+          to: draftInvoice
+        - from: draftInvoice
+          to: notifyDone
+      layout:
+        trigger: { x: 40, y: 200 }
+        byAmount: { x: 280, y: 200 }
+        notifyHigh: { x: 540, y: 80 }
+        notifyRoutine: { x: 540, y: 320 }
+        draftReceipt: { x: 820, y: 200 }
+        draftInvoice: { x: 1080, y: 200 }
+        notifyDone: { x: 1340, y: 200 }
     steps:
-      - id: notifyManagers
-        type: event
+      - id: byAmount
+        type: condition
+        field: $.input.amount
+        op: gte
+        value: "100"
+      - id: notifyHigh
+        type: notify
         to: role:manager
-        message: Purchase request submitted
-      - id: waitApproval
-        type: hold
-        signal: approval
-        assignees: role:manager
-        status: approval
+        message: High-value purchase request
+      - id: notifyRoutine
+        type: notify
+        to: role:manager
+        message: Routine purchase request
       - id: draftReceipt
         type: command
-        status: purchasing
         command: inventory.createReceiptDraft
+        status: purchasing
+        join: any
         args:
+          fail: $.input.failReceipt
           requestId: $.input.id
           title: $.input.title
-          fail: $.input.failReceipt
       - id: draftInvoice
         type: command
         command: billing.createInvoiceDraft
         args:
+          amount: $.input.amount
           requestId: $.input.id
           title: $.input.title
-          amount: $.input.amount
+      - id: notifyDone
+        type: notify
+        to: role:manager
+        message: Receipt and invoice drafted
 
 views:
   - name: Requests

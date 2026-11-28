@@ -246,7 +246,7 @@ func (rt *Runtime) execute(ctx context.Context, step *Step) error {
 		rt.setRecordStatus(ctx, run, step.Spec.Status, false)
 	}
 	switch step.Spec.Kind() {
-	case appspec.StepEvent:
+	case appspec.StepNotify:
 		msg := bindString(step.Spec.Message, run.Input, outputs)
 		if msg == "" {
 			msg = "workflow " + run.Workflow
@@ -268,6 +268,12 @@ func (rt *Runtime) execute(ctx context.Context, step *Step) error {
 			return err
 		}
 		return rt.store.FinishStep(ctx, run.ID, step.ID, StepWaiting, RunWaiting, "", nil)
+	case appspec.StepCondition:
+		ok, err := evalConditionStep(step.Spec, run.Input, outputs)
+		if err != nil {
+			return rt.fail(ctx, run, step, err)
+		}
+		return rt.succeed(ctx, run, step, map[string]any{"result": ok})
 	case appspec.StepCommand, appspec.StepQuery:
 		ref := step.Spec.OpRef(run.App)
 		args, err := bindArgs(step.Spec.Args, run.Input, outputs)
@@ -285,8 +291,29 @@ func (rt *Runtime) execute(ctx context.Context, step *Step) error {
 }
 
 func (rt *Runtime) succeed(ctx context.Context, run Run, step *Step, output map[string]any) error {
+	_, steps, err := rt.store.GetRun(ctx, run.ID)
+	if err != nil {
+		return err
+	}
+	for i := range steps {
+		if steps[i].ID == step.ID {
+			steps[i].Status = StepSucceeded
+			steps[i].Output = output
+		}
+	}
+	byKey := indexSteps(steps)
+	skipInactiveBranches(run.Definition, byKey)
+	for i := range steps {
+		st := &steps[i]
+		if st.ID == step.ID || st.Status != StepSkipped {
+			continue
+		}
+		if err := rt.store.FinishStep(ctx, run.ID, st.ID, StepSkipped, RunRunning, "", nil); err != nil {
+			return err
+		}
+	}
 	status := RunRunning
-	if step.Position+1 >= len(run.Definition.Steps) {
+	if runShouldSucceed(run.Definition, steps) {
 		status = RunSucceeded
 		if run.Definition.Record.Done != "" {
 			rt.setRecordStatus(ctx, run, run.Definition.Record.Done, false)
@@ -424,6 +451,11 @@ func (rt *Runtime) Inbox(ctx context.Context, orgID, userID string) ([]Notificat
 // MarkRead marks one notification or mail row read for that user.
 func (rt *Runtime) MarkRead(ctx context.Context, orgID, userID, kind, id string) error {
 	return rt.store.MarkRead(ctx, orgID, userID, kind, id)
+}
+
+// MarkAllRead marks every unread notification or mail row read for that user.
+func (rt *Runtime) MarkAllRead(ctx context.Context, orgID, userID, kind string) error {
+	return rt.store.MarkAllRead(ctx, orgID, userID, kind)
 }
 
 // CanApprove reports whether userID may decide the run's waiting approval.

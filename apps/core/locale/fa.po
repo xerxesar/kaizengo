@@ -144,6 +144,9 @@ msgstr "خوانده‌شده"
 msgid "shell.inbox.unread"
 msgstr "خوانده‌نشده"
 
+msgid "shell.inbox.mark_all_read"
+msgstr "علامت‌گذاری همه به‌عنوان خوانده‌شده"
+
 msgid "shell.inbox.field.message"
 msgstr "پیام"
 

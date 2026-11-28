@@ -1,10 +1,5 @@
-import { KAppStatus, SpecLayout } from '@/k'
+import { InboxMenuScreen } from '@/components/shell/inbox-screen'
 
 export default function Mail() {
-  return (
-    <>
-      <SpecLayout />
-      <KAppStatus />
-    </>
-  )
+  return <InboxMenuScreen kind="mail" />
 }

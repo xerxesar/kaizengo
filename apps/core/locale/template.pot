@@ -206,6 +206,10 @@ msgstr ""
 msgid "shell.inbox.mail"
 msgstr ""
 
+#: spa/src/components/shell/inbox-screen.tsx
+msgid "shell.inbox.mark_all_read"
+msgstr ""
+
 #: app.yaml spa/src/components/shell/Inbox.tsx
 msgid "shell.inbox.notifications"
 msgstr ""
@@ -294,35 +298,87 @@ msgstr ""
 msgid "shell.welcome"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
-msgid "workflow.editor.add_step"
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.action_mode"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.advanced_step"
 msgstr ""
 
 #: spa/src/components/workflow/Editor.tsx
 msgid "workflow.editor.app"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.args"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.args_hint"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.assignees"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
-msgid "workflow.editor.audience_hint"
+#: spa/src/components/workflow/AudiencePicker.tsx
+msgid "workflow.editor.audience_role_ph"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
+#: spa/src/components/workflow/AudiencePicker.tsx
+msgid "workflow.editor.audience_user_ph"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.catalog_loading"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.command"
 msgstr ""
 
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.command_ph"
+msgstr ""
+
+#: spa/src/components/workflow/ConditionCriteria.tsx
+msgid "workflow.editor.condition_custom"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.condition_field"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.condition_field_ph"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.condition_op"
+msgstr ""
+
+#: spa/src/components/workflow/ConditionCriteria.tsx
+msgid "workflow.editor.condition_rules"
+msgstr ""
+
+#: spa/src/components/workflow/ConditionCriteria.tsx
+msgid "workflow.editor.condition_rules_count"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.condition_simple"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.condition_value"
+msgstr ""
+
 #: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.context_add"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.delete_step"
 msgstr ""
 
@@ -330,11 +386,99 @@ msgstr ""
 msgid "workflow.editor.empty"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
-msgid "workflow.editor.hold_hint"
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_action"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_action_mode"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_assignees"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_command_ref"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_condition"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_condition_field"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_condition_value"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_join"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_message"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_notify_to"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_signal"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_step"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_step_key"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_step_status"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_step_title"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_step_type"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_trigger_command"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_wait"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.inspector_close"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.inspector_empty"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.join"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.join_all"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.join_any"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.message"
 msgstr ""
 
@@ -346,32 +490,8 @@ msgstr ""
 msgid "workflow.editor.new"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
-msgid "workflow.editor.on_done"
-msgstr ""
-
-#: spa/src/components/workflow/Editor.tsx
-msgid "workflow.editor.on_fail"
-msgstr ""
-
-#: spa/src/components/workflow/Editor.tsx
-msgid "workflow.editor.on_reject"
-msgstr ""
-
-#: spa/src/components/workflow/Editor.tsx
-msgid "workflow.editor.on_start"
-msgstr ""
-
-#: spa/src/components/workflow/Editor.tsx
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.query"
-msgstr ""
-
-#: spa/src/components/workflow/Editor.tsx
-msgid "workflow.editor.record"
-msgstr ""
-
-#: spa/src/components/workflow/Editor.tsx
-msgid "workflow.editor.record_model"
 msgstr ""
 
 #: spa/src/components/workflow/Editor.tsx
@@ -379,38 +499,82 @@ msgid "workflow.editor.save"
 msgstr ""
 
 #: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.save_failed"
+msgstr ""
+
+#: spa/src/components/workflow/Editor.tsx
 msgid "workflow.editor.saved"
 msgstr ""
 
 #: spa/src/components/workflow/Editor.tsx
+msgid "workflow.editor.saving"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.section_action"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.section_condition"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.section_event"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.section_step"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.signal"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
-msgid "workflow.editor.status_field"
+#: spa/src/components/workflow/Inspector.tsx spa/src/components/workflow/nodeView.tsx
+msgid "workflow.editor.start"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.step_key"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.step_status"
 msgstr ""
 
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.step_title"
+msgstr ""
+
 #: spa/src/components/workflow/Editor.tsx
-msgid "workflow.editor.subtitle"
+msgid "workflow.editor.subtitle_short"
 msgstr ""
 
 #: spa/src/components/workflow/Editor.tsx
 msgid "workflow.editor.title"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.to"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
-msgid "workflow.editor.trigger"
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.trigger_command"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.trigger_command_ph"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.trigger_explainer"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.trigger_pick"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.type"
 msgstr ""
 

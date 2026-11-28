@@ -66,19 +66,19 @@ type pendingMigrate struct {
 
 // DomainInfo describes one app's domain tip revision and runtime state.
 type DomainInfo struct {
-	App      string
-	Kind     string // DomainCompiled or DomainDynamic
-	Title    string
-	Summary  string
-	Spec     string // tip document (full effective domain)
-	Revision int64  // tip revision number
-	Source   string
+	App       string
+	Kind      string // DomainCompiled or DomainDynamic
+	Title     string
+	Summary   string
+	Spec      string // tip document (full effective domain)
+	Revision  int64  // tip revision number
+	Source    string
 	UpdatedAt time.Time
-	Loaded   bool
-	Error    string
-	Models   []string
-	Queries  []string
-	Commands []string
+	Loaded    bool
+	Error     string
+	Models    []string
+	Queries   []string
+	Commands  []string
 
 	// RebaseStatus: "" | needs_rebase | conflict
 	RebaseStatus string
@@ -672,6 +672,55 @@ func (d *Domains) ApplyWith(ctx context.Context, doc, source string, opts ApplyO
 		return nil, err
 	}
 	return d.commitTip(ctx, name, base, string(fullDoc), &next, prev, source, changes, opts)
+}
+
+// SetWorkflows replaces only the workflows on the current tip, then applies that document.
+func (d *Domains) SetWorkflows(ctx context.Context, name, workflowsYAML string, opts ApplyOptions) (*ApplyResult, error) {
+	info, err := d.Get(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	if info == nil || strings.TrimSpace(info.Spec) == "" {
+		return nil, fmt.Errorf("app %q has no domain", name)
+	}
+	doc, err := mergeWorkflowsDocument(info.Spec, workflowsYAML)
+	if err != nil {
+		return nil, err
+	}
+	return d.ApplyWith(ctx, doc, SourceGraphQL, opts)
+}
+
+// mergeWorkflowsDocument keeps every section of doc except workflows.
+func mergeWorkflowsDocument(doc, workflowsYAML string) (string, error) {
+	spec, err := parseDoc(doc)
+	if err != nil {
+		return "", err
+	}
+	flows, err := parseWorkflowsYAML(workflowsYAML)
+	if err != nil {
+		return "", err
+	}
+	spec.Workflows = flows
+	if err := spec.Validate(); err != nil {
+		return "", err
+	}
+	out, err := appspec.MarshalDomain(spec)
+	if err != nil {
+		return "", err
+	}
+	return string(out), nil
+}
+
+func parseWorkflowsYAML(raw string) ([]appspec.WorkflowSpec, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == "[]" || raw == "null" {
+		return nil, nil
+	}
+	var flows []appspec.WorkflowSpec
+	if err := yaml.Unmarshal([]byte(raw), &flows); err != nil {
+		return nil, fmt.Errorf("workflows: %w", err)
+	}
+	return flows, nil
 }
 
 // Revert appends a new tip equal to the document at revision (append-only history).

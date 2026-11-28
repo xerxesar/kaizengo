@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"time"
 
+	"kaizengo/packages/sdk-go/appspec"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -144,26 +146,77 @@ func (s *PGStore) Claim(ctx context.Context, worker string) (*Step, error) {
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
+	rows, err := tx.Query(ctx, `
+		SELECT s.id, s.run_id, s.step_key, s.position, s.type, s.status, s.error, s.spec, s.output,
+		       r.definition
+		FROM kaizengo.workflow_step s
+		JOIN kaizengo.workflow_run r ON r.id = s.run_id
+		WHERE s.status = $1 AND r.status = $2
+		ORDER BY s.position, s.id
+		FOR UPDATE OF s SKIP LOCKED`, StepPending, RunRunning)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	type candidate struct {
+		step Step
+		def  []byte
+	}
+	var pending []candidate
+	runSteps := map[string][]*Step{}
+	for rows.Next() {
+		var st Step
+		var spec, output []byte
+		var def []byte
+		if err := rows.Scan(&st.ID, &st.RunID, &st.Key, &st.Position, &st.Type, &st.Status, &st.Error, &spec, &output, &def); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(spec, &st.Spec); err != nil {
+			return nil, err
+		}
+		if len(output) > 0 {
+			_ = json.Unmarshal(output, &st.Output)
+		}
+		pending = append(pending, candidate{step: st, def: def})
+		runSteps[st.RunID] = append(runSteps[st.RunID], &st)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	// Load full step maps per run for readiness.
+	for runID := range runSteps {
+		all, err := s.stepsOfTx(ctx, tx, runID)
+		if err != nil {
+			return nil, err
+		}
+		runSteps[runID] = all
+	}
+	var pick *Step
+	for _, c := range pending {
+		var def appspec.WorkflowSpec
+		if err := json.Unmarshal(c.def, &def); err != nil {
+			continue
+		}
+		byKey := map[string]*Step{}
+		for _, st := range runSteps[c.step.RunID] {
+			byKey[st.Key] = st
+		}
+		flow := appspec.ResolvedFlow(def)
+		if stepReady(c.step.Key, c.step.Spec, flow, byKey) {
+			cp := c.step
+			pick = &cp
+			break
+		}
+	}
+	if pick == nil {
+		return nil, nil
+	}
 	row := tx.QueryRow(ctx, `
-		UPDATE kaizengo.workflow_step AS s
+		UPDATE kaizengo.workflow_step
 		SET status = $1, worker = $2, lease_until = now() + interval '30 seconds'
-		WHERE s.id = (
-			SELECT s2.id
-			FROM kaizengo.workflow_step s2
-			JOIN kaizengo.workflow_run r ON r.id = s2.run_id
-			WHERE s2.status = $3 AND r.status = $4
-			  AND NOT EXISTS (
-				SELECT 1 FROM kaizengo.workflow_step prev
-				WHERE prev.run_id = s2.run_id
-				  AND prev.position < s2.position
-				  AND prev.status <> $5
-			  )
-			ORDER BY s2.position, s2.id
-			FOR UPDATE OF s2 SKIP LOCKED
-			LIMIT 1
-		)
-		RETURNING s.id, s.run_id, s.step_key, s.position, s.type, s.status, s.error, s.spec, s.output`,
-		StepLeased, worker, StepPending, RunRunning, StepSucceeded)
+		WHERE id = $3
+		RETURNING id, run_id, step_key, position, type, status, error, spec, output`,
+		StepLeased, worker, pick.ID)
 	st, err := scanStep(row)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -175,6 +228,25 @@ func (s *PGStore) Claim(ctx context.Context, worker string) (*Step, error) {
 		return nil, err
 	}
 	return st, nil
+}
+
+func (s *PGStore) stepsOfTx(ctx context.Context, tx pgx.Tx, runID string) ([]*Step, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT id, run_id, step_key, position, type, status, error, spec, output
+		FROM kaizengo.workflow_step WHERE run_id = $1 ORDER BY position`, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*Step
+	for rows.Next() {
+		st, err := scanStep(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, st)
+	}
+	return out, rows.Err()
 }
 
 func (s *PGStore) GetRun(ctx context.Context, id string) (Run, []Step, error) {
@@ -314,6 +386,17 @@ func (s *PGStore) MarkRead(ctx context.Context, orgID, userID, kind, id string) 
 	_, err := s.pool.Exec(ctx, `
 		UPDATE `+table+` SET read = true
 		WHERE id = $1 AND org_id = $2 AND user_id = $3`, id, orgID, userID)
+	return err
+}
+
+func (s *PGStore) MarkAllRead(ctx context.Context, orgID, userID, kind string) error {
+	table := "kaizengo.workflow_notification"
+	if kind == "mail" {
+		table = "kaizengo.workflow_mail"
+	}
+	_, err := s.pool.Exec(ctx, `
+		UPDATE `+table+` SET read = true
+		WHERE org_id = $1 AND user_id = $2 AND read = false`, orgID, userID)
 	return err
 }
 

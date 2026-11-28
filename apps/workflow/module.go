@@ -7,6 +7,7 @@ import (
 	"kaizengo/internal/engine"
 	"kaizengo/internal/module"
 	wf "kaizengo/internal/platform/workflow"
+	"kaizengo/packages/sdk-go/appspec"
 
 	"github.com/graphql-go/graphql"
 )
@@ -17,7 +18,11 @@ func init() {
 		Version: "0.1.0",
 		Setup: func(host *module.Host, _ *engine.EventsSetup) error {
 			registerAPI(host)
-			return nil
+			spec, err := appspec.LoadApp("workflow")
+			if err != nil {
+				return err
+			}
+			return registerRunModels(host, spec)
 		},
 	}))
 }
@@ -97,42 +102,7 @@ func registerAPI(host *module.Host) {
 		},
 	})
 
-	host.GQL.RegisterQuery("workflowRuns", &graphql.Field{
-		Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(runType))),
-		Resolve: func(p graphql.ResolveParams) (any, error) {
-			rt, pr, err := runtimeFor(p.Context, host)
-			if err != nil {
-				return nil, err
-			}
-			runs, err := rt.Runs(p.Context, pr.OrgID)
-			if err != nil {
-				return nil, err
-			}
-			out := make([]any, len(runs))
-			for i, run := range runs {
-				out[i] = runMap(run, nil, false)
-			}
-			return out, nil
-		},
-	})
-	host.GQL.RegisterQuery("workflowRun", &graphql.Field{
-		Type: runType,
-		Args: graphql.FieldConfigArgument{
-			"id": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.ID)},
-		},
-		Resolve: func(p graphql.ResolveParams) (any, error) {
-			rt, pr, err := runtimeFor(p.Context, host)
-			if err != nil {
-				return nil, err
-			}
-			id, _ := p.Args["id"].(string)
-			run, steps, err := rt.Run(p.Context, id)
-			if err != nil {
-				return nil, err
-			}
-			return runMap(run, steps, rt.CanApprove(p.Context, pr.UserID, run, steps)), nil
-		},
-	})
+	// workflowRuns / workflowRun come from app.yaml CQRS (virtual run model).
 	host.GQL.RegisterQuery("workflowNotifications", &graphql.Field{
 		Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(noteType))),
 		Resolve: func(p graphql.ResolveParams) (any, error) {
@@ -212,6 +182,23 @@ func registerAPI(host *module.Host) {
 			kind, _ := p.Args["kind"].(string)
 			id, _ := p.Args["id"].(string)
 			if err := rt.MarkRead(p.Context, pr.OrgID, pr.UserID, kind, id); err != nil {
+				return nil, err
+			}
+			return true, nil
+		},
+	})
+	host.GQL.RegisterMutation("workflowMarkAllRead", &graphql.Field{
+		Type: graphql.NewNonNull(graphql.Boolean),
+		Args: graphql.FieldConfigArgument{
+			"kind": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+		},
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			rt, pr, err := runtimeFor(p.Context, host)
+			if err != nil {
+				return nil, err
+			}
+			kind, _ := p.Args["kind"].(string)
+			if err := rt.MarkAllRead(p.Context, pr.OrgID, pr.UserID, kind); err != nil {
 				return nil, err
 			}
 			return true, nil

@@ -59,6 +59,15 @@ var registry modelRegistry = modelRegistry{
 	byName: map[string]map[string]RegisteredModel{},
 }
 
+// clearRegisteredModels drops code-backed handlers for one app. Setup runs again
+// when the platform is rebuilt for another database; the registry is process-global.
+func clearRegisteredModels(app string) {
+	registry.mu.Lock()
+	delete(registry.byName, app)
+	delete(registry.byApp, app)
+	registry.mu.Unlock()
+}
+
 // RegisterModel wires GraphQL CRUD for a code-backed model.
 // When the model is also declared in app.yaml, fields/search default from the
 // YAML entry so handlers only need to supply persistence logic.

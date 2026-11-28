@@ -47,15 +47,14 @@ function PurchaseDecision() {
           return
         }
         const run = await gqlFetch<{
-          workflowRun: { canApprove?: boolean | null; steps?: Array<{ status: string; signal?: string | null }> | null } | null
+          workflowRun: { canApprove?: boolean | null; waitingSignal?: string | null } | null
         }>(
-          `query ($id: ID!) { workflowRun(id: $id) { canApprove steps { status signal } } }`,
+          `query ($id: ID!) { workflowRun(id: $id) { canApprove waitingSignal } }`,
           { id: runId },
         )
         if (cancel) return
         setCanApprove(Boolean(run.workflowRun?.canApprove))
-        const waiting = run.workflowRun?.steps?.find((step) => step.status === 'waiting')
-        setSignal(waiting?.signal || 'resume')
+        setSignal(run.workflowRun?.waitingSignal?.trim() || 'resume')
       })
       .catch((e: unknown) => {
         if (!cancel) setError(e instanceof Error ? e.message : String(e))

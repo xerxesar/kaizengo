@@ -21,7 +21,7 @@ func cmdWorkflow(s *session, args []string) (string, any, error) {
 			return "", nil, fmt.Errorf("usage: workflow show <id>")
 		}
 		data, err := s.ex.Exec(s.ctx, `query ($id: ID!) {
-			workflowRun(id: $id) { id app workflow status error steps { key type status error } }
+			workflowRun(id: $id) { id app workflow status error stepsSummary waitingSignal canApprove }
 		}`, map[string]any{"id": args[1]})
 		if err != nil {
 			return "", nil, err

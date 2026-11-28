@@ -135,6 +135,8 @@ type SharedProps = {
   className?: string
   /** @deprecated use className */
   class?: string
+  /** Extra controls in the collection header (before the view toggle). */
+  headerExtra?: ReactNode
 }
 
 type QueryProps<T extends Record<string, unknown> = ModelRecord> = SharedProps & {
@@ -551,6 +553,7 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
             {kq.total}
           </span>
         ) : null}
+        {props.headerExtra ? <span className="shrink-0">{props.headerExtra}</span> : null}
         <ViewToggle view={view} views={availableViews} onChange={setView} />
       </header>
       <div className={kRecordShellBodyClass}>
@@ -805,6 +808,7 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
         <span className="shrink-0 text-xs tabular-nums text-[var(--kg-text-muted)]">
           {filtered.length}
         </span>
+        {props.headerExtra ? <span className="shrink-0">{props.headerExtra}</span> : null}
         <ViewToggle view={view} views={availableViews} onChange={setView} />
       </header>
       <div className={kRecordShellBodyClass}>

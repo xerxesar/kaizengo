@@ -8,7 +8,7 @@ import (
 func init() {
 	module.Register(engine.New(engine.Options{
 		AppName:    "procure",
-		Version:    "0.1.0",
+		Version:    "0.2.0",
 		AutoSchema: true,
 	}))
 }

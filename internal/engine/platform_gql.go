@@ -235,9 +235,9 @@ func RegisterPlatformAPI(host *module.Host, doms *Domains) {
 		Type:        graphql.NewNonNull(resultType),
 		Description: "Apply a complete domain document as a new tip revision (full snapshot); overrides compiled-origin entities; soft omits by default",
 		Args: graphql.FieldConfigArgument{
-			"spec":      &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
-			"dryRun":    &graphql.ArgumentConfig{Type: graphql.Boolean},
-			"force":     &graphql.ArgumentConfig{Type: graphql.Boolean, Description: "DROP removed columns/indexes/junctions; allow type rewrites"},
+			"spec":        &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+			"dryRun":      &graphql.ArgumentConfig{Type: graphql.Boolean},
+			"force":       &graphql.ArgumentConfig{Type: graphql.Boolean, Description: "DROP removed columns/indexes/junctions; allow type rewrites"},
 			"migratePre":  &graphql.ArgumentConfig{Type: graphql.String, Description: "Data migration SQL before additive DDL (search_path = app schema)"},
 			"migratePost": &graphql.ArgumentConfig{Type: graphql.String, Description: "Data migration SQL after additive DDL"},
 			"migrateSql":  &graphql.ArgumentConfig{Type: graphql.String, Description: "Alias of migratePost (compat)"},
@@ -266,6 +266,28 @@ func RegisterPlatformAPI(host *module.Host, doms *Domains) {
 			res, err := doms.ApplyWith(p.Context, doc, SourceGraphQL, ApplyOptions{
 				DryRun: dryRun, Force: force, MigratePre: migratePre, MigratePost: migratePost, MigrateGo: migrateGo, NoMigrate: noMigrate,
 			})
+			if err != nil {
+				return nil, err
+			}
+			return resultMap(*res), nil
+		},
+	})
+
+	host.GQL.RegisterMutation("platformSetWorkflows", &graphql.Field{
+		Type:        graphql.NewNonNull(resultType),
+		Description: "Replace workflows on the current domain tip and apply that document. Other sections stay as stored.",
+		Args: graphql.FieldConfigArgument{
+			"app":       &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+			"workflows": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String), Description: "YAML sequence of workflow documents"},
+			"dryRun":    &graphql.ArgumentConfig{Type: graphql.Boolean},
+		},
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			dryRun, _ := p.Args["dryRun"].(bool)
+			if err := require(p, writeAction(dryRun, acl.ActUpdate)); err != nil {
+				return nil, err
+			}
+			body, _ := p.Args["workflows"].(string)
+			res, err := doms.SetWorkflows(p.Context, appArg(p), body, ApplyOptions{DryRun: dryRun})
 			if err != nil {
 				return nil, err
 			}
@@ -350,10 +372,10 @@ func RegisterPlatformAPI(host *module.Host, doms *Domains) {
 		Type:        graphql.NewNonNull(resultType),
 		Description: "Three-way merge tip onto pending/current code; force takes code on every conflict; resolutions pick per path",
 		Args: graphql.FieldConfigArgument{
-			"app":          &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
-			"force":        &graphql.ArgumentConfig{Type: graphql.Boolean},
-			"dryRun":       &graphql.ArgumentConfig{Type: graphql.Boolean},
-			"resolutions":  &graphql.ArgumentConfig{Type: graphql.NewList(graphql.NewNonNull(resolutionType))},
+			"app":         &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+			"force":       &graphql.ArgumentConfig{Type: graphql.Boolean},
+			"dryRun":      &graphql.ArgumentConfig{Type: graphql.Boolean},
+			"resolutions": &graphql.ArgumentConfig{Type: graphql.NewList(graphql.NewNonNull(resolutionType))},
 		},
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			dryRun, _ := p.Args["dryRun"].(bool)
@@ -459,26 +481,26 @@ func platformDomainType() *graphql.Object {
 	return graphql.NewObject(graphql.ObjectConfig{
 		Name: "PlatformDomain",
 		Fields: graphql.Fields{
-			"app":           &graphql.Field{Type: str},
-			"kind":          &graphql.Field{Type: str, Description: "compiled (seeded from code) or dynamic (stored tip only)"},
-			"title":         &graphql.Field{Type: str},
-			"summary":       &graphql.Field{Type: str},
-			"spec":          &graphql.Field{Type: str, Description: "Tip domain document (full effective snapshot); apply an edited copy"},
-			"layer":         &graphql.Field{Type: str, Description: "Deprecated alias of tip spec"},
-			"revision":      &graphql.Field{Type: integer},
-			"baseRevision":  &graphql.Field{Type: integer},
-			"layerRevision": &graphql.Field{Type: integer},
-			"source":        &graphql.Field{Type: str},
-			"updatedAt":     &graphql.Field{Type: graphql.String},
-			"loaded":        &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
-			"error":         &graphql.Field{Type: graphql.String},
-			"rebaseStatus":    &graphql.Field{Type: graphql.String, Description: "empty | needs_rebase | conflict"},
-			"incoming":        &graphql.Field{Type: graphql.String, Description: "Pending compiled app.yaml when rebase is needed"},
-			"conflictCount":   &graphql.Field{Type: graphql.Int},
-			"migratePending":  &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean), Description: "True when a migrate-required tip proposal is stashed"},
-			"models":          &graphql.Field{Type: strList},
-			"queries":         &graphql.Field{Type: strList},
-			"commands":        &graphql.Field{Type: strList},
+			"app":            &graphql.Field{Type: str},
+			"kind":           &graphql.Field{Type: str, Description: "compiled (seeded from code) or dynamic (stored tip only)"},
+			"title":          &graphql.Field{Type: str},
+			"summary":        &graphql.Field{Type: str},
+			"spec":           &graphql.Field{Type: str, Description: "Tip domain document (full effective snapshot); apply an edited copy"},
+			"layer":          &graphql.Field{Type: str, Description: "Deprecated alias of tip spec"},
+			"revision":       &graphql.Field{Type: integer},
+			"baseRevision":   &graphql.Field{Type: integer},
+			"layerRevision":  &graphql.Field{Type: integer},
+			"source":         &graphql.Field{Type: str},
+			"updatedAt":      &graphql.Field{Type: graphql.String},
+			"loaded":         &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
+			"error":          &graphql.Field{Type: graphql.String},
+			"rebaseStatus":   &graphql.Field{Type: graphql.String, Description: "empty | needs_rebase | conflict"},
+			"incoming":       &graphql.Field{Type: graphql.String, Description: "Pending compiled app.yaml when rebase is needed"},
+			"conflictCount":  &graphql.Field{Type: graphql.Int},
+			"migratePending": &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean), Description: "True when a migrate-required tip proposal is stashed"},
+			"models":         &graphql.Field{Type: strList},
+			"queries":        &graphql.Field{Type: strList},
+			"commands":       &graphql.Field{Type: strList},
 		},
 	})
 }
@@ -563,7 +585,7 @@ func domainMap(d DomainInfo) map[string]any {
 		"updatedAt": updated, "loaded": d.Loaded, "error": errMsg,
 		"rebaseStatus": rebase, "incoming": incoming, "conflictCount": len(d.Conflicts),
 		"migratePending": d.MigratePending,
-		"models": nonNil(d.Models), "queries": nonNil(d.Queries), "commands": nonNil(d.Commands),
+		"models":         nonNil(d.Models), "queries": nonNil(d.Queries), "commands": nonNil(d.Commands),
 	}
 }
 

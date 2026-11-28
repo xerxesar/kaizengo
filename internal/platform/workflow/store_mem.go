@@ -7,6 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"kaizengo/packages/sdk-go/appspec"
+
 	"github.com/google/uuid"
 )
 
@@ -73,12 +75,18 @@ func (s *MemoryStore) Claim(_ context.Context, _ string) (*Step, error) {
 }
 
 func (s *MemoryStore) ready(st *Step) bool {
+	run := s.runs[st.RunID]
+	if run == nil {
+		return false
+	}
+	byKey := map[string]*Step{}
 	for _, other := range s.steps {
-		if other.RunID == st.RunID && other.Position < st.Position && other.Status != StepSucceeded {
-			return false
+		if other.RunID == st.RunID {
+			byKey[other.Key] = other
 		}
 	}
-	return true
+	flow := appspec.ResolvedFlow(run.Definition)
+	return stepReady(st.Key, st.Spec, flow, byKey)
 }
 
 func (s *MemoryStore) GetRun(_ context.Context, id string) (Run, []Step, error) {
@@ -168,6 +176,26 @@ func (s *MemoryStore) MarkRead(_ context.Context, orgID, userID, kind, id string
 	default:
 		for i := range s.notes {
 			if s.notes[i].ID == id && s.notes[i].UserID == userID && (orgID == "" || s.notes[i].OrgID == orgID) {
+				s.notes[i].Read = true
+			}
+		}
+	}
+	return nil
+}
+
+func (s *MemoryStore) MarkAllRead(_ context.Context, orgID, userID, kind string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch kind {
+	case "mail":
+		for i := range s.mail {
+			if s.mail[i].UserID == userID && (orgID == "" || s.mail[i].OrgID == orgID) {
+				s.mail[i].Read = true
+			}
+		}
+	default:
+		for i := range s.notes {
+			if s.notes[i].UserID == userID && (orgID == "" || s.notes[i].OrgID == orgID) {
 				s.notes[i].Read = true
 			}
 		}

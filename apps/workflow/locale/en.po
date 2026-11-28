@@ -27,11 +27,47 @@ msgstr "Notifications"
 msgid "workflow.runs.steps"
 msgstr "Steps"
 
+msgid "workflow.runs.waiting"
+msgstr "This run is waiting for your decision."
+
+msgid "workflow.runs.filter.waiting"
+msgstr "Waiting"
+
+msgid "workflow.runs.filter.running"
+msgstr "Running"
+
+msgid "workflow.runs.filter.failed"
+msgstr "Failed"
+
+msgid "workflow.runs.filter.succeeded"
+msgstr "Succeeded"
+
 msgid "workflow.editor.title"
 msgstr "Workflow editor"
 
 msgid "workflow.editor.subtitle"
 msgstr "Edit the workflows block on an app, then save it as the domain tip."
+
+msgid "workflow.editor.subtitle_short"
+msgstr "Draw the flow, tune steps below, save to domain tip."
+
+msgid "workflow.editor.start"
+msgstr "Start"
+
+msgid "workflow.editor.trigger_pick"
+msgstr "Choose a command"
+
+msgid "workflow.editor.record_optional"
+msgstr "Optional record status sync"
+
+msgid "workflow.editor.record_optional_hint"
+msgstr "Separate from the trigger: while a run is active, update a model field. Leave collapsed if you only need side-effect steps."
+
+msgid "workflow.editor.advanced_step"
+msgstr "Advanced"
+
+msgid "workflow.editor.combobox_empty"
+msgstr "No matches"
 
 msgid "workflow.editor.app"
 msgstr "App"
@@ -51,8 +87,14 @@ msgstr "Delete step"
 msgid "workflow.editor.save"
 msgstr "Save"
 
+msgid "workflow.editor.saving"
+msgstr "Saving…"
+
 msgid "workflow.editor.saved"
 msgstr "Saved."
+
+msgid "workflow.editor.save_failed"
+msgstr "Save failed."
 
 msgid "workflow.editor.empty"
 msgstr "This app has no workflows yet."
@@ -122,3 +164,222 @@ msgstr "Arguments"
 
 msgid "workflow.editor.args_hint"
 msgstr "One key: value per line. Use $.input.field or $.steps.stepId.field."
+
+msgid "workflow.editor.palette"
+msgstr "Steps"
+
+msgid "workflow.editor.palette_hint"
+msgstr "Drag onto the canvas. Connect left→right to wire the flow."
+
+msgid "workflow.editor.context_add"
+msgstr "Add step"
+
+msgid "workflow.editor.context_hint"
+msgstr "Right-click the canvas to add a step. Click a node to edit it."
+
+msgid "workflow.editor.inspector_close"
+msgstr "Done"
+
+msgid "workflow.editor.inspector_empty"
+msgstr "Properties"
+
+msgid "workflow.editor.section_flow"
+msgstr "Flow"
+
+msgid "workflow.editor.section_step"
+msgstr "Step"
+
+msgid "workflow.editor.section_condition"
+msgstr "Branch"
+
+msgid "workflow.editor.section_event"
+msgstr "Hold"
+
+msgid "workflow.editor.section_action"
+msgstr "Action"
+
+msgid "workflow.editor.kind_action"
+msgstr "Action"
+
+msgid "workflow.editor.kind_event"
+msgstr "Hold"
+
+msgid "workflow.editor.kind_hold"
+msgstr "Hold"
+
+msgid "workflow.editor.kind_condition"
+msgstr "Condition"
+
+msgid "workflow.editor.action_mode"
+msgstr "Kind"
+
+msgid "workflow.editor.action_command"
+msgstr "Command"
+
+msgid "workflow.editor.action_query"
+msgstr "Query"
+
+msgid "workflow.editor.action_notify"
+msgstr "Notification"
+
+msgid "workflow.editor.event_wait_hint"
+msgstr "Pauses until assignees release the step. Approval can reject the run."
+
+msgid "workflow.editor.join"
+msgstr "Join"
+
+msgid "workflow.editor.join_all"
+msgstr "Wait for all"
+
+msgid "workflow.editor.join_any"
+msgstr "Continue on any"
+
+msgid "workflow.editor.join_hint"
+msgstr "When several steps connect into this one."
+
+msgid "workflow.editor.condition_field"
+msgstr "Field"
+
+msgid "workflow.editor.condition_field_ph"
+msgstr "Search $.input or $.steps paths…"
+
+msgid "workflow.editor.condition_custom"
+msgstr "Custom criteria…"
+
+msgid "workflow.editor.condition_rules"
+msgstr "When yes"
+
+msgid "workflow.editor.condition_rules_count"
+msgstr "rules"
+
+msgid "workflow.editor.condition_simple"
+msgstr "Single rule (clears custom criteria)"
+
+msgid "workflow.editor.condition_op"
+msgstr "Operator"
+
+msgid "workflow.editor.condition_value"
+msgstr "Compare to"
+
+msgid "workflow.editor.condition_hint"
+msgstr "Connect the yes/no handles on the right. Paths: $.input.field or $.steps.stepId.field."
+
+msgid "workflow.editor.step_title"
+msgstr "Display name"
+
+msgid "workflow.editor.step_key"
+msgstr "Step id"
+
+msgid "workflow.editor.trigger_command"
+msgstr "Start when command"
+
+msgid "workflow.editor.trigger_command_ph"
+msgstr "Search commands…"
+
+msgid "workflow.editor.trigger_explainer"
+msgstr "Hooks this workflow to a command. When that command succeeds, a run starts. The command’s return value (create/update row) plus any args become $.input for conditions and step args."
+
+msgid "workflow.editor.record_model_ph"
+msgstr "Search models…"
+
+msgid "workflow.editor.command_ph"
+msgstr "Search CQRS ref…"
+
+msgid "workflow.editor.catalog_loading"
+msgstr "Loading roles, users, catalog…"
+
+msgid "workflow.editor.audience_role"
+msgstr "Role"
+
+msgid "workflow.editor.audience_user"
+msgstr "User"
+
+msgid "workflow.editor.audience_path"
+msgstr "Expression"
+
+msgid "workflow.editor.audience_role_ph"
+msgstr "Search roles…"
+
+msgid "workflow.editor.audience_user_ph"
+msgstr "Search users…"
+
+msgid "workflow.editor.hint_flow"
+msgstr "Name and entry command for this workflow."
+
+msgid "workflow.editor.hint_workflow_name"
+msgstr "Human-readable name in the app spec; does not affect runtime id."
+
+msgid "workflow.editor.hint_trigger_command"
+msgstr "Must match a platform command. Same app: command name only. Other app: app.command."
+
+msgid "workflow.editor.hint_record"
+msgstr "Optional: update a record’s status field as the run moves."
+
+msgid "workflow.editor.hint_record_model"
+msgstr "Model that owns the status field (from domain catalog)."
+
+msgid "workflow.editor.hint_status_field"
+msgstr "Field name on the record, e.g. status."
+
+msgid "workflow.editor.hint_on_start"
+msgstr "Value written when the run starts."
+
+msgid "workflow.editor.hint_on_done"
+msgstr "Value when all steps complete."
+
+msgid "workflow.editor.hint_on_fail"
+msgstr "Value when the run fails."
+
+msgid "workflow.editor.hint_on_reject"
+msgstr "Value when an approval step is rejected."
+
+msgid "workflow.editor.hint_step"
+msgstr "Display name is shown on the canvas; id is the stable key for edges and $.steps."
+
+msgid "workflow.editor.hint_step_title"
+msgstr "Label on the node. Leave blank to use the step id."
+
+msgid "workflow.editor.hint_step_key"
+msgstr "Changing id rewrites edges. Prefer setting this once."
+
+msgid "workflow.editor.hint_step_type"
+msgstr "Action runs CQRS or sends a notification. Event waits for people. Condition branches."
+
+msgid "workflow.editor.hint_join"
+msgstr "All: every incoming branch must finish. Any: one branch is enough."
+
+msgid "workflow.editor.hint_step_status"
+msgstr "Optional status value for the bound record while this step is active."
+
+msgid "workflow.editor.hint_condition"
+msgstr "Use Custom criteria for AND/OR groups. Wire yes and no handles on the diamond. Criteria overrides the single rule below."
+
+msgid "workflow.editor.hint_condition_field"
+msgstr "Run context path. $.input.<field> is the trigger command result (merged with its args): model columns such as status, amount, id. $.steps.<stepId>.<field> is a prior step output. One segment after input or steps only (no $.input.a.b yet)."
+
+msgid "workflow.editor.hint_condition_value"
+msgstr "Literal, or another path starting with $. for the right-hand side."
+
+msgid "workflow.editor.hint_wait"
+msgstr "Hold steps pause the run until assignees act."
+
+msgid "workflow.editor.hint_signal"
+msgstr "Approval allows reject; resume only continues."
+
+msgid "workflow.editor.hint_assignees"
+msgstr "Who can release this wait step."
+
+msgid "workflow.editor.hint_message"
+msgstr "Shown in inbox / notification body when relevant."
+
+msgid "workflow.editor.hint_action"
+msgstr "Command and query steps call platform CQRS with mapped arguments."
+
+msgid "workflow.editor.hint_action_mode"
+msgstr "Notification is an event-type step with audience and message."
+
+msgid "workflow.editor.hint_notify_to"
+msgstr "Who receives the notification."
+
+msgid "workflow.editor.hint_command_ref"
+msgstr "From platform catalog for this deployment."

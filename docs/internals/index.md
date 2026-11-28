@@ -1,6 +1,6 @@
 # Internals
 
-How KaizenGo’s host and SDKs are structured and how data moves through the process. Trees, lifecycles, and data-flow maps for the host.
+How KaizenGo’s host and SDKs are structured and how data moves through the process. Trees, lifecycles, and data-flow maps for the host. Full lifecycle map: [Lifecycles](../lifecycles.md).
 
 SDK usage recipes: [Go SDK](go-sdk.md) · [React SPA](react-spa.md). Day-to-day workflow: [Development](../development/index.md).
 
@@ -97,10 +97,10 @@ sequenceDiagram
   loop dependency order
     Host->>App: Setup
   end
+  Host->>Host: OnStart hooks
   loop dependency order
     Host->>App: Mount
   end
-  Host->>Host: OnStart hooks
 ```
 
 `cmd/server/main.go` wires the host, then loads apps:
@@ -110,7 +110,7 @@ sequenceDiagram
 3. Connect Postgres and attach it to the host
 4. Install session middleware (looks up `auth` at request time)
 5. Resolve **wanted** apps (`KaizenGo_APPS` or installed + `autoInstall`)
-6. `module.Load` — capability check → Setup (dep order) → Mount (dep order)
+6. `module.Load` — capability check → Setup (dep order) → OnStart hooks → Mount (dep order)
 
 ```go
 host := module.NewHost(r, slog.Default())
@@ -134,7 +134,7 @@ type App interface {
 }
 ```
 
-`Load` resolves dependency order, validates `provides` / `uses`, applies cross-app `exports` / `extends`, then runs **all** Setup before any Mount.
+`Load` resolves dependency order, validates `provides` / `uses`, applies cross-app `exports` / `extends`, then runs **all** Setup, then `OnStart` hooks, then all Mount.
 
 ### Host bag
 

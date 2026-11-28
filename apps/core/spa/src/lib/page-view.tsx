@@ -55,6 +55,23 @@ export function usePageView(): PageView {
   return useContext(PageViewContext)
 }
 
+export type SpecScreenOverride = { headerExtra?: ReactNode }
+
+const SpecScreenOverridesContext = createContext<Record<string, SpecScreenOverride>>({})
+
+/** Optional chrome for spec `components[].id` (e.g. inbox list actions). */
+export function SpecScreenOverridesProvider({
+  value,
+  children,
+}: {
+  value: Record<string, SpecScreenOverride>
+  children: ReactNode
+}) {
+  return (
+    <SpecScreenOverridesContext.Provider value={value}>{children}</SpecScreenOverridesContext.Provider>
+  )
+}
+
 function trackSize(node: ModelLayoutNode): string {
   if (node.size) return node.size
   const span = node.span && node.span > 0 ? node.span : 1
@@ -299,6 +316,7 @@ export function SpecLayout() {
  */
 export function SpecScreen({ id }: { id: string }) {
   const { app, view } = usePageView()
+  const screenOverrides = useContext(SpecScreenOverridesContext)
   const [spec, setSpec] = useState<ModelView | null>(null)
   const [error, setError] = useState('')
   const screen = view && id ? `${view}.${id}` : ''
@@ -361,6 +379,7 @@ export function SpecScreen({ id }: { id: string }) {
       groupByField={groupBy}
       itemClick={itemClick.click}
       itemOpen={itemClick.open}
+      headerExtra={screenOverrides[id]?.headerExtra}
     />
   )
 }

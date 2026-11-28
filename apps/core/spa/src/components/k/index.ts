@@ -44,7 +44,14 @@ export type {
   KKanbanBoardProps,
 } from './KKanban'
 export { KCollection } from './KCollection'
-export { ScreenLayout, SpecLayout, SpecScreen, usePageView } from '@/lib/page-view'
+export {
+  ScreenLayout,
+  SpecLayout,
+  SpecScreen,
+  SpecScreenOverridesProvider,
+  usePageView,
+  type SpecScreenOverride,
+} from '@/lib/page-view'
 export type {
   KCollectionChartConfig,
   KCollectionFilter,

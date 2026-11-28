@@ -9,7 +9,7 @@ import (
 func asMap(v any) map[string]any {
 	switch m := v.(type) {
 	case map[string]any:
-		return cloneMap(m)
+		return unwrapRowMap(cloneMap(m))
 	case nil:
 		return map[string]any{}
 	}
@@ -21,7 +21,43 @@ func asMap(v any) map[string]any {
 	if err := json.Unmarshal(raw, &out); err != nil || out == nil {
 		return map[string]any{"result": v}
 	}
-	return out
+	return unwrapRowMap(out)
+}
+
+// unwrapRowMap promotes a single created/updated row out of GraphQL-style envelopes
+// ({ data: { appCommand: { id, ... } } }) so $.input.amount resolves on the row.
+func unwrapRowMap(m map[string]any) map[string]any {
+	if row, ok := asRowMap(m); ok {
+		return row
+	}
+	if data, ok := m["data"].(map[string]any); ok {
+		if row, ok := asRowMap(data); ok {
+			return row
+		}
+	}
+	return m
+}
+
+func asRowMap(m map[string]any) (map[string]any, bool) {
+	if len(m) == 0 {
+		return nil, false
+	}
+	if _, hasID := m["id"]; hasID {
+		return m, true
+	}
+	if len(m) != 1 {
+		return nil, false
+	}
+	for _, v := range m {
+		row, ok := v.(map[string]any)
+		if !ok {
+			return nil, false
+		}
+		if _, hasID := row["id"]; hasID {
+			return cloneMap(row), true
+		}
+	}
+	return nil, false
 }
 
 func cloneMap(in map[string]any) map[string]any {
@@ -74,7 +110,11 @@ func lookup(path string, input map[string]any, outputs map[string]map[string]any
 	}
 	switch parts[0] {
 	case "input":
-		return input[parts[1]], nil
+		val, ok := input[parts[1]]
+		if !ok {
+			return nil, fmt.Errorf("input field %q is missing", parts[1])
+		}
+		return val, nil
 	case "steps":
 		if len(parts) < 3 {
 			return nil, fmt.Errorf("path %q needs a step field", path)
@@ -83,7 +123,11 @@ func lookup(path string, input map[string]any, outputs map[string]map[string]any
 		if step == nil {
 			return nil, fmt.Errorf("step %s has no output", parts[1])
 		}
-		return step[parts[2]], nil
+		val, ok := step[parts[2]]
+		if !ok {
+			return nil, fmt.Errorf("step %s field %q is missing", parts[1], parts[2])
+		}
+		return val, nil
 	default:
 		return nil, fmt.Errorf("path %q must start with $.input or $.steps", path)
 	}

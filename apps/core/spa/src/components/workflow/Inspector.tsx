@@ -1,0 +1,379 @@
+import type { ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { SearchableCombobox } from '@/components/shell/SearchableCombobox'
+import { t } from '@/lib'
+import { ConditionCriteria } from './ConditionCriteria'
+import { AudiencePicker } from './AudiencePicker'
+import { Hint, LabelWithHint } from './Hint'
+import {
+  actionMode,
+  applyActionMode,
+  defaultStep,
+  isActionStep,
+  isWaitStep,
+  PALETTE_KINDS,
+  paletteKind,
+  type ActionMode,
+  type PaletteKind,
+} from './kinds'
+import { TRIGGER_ID, incomingCount, parseArgs, argsText, type Wf, type WfStep } from './spec'
+import { useEditorCatalog } from './useEditorCatalog'
+
+const HOLD_SIGNALS = ['approval', 'resume'] as const
+const CONDITION_OPS = ['gte', 'gt', 'lte', 'lt', 'eq', 'neq'] as const
+const ACTION_MODES: ActionMode[] = ['command', 'query', 'notify']
+
+function paletteLabel(kind: PaletteKind): string {
+  return t(`workflow.editor.kind_${kind}`)
+}
+
+function SelectionBadge({ kind }: { kind: 'trigger' | PaletteKind }) {
+  const label =
+    kind === 'trigger' ? t('workflow.editor.start') : paletteLabel(kind as PaletteKind)
+  const tone =
+    kind === 'trigger'
+      ? 'text-[var(--kg-primary)] border-[var(--kg-primary)]/30 bg-[var(--kg-primary)]/10'
+      : kind === 'hold'
+        ? 'text-[var(--kg-warning)] border-[var(--kg-warning)]/30 bg-[var(--kg-warning)]/10'
+        : kind === 'condition'
+          ? 'text-[var(--kg-primary)] border-[var(--kg-primary)]/30 bg-[var(--kg-primary)]/10'
+          : 'text-[var(--kg-success)] border-[var(--kg-success)]/30 bg-[var(--kg-success)]/10'
+  return (
+    <span
+      className={
+        'rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ' + tone
+      }
+    >
+      {label}
+    </span>
+  )
+}
+
+function InspectorSection({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-[var(--kg-border)] pt-3 first:border-0 first:pt-0">
+      <h3 className="mb-2 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--kg-text-muted)]">
+        {title}
+        {hint ? <Hint text={hint} /> : null}
+      </h3>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{children}</div>
+    </section>
+  )
+}
+
+function Field({
+  label,
+  hint,
+  children,
+  className,
+}: {
+  label: string
+  hint?: string
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <label className={'flex min-w-0 flex-col gap-1 text-xs text-[var(--kg-text-muted)] ' + (className ?? '')}>
+      <LabelWithHint label={label} hint={hint} />
+      {children}
+    </label>
+  )
+}
+
+function SelectField<T extends string>({
+  label,
+  hint,
+  value,
+  onChange,
+  options,
+  className,
+}: {
+  label: string
+  hint?: string
+  value: T
+  onChange: (v: T) => void
+  options: { value: T; label: string }[]
+  className?: string
+}) {
+  return (
+    <Field label={label} hint={hint} className={className}>
+      <Select value={value} onValueChange={(v) => onChange(v as T)}>
+        <SelectTrigger className="h-9 border border-[var(--kg-border)] px-2 text-xs">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((opt) => (
+            <SelectItem key={opt.value} value={opt.value}>
+              {opt.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  )
+}
+
+export function WorkflowInspector({
+  open,
+  onOpenChange,
+  ownerApp,
+  workflow,
+  selected,
+  step,
+  patch,
+  patchStep,
+  setSelected,
+  onDeleteStep,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  ownerApp: string
+  workflow: Wf
+  selected: string
+  step: WfStep | null | undefined
+  patch: (next: Wf) => void
+  patchStep: (id: string, step: WfStep) => void
+  setSelected: (id: string) => void
+  onDeleteStep: () => void
+}) {
+  const { roles, users, commands, queries, conditionFields, conditionSearchFields, loading } = useEditorCatalog(
+    ownerApp,
+    workflow,
+    step?.type === 'condition' ? step.id : undefined,
+  )
+  const isTrigger = selected === TRIGGER_ID
+  const badgeKind = isTrigger ? 'trigger' : step ? paletteKind(step) : null
+  const headline = isTrigger
+    ? workflow.trigger.command || t('workflow.editor.trigger_pick')
+    : step?.title || step?.id || t('workflow.editor.inspector_empty')
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} className={step?.type === 'condition' ? 'max-w-3xl' : 'max-w-2xl'}>
+      <DialogContent className="gap-0 p-0">
+        <DialogHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              {badgeKind ? <SelectionBadge kind={badgeKind} /> : null}
+              <DialogTitle className="truncate">{headline}</DialogTitle>
+            </div>
+            {loading ? (
+              <span className="text-xs text-[var(--kg-text-muted)]">{t('workflow.editor.catalog_loading')}</span>
+            ) : null}
+          </div>
+        </DialogHeader>
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
+          {isTrigger ? (
+            <>
+              <p className="text-xs leading-relaxed text-[var(--kg-text-muted)]">{t('workflow.editor.trigger_explainer')}</p>
+              <Field label={t('workflow.editor.trigger_command')} hint={t('workflow.editor.hint_trigger_command')}>
+                <SearchableCombobox
+                  options={commands}
+                  value={workflow.trigger.command}
+                  onChange={(command) => patch({ ...workflow, trigger: { command } })}
+                  placeholder={t('workflow.editor.trigger_command_ph')}
+                />
+              </Field>
+            </>
+          ) : step ? (
+            <>
+              <InspectorSection title={t('workflow.editor.section_step')} hint={t('workflow.editor.hint_step')}>
+            <Field label={t('workflow.editor.step_title')} hint={t('workflow.editor.hint_step_title')}>
+              <Input
+                value={step.title ?? ''}
+                onChange={(e) => patchStep(step.id, { ...step, title: e.target.value || undefined })}
+                placeholder={step.id}
+              />
+            </Field>
+            <SelectField
+              label={t('workflow.editor.type')}
+              hint={t('workflow.editor.hint_step_type')}
+              value={paletteKind(step)}
+              onChange={(kind) => patchStep(step.id, { ...defaultStep(kind, step.id), title: step.title })}
+              options={PALETTE_KINDS.map((kind) => ({ value: kind, label: paletteLabel(kind) }))}
+            />
+            {incomingCount(workflow, step.id) > 1 ? (
+              <SelectField
+                label={t('workflow.editor.join')}
+                hint={t('workflow.editor.hint_join')}
+                value={step.join ?? 'all'}
+                onChange={(join) => patchStep(step.id, { ...step, join: join === 'any' ? 'any' : 'all' })}
+                options={[
+                  { value: 'all', label: t('workflow.editor.join_all') },
+                  { value: 'any', label: t('workflow.editor.join_any') },
+                ]}
+              />
+            ) : null}
+            <details className="col-span-full rounded border border-dashed border-[var(--kg-border)] px-2 py-1.5">
+              <summary className="cursor-pointer text-xs text-[var(--kg-text-muted)]">{t('workflow.editor.advanced_step')}</summary>
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Field label={t('workflow.editor.step_key')} hint={t('workflow.editor.hint_step_key')}>
+                  <Input
+                    value={step.id}
+                    onChange={(e) => {
+                      const id = e.target.value
+                      const edges = (workflow.flow?.edges ?? []).map((edge) => ({
+                        ...edge,
+                        from: edge.from === step.id ? id : edge.from,
+                        to: edge.to === step.id ? id : edge.to,
+                      }))
+                      patch({
+                        ...workflow,
+                        steps: workflow.steps.map((s) => (s.id === step.id ? { ...step, id } : s)),
+                        flow: { ...workflow.flow, edges },
+                      })
+                      setSelected(id)
+                    }}
+                  />
+                </Field>
+                <Field label={t('workflow.editor.step_status')} hint={t('workflow.editor.hint_step_status')}>
+                  <Input value={step.status ?? ''} onChange={(e) => patchStep(step.id, { ...step, status: e.target.value })} />
+                </Field>
+              </div>
+            </details>
+          </InspectorSection>
+          {step.type === 'condition' ? (
+            <InspectorSection title={t('workflow.editor.section_condition')} hint={t('workflow.editor.hint_condition')}>
+              <ConditionCriteria
+                step={step}
+                fields={conditionSearchFields}
+                onChange={(next) => patchStep(step.id, next)}
+              />
+              <details className="col-span-full rounded border border-dashed border-[var(--kg-border)] px-2 py-1.5">
+                <summary className="cursor-pointer text-xs text-[var(--kg-text-muted)]">
+                  {t('workflow.editor.condition_simple')}
+                </summary>
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <Field label={t('workflow.editor.condition_field')} hint={t('workflow.editor.hint_condition_field')}>
+                    <SearchableCombobox
+                      allowCustom
+                      options={conditionFields}
+                      value={step.field ?? ''}
+                      onChange={(field) => patchStep(step.id, { ...step, field, criteria: undefined })}
+                      placeholder={t('workflow.editor.condition_field_ph')}
+                    />
+                  </Field>
+                  <SelectField
+                    label={t('workflow.editor.condition_op')}
+                    value={step.op ?? 'gte'}
+                    onChange={(op) => patchStep(step.id, { ...step, op, criteria: undefined })}
+                    options={CONDITION_OPS.map((op) => ({ value: op, label: op }))}
+                  />
+                  <Field label={t('workflow.editor.condition_value')} hint={t('workflow.editor.hint_condition_value')}>
+                    <Input
+                      value={step.value ?? ''}
+                      onChange={(e) => patchStep(step.id, { ...step, value: e.target.value, criteria: undefined })}
+                    />
+                  </Field>
+                </div>
+              </details>
+            </InspectorSection>
+          ) : null}
+          {isWaitStep(step) ? (
+            <InspectorSection title={t('workflow.editor.section_event')} hint={t('workflow.editor.hint_wait')}>
+              <SelectField
+                label={t('workflow.editor.signal')}
+                hint={t('workflow.editor.hint_signal')}
+                value={step.signal === 'approval' ? 'approval' : 'resume'}
+                onChange={(signal) => patchStep(step.id, { ...step, type: 'hold', signal })}
+                options={HOLD_SIGNALS.map((signal) => ({ value: signal, label: signal }))}
+              />
+              <div className="col-span-full">
+                <AudiencePicker
+                  label={t('workflow.editor.assignees')}
+                  hint={t('workflow.editor.hint_assignees')}
+                  value={step.assignees ?? ''}
+                  onChange={(assignees) => patchStep(step.id, { ...step, assignees })}
+                  roles={roles}
+                  users={users}
+                />
+              </div>
+              <Field label={t('workflow.editor.message')} hint={t('workflow.editor.hint_message')} className="sm:col-span-2">
+                <Input value={step.message ?? ''} onChange={(e) => patchStep(step.id, { ...step, message: e.target.value })} />
+              </Field>
+            </InspectorSection>
+          ) : null}
+          {isActionStep(step) ? (
+            <InspectorSection title={t('workflow.editor.section_action')} hint={t('workflow.editor.hint_action')}>
+              <SelectField
+                label={t('workflow.editor.action_mode')}
+                hint={t('workflow.editor.hint_action_mode')}
+                value={actionMode(step)}
+                onChange={(mode) => patchStep(step.id, applyActionMode(step, mode))}
+                options={ACTION_MODES.map((mode) => ({ value: mode, label: t(`workflow.editor.action_${mode}`) }))}
+              />
+              {actionMode(step) === 'notify' ? (
+                <>
+                  <div className="col-span-full">
+                    <AudiencePicker
+                      label={t('workflow.editor.to')}
+                      hint={t('workflow.editor.hint_notify_to')}
+                      value={step.to ?? ''}
+                      onChange={(to) => patchStep(step.id, { ...step, to })}
+                      roles={roles}
+                      users={users}
+                    />
+                  </div>
+                  <Field label={t('workflow.editor.message')} hint={t('workflow.editor.hint_message')} className="sm:col-span-2">
+                    <Input value={step.message ?? ''} onChange={(e) => patchStep(step.id, { ...step, message: e.target.value })} />
+                  </Field>
+                </>
+              ) : (
+                <>
+                  <Field
+                    label={actionMode(step) === 'query' ? t('workflow.editor.query') : t('workflow.editor.command')}
+                    hint={t('workflow.editor.hint_command_ref')}
+                    className="sm:col-span-2"
+                  >
+                    <SearchableCombobox
+                      options={actionMode(step) === 'query' ? queries : commands}
+                      value={(actionMode(step) === 'query' ? step.query : step.command) ?? ''}
+                      onChange={(ref) =>
+                        patchStep(
+                          step.id,
+                          actionMode(step) === 'query' ? { ...step, query: ref } : { ...step, command: ref },
+                        )
+                      }
+                      placeholder={t('workflow.editor.command_ph')}
+                    />
+                  </Field>
+                  <Field label={t('workflow.editor.args')} hint={t('workflow.editor.args_hint')} className="col-span-full">
+                    <Textarea
+                      className="min-h-16 font-mono text-xs"
+                      value={argsText(step.args)}
+                      onChange={(e) => patchStep(step.id, { ...step, args: parseArgs(e.target.value) })}
+                    />
+                  </Field>
+                </>
+              )}
+            </InspectorSection>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+        <DialogFooter className="justify-between sm:justify-between">
+          <div>
+            {step ? (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => {
+                  onDeleteStep()
+                  onOpenChange(false)
+                }}
+              >
+                {t('workflow.editor.delete_step')}
+              </Button>
+            ) : null}
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)}>
+            {t('workflow.editor.inspector_close')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

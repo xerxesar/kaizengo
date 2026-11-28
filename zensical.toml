@@ -11,6 +11,7 @@ extra_css = ["stylesheets/fonts.css"]
 nav = [
   { "Home" = "index.md" },
   { "Architecture" = "architecture.md" },
+  { "Lifecycles" = "lifecycles.md" },
   { "Tutorial" = [
     "tutorial/index.md",
     "tutorial/run-the-platform.md",

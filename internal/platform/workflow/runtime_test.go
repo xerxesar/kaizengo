@@ -38,7 +38,7 @@ func purchaseWorkflow() appspec.WorkflowSpec {
 		Name:    "purchaseApproval",
 		Trigger: appspec.WorkflowTriggerSpec{Command: "submitRequest"},
 		Steps: []appspec.WorkflowStepSpec{
-			{ID: "notifyManagers", Type: appspec.StepEvent, To: "role:manager", Message: "Purchase request submitted"},
+			{ID: "notifyManagers", Type: appspec.StepNotify, To: "role:manager", Message: "Purchase request submitted"},
 			{ID: "waitApproval", Type: appspec.StepHold, Signal: appspec.SignalApproval, Assignees: "role:manager"},
 			{ID: "draftReceipt", Type: appspec.StepCommand, Command: "inventory.createReceiptDraft", Args: map[string]any{
 				"requestId": "$.input.id", "title": "$.input.title", "fail": "$.input.failReceipt",

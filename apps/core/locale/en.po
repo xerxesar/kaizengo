@@ -144,6 +144,9 @@ msgstr "Read"
 msgid "shell.inbox.unread"
 msgstr "Unread"
 
+msgid "shell.inbox.mark_all_read"
+msgstr "Mark all read"
+
 msgid "shell.inbox.field.message"
 msgstr "Message"
 

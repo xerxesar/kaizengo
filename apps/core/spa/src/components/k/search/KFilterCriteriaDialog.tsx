@@ -36,6 +36,8 @@ type Props = {
   root: FilterGroup
   onApply: (root: FilterGroup) => void
   onSaveCriteria?: () => void
+  /** Default: opsForFieldType */
+  resolveOps?: (type?: string) => (DomainOp | string)[]
 }
 
 function fieldLabel(fields: SearchField[], key: string) {
@@ -104,14 +106,16 @@ function LeafRow({
   leaf,
   onChange,
   onRemove,
+  resolveOps = opsForFieldType,
 }: {
   fields: SearchField[]
   leaf: Extract<FilterNode, { kind: 'leaf' }>
   onChange: (next: Extract<FilterNode, { kind: 'leaf' }>) => void
   onRemove: () => void
+  resolveOps?: (type?: string) => (DomainOp | string)[]
 }) {
   const field = fields.find((f) => f.key === leaf.field) ?? fields[0]
-  const ops = opsForFieldType(field?.type)
+  const ops = resolveOps(field?.type)
   const displayValue =
     leaf.value == null
       ? ''
@@ -123,11 +127,11 @@ function LeafRow({
         value={leaf.field}
         onValueChange={(key) => {
           const f = fields.find((x) => x.key === key)
-          const nextOps = opsForFieldType(f?.type)
+          const nextOps = resolveOps(f?.type)
           onChange({
             ...leaf,
             field: key,
-            op: nextOps.includes(leaf.op as DomainOp) ? leaf.op : (nextOps[0] ?? '='),
+            op: nextOps.includes(leaf.op) ? leaf.op : (nextOps[0] ?? '='),
             value: '',
           })
         }}
@@ -196,12 +200,14 @@ function QueryGroup({
   depth,
   onChange,
   onRemove,
+  resolveOps = opsForFieldType,
 }: {
   fields: SearchField[]
   group: FilterGroup
   depth: number
   onChange: (next: FilterGroup) => void
   onRemove?: () => void
+  resolveOps?: (type?: string) => (DomainOp | string)[]
 }) {
   function patch(id: string, updater: (node: FilterNode) => FilterNode | null) {
     onChange(updateFilterNode(group, id, updater))
@@ -214,7 +220,7 @@ function QueryGroup({
       ...group,
       children: [
         ...group.children,
-        newFilterLeaf(first.key, opsForFieldType(first.type)[0] ?? 'ilike'),
+        newFilterLeaf(first.key, resolveOps(first.type)[0] ?? 'ilike'),
       ],
     })
   }
@@ -268,6 +274,7 @@ function QueryGroup({
               key={child.id}
               fields={fields}
               leaf={child}
+              resolveOps={resolveOps}
               onChange={(next) => patch(child.id, () => next)}
               onRemove={() => patch(child.id, () => null)}
             />
@@ -277,6 +284,7 @@ function QueryGroup({
               fields={fields}
               group={child}
               depth={depth + 1}
+              resolveOps={resolveOps}
               onChange={(next) => patch(child.id, () => next)}
               onRemove={() => patch(child.id, () => null)}
             />
@@ -294,6 +302,7 @@ export function KFilterCriteriaDialog({
   root,
   onApply,
   onSaveCriteria,
+  resolveOps,
 }: Props) {
   const [draft, setDraft] = useState(() => cloneFilterTree(root))
 
@@ -317,7 +326,7 @@ export function KFilterCriteriaDialog({
             )}
           </QueryOutputBar>
 
-          <QueryGroup fields={fields} group={draft} depth={0} onChange={setDraft} />
+          <QueryGroup fields={fields} group={draft} depth={0} onChange={setDraft} resolveOps={resolveOps} />
         </div>
 
         <DialogFooter className="justify-between sm:justify-between">

@@ -86,6 +86,17 @@ export async function markInboxRead(kind: InboxKind, id: string) {
   notifyInbox()
 }
 
+export async function markInboxAllRead(kind: InboxKind) {
+  await gqlFetch(
+    `mutation ($kind: String!) { workflowMarkAllRead(kind: $kind) }`,
+    { kind },
+  )
+  notifyInbox()
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('kaizengo:inbox-changed'))
+  }
+}
+
 /** Signed-in user's notifications and mail. Refreshes when either surface marks an item read. */
 export function useWorkflowInbox() {
   const [notes, setNotes] = useState<InboxNote[]>([])

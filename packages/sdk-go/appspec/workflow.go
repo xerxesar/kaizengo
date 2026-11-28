@@ -1,20 +1,17 @@
 package appspec
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 )
 
 const (
-	// General step kinds. notify/approval/yield are accepted spellings.
-	StepEvent   = "event"
-	StepHold    = "hold"
-	StepCommand = "command"
-	StepQuery   = "query"
-
-	StepNotify   = "notify"   // event
-	StepYield    = "yield"    // hold
-	StepApproval = "approval" // hold with signal approval
+	StepNotify    = "notify"
+	StepHold      = "hold"
+	StepCommand   = "command"
+	StepQuery     = "query"
+	StepCondition = "condition"
 
 	SignalApproval = "approval"
 	SignalResume   = "resume"
@@ -26,6 +23,7 @@ type WorkflowSpec struct {
 	Name    string              `yaml:"name"`
 	Trigger WorkflowTriggerSpec `yaml:"trigger"`
 	Record  WorkflowRecordSpec  `yaml:"record,omitempty"`
+	Flow    WorkflowFlowSpec    `yaml:"flow,omitempty"`
 	Steps   []WorkflowStepSpec  `yaml:"steps"`
 }
 
@@ -48,13 +46,13 @@ type WorkflowTriggerSpec struct {
 }
 
 // WorkflowStepSpec is one ackable unit of work.
-// Type is event, hold, command, or query.
+// Type is notify, hold, command, query, or condition.
 // A hold pauses the run. signal approval waits for approved or rejected.
-// signal resume (the default) continues when an assignee releases it.
-// yield is a hold. notify is an event. approval is a hold with signal approval.
+// signal resume continues when an assignee releases it.
 // Args values are literals, or paths: $.input.field and $.steps.stepId.field.
 type WorkflowStepSpec struct {
 	ID        string         `yaml:"id"`
+	Title     string         `yaml:"title,omitempty"`
 	Type      string         `yaml:"type"`
 	Signal    string         `yaml:"signal,omitempty"`
 	To        string         `yaml:"to,omitempty"`
@@ -64,22 +62,19 @@ type WorkflowStepSpec struct {
 	Message   string         `yaml:"message,omitempty"`
 	Status    string         `yaml:"status,omitempty"`
 	Args      map[string]any `yaml:"args,omitempty"`
+	// condition: left-hand path, operator, and literal or path on the right.
+	Field string `yaml:"field,omitempty"`
+	Op    string `yaml:"op,omitempty"`
+	Value string `yaml:"value,omitempty"`
+	// criteria: polish domain (same as list Custom criteria); YAML sequence or JSON.
+	Criteria WorkflowCriteria `yaml:"criteria,omitempty"`
+	// join gates steps with multiple incoming edges (default all).
+	Join string `yaml:"join,omitempty"`
 }
 
-// Kind maps spellings onto event, hold, command, or query.
+// Kind returns the step type: notify, hold, command, query, or condition.
 func (s WorkflowStepSpec) Kind() string {
-	switch strings.ToLower(strings.TrimSpace(s.Type)) {
-	case StepNotify, StepEvent:
-		return StepEvent
-	case StepApproval, StepYield, StepHold:
-		return StepHold
-	case StepCommand:
-		return StepCommand
-	case StepQuery:
-		return StepQuery
-	default:
-		return strings.ToLower(strings.TrimSpace(s.Type))
-	}
+	return strings.ToLower(strings.TrimSpace(s.Type))
 }
 
 // HoldSignal is how a hold is released. approval accepts rejected. resume does not.
@@ -93,9 +88,6 @@ func (s WorkflowStepSpec) HoldSignal() string {
 	case SignalResume:
 		return SignalResume
 	case "":
-		if strings.EqualFold(strings.TrimSpace(s.Type), StepApproval) {
-			return SignalApproval
-		}
 		return SignalResume
 	default:
 		return strings.ToLower(strings.TrimSpace(s.Signal))
@@ -159,7 +151,7 @@ func validateWorkflows(s AppSpec) error {
 			}
 			steps[step.ID] = struct{}{}
 			switch step.Kind() {
-			case StepEvent:
+			case StepNotify:
 				if strings.TrimSpace(step.To) == "" {
 					return fmt.Errorf("workflow %q step %q: to is required", w.Name, step.ID)
 				}
@@ -178,9 +170,18 @@ func validateWorkflows(s AppSpec) error {
 				if err := validateOpRef(step.Query); err != nil {
 					return fmt.Errorf("workflow %q step %q: query: %w", w.Name, step.ID, err)
 				}
+			case StepCondition:
+				hasCriteria := step.Criteria.Active()
+				hasLegacy := strings.TrimSpace(step.Field) != "" && strings.TrimSpace(step.Op) != ""
+				if !hasCriteria && !hasLegacy {
+					return fmt.Errorf("workflow %q step %q: condition needs field/op or criteria", w.Name, step.ID)
+				}
 			default:
-				return fmt.Errorf("workflow %q step %q: type must be event, hold, command, or query", w.Name, step.ID)
+				return fmt.Errorf("workflow %q step %q: type must be notify, hold, command, query, or condition", w.Name, step.ID)
 			}
+		}
+		if err := validateFlow(w); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -202,4 +203,19 @@ func validateOpRef(ref string) error {
 		return fmt.Errorf("invalid ref %q", ref)
 	}
 	return nil
+}
+
+func workflowCriteriaActive(raw json.RawMessage) bool {
+	if len(raw) == 0 {
+		return false
+	}
+	s := strings.TrimSpace(string(raw))
+	if s == "" || s == "null" || s == "[]" {
+		return false
+	}
+	var nodes []any
+	if err := json.Unmarshal(raw, &nodes); err != nil {
+		return false
+	}
+	return len(nodes) > 0
 }

@@ -118,6 +118,7 @@ mutation { upgradeApp(name: "typesense") { name version installedVersion } }
 ```graphql
 query { platformDomains { app revision rebaseStatus loaded error } }
 mutation { platformApplyDomain(app: "crm", doc: "…yaml…", dryRun: true) { changes } }
+mutation { platformSetWorkflows(app: "procure", workflows: "- name: purchaseApproval\n  …") { changes migrateRequired } }
 ```
 
 External **notes**-style apps ship as [gRPC plugins](grpc-plugins.md) (`plugins/notes`); their GraphQL fields appear after the plugin applies its domain.

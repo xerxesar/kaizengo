@@ -24,14 +24,16 @@ Copy `apps/hellospec` for CQRS and `apps/procure` for a workflow.
 
 Put `workflows:` on the app that owns the record. The platform runner starts a run after the trigger command succeeds.
 
-| Kind | Behavior |
-|------|----------|
-| `event` | Tell an audience, then continue. `notify` is the same. |
-| `hold` | Wait for an assignee. `yield` is the same. |
-| `command` | Call `app.command`. |
-| `query` | Call `app.query`. |
+| Editor node | YAML (runner) | Behavior |
+|-------------|---------------|----------|
+| **Action** → notification | `type: notify` | Tell an audience, then continue. |
+| **Action** → command / query | `type: command` / `query` | Call CQRS by name. |
+| **Hold** | `type: hold` | Pause until assignees release (`signal: approval` can reject, `signal: resume` only continues). |
+| **Condition** | `type: condition` | Branch on `field` / `op` / `value` and `when: yes\|no` edges. |
 
-`signal: approval` continues on approved and fails the run on rejected. `signal: resume` only continues. A step type of `approval` means a hold with `signal: approval`.
+`flow.edges` connect `trigger` or step ids. A target with multiple incoming edges uses `join: all` (default) or `join: any`. Omit `flow.edges` to keep a linear chain in step order.
+
+`signal: approval` continues on approved and fails the run on rejected. `signal: resume` only continues.
 
 An audience is `role:<permissions role>`, `user:<id>`, or a `$.input` / `$.steps` path. `role:` is a permissions role, not an identity membership. Each match gets a notification and a mail. Show approve and reject only when `workflowRun.canApprove` is true.
 
@@ -42,7 +44,13 @@ workflows:
   - name: purchaseApproval
     trigger: { command: submitRequest }
     record: { model: purchase_request, statusField: status, runField: workflowRunId, start: submitted, done: done, fail: failed, reject: rejected }
+    flow:
+      edges:
+        - { from: trigger, to: byAmount }
+        - { from: byAmount, to: notifyHigh, when: yes }
+        - { from: byAmount, to: notifyRoutine, when: no }
     steps:
-      - { id: waitApproval, type: hold, signal: approval, assignees: role:manager, status: approval }
-      - { id: draftReceipt, type: command, command: inventory.createReceiptDraft }
+      - { id: byAmount, type: condition, field: $.input.amount, op: gte, value: "100" }
+      - { id: notifyHigh, type: notify, to: role:manager, message: High-value request }
+      - { id: notifyRoutine, type: notify, to: role:manager, message: Routine request }
 ```

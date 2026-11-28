@@ -18,6 +18,7 @@ const (
 	StepWaiting   = "waiting"
 	StepSucceeded = "succeeded"
 	StepFailed    = "failed"
+	StepSkipped   = "skipped"
 
 	NoteNotify  = "notify"
 	NoteFailure = "failure"
@@ -72,4 +73,6 @@ type Store interface {
 	Notify(ctx context.Context, n Notification) error
 	SaveMail(ctx context.Context, m Mail) error
 	MarkRead(ctx context.Context, orgID, userID, kind, id string) error
+	// MarkAllRead marks every unread notification or mail row read for that user.
+	MarkAllRead(ctx context.Context, orgID, userID, kind string) error
 }

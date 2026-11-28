@@ -91,6 +91,9 @@ func (a *App) ensureSpec() {
 }
 
 func (a *App) Setup(host *module.Host) error {
+	if a.opts.AppName != "" {
+		clearRegisteredModels(a.opts.AppName)
+	}
 	base, err := a.loadSpec()
 	if err != nil {
 		return err

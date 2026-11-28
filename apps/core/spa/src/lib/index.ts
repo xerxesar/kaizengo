@@ -206,6 +206,7 @@ export { TreeView } from '@/components/shell/TreeView'
 export { Card, Toolbar, StatCard, FormActions, FormSection, DataTable } from '@/components/shell/layout-bits'
 export { SearchBar } from '@/components/shell/SearchBar'
 export {
+  markInboxAllRead,
   markInboxRead,
   openInboxForm,
   useInboxSelection,
