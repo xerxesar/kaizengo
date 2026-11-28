@@ -157,6 +157,7 @@ export function buildCanvas(workflow: Wf | null, selected: string): { nodes: Flo
       source: e.from,
       target: e.to,
       sourceHandle: edgeSourceHandle(e),
+      targetHandle: target && paletteKind(target) === 'condition' ? 'in' : undefined,
       type: 'smoothstep',
       data: { kind, when: e.when },
       ...paintEdge(kind, linked),

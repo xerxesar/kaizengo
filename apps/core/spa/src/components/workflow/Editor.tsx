@@ -170,7 +170,7 @@ function CanvasInner({
         source: conn.source,
         target: conn.target,
         sourceHandle: conn.sourceHandle ?? undefined,
-        targetHandle: conn.targetHandle ?? undefined,
+        targetHandle: targetNode?.data.kind === 'condition' ? 'in' : undefined,
         type: 'smoothstep',
         data: { kind, when },
       },
@@ -252,7 +252,7 @@ function CanvasInner({
         onNodeDragStart={onDragStart}
         onNodeDragStop={onDragStop}
         onInit={(instance) => instance.fitView({ padding: 60, maxZoom: 1.25 })}
-        connectionMode={ConnectionMode.Loose}
+        connectionMode={ConnectionMode.Strict}
         connectionRadius={28}
         nodesConnectable
         deleteKeyCode={['Backspace', 'Delete']}
