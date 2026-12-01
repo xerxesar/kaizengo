@@ -6,10 +6,10 @@ import (
 	"os"
 	"strings"
 
-	"kaizengo/internal/app"
-	"kaizengo/internal/engine"
-	"kaizengo/internal/extension"
-	"kaizengo/internal/module"
+	"kaizengo/internal/runtime/install"
+	"kaizengo/internal/runtime/engine"
+	"kaizengo/internal/runtime/extension"
+	"kaizengo/internal/host/module"
 	tsbackend "kaizengo/internal/platform/search/typesense"
 )
 

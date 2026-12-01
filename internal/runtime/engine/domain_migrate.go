@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"kaizengo/internal/platform/postgres"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )

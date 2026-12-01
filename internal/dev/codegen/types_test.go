@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"kaizengo/packages/sdk-go/appspec"
-	"kaizengo/packages/sdk-go/codegen"
+	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/dev/codegen"
 )
 
 func TestGenerateAppTypes(t *testing.T) {

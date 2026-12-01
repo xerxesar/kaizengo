@@ -59,7 +59,7 @@ plugins:
 # Regenerate the plugin gRPC contract (needs protoc, protoc-gen-go, protoc-gen-go-grpc).
 proto:
 	protoc --go_out=. --go_opt=module=kaizengo --go-grpc_out=. --go-grpc_opt=module=kaizengo \
-		packages/sdk-go/plugin/proto/plugin.proto
+		internal/plugin/proto/plugin.proto
 
 # Usage: make new-app NAME=notes TYPE=react EXTRA='--with-graphql'
 new-app: cli

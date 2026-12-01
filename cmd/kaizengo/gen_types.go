@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"kaizengo/packages/sdk-go/appspec"
-	"kaizengo/packages/sdk-go/codegen"
+	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/dev/codegen"
 )
 
 func runGenTypes(args []string) error {

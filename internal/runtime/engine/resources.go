@@ -3,9 +3,9 @@ package engine
 import (
 	"strings"
 
-	"kaizengo/packages/sdk-go/acl"
-	"kaizengo/packages/sdk-go/appspec"
-	"kaizengo/packages/sdk-go/views"
+	"kaizengo/internal/domain/acl"
+	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/domain/views"
 )
 
 // RegisterAppResources catalogs every securable surface declared by an app spec.

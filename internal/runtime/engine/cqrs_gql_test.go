@@ -3,7 +3,7 @@ package engine
 import (
 	"testing"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 
 	"github.com/graphql-go/graphql"
 )

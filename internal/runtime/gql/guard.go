@@ -3,9 +3,9 @@ package gql
 import (
 	"fmt"
 
-	"kaizengo/internal/auth"
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/acl"
+	"kaizengo/internal/host/auth"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/acl"
 
 	"github.com/graphql-go/graphql"
 )

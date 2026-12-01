@@ -6,9 +6,9 @@ import (
 	"context"
 	"fmt"
 
-	"kaizengo/internal/engine"
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/runtime/engine"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/appspec"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )

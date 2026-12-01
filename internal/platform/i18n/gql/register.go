@@ -3,7 +3,7 @@ package gql
 import (
 	"sort"
 
-	"kaizengo/internal/module"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/i18n"
 
 	"github.com/graphql-go/graphql"

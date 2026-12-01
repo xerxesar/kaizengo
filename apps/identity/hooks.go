@@ -3,7 +3,7 @@ package identity
 import (
 	"strings"
 
-	"kaizengo/internal/engine"
+	"kaizengo/internal/runtime/engine"
 )
 
 func userHooks() engine.Hooks {

@@ -1,6 +1,6 @@
 # ACL system
 
-KaizenGo uses a **unified ACL** (access control list): one policy row shape covers models, fields, record rules, menus, GraphQL queries, and custom APIs. Policies are stored in `apps/permissions` and evaluated by `packages/sdk-go/acl`. The engine enforces them at the ORM and GraphQL layers.
+KaizenGo uses a **unified ACL** (access control list): one policy row shape covers models, fields, record rules, menus, GraphQL queries, and custom APIs. Policies are stored in `apps/permissions` and evaluated by `internal/domain/acl`. The engine enforces them at the ORM and GraphQL layers.
 
 For sessions, login, and identity, see [Auth & identity](auth.md).
 
@@ -22,9 +22,9 @@ app.yaml + security.yaml
 | Piece | Location | Role |
 |-------|----------|------|
 | Policy store | `apps/permissions` models `role`, `user_role`, `acl_entry` | Persist and seed policies |
-| Evaluator | `packages/sdk-go/acl` | Match resources, domains, field masks, priority |
+| Evaluator | `internal/domain/acl` | Match resources, domains, field masks, priority |
 | Authorizer API | `permissions` host service (`acl.ServiceName`) | `Can`, `CanCatalog`, `MustAllow`, `ListDomain`, `DeniedFields` |
-| Enforcement | `internal/engine` | Model CRUD, menu catalog, `{app}Ping`, custom GQL |
+| Enforcement | `internal/runtime/engine` | Model CRUD, menu catalog, `{app}Ping`, custom GQL |
 | Declarative seed | `security.yaml` in each app | Upsert roles, entries, demo users on boot |
 | Admin UI | Identity → **Users**, **Roles**, **Access** | People, role membership, rules, overrides |
 
@@ -267,8 +267,8 @@ Model rows (CQRS): `permissionsAclEntries`, `permissionsRoles`, `permissionsUser
 
 ```go
 import (
-  "kaizengo/packages/sdk-go/acl"
-  sdkgql "kaizengo/internal/gql"
+  "kaizengo/internal/domain/acl"
+  sdkgql "kaizengo/internal/runtime/gql"
 )
 
 // Inside a resolver:

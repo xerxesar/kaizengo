@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"sync"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 var (

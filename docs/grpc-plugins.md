@@ -6,7 +6,7 @@ External apps are separate Go binaries that the host launches with [HashiCorp go
 |------|----------|-----------|
 | North–south | React SPA, in-web CLI, native CLI | GraphQL `/graphql` |
 | In-process east–west | Compiled-in apps | `host.Provide` / `Lookup`, `extension.Register` |
-| Out-of-process east–west | External Go apps | gRPC over go-plugin (`internal/plugin`, `packages/sdk-go/plugin`) |
+| Out-of-process east–west | External Go apps | gRPC over go-plugin (`internal/plugin`, `internal/plugin/sdk`) |
 
 The UI and the CLI never speak gRPC.
 
@@ -19,7 +19,7 @@ The UI and the CLI never speak gRPC.
 
 ## Contract
 
-Protobuf: [`packages/sdk-go/plugin/proto/plugin.proto`](https://github.com/xerxesar/kaizengo/blob/main/packages/sdk-go/plugin/proto/plugin.proto) (package `kaizengo.plugin.v1`). Regenerate with `make proto` (needs `protoc`, `protoc-gen-go`, and `protoc-gen-go-grpc` on `PATH`). Fields, records, handler args, and results travel as JSON bytes, so values have the same shape GraphQL clients see. The go-plugin handshake (`plugin.Handshake`, protocol version 1) must match between host and plugin.
+Protobuf: [`internal/plugin/proto/plugin.proto`](https://github.com/xerxesar/kaizengo/blob/main/internal/plugin/proto/plugin.proto) (package `kaizengo.plugin.v1`). Regenerate with `make proto` (needs `protoc`, `protoc-gen-go`, and `protoc-gen-go-grpc` on `PATH`). Fields, records, handler args, and results travel as JSON bytes, so values have the same shape GraphQL clients see. The go-plugin handshake (`plugin.Handshake`, protocol version 1) must match between host and plugin.
 
 ```mermaid
 sequenceDiagram
@@ -64,7 +64,7 @@ Log through `plugin.Log` (hclog, JSON on stderr). The host keeps its levels; pla
 ```go
 package main
 
-import "kaizengo/packages/sdk-go/plugin"
+import "kaizengo/internal/plugin/sdk"
 
 const domain = `
 name: notes

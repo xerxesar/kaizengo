@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/appspec"
 )
 
 // ApplyMigrationsFromDir loads apps/<appName>/migrations/*.sql in sorted order

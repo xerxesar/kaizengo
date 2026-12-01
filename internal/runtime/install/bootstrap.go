@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"kaizengo/internal/module"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/i18n"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 func Env(key, fallback string) string {

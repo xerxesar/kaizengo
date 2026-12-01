@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/acl"
-	"kaizengo/packages/sdk-go/appspec"
-	"kaizengo/packages/sdk-go/i18n"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/acl"
+	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/platform/i18n"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"

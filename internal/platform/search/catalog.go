@@ -3,7 +3,7 @@ package search
 import (
 	"strings"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 // FieldOption describes an indexable model field.

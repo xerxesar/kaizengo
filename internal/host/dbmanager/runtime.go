@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"kaizengo/internal/module"
+	"kaizengo/internal/host/module"
 )
 
 const ClientDBCookie = "kg_db"

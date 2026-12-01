@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"kaizengo/internal/engine"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/runtime/engine"
+	"kaizengo/internal/domain/appspec"
 )
 
 type fakeInvoke struct {

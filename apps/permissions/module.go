@@ -9,10 +9,10 @@ import (
 	"strings"
 
 	"kaizengo/apps/permissions/service"
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/acl"
-	"kaizengo/internal/app"
-	"kaizengo/internal/engine"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/acl"
+	"kaizengo/internal/runtime/install"
+	"kaizengo/internal/runtime/engine"
 )
 
 func init() {

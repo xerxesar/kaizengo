@@ -74,7 +74,11 @@ type WorkflowStepSpec struct {
 
 // Kind returns the step type: notify, hold, command, query, or condition.
 func (s WorkflowStepSpec) Kind() string {
-	return strings.ToLower(strings.TrimSpace(s.Type))
+	t := strings.ToLower(strings.TrimSpace(s.Type))
+	if t == "event" {
+		return StepNotify
+	}
+	return t
 }
 
 // HoldSignal is how a hold is released. approval accepts rejected. resume does not.

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/packages/sdk-go/acl"
+	"kaizengo/internal/domain/acl"
 )
 
 // FilterPresetSpec declares a named list filter preset for KSearch (app.yaml models[].filters).

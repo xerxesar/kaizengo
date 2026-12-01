@@ -2,7 +2,7 @@
 
 kaizengo is organized as a **platform kernel** plus **apps** (products):
 
-- **Platform** (`internal/platform`, `internal/auth`) — shared features and extension points (time calendars, i18n, sessions, …). Drivers blank-import to register.
+- **Platform** (`internal/platform`, `internal/host/auth`) — shared features and extension points (time calendars, i18n, sessions, …). Drivers blank-import to register.
 - **Apps** (`apps/*`) — loadable products that *use* the platform. Customize by forking an app, not by patching another app (see [Platform APIs](development/platform.md)).
 
 ## Concepts
@@ -10,9 +10,9 @@ kaizengo is organized as a **platform kernel** plus **apps** (products):
 | Piece | Role |
 |-------|------|
 | `internal/platform` | Kernel APIs + drivers |
-| `internal/auth` | Session cookie / Bearer principal middleware |
+| `internal/host/auth` | Session cookie / Bearer principal middleware |
 | `apps/<name>` | A loadable app package (`app.yaml` + `module.go` + optional `views/`) |
-| `internal/module` | Manifest, registry, `Host`, nav, GraphQL registry |
+| `internal/host/module` | Manifest, registry, `Host`, nav, GraphQL registry |
 | `apps/apps.go` | Blank-imports bundled apps so `init()` runs |
 | `core` | SPA shell + login gate + protected `/graphql` and `/api/apps` |
 | `appman` | App manager — install / upgrade bundled apps, runs migrations |
@@ -24,7 +24,7 @@ kaizengo is organized as a **platform kernel** plus **apps** (products):
 Compiled-in apps (see `apps/apps.go`) include **core**, **auth**, **identity**, **permissions**, **appman**, **settings**, **hellospec**, **typesense**, **audit**, **workflow**, **procure**, **inventory**, and **billing**. The last four are the workflow testbed: they auto-install, and the purchase flow is `workflows:` in `apps/procure/app.yaml`. Additional sample trees such as `apps/status` may exist in the repo without a blank import until you wire them in. See [auth.md](auth.md) for identity and permissions.
 For the module convention, see [Go SDK](internals/go-sdk.md).
 
-Every app has an **`app.yaml`** manifest (name, depends, nav, locales, models). Apps using **`internal/engine`** (`hellospec`, `status`, `identity`, `auth`) are spec-driven; others load the spec for manifest/nav and keep custom `Setup` code.
+Every app has an **`app.yaml`** manifest (name, depends, nav, locales, models). Apps using **`internal/runtime/engine`** (`hellospec`, `status`, `identity`, `auth`) are spec-driven; others load the spec for manifest/nav and keep custom `Setup` code.
 
 ```text
 apps/<name>/
@@ -82,7 +82,7 @@ All views compile into the single central SPA at `apps/core/spa`. See [React SPA
 2. Blank-import in `apps/apps.go`
 3. Add views under `apps/myapp/views/` (one `*.page.tsx` per menu `view:` that uses `path:` in `app.yaml`)
 4. Do **not** edit `apps/core` for GraphQL or nav — register on `host` in your `Setup`
-5. Locales load automatically from `apps/myapp/locale/*.po`; use `i18n.T` / `i18n.Error` from `kaizengo/packages/sdk-go/i18n`
+5. Locales load automatically from `apps/myapp/locale/*.po`; use `i18n.T` / `i18n.Error` from `kaizengo/internal/platform/i18n`
 
 For new modules, prefer SDK helpers:
 

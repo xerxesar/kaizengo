@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 
 	"github.com/google/uuid"
 )

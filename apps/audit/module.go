@@ -5,9 +5,9 @@ package audit
 import (
 	"log/slog"
 
-	"kaizengo/internal/engine"
-	"kaizengo/internal/extension"
-	"kaizengo/internal/module"
+	"kaizengo/internal/runtime/engine"
+	"kaizengo/internal/runtime/extension"
+	"kaizengo/internal/host/module"
 )
 
 const appName = "audit"

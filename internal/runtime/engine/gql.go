@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/internal/extension"
-	sdkgql "kaizengo/internal/gql"
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/acl"
-	"kaizengo/packages/sdk-go/appspec"
-	"kaizengo/packages/sdk-go/views"
+	"kaizengo/internal/runtime/extension"
+	sdkgql "kaizengo/internal/runtime/gql"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/acl"
+	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/domain/views"
 
 	"github.com/graphql-go/graphql"
 )

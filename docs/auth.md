@@ -6,7 +6,7 @@ KaizenGo separates **who you are** (identity), **how you prove it** (auth sessio
 Login → auth (session cookie)
               |
               v
-        internal/auth.Principal
+        internal/host/auth.Principal
               |
     +---------+---------+
     |                   |
@@ -27,7 +27,7 @@ Change the password in production. The server logs a warning when the default pa
 
 ## Session auth
 
-Kernel package: `internal/auth`.
+Kernel package: `internal/host/auth`.
 
 | Piece | Detail |
 |-------|--------|
@@ -110,7 +110,7 @@ Demo seed includes **Acme Mining Corp** and a small org tree for UI exploration.
 
 | Piece | Detail |
 |-------|--------|
-| Evaluator | `packages/sdk-go/acl` |
+| Evaluator | `internal/domain/acl` |
 | Policy store | models `role`, `user_role`, `acl_entry` |
 | Host name | `permissions` (implements `acl.Authorizer`) |
 | Postgres | schema `permissions` (`KaizenGo_PERMISSIONS_SCHEMA`) |

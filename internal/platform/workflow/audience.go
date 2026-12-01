@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/internal/engine"
+	"kaizengo/internal/runtime/engine"
 )
 
 // usersFor, when set, replaces the permissions lookup. Tests use it.

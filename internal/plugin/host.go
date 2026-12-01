@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"kaizengo/internal/auth"
-	"kaizengo/internal/engine"
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/acl"
-	pluginpb "kaizengo/packages/sdk-go/plugin/proto"
+	"kaizengo/internal/host/auth"
+	"kaizengo/internal/runtime/engine"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/acl"
+	pluginpb "kaizengo/internal/plugin/proto"
 )
 
 // hostServer implements the Host service plugins dial through the go-plugin broker.

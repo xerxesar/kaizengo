@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	iauth "kaizengo/internal/auth"
+	iauth "kaizengo/internal/host/auth"
 )
 
 type Handlers struct {

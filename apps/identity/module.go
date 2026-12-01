@@ -3,8 +3,8 @@ package identity
 //go:generate go run ../../cmd/kaizengo gen-types identity
 
 import (
-	"kaizengo/internal/engine"
-	"kaizengo/internal/module"
+	"kaizengo/internal/runtime/engine"
+	"kaizengo/internal/host/module"
 )
 
 func init() {

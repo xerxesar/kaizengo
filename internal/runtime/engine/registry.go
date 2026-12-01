@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"sync"
 
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/appspec"
-	"kaizengo/packages/sdk-go/views"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/domain/views"
 
 	"github.com/graphql-go/graphql"
 )

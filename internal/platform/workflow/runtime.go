@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"kaizengo/internal/auth"
-	"kaizengo/internal/engine"
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/host/auth"
+	"kaizengo/internal/runtime/engine"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/appspec"
 
 	"github.com/google/uuid"
 )

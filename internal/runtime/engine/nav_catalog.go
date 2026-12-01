@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"kaizengo/internal/module"
+	"kaizengo/internal/host/module"
 )
 
 // NavCatalogHandler serves GET /api/apps with shell-nav ACL filtering.

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"kaizengo/internal/platform/search"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 func syncSearchIndex(ctx context.Context, spec appspec.AppSpec, model appspec.ModelSpec, orgID string, record Record, delete bool) {

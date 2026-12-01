@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"sync"
 
-	"kaizengo/internal/module"
-	"kaizengo/internal/app"
-	"kaizengo/packages/sdk-go/appspec"
-	"kaizengo/internal/extension"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/install"
+	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/runtime/extension"
 )
 
 // ManagerKey is the host bag key for the app install manager.

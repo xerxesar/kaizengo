@@ -11,7 +11,7 @@ Everything except Go hooks can be done from the runtime CLI. Hooks live in compi
 
 ## Runtime CLI
 
-The grammar lives on the server (`internal/shell`). A client sends one line to the `platformShell(line: String!)` mutation and prints `output`. Each command compiles to GraphQL documents that run against the live schema with the caller's session, so ACL applies exactly as it does for the SPA.
+The grammar lives on the server (`internal/runtime/shell`). A client sends one line to the `platformShell(line: String!)` mutation and prints `output`. Each command compiles to GraphQL documents that run against the live schema with the caller's session, so ACL applies exactly as it does for the SPA.
 
 ```graphql
 mutation { platformShell(line: "query crm.leads q=acme") { ok output data } }

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"text/template"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 type tsFieldData struct {

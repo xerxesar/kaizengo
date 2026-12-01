@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 // newColumn is a many2one column this ensure created, so it can take a foreign key.

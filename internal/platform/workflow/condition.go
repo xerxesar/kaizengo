@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 func evalCondition(spec appspec.WorkflowStepSpec, input map[string]any, outputs map[string]map[string]any) (bool, error) {

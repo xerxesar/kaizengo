@@ -5,11 +5,11 @@ package settings
 import (
 	"fmt"
 
-	"kaizengo/internal/engine"
-	"kaizengo/internal/module"
+	"kaizengo/internal/runtime/engine"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/config"
 	ptime "kaizengo/internal/platform/time"
-	"kaizengo/packages/sdk-go/i18n"
+	"kaizengo/internal/platform/i18n"
 
 	"github.com/graphql-go/graphql"
 )

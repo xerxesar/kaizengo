@@ -1,9 +1,9 @@
 package plugin
 
 import (
-	sdkgql "kaizengo/internal/gql"
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/acl"
+	sdkgql "kaizengo/internal/runtime/gql"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/acl"
 
 	"github.com/graphql-go/graphql"
 )

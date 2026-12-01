@@ -11,7 +11,7 @@ import (
 	goplugin "github.com/hashicorp/go-plugin"
 	"google.golang.org/grpc"
 
-	pluginpb "kaizengo/packages/sdk-go/plugin/proto"
+	pluginpb "kaizengo/internal/plugin/proto"
 )
 
 // Handshake must match between host and plugin; bump ProtocolVersion on

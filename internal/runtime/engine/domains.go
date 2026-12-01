@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
-	"kaizengo/internal/app"
-	"kaizengo/internal/extension"
-	"kaizengo/internal/module"
+	"kaizengo/internal/runtime/install"
+	"kaizengo/internal/runtime/extension"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/postgres"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 
 	"github.com/graphql-go/graphql"
 	"gopkg.in/yaml.v3"
@@ -692,7 +692,7 @@ func (d *Domains) SetWorkflows(ctx context.Context, name, workflowsYAML string, 
 
 // mergeWorkflowsDocument keeps every section of doc except workflows.
 func mergeWorkflowsDocument(doc, workflowsYAML string) (string, error) {
-	spec, err := parseDoc(doc)
+	spec, err := appspec.DecodeDocument([]byte(doc))
 	if err != nil {
 		return "", err
 	}

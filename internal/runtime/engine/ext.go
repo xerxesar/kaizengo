@@ -1,7 +1,7 @@
 package engine
 
 import (
-	"kaizengo/internal/extension"
+	"kaizengo/internal/runtime/extension"
 )
 
 func toExtensionContext(point string, hc HookContext) extension.Context {

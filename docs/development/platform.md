@@ -67,14 +67,14 @@ Platform/nav strings live in embedded `internal/platform/i18n/locale/*.po`.
 ### API
 
 ```go
-import "kaizengo/packages/sdk-go/i18n"
+import "kaizengo/internal/platform/i18n"
 
 i18n.T("hellospec.menu.greetings")
 i18n.Tf("welcome.user", name)
 i18n.Error("hellospec.error.message_required")
 ```
 
-App Go should import `kaizengo/packages/sdk-go/i18n`, not `internal/platform/i18n`. The engine loads each app's `locale/*.po` at Setup.
+App Go should import `kaizengo/internal/platform/i18n`, not `internal/platform/i18n`. The engine loads each app's `locale/*.po` at Setup.
 
 GraphQL:
 
@@ -125,7 +125,7 @@ t('hellospec.menu.greetings') // from Vite-compiled apps/*/locale/*.po
 | New language for an app | Add `apps/<app>/locale/<id>.po` (+ platform `nav` .po if needed) |
 | Different HelloSpec UX for a customer | Fork `apps/hellospec` → ship `apps/acme_hellospec` |
 | Patch another app's views from code | Use `exports.components` / `extends` on an addon app — not private imports |
-| Login / sessions / org users | Use `auth` + `identity` + `internal/auth` ([auth.md](../auth.md)) |
+| Login / sessions / org users | Use `auth` + `identity` + `internal/host/auth` ([auth.md](../auth.md)) |
 | Authorize an action | Use `permissions` / `acl.Authorizer` — see [ACL system](../acl.md) |
 | Cross-app behavior (audit, search) | Install an addon app; use [extension points](../extension-platform.md) |
 | Share identity users with another app | GraphQL `users` / `user` ([capabilities.md](../capabilities.md)) |

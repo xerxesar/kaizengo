@@ -6,8 +6,8 @@ import (
 	"context"
 
 	permsvc "kaizengo/apps/permissions/service"
-	"kaizengo/internal/module"
-	"kaizengo/internal/engine"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/engine"
 )
 
 func init() {

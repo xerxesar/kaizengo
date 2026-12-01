@@ -7,10 +7,10 @@ import (
 
 	"google.golang.org/grpc"
 
-	"kaizengo/internal/extension"
-	"kaizengo/packages/sdk-go/appspec"
-	sdkplugin "kaizengo/packages/sdk-go/plugin"
-	pluginpb "kaizengo/packages/sdk-go/plugin/proto"
+	"kaizengo/internal/runtime/extension"
+	"kaizengo/internal/domain/appspec"
+	sdkplugin "kaizengo/internal/plugin/sdk"
+	pluginpb "kaizengo/internal/plugin/proto"
 )
 
 type fakePlugin struct {

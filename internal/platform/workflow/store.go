@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 const (

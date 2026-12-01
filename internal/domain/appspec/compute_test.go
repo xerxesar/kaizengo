@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 func TestEvalCompute(t *testing.T) {

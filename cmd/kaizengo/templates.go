@@ -3,7 +3,7 @@ package main
 const moduleGoTmpl = `package {{.Pkg}}
 
 import (
-	"kaizengo/internal/module"
+	"kaizengo/internal/host/module"
 {{- if .WithGraphQL}}
 	"github.com/graphql-go/graphql"
 {{- end}}
@@ -223,8 +223,8 @@ const eventSourcedModuleGoTmpl = `package {{.Pkg}}
 //go:generate go run ../../cmd/kaizengo gen-types {{.Name}}
 
 import (
-	"kaizengo/internal/module"
-	"kaizengo/internal/engine"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/engine"
 )
 
 func init() {
@@ -241,7 +241,7 @@ const eventSourcedHooksGoTmpl = `package {{.Pkg}}
 import (
 	"strings"
 
-	"kaizengo/internal/engine"
+	"kaizengo/internal/runtime/engine"
 )
 
 func itemHooks() engine.Hooks {
@@ -345,9 +345,9 @@ const addonModuleGoTmpl = `package {{.Pkg}}
 import (
 	"log/slog"
 
-	"kaizengo/internal/module"
-	"kaizengo/internal/app"
-	"kaizengo/internal/extension"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/install"
+	"kaizengo/internal/runtime/extension"
 )
 
 const appName = "{{.Name}}"

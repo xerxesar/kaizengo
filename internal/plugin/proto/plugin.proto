@@ -5,7 +5,7 @@ syntax = "proto3";
 // so values keep the shape GraphQL clients see.
 package kaizengo.plugin.v1;
 
-option go_package = "kaizengo/packages/sdk-go/plugin/proto;pluginpb";
+option go_package = "kaizengo/internal/plugin/proto;pluginpb";
 
 // Caller identifies the user a hook or handler runs for. Pass it back on
 // Host calls so ACL is evaluated as that user.

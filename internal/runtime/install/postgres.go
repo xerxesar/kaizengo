@@ -3,7 +3,7 @@ package app
 import (
 	"context"
 
-	"kaizengo/internal/module"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/postgres"
 )
 

@@ -153,7 +153,7 @@ async function gql<T>(query: string, variables?: Record<string, unknown>): Promi
 
 ## Validation
 
-After dependency resolution in `internal/module/load.go`:
+After dependency resolution in `internal/host/module/load.go`:
 
 1. Collect `provides` from every loaded app's `app.yaml`
 2. Merge with `platform.*` built-ins

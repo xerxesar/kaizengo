@@ -5,11 +5,11 @@ import (
 	"sort"
 	"strings"
 
-	"kaizengo/internal/auth"
-	sdkgql "kaizengo/internal/gql"
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/acl"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/host/auth"
+	sdkgql "kaizengo/internal/runtime/gql"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/acl"
+	"kaizengo/internal/domain/appspec"
 
 	"github.com/graphql-go/graphql"
 )

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"text/template"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 // GenerateAppTypes writes apps/<app>/__types__/<model>.go for each model in the spec.

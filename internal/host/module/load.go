@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"strings"
 
-	"kaizengo/packages/sdk-go/appspec"
-	"kaizengo/internal/extension"
+	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/runtime/extension"
 )
 
 // Load sets up and mounts apps from the registry in dependency order.

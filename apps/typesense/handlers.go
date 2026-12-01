@@ -2,7 +2,7 @@ package typesense
 
 import (
 	"kaizengo/internal/platform/search"
-	"kaizengo/internal/extension"
+	"kaizengo/internal/runtime/extension"
 )
 
 func indexDocument(ctx extension.Context) error {

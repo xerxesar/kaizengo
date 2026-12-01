@@ -14,8 +14,8 @@ package todo
 //go:generate go run ../../cmd/kaizengo gen-types todo
 
 import (
-	"kaizengo/internal/module"
-	"kaizengo/internal/engine"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/engine"
 )
 
 func init() {
@@ -80,7 +80,7 @@ import (
 	"context"
 	"fmt"
 
-	"kaizengo/internal/engine"
+	"kaizengo/internal/runtime/engine"
 )
 
 const Name = "todo"
@@ -142,8 +142,8 @@ package todo
 
 import (
 	permsvc "kaizengo/apps/permissions/service"
-	"kaizengo/internal/module"
-	sdkgql "kaizengo/internal/gql"
+	"kaizengo/internal/host/module"
+	sdkgql "kaizengo/internal/runtime/gql"
 
 	"github.com/graphql-go/graphql"
 )

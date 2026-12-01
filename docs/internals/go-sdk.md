@@ -1,54 +1,54 @@
-# Go SDK
+# In-tree Go APIs
 
-How to declare apps, register hooks, and use Go contracts from app code.
+How to declare apps, register hooks, and use host contracts from app code.
 
-The portable SDK lives in `packages/sdk-go` (appspec, acl, i18n, views, codegen). The **engine**, hook runtime, extension registry, and GQL guards live under **`internal/`** — in-tree apps import them today; they are host APIs, not the future remote SDK surface.
+**`internal/domain`** holds YAML types (`appspec`, `acl`, `views`). **`internal/runtime`**, **`internal/host`**, and **`internal/platform`** hold the running host. Translations use **`internal/platform/i18n`** directly.
 
 Architecture, boot, and data flows: [Internals](index.md). UI: [React SPA](react-spa.md). Day-to-day workflow: [Development](../development/index.md). Product systems: [Platform](../platform.md).
 
 ## Package map
 
-### `packages/sdk-go` (contracts)
+### `internal/domain`
 
 | Path | Purpose |
 |------|---------|
-| `appspec` | Load and validate YAML; capability checks; `MarshalDomain` renders a spec back to one inline document |
-| `acl` | Unified ACL evaluator (domains, field masks, Authorizer) |
-| `i18n` | `T` / `Error` facade over platform catalogs |
-| `views` | Menu / view DTOs |
-| `codegen` | Type and `.pot` generation (`kaizengo`) |
+| `appspec` | Load/validate YAML, capabilities, `MarshalDomain` |
+| `acl` | ACL evaluator, Authorizer |
+| `views` | Menu/view GQL DTOs |
 
-Import prefix: `kaizengo/packages/sdk-go/…`.
-
-### `internal/` (host — in-tree apps)
+### `internal/runtime` · `internal/host`
 
 | Path | Purpose |
 |------|---------|
-| `engine` | `New` / `Options`, SetupEvents, model CRUD, GQL, install `Manager` |
-| `app` | Locales, nav helpers, installed-apps store |
-| `app` | Schema migrator + install helpers |
-| `extension` | Global lifecycle handlers + YAML `extends` / `exports` |
-| `gql` | `RequireAction` / `RequirePrincipal` |
-| `module` | `App`, `Host`, `Load`, GraphQL registry |
+| `runtime/engine` | App runtime, CRUD, GQL, domains, Manager |
+| `runtime/install` | Installed apps, locale load, migrations |
+| `runtime/extension` | Global lifecycle handlers |
+| `runtime/gql` | Resolver ACL guards |
+| `runtime/shell` | platformShell |
+| `host/module` | Host bag, Load, GQL registry |
+| `host/auth` | Sessions |
+| `host/dbmanager` | DB catalog / swap |
 
-Import prefix: `kaizengo/internal/…`. **Cycle rule:** `engine` may import `module`; `module` must not import `engine`.
+**Cycle rule:** `runtime/engine` may import `host/module`; `host/module` must not import `runtime/engine`.
+
+`internal/dev/codegen` is used only from `cmd/kaizengo`.
 
 ## What you import
 
 | Need | Import |
 |------|--------|
-| Spec types / load helpers | `kaizengo/packages/sdk-go/appspec` |
-| `i18n.T` / `i18n.Error` | `kaizengo/packages/sdk-go/i18n` |
-| ACL checks in custom GQL | `kaizengo/packages/sdk-go/acl` + `kaizengo/internal/gql` |
-| Spec-driven app | `kaizengo/internal/engine` + `kaizengo/internal/module` |
-| Cross-app hooks | `kaizengo/internal/extension` |
+| Spec types / load helpers | `kaizengo/internal/domain/appspec` |
+| `i18n.T` / `i18n.Error` | `kaizengo/internal/platform/i18n` |
+| ACL checks in custom GQL | `kaizengo/internal/domain/acl` + `kaizengo/internal/runtime/gql` |
+| Spec-driven app | `kaizengo/internal/runtime/engine` + `kaizengo/internal/host/module` |
+| Cross-app hooks | `kaizengo/internal/runtime/extension` |
 
 UI lives in [React SPA](react-spa.md). Host boot and mutation pipeline: [Internals](index.md).
 
 App development is **spec-first**:
 
-1. Declare the app in `app.yaml` (`packages/sdk-go/appspec`)
-2. Register a one-liner with `internal/engine`
+1. Declare the app in `app.yaml` (`internal/domain/appspec`)
+2. Register a one-liner with `internal/runtime/engine`
 3. Add views under `views/*.page.tsx` — GraphQL CRUD comes from the spec
 
 Hand-written Go is only for rules YAML cannot express (hooks, custom HTTP, aggregates). Auth is a hybrid: `engine.New` plus `Setup` / `Mount` for `/auth/*`.
@@ -72,8 +72,8 @@ apps/hello/
 package hello
 
 import (
-	"kaizengo/internal/engine"
-	"kaizengo/internal/module"
+	"kaizengo/internal/runtime/engine"
+	"kaizengo/internal/host/module"
 )
 
 func init() {
@@ -145,7 +145,7 @@ The rejected-write message is `{app}.error.{model}.internal`. Inventory uses thi
 | `nav` | Shell apps dropdown entry (label, route, order) |
 | `menus` | `{app}Menus` in-app navigation tree |
 | app name | `helloPing`, SPA mount, locales |
-| `resource` (app-level; models use `{app}.{model}`) | ACL via `packages/sdk-go/acl` + `permissions` |
+| `resource` (app-level; models use `{app}.{model}`) | ACL via `internal/domain/acl` + `permissions` |
 | `security:` file list | Roles, `acl_entry` rows, demo users (`security.yaml`) |
 
 Schema defaults to app name (`KaizenGo_<APP>_SCHEMA` overrides).
@@ -325,7 +325,7 @@ Model-backed apps need:
 
 Model tables share standard columns: `id`, `org_id`, `author_id`, `deleted`, `created_at`, `updated_at`, plus one column per model field (snake_case). Compiled apps do not generate DDL from `app.yaml` for their base tables.
 
-Dynamic apps, and columns a domain tip adds, do. `internal/engine/autoschema.go` runs additive DDL by default (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`). With `platformApplyDomain(..., force: true)` / `domain … --force`, removed fields/indexes/junctions are dropped. Each new table also gets an index on `(org_id, updated_at DESC)`. `indexed: true` adds a btree index on `(org_id, column)` named `idx_<table>_<column>`. A `many2one` already receives that index from the relation pass, so `indexed: true` does not add a second one. A second pass (`relationDDL`) runs after every table and column exists.
+Dynamic apps, and columns a domain tip adds, do. `internal/runtime/engine/autoschema.go` runs additive DDL by default (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`). With `platformApplyDomain(..., force: true)` / `domain … --force`, removed fields/indexes/junctions are dropped. Each new table also gets an index on `(org_id, updated_at DESC)`. `indexed: true` adds a btree index on `(org_id, column)` named `idx_<table>_<column>`. A `many2one` already receives that index from the relation pass, so `indexed: true` does not add a second one. A second pass (`relationDDL`) runs after every table and column exists.
 
 A `many2one` column the engine creates is `TEXT NULL`, or `TEXT NOT NULL` when `required: true` (empty is stored as `NULL`). It gets a foreign key to the target `(id)` and an index on `(org_id, column)`. `onDelete` is `restrict` unless set to `set null` or `cascade`. `one2many` has no column; the engine ensures the same `(org_id, inverse)` index on the inverse `many2one`. `many2many` has no JSON column. The junction table `"{model}_{field}_rel"` has `org_id`, `left_id`, `right_id`, primary key `(org_id, left_id, right_id)`, foreign keys on both ids, and an index on `(org_id, right_id)`. GraphQL stays `string[]`. An existing `TEXT` many2many column is left in place.
 
@@ -635,7 +635,7 @@ func logGreetingCreated(hc engine.HookContext) error {
 Return an error from `Before*` to abort the mutation (GraphQL surfaces it to the client). Use the same `.po` catalogs as the SPA:
 
 ```go
-import "kaizengo/packages/sdk-go/i18n"
+import "kaizengo/internal/platform/i18n"
 
 return i18n.Error("inventory.error.qty_positive")
 // or in a hook: hc.T("inventory.error.qty_positive")
@@ -647,7 +647,7 @@ The engine loads `apps/<name>/locale/*.po` during Setup. `T` / `Tf` follow the a
 
 ### Global extension points
 
-Addon apps register handlers on shared lifecycle points without editing product app code. Registry: `internal/extension`.
+Addon apps register handlers on shared lifecycle points without editing product app code. Registry: `internal/runtime/extension`.
 
 | API | Purpose |
 |-----|---------|
@@ -789,7 +789,7 @@ apps/<name>/
   spa/
 ```
 
-Use `kaizengo/internal/gql` for custom GraphQL guards.
+Use `kaizengo/internal/runtime/gql` for custom GraphQL guards.
 
 ## Environment variables
 

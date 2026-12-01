@@ -40,7 +40,7 @@ Addons that listen to *other* apps use `extension.Register` / `extends:` in `app
 | `apps/hellospec` | Smallest complete spec app + hooks |
 | `apps/identity` | Several models, menus, and views |
 | `apps/auth` | Setup/Mount for login |
-| `internal/engine` | What `engine.New` actually wires |
+| `internal/runtime/engine` | What `engine.New` actually wires |
 | `apps/core/spa` | React shell: `@/k`, `@/lib`, `@/components/ui` |
 
 ## Load a subset

@@ -7,8 +7,8 @@ import (
 	"runtime"
 	"testing"
 
-	"kaizengo/packages/sdk-go/acl"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/acl"
+	"kaizengo/internal/domain/appspec"
 )
 
 func loadHelloSpecSecurity(t *testing.T) appspec.SecuritySpec {

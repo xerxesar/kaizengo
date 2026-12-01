@@ -5,9 +5,9 @@ import (
 	"strings"
 	"sync"
 
-	"kaizengo/packages/sdk-go/appspec"
-	"kaizengo/packages/sdk-go/i18n"
-	"kaizengo/packages/sdk-go/views"
+	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/platform/i18n"
+	"kaizengo/internal/domain/views"
 )
 
 // MenuContribution is a menu item an addon injects into another app.

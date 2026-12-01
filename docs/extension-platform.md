@@ -14,7 +14,7 @@ The UI is one React shell: `apps/core/spa` (`@/k`, `@/lib`, `@/components/ui`). 
 
 | Today | Limit |
 |-------|-------|
-| `app.yaml` + `internal/engine` | Spec-first CRUD within one app |
+| `app.yaml` + `internal/runtime/engine` | Spec-first CRUD within one app |
 | Per-app `Hooks` in `module.go` | Only the owning app can register |
 | `host.Provide` / `Lookup` | Ad hoc Go coupling |
 | GraphQL flat schema | Public API, but no formal `uses` / `provides` |
@@ -140,7 +140,7 @@ Apps import platform code from `@/k` and `@/lib`, not from a removed `packages/s
 
 **Deliverables**
 
-- [ ] `packages/sdk-go/appspec`: `Provides []string`, `Uses []string` on `AppSpec`
+- [ ] `internal/domain/appspec`: `Provides []string`, `Uses []string` on `AppSpec`
 - [ ] Parse + validate in `appspec.Validate()`:
   - duplicate provides
   - unknown uses at `module.Load` time (registry pass after all manifests known)
@@ -158,7 +158,7 @@ Apps import platform code from `@/k` and `@/lib`, not from a removed `packages/s
 
 **Deliverables**
 
-- [ ] New package `internal/extension`:
+- [ ] New package `internal/runtime/extension`:
   ```go
   func Register(point string, priority int, fn func(ext.Context) error)
   func Run(point string, hc ext.Context) error  // sorted by priority, short-circuit on error
@@ -198,7 +198,7 @@ Apps import platform code from `@/k` and `@/lib`, not from a removed `packages/s
 - [ ] `internal/platform/search`:
   - `Backend` interface: `Query`, `Upsert`, `Delete`
   - Noop default (client-side filter fallback)
-- [ ] `packages/sdk-go/appspec`: optional `search.collections[]` on models
+- [ ] `internal/domain/appspec`: optional `search.collections[]` on models
 - [ ] Engine: `AfterCreate`/`AfterUpdate`/`AfterDelete` → `search.Upsert/Delete` when collection declared
 - [ ] GraphQL: `search(q: String!, collections: [String!]): [SearchHit!]!`
 - [ ] Global `SearchInput` — debounced query → GraphQL `search` → `onResults` callback (list views already use `KSearch` + `platform.search.query`)

@@ -3,8 +3,8 @@ package engine
 import (
 	"testing"
 
-	"kaizengo/packages/sdk-go/appspec"
-	"kaizengo/packages/sdk-go/views"
+	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/domain/views"
 )
 
 func TestViewCatalogIncludesFilterPresets(t *testing.T) {

@@ -6,11 +6,11 @@ import (
 	"strings"
 	"sync"
 
-	"kaizengo/internal/module"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/postgres"
 	"kaizengo/internal/platform/search"
-	"kaizengo/internal/app"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/runtime/install"
+	"kaizengo/internal/domain/appspec"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )

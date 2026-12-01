@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 // computeSkip stops a related lookup from recomputing the row it just loaded.

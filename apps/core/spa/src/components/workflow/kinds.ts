@@ -19,9 +19,27 @@ export function paletteKind(step: WfStep | { type: string }): PaletteKind {
   }
 }
 
+/** YAML/runner step type — never persist canvas palette kind `action`. */
+export function runnerStepType(step: Partial<WfStep> & { type?: string }): string {
+  const t = String(step.type ?? '').trim().toLowerCase()
+  if (t === 'event') return 'notify'
+  if (t === 'notify' || t === 'hold' || t === 'command' || t === 'query' || t === 'condition') {
+    return t
+  }
+  if (step.field?.trim() || step.op?.trim() || step.criteria?.trim()) return 'condition'
+  if (step.assignees?.trim()) return 'hold'
+  if (step.query?.trim() && !step.command?.trim()) return 'query'
+  if (step.to?.trim()) return 'notify'
+  if (step.message?.trim() && !step.command?.trim()) return 'notify'
+  if (step.command?.trim()) return 'command'
+  if (t === 'action' || !t) return 'command'
+  return t
+}
+
 export function actionMode(step: WfStep): ActionMode {
-  if (step.type === 'query') return 'query'
-  if (step.type === 'notify') return 'notify'
+  const t = runnerStepType(step)
+  if (t === 'query') return 'query'
+  if (t === 'notify') return 'notify'
   return 'command'
 }
 

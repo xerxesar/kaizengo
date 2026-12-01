@@ -121,6 +121,12 @@ func Parse(b []byte) (AppSpec, error) {
 	return parse(b, "", "")
 }
 
+// DecodeDocument unmarshals a domain YAML document without validation.
+// Use when replacing a whole section (e.g. workflows) before Validate on the merged result.
+func DecodeDocument(b []byte) (AppSpec, error) {
+	return decode(b, "", "")
+}
+
 func parse(b []byte, appRoot, source string) (AppSpec, error) {
 	spec, err := decode(b, appRoot, source)
 	if err != nil {

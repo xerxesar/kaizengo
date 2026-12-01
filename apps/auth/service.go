@@ -7,8 +7,8 @@ import (
 	"time"
 
 	idtypes "kaizengo/apps/identity/__types__"
-	iauth "kaizengo/internal/auth"
-	"kaizengo/internal/engine"
+	iauth "kaizengo/internal/host/auth"
+	"kaizengo/internal/runtime/engine"
 
 	"golang.org/x/crypto/bcrypt"
 )

@@ -15,7 +15,7 @@ Product systems (apps, auth, ACL, GraphQL, the CLI) live under [Platform](../pla
 
 ```text
 apps/<name>/
-  app.yaml + module.go     →  internal/engine wires CRUD / GQL / nav
+  app.yaml + module.go     →  internal/runtime/engine wires CRUD / GQL / nav
   models/*/hooks.go        →  Before*/After* on mutations
   views/*.page.tsx         →  shell mounts pages from menus
   locale/*.po              →  shared with Go i18n.T / SPA t()
@@ -23,8 +23,8 @@ apps/<name>/
 
 | Layer you call | Import |
 |----------------|--------|
-| Spec contracts | `kaizengo/packages/sdk-go/appspec`, `…/acl`, `…/i18n` |
-| Host APIs (in-tree) | `kaizengo/internal/engine`, `…/extension`, `…/module` |
+| Spec contracts | `kaizengo/internal/domain/appspec`, `…/acl`, `…/i18n` |
+| Host APIs (in-tree) | `kaizengo/internal/runtime/engine`, `…/extension`, `…/module` |
 | UI | `@/k`, `@/lib`, `@/components/ui` in `apps/core/spa` |
 
 → [Go SDK](../internals/go-sdk.md) · [React SPA](../internals/react-spa.md) · [Internals](../internals/index.md)

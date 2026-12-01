@@ -7,7 +7,7 @@ KaizenGo is an Enterprise Operations Platform built as **3+1 backend layers** wi
 ```mermaid
 flowchart TB
   subgraph engineLayer [1. Platform engine]
-    Engine[internal/engine + module + platform + auth]
+    Engine[internal/runtime/engine + module + platform + auth]
   end
   subgraph domainLayer [2. Domain definition]
     Static["app.yaml (compiled-in apps): seeds first tip"]
@@ -25,8 +25,8 @@ flowchart TB
 
 | Layer | What it is | Where it lives |
 |-------|------------|----------------|
-| **1. Platform engine** | Runs the system and applies domain logic: CQRS queries/commands, model CRUD, hooks, ACL, install, search | `internal/engine`, `internal/module`, `internal/platform`, `internal/auth` |
-| **2. Domain definition** | Spec-driven definitions: entities (models), fields, queries, commands, policies, menus | `apps/<name>/app.yaml` (+ `models/*/spec.yaml`, `security.yaml`), parsed by `packages/sdk-go/appspec` |
+| **1. Platform engine** | Runs the system and applies domain logic: CQRS queries/commands, model CRUD, hooks, ACL, install, search | `internal/runtime/engine`, `internal/host/module`, `internal/platform`, `internal/host/auth` |
+| **2. Domain definition** | Spec-driven definitions: entities (models), fields, queries, commands, policies, menus | `apps/<name>/app.yaml` (+ `models/*/spec.yaml`, `security.yaml`), parsed by `internal/domain/appspec` |
 | **+1. Dynamic domain** | The same domain definition as layer 2, as git-like tip revisions applied at runtime | `kaizengo.domain_revisions`, applied through the domain API (GraphQL or gRPC) |
 | **3. Business data** | Records managed through commands and queries | Postgres tables in the app schema, read/written only through the engine |
 
@@ -34,7 +34,7 @@ flowchart TB
 
 ### One domain pipeline: tip revisions (git-like)
 
-Every app's domain is the **tip revision** — a full effective document (`internal/engine/domains.go`):
+Every app's domain is the **tip revision** — a full effective document (`internal/runtime/engine/domains.go`):
 
 ```text
 tip revision = full AppSpec snapshot (git commit analogy)
@@ -137,7 +137,7 @@ The backend ships two frontends by default; both use GraphQL only.
 
 ### How the CLI works
 
-The command grammar is implemented once, on the server (`internal/shell`), and exposed through `platformShell(line)`. Every client — web terminal, command palette, and the native `kaizen` binary — sends lines and prints the result. Each command maps to GraphQL operations executed against the live schema with the caller's session, so ACL is enforced exactly as for the SPA.
+The command grammar is implemented once, on the server (`internal/runtime/shell`), and exposed through `platformShell(line)`. Every client — web terminal, command palette, and the native `kaizen` binary — sends lines and prints the result. Each command maps to GraphQL operations executed against the live schema with the caller's session, so ACL is enforced exactly as for the SPA.
 
 | Command | Does |
 |---------|------|

@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.5.1
 // - protoc             v3.19.6
-// source: packages/sdk-go/plugin/proto/plugin.proto
+// source: internal/plugin/proto/plugin.proto
 
 // Contract between the KaizenGo host and external Go apps launched with
 // hashicorp/go-plugin. Maps (fields, records, args, results) travel as JSON
@@ -197,7 +197,7 @@ var Plugin_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "packages/sdk-go/plugin/proto/plugin.proto",
+	Metadata: "internal/plugin/proto/plugin.proto",
 }
 
 const (
@@ -603,5 +603,5 @@ var Host_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "packages/sdk-go/plugin/proto/plugin.proto",
+	Metadata: "internal/plugin/proto/plugin.proto",
 }

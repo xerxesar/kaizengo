@@ -1,8 +1,8 @@
 package procure
 
 import (
-	"kaizengo/internal/engine"
-	"kaizengo/internal/module"
+	"kaizengo/internal/runtime/engine"
+	"kaizengo/internal/host/module"
 )
 
 func init() {

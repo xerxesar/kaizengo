@@ -19,7 +19,7 @@ export type AclEntry = ModelRecord & {
 
 const CALL_STYLE_KINDS = new Set(['query', 'command', 'view'])
 
-/** Mirrors packages/sdk-go/acl InferKind for the Access UI. */
+/** Mirrors internal/domain/acl InferKind for the Access UI. */
 export function inferResourceKind(resource: string): string {
   const parts = resource.trim().split('.')
   if (parts.length === 1) return 'app'

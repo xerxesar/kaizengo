@@ -1,8 +1,8 @@
 package app
 
 import (
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/appspec"
 )
 
 // LoadAppSpec reads apps/<name>/app.yaml.

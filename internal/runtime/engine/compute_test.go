@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 func TestApplyFieldComputes(t *testing.T) {

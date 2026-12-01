@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 func TestEvalConditionNumeric(t *testing.T) {

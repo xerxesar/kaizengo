@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
-	"kaizengo/packages/sdk-go/appspec"
-	"kaizengo/packages/sdk-go/i18n"
+	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/platform/i18n"
 )
 
 // HookContext is passed to lifecycle hooks. Fields is mutable on Before* hooks.

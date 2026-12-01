@@ -1,6 +1,6 @@
 // Package plugin hosts external Go apps: binaries launched with
 // hashicorp/go-plugin that contribute domain documents, model hooks, and
-// handlers over gRPC (contract in packages/sdk-go/plugin/proto).
+// handlers over gRPC (contract in internal/plugin/proto).
 package plugin
 
 import (
@@ -19,11 +19,11 @@ import (
 	goplugin "github.com/hashicorp/go-plugin"
 	"google.golang.org/grpc"
 
-	"kaizengo/internal/engine"
-	"kaizengo/internal/extension"
-	"kaizengo/internal/module"
-	sdkplugin "kaizengo/packages/sdk-go/plugin"
-	pluginpb "kaizengo/packages/sdk-go/plugin/proto"
+	"kaizengo/internal/runtime/engine"
+	"kaizengo/internal/runtime/extension"
+	"kaizengo/internal/host/module"
+	sdkplugin "kaizengo/internal/plugin/sdk"
+	pluginpb "kaizengo/internal/plugin/proto"
 )
 
 // EnvPlugins lists plugin binaries (comma-separated) started on each platform build.

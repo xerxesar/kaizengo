@@ -19,15 +19,17 @@ The product-level model (3+1 layers, GraphQL vs gRPC, CLI) is in [Architecture](
 
 ```text
 cmd/server          → process entry, Host, Load, HTTP listen
-internal/module     → App interface, registry, Host bag, GraphQL registry
-internal/engine     → app.yaml → CRUD, GQL, hooks, install manager, domain tip revisions, platform meta GQL
-internal/shell      → CLI grammar behind platformShell (web terminal, palette, native kaizen)
+internal/host/module     → App interface, registry, Host bag, GraphQL registry
+internal/runtime/engine     → app.yaml → CRUD, GQL, hooks, install manager, domain tip revisions, platform meta GQL
+internal/runtime/shell      → CLI grammar behind platformShell (web terminal, palette, native kaizen)
 internal/plugin     → go-plugin host: external Go apps (domain, hooks, handlers, host services)
-internal/extension  → global lifecycle handlers, exports/extends
-internal/app        → schema migrator, install store, nav helpers
+internal/runtime/extension  → global lifecycle handlers, exports/extends
+internal/runtime/install        → schema migrator, install store, nav helpers
 internal/platform   → i18n, time, config, postgres, search
-internal/auth       → session middleware / principal
-packages/sdk-go     → appspec, acl, i18n, views, codegen, plugin (portable contracts + plugin SDK)
+internal/host/auth       → session middleware / principal
+internal/domain     → appspec, acl, views
+internal/dev        → codegen (tooling)
+internal/host/dbmanager → DB bootstrap
 apps/core/spa       → React Vite SPA shell + shared UI (@/lib, @/k, @/components)
 apps/<name>         → app.yaml + module.go + views + migrations
 ```
@@ -35,7 +37,7 @@ apps/<name>         → app.yaml + module.go + views + migrations
 | Layer | Owns | Must not own |
 |-------|------|--------------|
 | `internal/` | Kernel, engine, lifecycle, middleware | Per-app business rules |
-| `packages/sdk-go` | Spec/ACL/i18n contracts for apps | Host wiring / process kernel |
+| `internal/domain` | Spec/ACL types | Host wiring / process kernel |
 | `apps/core/spa` | Shared React UI + GraphQL clients | Product-only screens |
 | `apps/` | Spec, hooks, views, migrations | Platform kernel forks |
 
@@ -50,23 +52,12 @@ kaizengo/
     kaizengo/         # dev CLI: new-app, gen-types (codegen + .pot)
     kaizen/           # runtime CLI: GraphQL client for platformShell
   internal/
-    module/           # Register, Host, Load, GQL registry, nav
-    engine/           # Options/New, SetupEvents, modelService, Manager, Domains
-    shell/            # CLI grammar + executor (platformShell)
-    plugin/           # go-plugin host, gRPC broker services
-    app/              # locales, installed-apps store, nav helpers
-    extension/        # Register / Run / ApplyExports|Extends
-    gql/              # RequireAction / RequirePrincipal
-    auth/             # session cookie → Principal
+    domain/           # appspec, acl, views
+    runtime/          # engine, extension, gql, install, shell
+    host/             # module, auth, dbmanager
     platform/         # postgres, i18n, time, search, config, drivers
-  packages/
-    sdk-go/
-      appspec/        # YAML load + validate
-      acl/            # evaluate / match / Authorizer
-      i18n/           # facade over platform catalogs
-      views/          # menu/view DTOs
-      codegen/        # kaizengo helpers
-      plugin/         # external Go app SDK (Serve, Host client, proto)
+    dev/codegen/      # gen-types, .pot
+    plugin/           # host + sdk + proto (go-plugin)
   apps/
     apps.go           # blank-imports every bundled app
     core/spa/         # React Vite SPA: components/, lib/, pages/
@@ -172,7 +163,7 @@ normalize → app Before* → extension Before* (incl. gRPC plugin hooks)
 
 There is no event store: records are written directly to the app's Postgres tables. Plugin hooks are extension handlers that call the plugin over gRPC ([gRPC plugins](../grpc-plugins.md)).
 
-ACL for model CRUD is enforced inside `modelService` (`packages/sdk-go/acl` via the `permissions` host service). Details: [Go host](go-sdk.md) · [ACL](../acl.md).
+ACL for model CRUD is enforced inside `modelService` (`internal/domain/acl` via the `permissions` host service). Details: [Go host](go-sdk.md) · [ACL](../acl.md).
 
 → Authoring hooks: [Development → Go → lifecycle hooks](go-sdk.md#lifecycle-hooks)
 

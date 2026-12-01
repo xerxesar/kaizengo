@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/packages/sdk-go/acl"
+	"kaizengo/internal/domain/acl"
 
 	"gopkg.in/yaml.v3"
 )

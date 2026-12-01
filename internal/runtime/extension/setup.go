@@ -3,7 +3,7 @@ package extension
 import (
 	"fmt"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 // SetupAddon is called from addon App.Setup.

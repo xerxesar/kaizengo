@@ -1,9 +1,9 @@
 package permissions
 
 import (
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/acl"
-	sdkgql "kaizengo/internal/gql"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/acl"
+	sdkgql "kaizengo/internal/runtime/gql"
 
 	"github.com/graphql-go/graphql"
 )

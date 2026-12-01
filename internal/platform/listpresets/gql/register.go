@@ -3,8 +3,8 @@ package gql
 import (
 	"strings"
 
-	"kaizengo/internal/auth"
-	"kaizengo/internal/module"
+	"kaizengo/internal/host/auth"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/listpresets"
 
 	"github.com/graphql-go/graphql"

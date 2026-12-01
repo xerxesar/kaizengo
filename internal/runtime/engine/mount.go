@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/internal/app"
-	"kaizengo/internal/extension"
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/runtime/install"
+	"kaizengo/internal/runtime/extension"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/appspec"
 )
 
 // Options configures how an app is mounted from its declarative spec.

@@ -3,7 +3,7 @@ package procure
 import (
 	"testing"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 func TestPurchaseWorkflowSpec(t *testing.T) {

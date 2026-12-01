@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"kaizengo/internal/engine"
+	"kaizengo/internal/runtime/engine"
 )
 
 const greetingPrefix = "Hello, "

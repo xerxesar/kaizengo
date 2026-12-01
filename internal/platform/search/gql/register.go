@@ -1,8 +1,8 @@
 package gql
 
 import (
-	"kaizengo/internal/auth"
-	"kaizengo/internal/module"
+	"kaizengo/internal/host/auth"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/search"
 
 	"github.com/graphql-go/graphql"

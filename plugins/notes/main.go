@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/packages/sdk-go/plugin"
+	"kaizengo/internal/plugin/sdk"
 )
 
 const domain = `

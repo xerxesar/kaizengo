@@ -6,8 +6,8 @@ import (
 	"errors"
 	"strings"
 
-	sdkgql "kaizengo/internal/gql"
-	"kaizengo/internal/module"
+	sdkgql "kaizengo/internal/runtime/gql"
+	"kaizengo/internal/host/module"
 
 	"github.com/graphql-go/graphql"
 )

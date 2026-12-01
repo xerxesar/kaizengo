@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"time"
 
-	"kaizengo/internal/engine"
-	"kaizengo/internal/module"
+	"kaizengo/internal/runtime/engine"
+	"kaizengo/internal/host/module"
 	wf "kaizengo/internal/platform/workflow"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 
 	"github.com/graphql-go/graphql"
 )

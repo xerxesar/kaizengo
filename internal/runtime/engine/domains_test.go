@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"kaizengo/internal/app"
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/runtime/install"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/appspec"
 )
 
 const crmDoc = `

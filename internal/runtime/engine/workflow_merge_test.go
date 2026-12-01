@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 func TestMergeWorkflowsDocumentKeepsModels(t *testing.T) {
@@ -48,8 +48,34 @@ workflows:
 	}
 }
 
+func TestMergeWorkflowsIgnoresInvalidWorkflowsOnTip(t *testing.T) {
+	doc := `
+name: procure
+title: Purchasing
+summary: Purchase requests
+models:
+  - name: purchase_request
+    fields:
+      - { name: title, type: string, required: true }
+workflows:
+  - name: purchaseApproval
+    trigger: { command: submitRequest }
+    steps:
+      - { id: notifyRoutine, type: event, to: role:manager, message: old schema }
+`
+	next := `
+- name: purchaseApproval
+  trigger: { command: submitRequest }
+  steps:
+    - { id: notifyRoutine, type: notify, to: role:manager, message: fixed }
+`
+	if _, err := mergeWorkflowsDocument(doc, next); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestProcureWorkflowParses(t *testing.T) {
-	b, err := os.ReadFile("../../apps/procure/app.yaml")
+	b, err := os.ReadFile("../../../apps/procure/app.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

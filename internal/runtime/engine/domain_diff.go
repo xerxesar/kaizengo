@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 // diffSpecs lists human-readable changes from old to next. Field type changes

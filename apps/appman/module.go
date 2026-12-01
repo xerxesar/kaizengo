@@ -3,9 +3,9 @@ package appman
 //go:generate go run ../../cmd/kaizengo gen-types appman
 
 import (
-	"kaizengo/internal/engine"
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/runtime/engine"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/appspec"
 )
 
 func init() {

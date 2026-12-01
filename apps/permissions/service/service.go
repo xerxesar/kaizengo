@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/internal/auth"
-	"kaizengo/packages/sdk-go/acl"
+	"kaizengo/internal/host/auth"
+	"kaizengo/internal/domain/acl"
 )
 
 const Name = acl.ServiceName

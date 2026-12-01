@@ -1,7 +1,7 @@
 package app
 
 import (
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 // RegisterShellNavResource is a no-op: shell nav is not an ACL resource.

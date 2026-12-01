@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	idtypes "kaizengo/apps/identity/__types__"
-	"kaizengo/internal/module"
-	"kaizengo/internal/engine"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/engine"
 
 	"github.com/google/uuid"
 )

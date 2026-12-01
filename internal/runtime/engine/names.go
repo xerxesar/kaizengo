@@ -3,7 +3,7 @@ package engine
 import (
 	"strings"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 func pascal(s string) string {

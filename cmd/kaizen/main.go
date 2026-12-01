@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/term"
 
-	"kaizengo/internal/shell"
+	"kaizengo/internal/runtime/shell"
 )
 
 const usage = `kaizen — KaizenGo runtime CLI (GraphQL)

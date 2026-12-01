@@ -1,6 +1,6 @@
 ---
 description: Spec-driven Kaizen apps — app.yaml, CQRS, Go modules, keymap
-globs: apps/**/app.yaml,apps/**/keymap.yaml,apps/**/module.go,apps/**/models/**/*,apps/**/security.yaml,packages/sdk-go/**/*
+globs: apps/**/app.yaml,apps/**/keymap.yaml,apps/**/module.go,apps/**/models/**/*,apps/**/security.yaml,internal/domain/**/*
 alwaysApply: false
 ---
 
@@ -127,5 +127,5 @@ Bindings merge into `GET /api/keymap`. Shell/K chrome belongs in **core**; app-s
 
 ## Go
 
-- Follow `packages/sdk-go` and `docs/internals/go-sdk.md`.
+- Follow `internal/domain` and `docs/internals/go-sdk.md`.
 - Keep hooks next to models; list page args (`page`, `pageSize`, `domain`, `q`, `searchIn`, `groupBy`) already exist — do not reinvent.

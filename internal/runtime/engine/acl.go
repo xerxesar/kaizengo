@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/internal/auth"
-	"kaizengo/packages/sdk-go/acl"
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/host/auth"
+	"kaizengo/internal/domain/acl"
+	"kaizengo/internal/domain/appspec"
 )
 
 // modelResource is the default ACL resource id for a spec model: "{app}.{model}".

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"sync"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 // ViewSlot declares a component injection into an app view.

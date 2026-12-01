@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        v3.19.6
-// source: packages/sdk-go/plugin/proto/plugin.proto
+// source: internal/plugin/proto/plugin.proto
 
 // Contract between the KaizenGo host and external Go apps launched with
 // hashicorp/go-plugin. Maps (fields, records, args, results) travel as JSON
@@ -37,7 +37,7 @@ type Caller struct {
 
 func (x *Caller) Reset() {
 	*x = Caller{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[0]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -49,7 +49,7 @@ func (x *Caller) String() string {
 func (*Caller) ProtoMessage() {}
 
 func (x *Caller) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[0]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -62,7 +62,7 @@ func (x *Caller) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Caller.ProtoReflect.Descriptor instead.
 func (*Caller) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{0}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Caller) GetOrgId() string {
@@ -89,7 +89,7 @@ type DescribeRequest struct {
 
 func (x *DescribeRequest) Reset() {
 	*x = DescribeRequest{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[1]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -101,7 +101,7 @@ func (x *DescribeRequest) String() string {
 func (*DescribeRequest) ProtoMessage() {}
 
 func (x *DescribeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[1]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -114,7 +114,7 @@ func (x *DescribeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DescribeRequest.ProtoReflect.Descriptor instead.
 func (*DescribeRequest) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{1}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *DescribeRequest) GetHostBrokerId() uint32 {
@@ -134,7 +134,7 @@ type HookBinding struct {
 
 func (x *HookBinding) Reset() {
 	*x = HookBinding{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[2]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -146,7 +146,7 @@ func (x *HookBinding) String() string {
 func (*HookBinding) ProtoMessage() {}
 
 func (x *HookBinding) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[2]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -159,7 +159,7 @@ func (x *HookBinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HookBinding.ProtoReflect.Descriptor instead.
 func (*HookBinding) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{2}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *HookBinding) GetPoint() string {
@@ -188,7 +188,7 @@ type HandlerBinding struct {
 
 func (x *HandlerBinding) Reset() {
 	*x = HandlerBinding{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[3]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -200,7 +200,7 @@ func (x *HandlerBinding) String() string {
 func (*HandlerBinding) ProtoMessage() {}
 
 func (x *HandlerBinding) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[3]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -213,7 +213,7 @@ func (x *HandlerBinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandlerBinding.ProtoReflect.Descriptor instead.
 func (*HandlerBinding) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{3}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *HandlerBinding) GetApp() string {
@@ -253,7 +253,7 @@ type DescribeResponse struct {
 
 func (x *DescribeResponse) Reset() {
 	*x = DescribeResponse{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[4]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -265,7 +265,7 @@ func (x *DescribeResponse) String() string {
 func (*DescribeResponse) ProtoMessage() {}
 
 func (x *DescribeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[4]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -278,7 +278,7 @@ func (x *DescribeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DescribeResponse.ProtoReflect.Descriptor instead.
 func (*DescribeResponse) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{4}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *DescribeResponse) GetName() string {
@@ -332,7 +332,7 @@ type HookRequest struct {
 
 func (x *HookRequest) Reset() {
 	*x = HookRequest{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[5]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -344,7 +344,7 @@ func (x *HookRequest) String() string {
 func (*HookRequest) ProtoMessage() {}
 
 func (x *HookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[5]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -357,7 +357,7 @@ func (x *HookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HookRequest.ProtoReflect.Descriptor instead.
 func (*HookRequest) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{5}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *HookRequest) GetHookId() int32 {
@@ -427,7 +427,7 @@ type HookResponse struct {
 
 func (x *HookResponse) Reset() {
 	*x = HookResponse{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[6]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -439,7 +439,7 @@ func (x *HookResponse) String() string {
 func (*HookResponse) ProtoMessage() {}
 
 func (x *HookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[6]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -452,7 +452,7 @@ func (x *HookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HookResponse.ProtoReflect.Descriptor instead.
 func (*HookResponse) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{6}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *HookResponse) GetFieldsJson() []byte {
@@ -480,7 +480,7 @@ type HandleRequest struct {
 
 func (x *HandleRequest) Reset() {
 	*x = HandleRequest{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[7]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -492,7 +492,7 @@ func (x *HandleRequest) String() string {
 func (*HandleRequest) ProtoMessage() {}
 
 func (x *HandleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[7]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -505,7 +505,7 @@ func (x *HandleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandleRequest.ProtoReflect.Descriptor instead.
 func (*HandleRequest) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{7}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *HandleRequest) GetHandlerId() int32 {
@@ -539,7 +539,7 @@ type HandleResponse struct {
 
 func (x *HandleResponse) Reset() {
 	*x = HandleResponse{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[8]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -551,7 +551,7 @@ func (x *HandleResponse) String() string {
 func (*HandleResponse) ProtoMessage() {}
 
 func (x *HandleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[8]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -564,7 +564,7 @@ func (x *HandleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandleResponse.ProtoReflect.Descriptor instead.
 func (*HandleResponse) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{8}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *HandleResponse) GetResultJson() []byte {
@@ -591,7 +591,7 @@ type ApplyDomainRequest struct {
 
 func (x *ApplyDomainRequest) Reset() {
 	*x = ApplyDomainRequest{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[9]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -603,7 +603,7 @@ func (x *ApplyDomainRequest) String() string {
 func (*ApplyDomainRequest) ProtoMessage() {}
 
 func (x *ApplyDomainRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[9]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -616,7 +616,7 @@ func (x *ApplyDomainRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyDomainRequest.ProtoReflect.Descriptor instead.
 func (*ApplyDomainRequest) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{9}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ApplyDomainRequest) GetSpec() string {
@@ -644,7 +644,7 @@ type ApplyDomainResponse struct {
 
 func (x *ApplyDomainResponse) Reset() {
 	*x = ApplyDomainResponse{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[10]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -656,7 +656,7 @@ func (x *ApplyDomainResponse) String() string {
 func (*ApplyDomainResponse) ProtoMessage() {}
 
 func (x *ApplyDomainResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[10]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -669,7 +669,7 @@ func (x *ApplyDomainResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyDomainResponse.ProtoReflect.Descriptor instead.
 func (*ApplyDomainResponse) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{10}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ApplyDomainResponse) GetApp() string {
@@ -702,7 +702,7 @@ type GetDomainRequest struct {
 
 func (x *GetDomainRequest) Reset() {
 	*x = GetDomainRequest{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[11]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -714,7 +714,7 @@ func (x *GetDomainRequest) String() string {
 func (*GetDomainRequest) ProtoMessage() {}
 
 func (x *GetDomainRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[11]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -727,7 +727,7 @@ func (x *GetDomainRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDomainRequest.ProtoReflect.Descriptor instead.
 func (*GetDomainRequest) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{11}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetDomainRequest) GetApp() string {
@@ -752,7 +752,7 @@ type GetDomainResponse struct {
 
 func (x *GetDomainResponse) Reset() {
 	*x = GetDomainResponse{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[12]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -764,7 +764,7 @@ func (x *GetDomainResponse) String() string {
 func (*GetDomainResponse) ProtoMessage() {}
 
 func (x *GetDomainResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[12]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -777,7 +777,7 @@ func (x *GetDomainResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDomainResponse.ProtoReflect.Descriptor instead.
 func (*GetDomainResponse) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{12}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetDomainResponse) GetFound() bool {
@@ -842,7 +842,7 @@ type AuthorizeRequest struct {
 
 func (x *AuthorizeRequest) Reset() {
 	*x = AuthorizeRequest{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[13]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -854,7 +854,7 @@ func (x *AuthorizeRequest) String() string {
 func (*AuthorizeRequest) ProtoMessage() {}
 
 func (x *AuthorizeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[13]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -867,7 +867,7 @@ func (x *AuthorizeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthorizeRequest.ProtoReflect.Descriptor instead.
 func (*AuthorizeRequest) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{13}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *AuthorizeRequest) GetCaller() *Caller {
@@ -919,7 +919,7 @@ type AuthorizeResponse struct {
 
 func (x *AuthorizeResponse) Reset() {
 	*x = AuthorizeResponse{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[14]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -931,7 +931,7 @@ func (x *AuthorizeResponse) String() string {
 func (*AuthorizeResponse) ProtoMessage() {}
 
 func (x *AuthorizeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[14]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -944,7 +944,7 @@ func (x *AuthorizeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthorizeResponse.ProtoReflect.Descriptor instead.
 func (*AuthorizeResponse) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{14}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *AuthorizeResponse) GetAllowed() bool {
@@ -991,7 +991,7 @@ type PrincipalRequest struct {
 
 func (x *PrincipalRequest) Reset() {
 	*x = PrincipalRequest{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[15]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1003,7 +1003,7 @@ func (x *PrincipalRequest) String() string {
 func (*PrincipalRequest) ProtoMessage() {}
 
 func (x *PrincipalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[15]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1016,7 +1016,7 @@ func (x *PrincipalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrincipalRequest.ProtoReflect.Descriptor instead.
 func (*PrincipalRequest) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{15}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *PrincipalRequest) GetCaller() *Caller {
@@ -1037,7 +1037,7 @@ type PrincipalResponse struct {
 
 func (x *PrincipalResponse) Reset() {
 	*x = PrincipalResponse{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[16]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1049,7 +1049,7 @@ func (x *PrincipalResponse) String() string {
 func (*PrincipalResponse) ProtoMessage() {}
 
 func (x *PrincipalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[16]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1062,7 +1062,7 @@ func (x *PrincipalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrincipalResponse.ProtoReflect.Descriptor instead.
 func (*PrincipalResponse) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{16}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *PrincipalResponse) GetUserId() string {
@@ -1099,7 +1099,7 @@ type GetRecordRequest struct {
 
 func (x *GetRecordRequest) Reset() {
 	*x = GetRecordRequest{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[17]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1111,7 +1111,7 @@ func (x *GetRecordRequest) String() string {
 func (*GetRecordRequest) ProtoMessage() {}
 
 func (x *GetRecordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[17]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1124,7 +1124,7 @@ func (x *GetRecordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRecordRequest.ProtoReflect.Descriptor instead.
 func (*GetRecordRequest) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{17}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetRecordRequest) GetCaller() *Caller {
@@ -1174,7 +1174,7 @@ type ListRecordsRequest struct {
 
 func (x *ListRecordsRequest) Reset() {
 	*x = ListRecordsRequest{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[18]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1186,7 +1186,7 @@ func (x *ListRecordsRequest) String() string {
 func (*ListRecordsRequest) ProtoMessage() {}
 
 func (x *ListRecordsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[18]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1199,7 +1199,7 @@ func (x *ListRecordsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRecordsRequest.ProtoReflect.Descriptor instead.
 func (*ListRecordsRequest) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{18}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListRecordsRequest) GetCaller() *Caller {
@@ -1243,7 +1243,7 @@ type CreateRecordRequest struct {
 
 func (x *CreateRecordRequest) Reset() {
 	*x = CreateRecordRequest{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[19]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1255,7 +1255,7 @@ func (x *CreateRecordRequest) String() string {
 func (*CreateRecordRequest) ProtoMessage() {}
 
 func (x *CreateRecordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[19]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1268,7 +1268,7 @@ func (x *CreateRecordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRecordRequest.ProtoReflect.Descriptor instead.
 func (*CreateRecordRequest) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{19}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *CreateRecordRequest) GetCaller() *Caller {
@@ -1320,7 +1320,7 @@ type UpdateRecordRequest struct {
 
 func (x *UpdateRecordRequest) Reset() {
 	*x = UpdateRecordRequest{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[20]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1332,7 +1332,7 @@ func (x *UpdateRecordRequest) String() string {
 func (*UpdateRecordRequest) ProtoMessage() {}
 
 func (x *UpdateRecordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[20]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1345,7 +1345,7 @@ func (x *UpdateRecordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRecordRequest.ProtoReflect.Descriptor instead.
 func (*UpdateRecordRequest) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{20}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *UpdateRecordRequest) GetCaller() *Caller {
@@ -1403,7 +1403,7 @@ type DeleteRecordRequest struct {
 
 func (x *DeleteRecordRequest) Reset() {
 	*x = DeleteRecordRequest{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[21]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1415,7 +1415,7 @@ func (x *DeleteRecordRequest) String() string {
 func (*DeleteRecordRequest) ProtoMessage() {}
 
 func (x *DeleteRecordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[21]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1428,7 +1428,7 @@ func (x *DeleteRecordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRecordRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRecordRequest) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{21}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *DeleteRecordRequest) GetCaller() *Caller {
@@ -1475,7 +1475,7 @@ type RecordResponse struct {
 
 func (x *RecordResponse) Reset() {
 	*x = RecordResponse{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[22]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1487,7 +1487,7 @@ func (x *RecordResponse) String() string {
 func (*RecordResponse) ProtoMessage() {}
 
 func (x *RecordResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[22]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1500,7 +1500,7 @@ func (x *RecordResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordResponse.ProtoReflect.Descriptor instead.
 func (*RecordResponse) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{22}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *RecordResponse) GetRecordJson() []byte {
@@ -1519,7 +1519,7 @@ type ListRecordsResponse struct {
 
 func (x *ListRecordsResponse) Reset() {
 	*x = ListRecordsResponse{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[23]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1531,7 +1531,7 @@ func (x *ListRecordsResponse) String() string {
 func (*ListRecordsResponse) ProtoMessage() {}
 
 func (x *ListRecordsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[23]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1544,7 +1544,7 @@ func (x *ListRecordsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRecordsResponse.ProtoReflect.Descriptor instead.
 func (*ListRecordsResponse) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{23}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListRecordsResponse) GetRecordsJson() []byte {
@@ -1562,7 +1562,7 @@ type DeleteRecordResponse struct {
 
 func (x *DeleteRecordResponse) Reset() {
 	*x = DeleteRecordResponse{}
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[24]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1574,7 +1574,7 @@ func (x *DeleteRecordResponse) String() string {
 func (*DeleteRecordResponse) ProtoMessage() {}
 
 func (x *DeleteRecordResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes[24]
+	mi := &file_internal_plugin_proto_plugin_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1587,14 +1587,14 @@ func (x *DeleteRecordResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRecordResponse.ProtoReflect.Descriptor instead.
 func (*DeleteRecordResponse) Descriptor() ([]byte, []int) {
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP(), []int{24}
+	return file_internal_plugin_proto_plugin_proto_rawDescGZIP(), []int{24}
 }
 
-var File_packages_sdk_go_plugin_proto_plugin_proto protoreflect.FileDescriptor
+var File_internal_plugin_proto_plugin_proto protoreflect.FileDescriptor
 
-const file_packages_sdk_go_plugin_proto_plugin_proto_rawDesc = "" +
+const file_internal_plugin_proto_plugin_proto_rawDesc = "" +
 	"\n" +
-	")packages/sdk-go/plugin/proto/plugin.proto\x12\x12kaizengo.plugin.v1\"8\n" +
+	"\"internal/plugin/proto/plugin.proto\x12\x12kaizengo.plugin.v1\"8\n" +
 	"\x06Caller\x12\x15\n" +
 	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\"7\n" +
@@ -1725,22 +1725,22 @@ const file_packages_sdk_go_plugin_proto_plugin_proto_rawDesc = "" +
 	"\vListRecords\x12&.kaizengo.plugin.v1.ListRecordsRequest\x1a'.kaizengo.plugin.v1.ListRecordsResponse\x12[\n" +
 	"\fCreateRecord\x12'.kaizengo.plugin.v1.CreateRecordRequest\x1a\".kaizengo.plugin.v1.RecordResponse\x12[\n" +
 	"\fUpdateRecord\x12'.kaizengo.plugin.v1.UpdateRecordRequest\x1a\".kaizengo.plugin.v1.RecordResponse\x12a\n" +
-	"\fDeleteRecord\x12'.kaizengo.plugin.v1.DeleteRecordRequest\x1a(.kaizengo.plugin.v1.DeleteRecordResponseB0Z.kaizengo/packages/sdk-go/plugin/proto;pluginpbb\x06proto3"
+	"\fDeleteRecord\x12'.kaizengo.plugin.v1.DeleteRecordRequest\x1a(.kaizengo.plugin.v1.DeleteRecordResponseB)Z'kaizengo/internal/plugin/proto;pluginpbb\x06proto3"
 
 var (
-	file_packages_sdk_go_plugin_proto_plugin_proto_rawDescOnce sync.Once
-	file_packages_sdk_go_plugin_proto_plugin_proto_rawDescData []byte
+	file_internal_plugin_proto_plugin_proto_rawDescOnce sync.Once
+	file_internal_plugin_proto_plugin_proto_rawDescData []byte
 )
 
-func file_packages_sdk_go_plugin_proto_plugin_proto_rawDescGZIP() []byte {
-	file_packages_sdk_go_plugin_proto_plugin_proto_rawDescOnce.Do(func() {
-		file_packages_sdk_go_plugin_proto_plugin_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_packages_sdk_go_plugin_proto_plugin_proto_rawDesc), len(file_packages_sdk_go_plugin_proto_plugin_proto_rawDesc)))
+func file_internal_plugin_proto_plugin_proto_rawDescGZIP() []byte {
+	file_internal_plugin_proto_plugin_proto_rawDescOnce.Do(func() {
+		file_internal_plugin_proto_plugin_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_internal_plugin_proto_plugin_proto_rawDesc), len(file_internal_plugin_proto_plugin_proto_rawDesc)))
 	})
-	return file_packages_sdk_go_plugin_proto_plugin_proto_rawDescData
+	return file_internal_plugin_proto_plugin_proto_rawDescData
 }
 
-var file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
-var file_packages_sdk_go_plugin_proto_plugin_proto_goTypes = []any{
+var file_internal_plugin_proto_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_internal_plugin_proto_plugin_proto_goTypes = []any{
 	(*Caller)(nil),               // 0: kaizengo.plugin.v1.Caller
 	(*DescribeRequest)(nil),      // 1: kaizengo.plugin.v1.DescribeRequest
 	(*HookBinding)(nil),          // 2: kaizengo.plugin.v1.HookBinding
@@ -1767,7 +1767,7 @@ var file_packages_sdk_go_plugin_proto_plugin_proto_goTypes = []any{
 	(*ListRecordsResponse)(nil),  // 23: kaizengo.plugin.v1.ListRecordsResponse
 	(*DeleteRecordResponse)(nil), // 24: kaizengo.plugin.v1.DeleteRecordResponse
 }
-var file_packages_sdk_go_plugin_proto_plugin_proto_depIdxs = []int32{
+var file_internal_plugin_proto_plugin_proto_depIdxs = []int32{
 	2,  // 0: kaizengo.plugin.v1.DescribeResponse.hooks:type_name -> kaizengo.plugin.v1.HookBinding
 	3,  // 1: kaizengo.plugin.v1.DescribeResponse.handlers:type_name -> kaizengo.plugin.v1.HandlerBinding
 	0,  // 2: kaizengo.plugin.v1.HookRequest.caller:type_name -> kaizengo.plugin.v1.Caller
@@ -1810,26 +1810,26 @@ var file_packages_sdk_go_plugin_proto_plugin_proto_depIdxs = []int32{
 	0,  // [0:11] is the sub-list for field type_name
 }
 
-func init() { file_packages_sdk_go_plugin_proto_plugin_proto_init() }
-func file_packages_sdk_go_plugin_proto_plugin_proto_init() {
-	if File_packages_sdk_go_plugin_proto_plugin_proto != nil {
+func init() { file_internal_plugin_proto_plugin_proto_init() }
+func file_internal_plugin_proto_plugin_proto_init() {
+	if File_internal_plugin_proto_plugin_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_packages_sdk_go_plugin_proto_plugin_proto_rawDesc), len(file_packages_sdk_go_plugin_proto_plugin_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_internal_plugin_proto_plugin_proto_rawDesc), len(file_internal_plugin_proto_plugin_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   2,
 		},
-		GoTypes:           file_packages_sdk_go_plugin_proto_plugin_proto_goTypes,
-		DependencyIndexes: file_packages_sdk_go_plugin_proto_plugin_proto_depIdxs,
-		MessageInfos:      file_packages_sdk_go_plugin_proto_plugin_proto_msgTypes,
+		GoTypes:           file_internal_plugin_proto_plugin_proto_goTypes,
+		DependencyIndexes: file_internal_plugin_proto_plugin_proto_depIdxs,
+		MessageInfos:      file_internal_plugin_proto_plugin_proto_msgTypes,
 	}.Build()
-	File_packages_sdk_go_plugin_proto_plugin_proto = out.File
-	file_packages_sdk_go_plugin_proto_plugin_proto_goTypes = nil
-	file_packages_sdk_go_plugin_proto_plugin_proto_depIdxs = nil
+	File_internal_plugin_proto_plugin_proto = out.File
+	file_internal_plugin_proto_plugin_proto_goTypes = nil
+	file_internal_plugin_proto_plugin_proto_depIdxs = nil
 }

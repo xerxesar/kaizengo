@@ -7,7 +7,7 @@ import (
 
 	"google.golang.org/grpc/status"
 
-	pluginpb "kaizengo/packages/sdk-go/plugin/proto"
+	pluginpb "kaizengo/internal/plugin/proto"
 )
 
 // HostClient calls platform services on the KaizenGo host. Calls taking a Call

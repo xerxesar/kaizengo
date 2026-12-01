@@ -3,8 +3,8 @@ package engine
 import (
 	"sort"
 
-	"kaizengo/packages/sdk-go/appspec"
-	"kaizengo/packages/sdk-go/views"
+	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/domain/views"
 )
 
 // appendDeclaredViews adds spec layouts as list/form views.

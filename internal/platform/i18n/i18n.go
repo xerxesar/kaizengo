@@ -1,6 +1,7 @@
 package i18n
 
 import (
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -61,6 +62,16 @@ func T(key string) string {
 // Tf is T with fmt.Sprintf-style formatting.
 func Tf(key string, args ...any) string {
 	return fmt.Sprintf(T(key), args...)
+}
+
+// Error returns an error whose message is T(key).
+func Error(key string) error {
+	return errors.New(T(key))
+}
+
+// Errorf returns an error whose message is Tf(key, args...).
+func Errorf(key string, args ...any) error {
+	return errors.New(Tf(key, args...))
 }
 
 // Bundle returns locale + messages for the given keys and/or key prefixes.

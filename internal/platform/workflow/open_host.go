@@ -3,7 +3,7 @@ package workflow
 import (
 	"fmt"
 
-	"kaizengo/internal/module"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/postgres"
 
 	"github.com/jackc/pgx/v5/pgxpool"

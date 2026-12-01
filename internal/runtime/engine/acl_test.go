@@ -3,7 +3,7 @@ package engine
 import (
 	"testing"
 
-	"kaizengo/packages/sdk-go/acl"
+	"kaizengo/internal/domain/acl"
 )
 
 func TestModelResource(t *testing.T) {

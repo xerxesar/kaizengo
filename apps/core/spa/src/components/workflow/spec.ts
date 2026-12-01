@@ -1,4 +1,5 @@
 import { Document, parseDocument } from 'yaml'
+import { runnerStepType } from './kinds'
 
 export type WfRecord = {
   model?: string
@@ -160,7 +161,10 @@ function canonicalStep(type: string, signal?: string): { type: string; signal?: 
 
 function normalizeStep(raw: unknown): WfStep {
   const s = (raw ?? {}) as Partial<WfStep>
-  const kind = canonicalStep(String(s.type ?? 'notify'), s.signal ? String(s.signal) : undefined)
+  const kind = canonicalStep(
+    runnerStepType(s),
+    s.signal ? String(s.signal) : undefined,
+  )
   const join = String(s.join ?? '').toLowerCase()
   return {
     id: String(s.id ?? ''),
@@ -201,7 +205,7 @@ function compact(w: Wf): Wf {
     record,
     flow,
     steps: w.steps.map((s) => {
-      const kind = canonicalStep(s.type, s.signal)
+      const kind = canonicalStep(runnerStepType(s), s.signal)
       const step: WfStep = { id: s.id.trim(), type: kind.type }
       if (s.title?.trim()) step.title = s.title.trim()
       if (kind.signal) step.signal = kind.signal

@@ -3,7 +3,7 @@ package extension
 import (
 	"testing"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 func TestBuildMenuCatalogMergesContributions(t *testing.T) {

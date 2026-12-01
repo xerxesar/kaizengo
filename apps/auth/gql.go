@@ -3,7 +3,7 @@ package auth
 import (
 	"fmt"
 
-	"kaizengo/internal/module"
+	"kaizengo/internal/host/module"
 
 	"github.com/graphql-go/graphql"
 )

@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"kaizengo/internal/app"
-	sdkgql "kaizengo/internal/gql"
-	"kaizengo/internal/module"
-	"kaizengo/packages/sdk-go/acl"
+	"kaizengo/internal/runtime/install"
+	sdkgql "kaizengo/internal/runtime/gql"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/domain/acl"
 
 	"github.com/graphql-go/graphql"
 )

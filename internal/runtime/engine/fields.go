@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 func storedFields(model appspec.ModelSpec) []appspec.FieldSpec {

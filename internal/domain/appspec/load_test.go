@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 func TestListNamesAt(t *testing.T) {

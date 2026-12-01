@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"kaizengo/internal/module"
+	"kaizengo/internal/host/module"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )

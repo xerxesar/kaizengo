@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"kaizengo/packages/sdk-go/appspec"
+	"kaizengo/internal/domain/appspec"
 )
 
 func validateSpecFields(model appspec.ModelSpec, fields map[string]any) error {
