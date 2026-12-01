@@ -103,17 +103,14 @@ func TestCatalogRoundTrip(t *testing.T) {
 	if err := store.AddDatabase("beta", true); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.SetSelected("alpha"); err != nil {
-		t.Fatal(err)
-	}
 
 	store2, err := OpenStore(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	sel, dbs := store2.List()
-	if sel != "" || len(dbs) != 2 {
-		t.Fatalf("got selected=%q dbs=%v (selection must not persist)", sel, dbs)
+	dbs := store2.List()
+	if len(dbs) != 2 {
+		t.Fatalf("got dbs=%v", dbs)
 	}
 	dsn, err := store2.DatabaseDSN("alpha")
 	if err != nil {
@@ -131,8 +128,8 @@ func TestCatalogRoundTrip(t *testing.T) {
 	if strings.Contains(string(disk), `"postgres"`) || strings.Contains(string(disk), "db.example") {
 		t.Fatalf("connection info leaked into catalog: %s", disk)
 	}
-	if strings.Contains(string(disk), `"selected": "alpha"`) {
-		t.Fatalf("selected should be cleared on load: %s", disk)
+	if strings.Contains(string(disk), `"selected"`) {
+		t.Fatalf("legacy selected should be stripped on load: %s", disk)
 	}
 }
 
@@ -145,9 +142,9 @@ func TestSeedFromDSNEnv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sel, dbs := store.List()
-	if sel != "" || len(dbs) != 1 || dbs[0].Name != "acme" {
-		t.Fatalf("seed failed: selected=%q dbs=%v", sel, dbs)
+	dbs := store.List()
+	if len(dbs) != 1 || dbs[0].Name != "acme" {
+		t.Fatalf("seed failed: dbs=%v", dbs)
 	}
 	host, port, user, _, ok := store.ConnectionInfo()
 	if !ok || host != "127.0.0.1" || port != "6432" || user != "u" {
@@ -174,12 +171,8 @@ func TestLegacyPostgresFieldStripped(t *testing.T) {
 	if err := os.WriteFile(path, []byte(legacy), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	store, err := OpenStore(path)
-	if err != nil {
+	if _, err := OpenStore(path); err != nil {
 		t.Fatal(err)
-	}
-	if store.SelectedName() != "" {
-		t.Fatalf("selected=%q (should be cleared)", store.SelectedName())
 	}
 	disk, err := os.ReadFile(path)
 	if err != nil {
@@ -187,5 +180,8 @@ func TestLegacyPostgresFieldStripped(t *testing.T) {
 	}
 	if strings.Contains(string(disk), "secret") || strings.Contains(string(disk), `"postgres"`) {
 		t.Fatalf("legacy postgres not stripped: %s", disk)
+	}
+	if strings.Contains(string(disk), `"selected"`) {
+		t.Fatalf("legacy selected not stripped: %s", disk)
 	}
 }

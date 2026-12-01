@@ -198,9 +198,6 @@ func TestHTTPUseRebuild(t *testing.T) {
 	if rt.ActiveName() != "demo" {
 		t.Fatalf("active=%q", rt.ActiveName())
 	}
-	if store.SelectedName() != "" {
-		t.Fatalf("catalog should not persist selection, selected=%q", store.SelectedName())
-	}
 	var useCookie *http.Cookie
 	for _, c := range res.Result().Cookies() {
 		if c.Name == ClientDBCookie {

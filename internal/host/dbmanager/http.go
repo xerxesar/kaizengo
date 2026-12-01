@@ -81,7 +81,7 @@ func (rt *Runtime) handleStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, dbs := rt.Store.List()
+	dbs := rt.Store.List()
 	host, port, user, sslmode, ok := rt.Store.ConnectionInfo()
 	payload["databases"] = dbs
 	payload["postgres_configured"] = rt.Store.PostgresConfigured()
@@ -98,7 +98,7 @@ func (rt *Runtime) handleStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (rt *Runtime) handleList(w http.ResponseWriter, r *http.Request) {
-	_, dbs := rt.Store.List()
+	dbs := rt.Store.List()
 	writeJSON(w, http.StatusOK, map[string]any{
 		"active":    rt.ActiveName(),
 		"client_db": ClientDBFromRequest(r),

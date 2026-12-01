@@ -27,7 +27,6 @@ type DatabaseEntry struct {
 type Catalog struct {
 	NewPassword        string          `json:"NEW_PASSWORD,omitempty"`
 	MasterPasswordHash string          `json:"master_password_hash"`
-	Selected           string          `json:"selected,omitempty"`
 	Databases          []DatabaseEntry `json:"databases"`
 }
 
@@ -38,7 +37,7 @@ type Store struct {
 	cat  Catalog
 }
 
-// OpenStore loads the catalog (or seeds selected DB name from KaizenGo_POSTGRES_DSN) and processes NEW_PASSWORD.
+// OpenStore loads the catalog (or seeds an initial DB name from KaizenGo_POSTGRES_DSN) and processes NEW_PASSWORD.
 func OpenStore(path string) (*Store, error) {
 	if path == "" {
 		path = config.DatabasesConfigPath()
@@ -67,7 +66,6 @@ func (s *Store) load() error {
 			if err != nil {
 				return fmt.Errorf("seed catalog from KaizenGo_POSTGRES_DSN: %w", err)
 			}
-			s.cat.Selected = ""
 			s.cat.Databases = []DatabaseEntry{{
 				Name:      name,
 				CreatedAt: time.Now().UTC(),
@@ -85,12 +83,10 @@ func (s *Store) load() error {
 	if s.cat.Databases == nil {
 		s.cat.Databases = []DatabaseEntry{}
 	}
-	// Selection is client-side only; do not keep a persisted server selection.
-	s.cat.Selected = ""
 	if err := s.processNewPasswordLocked(); err != nil {
 		return err
 	}
-	// Rewrite so legacy "postgres" connection blobs / selected are dropped from disk.
+	// Rewrite so legacy "postgres" connection blobs and other dropped keys are removed from disk.
 	return s.saveLocked()
 }
 
@@ -215,18 +211,11 @@ func (s *Store) ChangeMasterPassword(oldPassword, newPassword string) error {
 	return s.saveLocked()
 }
 
-// List returns registered databases and the selected name.
-func (s *Store) List() (selected string, dbs []DatabaseEntry) {
+// List returns registered databases.
+func (s *Store) List() []DatabaseEntry {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.cat.Selected, append([]DatabaseEntry(nil), s.cat.Databases...)
-}
-
-// SelectedName returns the currently selected database name.
-func (s *Store) SelectedName() string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.cat.Selected
+	return append([]DatabaseEntry(nil), s.cat.Databases...)
 }
 
 // HasDatabase reports whether name is in the catalog.
@@ -281,39 +270,6 @@ func (s *Store) RemoveDatabase(name string) error {
 	return s.saveLocked()
 }
 
-// SetSelected records the selected database name.
-func (s *Store) SetSelected(name string) error {
-	if name != "" {
-		if err := ValidateDBName(name); err != nil {
-			return err
-		}
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if name != "" {
-		found := false
-		for _, d := range s.cat.Databases {
-			if d.Name == name {
-				found = true
-				break
-			}
-		}
-		if !found {
-			return fmt.Errorf("database %q not registered", name)
-		}
-	}
-	s.cat.Selected = name
-	return s.saveLocked()
-}
-
-// ClearSelected clears the selected database.
-func (s *Store) ClearSelected() error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.cat.Selected = ""
-	return s.saveLocked()
-}
-
 // AdminDSN returns the platform DSN (KaizenGo_POSTGRES_DSN) for admin ops.
 func (s *Store) AdminDSN() (string, error) {
 	dsn := strings.TrimSpace(config.PostgresDSN())
@@ -329,17 +285,6 @@ func (s *Store) DatabaseDSN(name string) (string, error) {
 		return "", err
 	}
 	return dsnForDatabase(name)
-}
-
-// SelectedDSN returns the DSN for the selected database, or empty if none.
-func (s *Store) SelectedDSN() (string, error) {
-	s.mu.Lock()
-	selected := s.cat.Selected
-	s.mu.Unlock()
-	if selected == "" {
-		return "", nil
-	}
-	return dsnForDatabase(selected)
 }
 
 func basePostgresURL() (*url.URL, error) {

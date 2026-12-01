@@ -1,0 +1,174 @@
+# Lifecycles
+
+KaizenGo runs as a server with a platform engine, a spec-driven app layer, runtime domain revisions, durable workflows, and optional external Go plugins. This page maps the lifecycle stages: **server** boot/shutdown, the **platform engine**, **apps**, **domains and mutations**, **workflows**, and **plugins**. The React SPA and in-web CLI only speak GraphQL; they participate in the server lifecycle, not in it.
+
+## Server lifecycle
+
+### Boot
+
+1. **Prerequisites** — Go 1.22+ (repo uses 1.26), Node.js 20+, npm — see [Installation](installation.md).
+2. **Build** — `make build`: generate types/locale (`kaizengo gen-types`), build the React shell with all `apps/*/views/*.page.tsx`, compile `./cmd/server` → `bin/server`.
+3. **CLI** — `make cli` to get the native `kaizen` binary (`bin/kaizengo`).
+4. **Verify** — start `./bin/server` and confirm the shell is reachable.
+
+### Start
+
+- Select which apps load via `KaizenGo_APPS=core,identity,auth,permissions,appman ./bin/server`. An empty value selects the installed apps plus `autoInstall` (`core`, `identity`, `auth`, `permissions`, `appman`, `settings`). Always include at least `core`, `identity`, and `auth` for a usable shell with login (add `permissions` for RBAC-gated fields).
+- The engine creates its domain store before loading apps (`engine.NewDomains`), then for each app runs `Setup` (seed a tip from code where needed, mount the tip document) and mounts the spec-driven surface. On mount failure the previous surface is restored; Go code (`Options.Setup`/`Mount`, hooks, handlers) is not re-run.
+- Loaded apps register their GraphQL resolvers, ACLs, menus, and per-model hooks/handlers, and the shell becomes available to the clients.
+- Launch external Go plugins listed in `KaizenGo_PLUGINS`. A plugin that fails to start or apply its domains is recorded (via `platformPlugins`) and does not stop the platform.
+
+### Shutdown
+
+- Run the registered `OnStop` shutdown hooks in order (registered through `Host.OnStop`).
+- Kill plugin processes, including when the database is switched.
+- Plugins are never left running after shutdown.
+
+```mermaid
+flowchart LR
+  Boot[Boot: prerequisites, build, CLI, verify] --> Start[Start: load apps, engine.NewDomains, Setup, mount, launch plugins]
+  Start --> Shutdown[Shutdown: OnStop hooks, kill plugins, stop processes]
+```
+
+## Platform engine lifecycle
+
+The platform engine is the single shared runtime (`internal/runtime/engine`, `internal/host/module`, `internal/platform`, `internal/host/auth`):
+
+| Layer | Responsibility | Where it lives |
+|-------|----------------|----------------|
+| 1. Platform engine | Runs the system: CQRS queries/commands, model CRUD, hooks, ACL, install, search | `internal/runtime/engine`, `internal/host/module`, `internal/platform`, `internal/host/auth` |
+| 2. Domain definition | Spec-driven entities, fields, queries, commands, policies, menus | `apps/<name>/app.yaml` (+ `models/*/spec.yaml`, `security.yaml`) via `internal/domain/appspec` |
+| +1. Dynamic domain | The same domain definition as a tip revision, applied at runtime | `kaizengo.domain_revisions` |
+| 3. Business data | Records managed through commands and queries | Postgres rows per app schema |
+
+The engine exposes the platform API (`/graphql`): GraphQL business data and domain meta, `platform*` meta fields, the catalog, the shell, and loaded plugins. gRPC is used only by external Go apps.
+
+```mermaid
+flowchart TB
+  Engine[1. Platform engine<br/>CQRS, CRUD, hooks, ACL, install, search]
+  Domain[2. Domain definition<br/>app.yaml → appspec]
+  Dynamic[+1. Dynamic domain<br/>kaizengo.domain_revisions]
+  Data[3. Business data<br/>Postgres rows]
+  Engine --> Domain
+  Domain --> Dynamic
+  Dynamic --> Data
+```
+
+## App lifecycle
+
+An app is a namespace (`hellospec`, `crm`, …) that groups models, queries, commands, policies, and their schema.
+
+```text
+apps/<name>/
+  app.yaml       # models, menus, locales
+  module.go      # engine.New(...) — one-liner for spec apps
+  models/        # optional per-model spec.yaml + hooks
+  views/         # <Name>.page.tsx in the core shell
+  migrations/    # Postgres tables for the app's models
+```
+
+Compiled-in spec apps are registered by blank-importing the app and calling `module.Register`. Dynamic apps get their domain document applied at runtime through the domain API and hot-mounted. Both apps share one pipeline — only how the first tip is seeded differs.
+
+Each loaded app carries its own lifecycle hooks:
+
+- `OnStart(fn)` — a startup hook run after all app `Setup` phases (registered via `Host.OnStart`).
+- `OnStop(fn)` — a graceful shutdown hook (registered via `Host.OnStop`).
+
+`OnStart`/`OnStop` are collected into `Host.startup` / `Host.shutdown` and run in order at server boot and shutdown.
+
+## Domain lifecycle
+
+Every app's domain is the **tip revision** — a full effective document (git-commit analogy). The domain pipeline:
+
+- **Boot.** `engine.NewDomains` runs before `module.Load`. Compiled apps seed a tip from code; dynamic apps have no stored tips until the first runtime domain is applied.
+- **Apply.** `platformApplyDomain` stores a complete effective document as the next tip and hot-mounts the spec-driven surface. DDL is additive by default; `force` drops removed columns/indexes/junctions.
+- **Soft vs `--force`.** Default changes are additive — omit a field/index/relation from the tip (GraphQL drops it, Postgres keeps the column/index). With `force: true` / `--force`, removed objects are `DROP`ped when safe and type rewrites are allowed in the changelog with columns dropped/recreated.
+- **Data migrate.** Tip changes that add/remove/retype stored fields require a migration gate (`--migrate-pre=SQL`, `--migrate=SQL`, `--migrate-go <name>`, or `--no-migrate`), ordered migrate-pre → additive DDL → migrate-post / Go → force drops. View-only tip edits skip this gate.
+- **Policies.** Tip policy entries are applied on mount; entries a new revision no longer declares are disabled.
+
+```mermaid
+flowchart TD
+  Boot[Boot: NewDomains before Load<br/>seed tip from code (compiled) or empty (dynamic)]
+  Apply[Apply: platformApplyDomain stores + hot-mounts tip]
+  Rebase[Rebase: three-way merge conflict paths]
+  Conflict[Conflict: keep old tip, rebaseStatus=conflict]
+  Revert[Revert: append tip equal to revision n]
+  Delete[Delete: soft-clear tip, data kept]
+  Boot --> Apply --> Rebase --> Conflict
+  Revert -.-> Apply
+  Delete -.-> Apply
+```
+
+### Conflicts and revisions
+
+If code changed under a tip that already has runtime edits, the engine runs a **three-way merge** (ancestor = last `compiled`/`rebase` tip, ours = current tip, theirs = new code): untouched paths auto-take code, and only paths both sides changed become conflicts. Conflicts keep the old tip mounted and set `rebaseStatus=conflict`; resolve in Settings → Domains, or `domain rebase <app>` / `--force` (code wins every conflict). Data-migration gates return structured `migrateHints` + `proposedSpec` for the Domains migrate wizard. Reverting any prior revision stays available.
+
+`kaizengo.domain_revisions` is append-only: `(app, revision)` with the full tip document, `source` (`compiled`, `graphql`, `plugin:<name>`, `revert:<n>`, `restore`), and the computed change list. New writes use layer label `revision` (legacy rows may still say `base` / `overlay`).
+
+| Operation | Effect |
+|-----------|--------|
+| Apply / add-* / set-* / remove-* | New tip revision (full snapshot) |
+| Revert to *n* | New tip equal to the document at *n* (history stays append-only) |
+| Delete | Soft-clear tip: compiled remounts code; dynamic unmounts (data and history kept) |
+| Export | YAML bundle (`kind: kaizengo.domains/v1`) with each runtime tip |
+| Import | Each bundle entry is validated, then applied as a new tip (source `restore`) |
+
+## Domain mutation lifecycle
+
+Mutations validate, migrate, store, and hot-mount domain snapshots through the platform API, reachable from GraphQL and the shell:
+
+| Operation | Effect |
+|-----------|--------|
+| `platformApplyDomain(spec, dryRun, force)` | Validate, migrate, store a tip snapshot, hot-mount (`force` drops removed DDL) |
+| `platformRebaseDomain(app, force, dryRun)` | Three-way merge tip onto pending/current code |
+| `platformRevertDomain(app, revision, dryRun)` | Append a tip equal to that revision |
+| `platformDeleteDomain(app, dryRun)` | Soft-clear tip: remount compiled from code, unmount dynamic (data and history kept) |
+| `platformExportDomains(apps)` / `platformImportDomains(bundle, dryRun)` | Back up / restore tip snapshots |
+
+The shell grammar lives on the server (`internal/runtime/shell`) and is exposed through `platformShell(line)`, so the React SPA, in-web CLI, and native `kaizen` binary share it. ACL is enforced per command exactly as for the SPA. Key commands: `help`, `whoami`, `apps`, `ls`, `describe`, `query`, `run`, `domain list` / `show <app> [--rev N]` / `history <app>`, `domain conflicts <app>` / `rebase <app> [--force]`, `domain apply` / `add-*` / `set-*` / `remove-*` / `diff`, `domain revert` / `delete` / `export` / `import`, `plugins`, `workflow runs` / `show` / `notifications` / `approve`, `gql`. Values are coerced by the argument's GraphQL type (`count=3`, `done=true`, `tags=a,b`, JSON for input objects).
+
+## Workflow lifecycle
+
+Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is declared as `workflows:` on the owning app; `apps/workflow` is the run and approval surface. Sample processes compiled into apps are `procure`, `inventory`, and `billing` (not dynamic domains). The platform exposes `workflow runs` / `show` / `notifications` / `approve` both through GraphQL and the shell.
+
+```mermaid
+flowchart LR
+  Flow[Flow declared via workflows:<br/>on owning app]
+  Step[Step calls command/query by app.name<br/>in-process path like GraphQL]
+  Run[Run surface: apps/workflow]
+  Show[show / notifications / approve]
+  Flow --> Step --> Run
+  Run --> Show
+```
+
+## Plugin lifecycle (external Go apps)
+
+An external app is a separate Go binary served with hashicorp/go-plugin. At boot the host launches each binary listed in `KaizenGo_PLUGINS`. The plugin lifecycle:
+
+1. **Describe itself** — name, version, optional domain document, hook bindings, handler names.
+2. **Provide domain definitions** — applied through the same domain pipeline (source `plugin:<name>`).
+3. **Register Go hooks** — bound as extension handlers on model points (`model.<app>.<model>.beforeCreate`, …), for its own apps or any other app; the host calls the plugin over gRPC.
+4. **Implement handlers** — queries/commands declared without `list`/`create`/… shorthand.
+5. **Call platform services** from hooks through the host broker: `Authorize` (ACL/policy evaluation), `Principal`, record `Get`/`List`/`Create`/`Update`/`Delete`, and domain `Apply`/`Get`.
+
+```mermaid
+flowchart TD
+  Boot[Boot: launch plugins from KaizenGo_PLUGINS]
+  Desc[1. Describe itself]
+  Domain[2. Provide domain definitions]
+  Hooks[3. Register Go hooks]
+  Handlers[4. Implement handlers]
+  Services[5. Call platform services via host broker]
+  Fail[Failure recorded in platformPlugins<br/>unbound + killed on shutdown]
+  Boot --> Desc --> Domain --> Hooks --> Handlers --> Services
+  Handlers -.-> Fail
+```
+
+A plugin that fails to start or apply its domains is recorded with its error in `platformPlugins` and does not stop the platform; its hooks and handlers are unbound and its process is killed when the platform shuts down (including database switches).
+
+Details and the protobuf contract: [gRPC plugins](grpc-plugins.md).
+
+## Authorship
+
+Written by the AI coding agent **Cline** (model **spark-x2.6-4b**) on 2026-01-12, from the project's architecture and lifecycle docs (`docs/architecture.md`, `docs/index.md`, `docs/installation.md`).
+
