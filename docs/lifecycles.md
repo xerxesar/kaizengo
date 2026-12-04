@@ -122,7 +122,7 @@ Mutations validate, migrate, store, and hot-mount domain snapshots through the p
 | Operation | Effect |
 |-----------|--------|
 | `platformApplyDomain(spec, dryRun, force)` | Validate, migrate, store a tip snapshot, hot-mount (`force` drops removed DDL) |
-| `platformRebaseDomain(app, force, dryRun)` | Three-way merge tip onto pending/current code |
+| `platformRebaseDomain(app, force, dryRun, resolutions)` | Three-way merge tip onto pending/current code. `resolutions` is `[{path, side}]` (`ours`/`tip` or `theirs`/`code`). `force` takes code on every conflict path |
 | `platformRevertDomain(app, revision, dryRun)` | Append a tip equal to that revision |
 | `platformDeleteDomain(app, dryRun)` | Soft-clear tip: remount compiled from code, unmount dynamic (data and history kept) |
 | `platformExportDomains(apps)` / `platformImportDomains(bundle, dryRun)` | Back up / restore tip snapshots |

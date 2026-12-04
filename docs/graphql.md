@@ -108,9 +108,9 @@ mutation { updateSettings(locale: "fa", defaultCalendar: "persian", shellTitle: 
 **App Manager** (`apps/appman`)
 
 ```graphql
-query { apps { name title version installed upgrade autoInstall depends } }
+query { apps { name title version installedVersion installed status upgrade autoInstall depends conflictCount pendingMigrations rebaseStatus migratePending migrationConflicts } }
 mutation { installApp(name: "typesense") { name installed version } }
-mutation { upgradeApp(name: "typesense") { name version installedVersion status conflictCount rebaseStatus } }
+mutation { upgradeApp(name: "typesense") { name version installedVersion status conflictCount pendingMigrations rebaseStatus migratePending } }
 mutation { upgradeApp(name: "hellospec", resolutions: "[{\"path\":\"title\",\"side\":\"ours\"}]", force: false, acceptDrift: false) { status conflictCount } }
 ```
 
@@ -119,8 +119,10 @@ A clean upgrade stamps this database's installed label at platform start, for co
 **Domains** (platform meta — see [CLI](cli.md) `domain` / [Architecture](architecture.md))
 
 ```graphql
-query { platformDomains { app revision rebaseStatus loaded error } }
-mutation { platformApplyDomain(app: "crm", doc: "…yaml…", dryRun: true) { changes } }
+query { platformDomains { app revision rebaseStatus conflictCount loaded error } }
+query { platformDomainConflicts(app: "hellospec") { path ancestor ours theirs } }
+mutation { platformApplyDomain(spec: "…yaml…", dryRun: true) { changes } }
+mutation { platformRebaseDomain(app: "hellospec", resolutions: [{ path: "title", side: "ours" }], force: false, dryRun: false) { changes domain { revision rebaseStatus conflictCount } } }
 mutation { platformSetWorkflows(app: "procure", workflows: "- name: purchaseApproval\n  …") { changes migrateRequired } }
 ```
 

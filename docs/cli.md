@@ -173,7 +173,7 @@ View/menu-only tip edits do not ask for migrate. For larger edits, run `domain s
 
 Each apply appends a **revision**: a full tip snapshot. `domain history` is `git log`; `domain show --rev N` is `git show`; `domain revert N` appends a new tip equal to that snapshot.
 
-When you upgrade KaizenGo and compiled `app.yaml` changed under a tip that already has runtime edits, boot three-way-merges against the last compiled/rebase baseline. Clean paths apply automatically; real conflicts quarantine the app on its old tip. Incoming code is **not** tip until rebase:
+When you upgrade KaizenGo and compiled `app.yaml` changed under a tip that already has runtime edits, boot three-way-merges against the last code snapshot: a `source=compiled` tip, a `source=baseline` row from the previous clean rebase, or a legacy base layer. A rebase tip is not that ancestor. Clean paths apply automatically; real conflicts quarantine the app on its old tip. Incoming code is **not** tip until rebase. A clean merge stamps the installed version; a conflict, migration-file drift, or a data-migrate gate leaves the stamp until it is resolved:
 
 ```text
 domain list                          # rebaseStatus / conflictCount
