@@ -27,6 +27,7 @@ type DatabaseEntry struct {
 type Catalog struct {
 	NewPassword        string          `json:"NEW_PASSWORD,omitempty"`
 	MasterPasswordHash string          `json:"master_password_hash"`
+	Default            string          `json:"default"`
 	Databases          []DatabaseEntry `json:"databases"`
 }
 
@@ -70,6 +71,7 @@ func (s *Store) load() error {
 				Name:      name,
 				CreatedAt: time.Now().UTC(),
 			}}
+			s.cat.Default = name
 			if err := s.saveLocked(); err != nil {
 				return err
 			}
@@ -82,6 +84,9 @@ func (s *Store) load() error {
 	}
 	if s.cat.Databases == nil {
 		s.cat.Databases = []DatabaseEntry{}
+	}
+	if s.cat.Default == "" && len(s.cat.Databases) > 0 {
+		s.cat.Default = s.cat.Databases[0].Name
 	}
 	if err := s.processNewPasswordLocked(); err != nil {
 		return err
@@ -247,7 +252,17 @@ func (s *Store) AddDatabase(name string, imported bool) error {
 		Imported:  imported,
 		CreatedAt: time.Now().UTC(),
 	})
+	if s.cat.Default == "" {
+		s.cat.Default = name
+	}
 	return s.saveLocked()
+}
+
+// Default returns the catalog default database (empty if unset).
+func (s *Store) Default() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cat.Default
 }
 
 // RemoveDatabase removes a database from the catalog.
@@ -267,6 +282,12 @@ func (s *Store) RemoveDatabase(name string) error {
 		return fmt.Errorf("database %q not registered", name)
 	}
 	s.cat.Databases = out
+	if s.cat.Default == name {
+		s.cat.Default = ""
+		if len(out) > 0 {
+			s.cat.Default = out[0].Name
+		}
+	}
 	return s.saveLocked()
 }
 

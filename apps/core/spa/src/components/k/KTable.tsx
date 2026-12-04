@@ -33,6 +33,19 @@ export type KTableViewProps<T extends Record<string, unknown> = ModelRecord> = {
   className?: string
 }
 
+function compactColumn(col: { type?: string; key: string }): boolean {
+  const kind = (col.type ?? '').toLowerCase()
+  if (
+    ['date', 'time', 'bool', 'boolean', 'int', 'float', 'number', 'enum', 'selection', 'monetary'].some(
+      (token) => kind.includes(token),
+    )
+  ) {
+    return true
+  }
+  const key = String(col.key).toLowerCase()
+  return key.endsWith('_at') || key.endsWith('_date') || key === 'kind'
+}
+
 const GROUP_HEADER_TONES = [
   'bg-[var(--kg-surface-muted,var(--kg-field-hover))]',
   'bg-[var(--kg-surface)]',
@@ -181,13 +194,20 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
                       'px-3 py-2.5 text-[var(--kg-text)]',
                       colIndex === 0 && 'font-medium',
                       col.mono && 'font-mono text-xs font-normal',
+                      compactColumn(col) ? 'whitespace-nowrap tabular-nums' : 'max-w-[20rem]',
                     )}
                     style={{
                       textAlign: col.align ?? 'left',
                       paddingLeft: colIndex === 0 ? 12 + entry.level * 28 : undefined,
                     }}
                   >
-                    {renderTableCell(row, col)}
+                    {compactColumn(col) ? (
+                      renderTableCell(row, col)
+                    ) : (
+                      <span className="block truncate" title={cellText(row, col)}>
+                        {renderTableCell(row, col)}
+                      </span>
+                    )}
                   </td>
                 ))}
                 {props.actions ? (

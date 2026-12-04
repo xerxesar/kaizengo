@@ -119,6 +119,8 @@ Supported types: `bar`, `line`, `area`, `pie`, `doughnut`, `scatter`, `radar`. S
 
 ```text
 useKQuery → KQueryShell (KSearch + KPagination) → KTableView | KKanbanBoard | KChartView | KPivotView
+
+`KStat` is a count card. Home uses it for unread notifications and mail, linking to those screens.
 ```
 
 - Prefer `query` / `model` props; do not hand-fetch in normal app pages.

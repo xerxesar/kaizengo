@@ -55,13 +55,13 @@ function CanvasContextMenu({
 }) {
   return (
     <div
-      className="fixed z-50 min-w-40 rounded border border-[var(--kg-border)] bg-[var(--kg-surface)] py-1 shadow-lg"
+      className="fixed z-50 min-w-40 rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] py-1 shadow-[var(--kg-shadow)]"
       style={{ left: menu.screenX, top: menu.screenY }}
       role="menu"
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--kg-text-muted)]">
+      <p className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--kg-text-muted)]">
         {t('workflow.editor.context_add')}
       </p>
       {PALETTE_KINDS.map((kind) => (
@@ -69,7 +69,7 @@ function CanvasContextMenu({
           key={kind}
           type="button"
           role="menuitem"
-          className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--kg-text)] hover:bg-[var(--kg-field)]"
+          className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--kg-text)] hover:bg-[var(--kg-surface-hover)]"
           style={{ boxShadow: `inset 3px 0 0 ${kindColor(kind)}` }}
           onClick={() => {
             onPick(kind)
@@ -401,7 +401,7 @@ export default function Editor() {
           <h1 className="text-base font-semibold text-[var(--kg-text)]">{t('workflow.editor.title')}</h1>
           <p className="text-xs text-[var(--kg-text-muted)]">{t('workflow.editor.subtitle_short')}</p>
         </div>
-        <label className="flex flex-col gap-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--kg-text-muted)]">
+        <label className="flex flex-col gap-0.5 text-xs font-medium uppercase tracking-wide text-[var(--kg-text-muted)]">
           {t('workflow.editor.app')}
           <select className={inputClass + ' h-9 min-w-[9rem] text-sm normal-case'} value={app} onChange={(e) => setApp(e.target.value)}>
             {apps.map((row) => (
@@ -411,7 +411,7 @@ export default function Editor() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--kg-text-muted)]">
+        <label className="flex flex-col gap-0.5 text-xs font-medium uppercase tracking-wide text-[var(--kg-text-muted)]">
           {t('workflow.editor.workflow')}
           <select
             className={inputClass + ' h-9 min-w-[9rem] text-sm normal-case'}
@@ -430,7 +430,7 @@ export default function Editor() {
           </select>
         </label>
         {workflow ? (
-          <label className="flex flex-col gap-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--kg-text-muted)]">
+          <label className="flex flex-col gap-0.5 text-xs font-medium uppercase tracking-wide text-[var(--kg-text-muted)]">
             {t('workflow.editor.name')}
             <input
               className={inputClass + ' h-9 min-w-[10rem] text-sm normal-case'}
@@ -445,7 +445,7 @@ export default function Editor() {
               role="status"
               className={
                 'max-w-[18rem] truncate text-sm ' +
-                (saveNote.ok ? 'text-[var(--kg-success,var(--kg-text))]' : 'text-[var(--kg-danger,#b42318)]')
+                (saveNote.ok ? 'text-[var(--kg-success)]' : 'text-[var(--kg-danger)]')
               }
               title={saveNote.text}
             >

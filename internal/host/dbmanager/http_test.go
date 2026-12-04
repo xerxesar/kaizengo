@@ -20,8 +20,7 @@ func TestHTTPSetupLoginAndGate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	swap := NewSwapHandler(BootstrapHandler())
-	rt := NewRuntime(store, swap, func(ctx context.Context, dsn string) (*Platform, error) {
+	rt := NewRuntime(store, func(ctx context.Context, dsn string) (*Platform, error) {
 		return &Platform{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusOK)
 			_, _ = w.Write([]byte("ok:" + dsn))
@@ -123,8 +122,7 @@ func TestHTTPImportMissingDB(t *testing.T) {
 	}
 	t.Setenv("KaizenGo_POSTGRES_DSN", "postgres://nobody:x@127.0.0.1:1/ghost?sslmode=disable")
 
-	swap := NewSwapHandler(BootstrapHandler())
-	rt := NewRuntime(store, swap, func(ctx context.Context, dsn string) (*Platform, error) {
+	rt := NewRuntime(store, func(ctx context.Context, dsn string) (*Platform, error) {
 		return &Platform{Handler: http.NotFoundHandler()}, nil
 	})
 	r := chi.NewRouter()
@@ -173,17 +171,17 @@ func TestHTTPUseRebuild(t *testing.T) {
 	}
 
 	built := 0
-	swap := NewSwapHandler(BootstrapHandler())
-	rt := NewRuntime(store, swap, func(ctx context.Context, dsn string) (*Platform, error) {
+	rt := NewRuntime(store, func(ctx context.Context, dsn string) (*Platform, error) {
 		built++
+		got := dsn
 		return &Platform{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			_, _ = w.Write([]byte("platform"))
+			_, _ = w.Write([]byte("platform:" + got))
 		})}, nil
 	})
 	r := chi.NewRouter()
 	rt.Mount(r)
-	r.NotFound(swap.ServeHTTP)
-	r.MethodNotAllowed(swap.ServeHTTP)
+	r.NotFound(rt.ServeHTTP)
+	r.MethodNotAllowed(rt.ServeHTTP)
 
 	body := bytes.NewBufferString(`{"name":"demo"}`)
 	req := httptest.NewRequest(http.MethodPost, "/web/database/use", body)
@@ -195,8 +193,8 @@ func TestHTTPUseRebuild(t *testing.T) {
 	if built != 1 {
 		t.Fatalf("expected 1 rebuild, got %d", built)
 	}
-	if rt.ActiveName() != "demo" {
-		t.Fatalf("active=%q", rt.ActiveName())
+	if !containsName(rt.LoadedNames(), "demo") {
+		t.Fatalf("loaded=%v", rt.LoadedNames())
 	}
 	var useCookie *http.Cookie
 	for _, c := range res.Result().Cookies() {
@@ -209,8 +207,60 @@ func TestHTTPUseRebuild(t *testing.T) {
 	}
 
 	res = httptest.NewRecorder()
-	r.ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/anything", nil))
-	if res.Body.String() != "platform" {
-		t.Fatalf("swap handler body=%q", res.Body.String())
+	bare := httptest.NewRequest(http.MethodGet, "/anything", nil)
+	r.ServeHTTP(res, bare)
+	if !strings.Contains(res.Body.String(), "/kaizengo") {
+		t.Fatalf("default db body=%q", res.Body.String())
 	}
+	var defCookie *http.Cookie
+	for _, c := range res.Result().Cookies() {
+		if c.Name == ClientDBCookie {
+			defCookie = c
+		}
+	}
+	if defCookie == nil || defCookie.Value != "kaizengo" {
+		t.Fatalf("default cookie %#v", defCookie)
+	}
+
+	res = httptest.NewRecorder()
+	with := httptest.NewRequest(http.MethodGet, "/anything", nil)
+	with.AddCookie(useCookie)
+	r.ServeHTTP(res, with)
+	if res.Body.String() != "platform:postgres://u:p@localhost:6432/demo?sslmode=disable" && !strings.Contains(res.Body.String(), "/demo") {
+		t.Fatalf("dispatch body=%q", res.Body.String())
+	}
+
+	if err := store.AddDatabase("other", true); err != nil {
+		t.Fatal(err)
+	}
+	res = httptest.NewRecorder()
+	other := httptest.NewRequest(http.MethodGet, "/anything", nil)
+	other.AddCookie(&http.Cookie{Name: ClientDBCookie, Value: "other"})
+	r.ServeHTTP(res, other)
+	if !strings.Contains(res.Body.String(), "/other") {
+		t.Fatalf("other db body=%q", res.Body.String())
+	}
+	if built != 3 {
+		t.Fatalf("expected 3 builds, got %d", built)
+	}
+	// First client's platform stays loaded.
+	res = httptest.NewRecorder()
+	again := httptest.NewRequest(http.MethodGet, "/anything", nil)
+	again.AddCookie(useCookie)
+	r.ServeHTTP(res, again)
+	if !strings.Contains(res.Body.String(), "/demo") {
+		t.Fatalf("demo still %q", res.Body.String())
+	}
+	if built != 3 {
+		t.Fatalf("demo rebuilt, builds=%d", built)
+	}
+}
+
+func containsName(names []string, want string) bool {
+	for _, n := range names {
+		if n == want {
+			return true
+		}
+	}
+	return false
 }

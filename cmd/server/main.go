@@ -12,16 +12,16 @@ import (
 
 	_ "kaizengo/apps"
 	authsvc "kaizengo/apps/auth"
-	"kaizengo/internal/runtime/install"
 	"kaizengo/internal/host/auth"
 	"kaizengo/internal/host/dbmanager"
-	"kaizengo/internal/runtime/engine"
 	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/config"
 	_ "kaizengo/internal/platform/drivers"
 	"kaizengo/internal/platform/postgres"
 	"kaizengo/internal/platform/workflow"
 	"kaizengo/internal/plugin"
+	"kaizengo/internal/runtime/engine"
+	app "kaizengo/internal/runtime/install"
 	"kaizengo/internal/runtime/shell"
 
 	"github.com/go-chi/chi/v5"
@@ -29,30 +29,27 @@ import (
 )
 
 func main() {
+	// Load database catalog (list of dbs, master password, etc)
 	store, err := dbmanager.OpenStore(config.DatabasesConfigPath())
 	if err != nil {
 		log.Fatalf("db catalog: %v", err)
 	}
 
+	// Create and configure Chi http router
 	root := chi.NewRouter()
 	root.Use(middleware.Logger)
 	root.Use(middleware.Recoverer)
 
-	swap := dbmanager.NewSwapHandler(dbmanager.BootstrapHandler())
-	rt := dbmanager.NewRuntime(store, swap, buildPlatform)
-	root.Use(rt.CookieMiddleware)
+	rt := dbmanager.NewRuntime(store, buildPlatform)
 
 	rt.Mount(root)
-	// Unmatched paths (/, /app, /auth, …) go to the active platform or bootstrap.
+	// Unmatched paths (/, /app, /auth, …) go to the platform for this request's kg_db cookie.
 	// Do not use Handle("/*") — it can shadow /web/database on some chi trees.
-	root.NotFound(swap.ServeHTTP)
-	root.MethodNotAllowed(swap.ServeHTTP)
-
-	// Selection is client-driven; start in bootstrap until a client activates a DB.
-	rt.EnterBootstrap()
+	root.NotFound(rt.ServeHTTP)
+	root.MethodNotAllowed(rt.ServeHTTP)
 
 	addr := envOr("ADDR", ":8080")
-	log.Printf("listening on %s (database manager — client selects DB)", addr)
+	log.Printf("listening on %s (per-request database from kg_db cookie)", addr)
 
 	srv := &http.Server{Addr: addr, Handler: root}
 	go func() {
@@ -61,9 +58,7 @@ func main() {
 		<-sig
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		if host := rt.CurrentHost(); host != nil {
-			_ = module.Shutdown(shutdownCtx, host)
-		}
+		rt.Shutdown(shutdownCtx)
 		_ = srv.Shutdown(shutdownCtx)
 	}()
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {

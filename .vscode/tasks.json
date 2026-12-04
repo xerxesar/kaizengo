@@ -2,6 +2,15 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "kaizengo: generate",
+      "type": "shell",
+      "command": "go run ./cmd/kaizengo gen-types",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": ["$go"]
+    },
+    {
       "label": "vscode-kaizengo: compile",
       "type": "npm",
       "script": "compile",

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { KAppStatus, SpecLayout } from '@/k'
-import { getCurrentUser, t } from '@/lib'
+import { KAppStatus, KStat, SpecLayout } from '@/k'
+import { getCurrentUser, menuPagePath, navigateApp, t, useWorkflowInbox } from '@/lib'
 
 const helpKeys = {
   welcome: 'kg.help.shell.welcome',
@@ -10,9 +10,34 @@ const helpKeys = {
 
 export default function Home() {
   const currentUser = getCurrentUser()
+  const { notes, mail } = useWorkflowInbox()
+  const unreadNotes = notes.filter((item) => !item.read).length
+  const unreadMail = mail.filter((item) => !item.read).length
 
   return (
     <>
+      <div className="mb-4 flex flex-wrap gap-3">
+        <KStat
+          label={t('shell.inbox.notifications')}
+          value={unreadNotes}
+          hint={t('shell.inbox.unread')}
+          href={menuPagePath('core', 'notifications')}
+          onClick={(event) => {
+            event.preventDefault()
+            navigateApp(menuPagePath('core', 'notifications'))
+          }}
+        />
+        <KStat
+          label={t('shell.inbox.mail')}
+          value={unreadMail}
+          hint={t('shell.inbox.unread')}
+          href={menuPagePath('core', 'mail')}
+          onClick={(event) => {
+            event.preventDefault()
+            navigateApp(menuPagePath('core', 'mail'))
+          }}
+        />
+      </div>
       <div className="mb-4 flex flex-col gap-3">
         <HelpBanner storageKey={helpKeys.welcome} title={t('shell.welcome', currentUser.name)}>
           {t('shell.signed_in', currentUser.email)}

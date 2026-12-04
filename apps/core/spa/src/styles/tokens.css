@@ -42,5 +42,8 @@
   --kg-focus-ring: 2px solid var(--kg-primary);
   --kg-focus-offset: -2px;
 
+  /* Raised control bevel. Themes that want flat controls leave this unset visually. */
+  --kg-bevel: none;
+
   color-scheme: light;
 }

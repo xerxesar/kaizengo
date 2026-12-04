@@ -23,7 +23,7 @@ export function Dialog({ open, onOpenChange, children, className }: DialogProps)
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative z-[9001] flex max-h-[min(90vh,40rem)] w-full max-w-lg flex-col overflow-hidden bg-[var(--kg-surface)] shadow-[var(--kg-shadow-lg)] outline-none',
+          'relative z-[9001] flex max-h-[min(90vh,40rem)] w-full max-w-lg flex-col overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface)] shadow-[var(--kg-shadow-lg)] outline-none',
           className,
         )}
       >

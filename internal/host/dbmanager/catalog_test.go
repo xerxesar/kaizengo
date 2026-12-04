@@ -146,6 +146,9 @@ func TestSeedFromDSNEnv(t *testing.T) {
 	if len(dbs) != 1 || dbs[0].Name != "acme" {
 		t.Fatalf("seed failed: dbs=%v", dbs)
 	}
+	if store.Default() != "acme" {
+		t.Fatalf("default=%q", store.Default())
+	}
 	host, port, user, _, ok := store.ConnectionInfo()
 	if !ok || host != "127.0.0.1" || port != "6432" || user != "u" {
 		t.Fatalf("connection info: %s %s %s ok=%v", host, port, user, ok)

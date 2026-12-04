@@ -8,46 +8,20 @@ import (
 	"time"
 
 	"kaizengo/internal/host/module"
+
+	"golang.org/x/sync/singleflight"
 )
 
 const ClientDBCookie = "kg_db"
 
-// Platform is a fully built application stack for one active database.
+// Platform is a fully built application stack for one database.
 type Platform struct {
 	Handler http.Handler
 	Host    *module.Host
 }
 
-// PlatformBuilder builds (or rebuilds) the full platform for a DSN.
+// PlatformBuilder builds the full platform for a DSN.
 type PlatformBuilder func(ctx context.Context, dsn string) (*Platform, error)
-
-// SwapHandler atomically swaps the active platform HTTP handler.
-type SwapHandler struct {
-	mu sync.RWMutex
-	h  http.Handler
-}
-
-func NewSwapHandler(h http.Handler) *SwapHandler {
-	if h == nil {
-		h = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			http.Error(w, "platform not ready", http.StatusServiceUnavailable)
-		})
-	}
-	return &SwapHandler{h: h}
-}
-
-func (s *SwapHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	s.mu.RLock()
-	h := s.h
-	s.mu.RUnlock()
-	h.ServeHTTP(w, r)
-}
-
-func (s *SwapHandler) Set(h http.Handler) {
-	s.mu.Lock()
-	s.h = h
-	s.mu.Unlock()
-}
 
 // BootstrapHandler redirects browser traffic to the database manager.
 func BootstrapHandler() http.Handler {
@@ -57,27 +31,26 @@ func BootstrapHandler() http.Handler {
 	})
 }
 
-// Runtime owns the catalog, swap handler, and platform rebuild lifecycle.
-// The active database is client-driven (cookie /use), not persisted in the catalog.
+// Runtime owns the catalog and a pool of platforms keyed by database name.
+// Each request is dispatched to the platform named by the kg_db cookie.
 type Runtime struct {
 	Store    *Store
-	Swap     *SwapHandler
 	Build    PlatformBuilder
 	Admin    func() *Admin
 	sessions *sessionStore
 
-	mu     sync.Mutex
-	plat   *Platform
-	active string
+	mu    sync.Mutex
+	plats map[string]*Platform
+	sf    singleflight.Group
 }
 
-// NewRuntime wires catalog + swap + platform builder.
-func NewRuntime(store *Store, swap *SwapHandler, build PlatformBuilder) *Runtime {
+// NewRuntime wires the catalog and platform builder.
+func NewRuntime(store *Store, build PlatformBuilder) *Runtime {
 	rt := &Runtime{
 		Store:    store,
-		Swap:     swap,
 		Build:    build,
 		sessions: newSessionStore(),
+		plats:    map[string]*Platform{},
 	}
 	rt.Admin = func() *Admin {
 		dsn, err := store.AdminDSN()
@@ -89,70 +62,126 @@ func NewRuntime(store *Store, swap *SwapHandler, build PlatformBuilder) *Runtime
 	return rt
 }
 
-// ActiveName returns the database currently serving the platform (empty if bootstrap).
-func (rt *Runtime) ActiveName() string {
+// LoadedNames returns databases whose platforms are currently built.
+func (rt *Runtime) LoadedNames() []string {
 	rt.mu.Lock()
 	defer rt.mu.Unlock()
-	return rt.active
+	names := make([]string, 0, len(rt.plats))
+	for name := range rt.plats {
+		names = append(names, name)
+	}
+	return names
 }
 
-// CurrentHost returns the active platform host, if any.
-func (rt *Runtime) CurrentHost() *module.Host {
+// Host returns the built platform host for name, if loaded.
+func (rt *Runtime) Host(name string) *module.Host {
 	rt.mu.Lock()
 	defer rt.mu.Unlock()
-	if rt.plat == nil {
+	p := rt.plats[name]
+	if p == nil {
 		return nil
 	}
-	return rt.plat.Host
+	return p.Host
 }
 
-// EnterBootstrap shuts down the platform and serves only the DB manager.
-func (rt *Runtime) EnterBootstrap() {
+// Shutdown stops every loaded platform.
+func (rt *Runtime) Shutdown(ctx context.Context) {
 	rt.mu.Lock()
-	defer rt.mu.Unlock()
-	old := rt.plat
-	rt.plat = nil
-	rt.active = ""
-	rt.Swap.Set(BootstrapHandler())
-	if old != nil && old.Host != nil {
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		_ = module.Shutdown(shutdownCtx, old.Host)
-	}
-}
-
-// UseDatabase activates a catalog DB for this process without writing catalog selection.
-func (rt *Runtime) UseDatabase(ctx context.Context, name string) error {
-	if err := ValidateDBName(name); err != nil {
-		return err
-	}
-	if !rt.Store.HasDatabase(name) {
-		return errNotRegistered(name)
-	}
-	rt.mu.Lock()
-	if rt.active == name && rt.plat != nil {
-		rt.mu.Unlock()
-		return nil
-	}
+	plats := rt.plats
+	rt.plats = map[string]*Platform{}
 	rt.mu.Unlock()
-
-	dsn, err := rt.Store.DatabaseDSN(name)
-	if err != nil {
-		return err
+	for _, p := range plats {
+		shutdownPlatform(ctx, p)
 	}
-	return rt.rebuild(ctx, dsn, name, true)
 }
 
-// EnsureFromRequest activates the DB named in the kg_db cookie when present.
-func (rt *Runtime) EnsureFromRequest(ctx context.Context, r *http.Request) error {
+// Release shuts down one database's platform so its connections close.
+func (rt *Runtime) Release(ctx context.Context, name string) {
+	rt.mu.Lock()
+	p := rt.plats[name]
+	delete(rt.plats, name)
+	rt.mu.Unlock()
+	shutdownPlatform(ctx, p)
+}
+
+// UseDatabase builds (or reuses) the platform for name. It does not affect other databases.
+func (rt *Runtime) UseDatabase(ctx context.Context, name string) error {
+	_, err := rt.ensure(ctx, name)
+	return err
+}
+
+// ServeHTTP dispatches to the platform selected by the kg_db cookie.
+// A missing cookie is filled from the catalog default.
+func (rt *Runtime) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	name := ClientDBFromRequest(r)
 	if name == "" {
-		return nil
+		name = rt.Store.Default()
+		if name != "" && rt.Store.HasDatabase(name) {
+			SetClientDBCookie(w, name)
+		}
+	}
+	if name == "" || !rt.Store.HasDatabase(name) {
+		BootstrapHandler().ServeHTTP(w, r)
+		return
+	}
+	plat, err := rt.ensure(r.Context(), name)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		return
+	}
+	plat.Handler.ServeHTTP(w, r)
+}
+
+func (rt *Runtime) ensure(ctx context.Context, name string) (*Platform, error) {
+	if err := ValidateDBName(name); err != nil {
+		return nil, err
 	}
 	if !rt.Store.HasDatabase(name) {
-		return nil
+		return nil, errNotRegistered(name)
 	}
-	return rt.UseDatabase(ctx, name)
+	if p := rt.lookup(name); p != nil {
+		return p, nil
+	}
+	v, err, _ := rt.sf.Do(name, func() (any, error) {
+		if p := rt.lookup(name); p != nil {
+			return p, nil
+		}
+		dsn, err := rt.Store.DatabaseDSN(name)
+		if err != nil {
+			return nil, err
+		}
+		plat, err := rt.Build(ctx, dsn)
+		if err != nil {
+			return nil, err
+		}
+		rt.mu.Lock()
+		defer rt.mu.Unlock()
+		if existing := rt.plats[name]; existing != nil {
+			go shutdownPlatform(context.Background(), plat)
+			return existing, nil
+		}
+		rt.plats[name] = plat
+		return plat, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return v.(*Platform), nil
+}
+
+func (rt *Runtime) lookup(name string) *Platform {
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	return rt.plats[name]
+}
+
+func shutdownPlatform(ctx context.Context, p *Platform) {
+	if p == nil || p.Host == nil {
+		return
+	}
+	shutdownCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	_ = module.Shutdown(shutdownCtx, p.Host)
 }
 
 // ClientDBFromRequest reads the client DB cookie.
@@ -190,43 +219,4 @@ func ClearClientDBCookie(w http.ResponseWriter) {
 
 func errNotRegistered(name string) error {
 	return &apiError{status: http.StatusBadRequest, msg: "database \"" + name + "\" not registered"}
-}
-
-func (rt *Runtime) rebuild(ctx context.Context, dsn, name string, keepOldOnFail bool) error {
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
-
-	old := rt.plat
-	oldActive := rt.active
-	plat, err := rt.Build(ctx, dsn)
-	if err != nil {
-		if !keepOldOnFail || old == nil {
-			rt.plat = nil
-			rt.active = ""
-			rt.Swap.Set(BootstrapHandler())
-		}
-		return err
-	}
-	rt.Swap.Set(plat.Handler)
-	rt.plat = plat
-	rt.active = name
-
-	if old != nil && old.Host != nil {
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		_ = module.Shutdown(shutdownCtx, old.Host)
-		_ = oldActive
-	}
-	return nil
-}
-
-// CookieMiddleware activates the client-selected DB before non-manager requests.
-func (rt *Runtime) CookieMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		path := r.URL.Path
-		if !strings.HasPrefix(path, "/web/database") {
-			_ = rt.EnsureFromRequest(r.Context(), r)
-		}
-		next.ServeHTTP(w, r)
-	})
 }

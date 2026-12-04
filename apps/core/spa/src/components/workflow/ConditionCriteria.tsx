@@ -26,12 +26,12 @@ export function ConditionCriteria({
     <div className="col-span-full flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2 rounded border border-[var(--kg-border)] bg-[var(--kg-bg)]/50 px-3 py-2">
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--kg-text-muted)]">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--kg-text-muted)]">
             {t('workflow.editor.condition_rules')}
           </p>
           <p className="truncate font-mono text-xs text-[var(--kg-text)]">{summary}</p>
           {ruleCount > 1 ? (
-            <p className="text-[10px] text-[var(--kg-text-muted)]">
+            <p className="text-xs text-[var(--kg-text-muted)]">
               {ruleCount} {t('workflow.editor.condition_rules_count')}
             </p>
           ) : null}

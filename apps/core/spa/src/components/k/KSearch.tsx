@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
-import { Bookmark, ChevronRight, Filter, Layers, Search, SearchIcon, X } from 'lucide-react'
+import { Bookmark, ChevronRight, Filter, Layers, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -757,10 +757,8 @@ export function KSearch(props: KSearchProps) {
               </div>
             ) : null}
           </div>
-          <Button type="submit" size="sm" variant="secondary">
-            <SearchIcon className="h-4 w-4" />
-          </Button>
         </form>
+        <div className="flex shrink-0 flex-wrap items-center gap-1">
 
         {/* Filters */}
         <DropdownMenu>
@@ -950,6 +948,7 @@ export function KSearch(props: KSearchProps) {
             Clear
           </Button>
         ) : null}
+        </div>
       </div>
 
       {(hasFilters || hasGroups || hasSearch) ? (

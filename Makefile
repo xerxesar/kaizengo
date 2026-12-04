@@ -1,4 +1,10 @@
-.PHONY: spa-build generate build run spa-dev dev tidy cli kaizen plugins proto new-app db-up db-down db-logs docs docs-build vscode-ext vscode-ext-test vscode-ext-vsix
+.PHONY: spa-build generate build run debug spa-dev dev tidy cli kaizen plugins proto new-app db-up db-down db-logs docs docs-build vscode-ext vscode-ext-test vscode-ext-vsix
+
+# DEBUG=1: disable inlining/optimizations so breakpoints behave (make build|run|dev-server DEBUG=1).
+DEBUG ?= 0
+ifeq ($(DEBUG),1)
+GO_DEBUG_FLAGS := -gcflags="all=-N -l"
+endif
 
 SPA_DIR := apps/core/spa
 
@@ -16,10 +22,40 @@ generate:
 	go run ./cmd/kaizengo gen-types
 
 build: generate spa-build
-	go build -o bin/server ./cmd/server
+	go build $(GO_DEBUG_FLAGS) -o bin/server ./cmd/server
 
 run: generate spa-build
-	go run ./cmd/server
+	go run $(GO_DEBUG_FLAGS) ./cmd/server
+
+# API under Delve (install: go install github.com/go-delve/delve/cmd/dlv@latest).
+# Cursor: Run → "Attach to Server (make debug)" while this runs, set breakpoints, then Continue.
+# SPA=false skips Vite; default starts core Vite (:5173). CONTINUE=true auto-runs (breakpoints need attach first).
+SPA ?= true
+CONTINUE ?= false
+DLV_LISTEN := 127.0.0.1:2345
+ifeq ($(CONTINUE),true)
+DLV_CONTINUE_FLAG := --continue
+endif
+debug: generate
+	@mkdir -p bin
+	go build -gcflags="all=-N -l" -o bin/server.debug ./cmd/server
+	@echo ""
+	@echo "  Delve   → $(DLV_LISTEN) (attach from Cursor before Continue)"
+ifeq ($(SPA),true)
+	@echo "  Shell   → http://localhost:5173/app/"
+	@echo "  API     → http://localhost:8080 (proxied via Vite)"
+else
+	@echo "  API     → http://localhost:8080"
+endif
+	@echo ""
+ifeq ($(SPA),true)
+	@trap 'kill 0' INT TERM EXIT; \
+	(cd $(SPA_DIR) && npm run dev) & \
+	dlv exec ./bin/server.debug --headless --listen=$(DLV_LISTEN) --api-version=2 --accept-multiclient $(DLV_CONTINUE_FLAG); \
+	wait
+else
+	dlv exec ./bin/server.debug --headless --listen=$(DLV_LISTEN) --api-version=2 --accept-multiclient $(DLV_CONTINUE_FLAG)
+endif
 
 dev-spa-core:
 	cd $(SPA_DIR) && npm run dev
@@ -30,7 +66,7 @@ dev-server: generate
 	@echo "  API     → http://localhost:8080 (proxied via Vite)"
 	@echo ""
 	@trap 'kill 0' INT TERM EXIT; \
-	go run ./cmd/server & \
+	go run $(GO_DEBUG_FLAGS) ./cmd/server & \
 	wait
 
 dev-apps: generate

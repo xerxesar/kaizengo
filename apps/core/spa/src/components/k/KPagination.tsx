@@ -203,9 +203,7 @@ export function KPagination(props: KPaginationProps) {
         </Button>
 
         <div className="flex items-center gap-1.5">
-          <span className="text-xxs font-medium uppercase tracking-wide text-[var(--kg-text-muted)]">
-            Size
-          </span>
+          <span className="text-xs font-medium text-[var(--kg-text-muted)]">Rows</span>
           {sizeEditing ? (
             <form onSubmit={submitSize}>
               <label className="sr-only" htmlFor={sizeInputId}>

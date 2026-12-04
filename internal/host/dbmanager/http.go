@@ -73,8 +73,10 @@ func (rt *Runtime) handleStatus(w http.ResponseWriter, r *http.Request) {
 	payload := map[string]any{
 		"needs_setup": needsSetup,
 		"unlocked":    unlocked,
-		"active":      rt.ActiveName(),
+		"active":      ClientDBFromRequest(r),
 		"client_db":   ClientDBFromRequest(r),
+		"loaded":      rt.LoadedNames(),
+		"default":     rt.Store.Default(),
 	}
 	if !unlocked {
 		writeJSON(w, http.StatusOK, payload)
@@ -100,8 +102,9 @@ func (rt *Runtime) handleStatus(w http.ResponseWriter, r *http.Request) {
 func (rt *Runtime) handleList(w http.ResponseWriter, r *http.Request) {
 	dbs := rt.Store.List()
 	writeJSON(w, http.StatusOK, map[string]any{
-		"active":    rt.ActiveName(),
+		"active":    ClientDBFromRequest(r),
 		"client_db": ClientDBFromRequest(r),
+		"loaded":    rt.LoadedNames(),
 		"databases": dbs,
 	})
 }
@@ -262,15 +265,10 @@ func (rt *Runtime) handleDuplicate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ctx := r.Context()
-	wasActive := rt.ActiveName() == source
-	if wasActive {
-		rt.EnterBootstrap()
-	}
+	// Template copy needs the source free of this process's connections.
+	rt.Release(ctx, source)
 
 	if err := rt.Admin().DuplicateDatabase(ctx, source, name); err != nil {
-		if wasActive {
-			_ = rt.UseDatabase(ctx, source)
-		}
 		writeErr(w, err)
 		return
 	}
@@ -284,11 +282,6 @@ func (rt *Runtime) handleDuplicate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		SetClientDBCookie(w, name)
-	} else if wasActive {
-		if err := rt.UseDatabase(ctx, source); err != nil {
-			writeErr(w, fmt.Errorf("duplicated but failed to reactivate source: %w", err))
-			return
-		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "name": name})
 }
@@ -302,15 +295,12 @@ func (rt *Runtime) handleDrop(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := strings.TrimSpace(body.Name)
-	if rt.ActiveName() == name {
-		writeErr(w, &apiError{status: http.StatusBadRequest, msg: "cannot drop the active database; switch to another first"})
-		return
-	}
 	if !rt.Store.HasDatabase(name) {
 		writeErr(w, &apiError{status: http.StatusBadRequest, msg: fmt.Sprintf("database %q not registered", name)})
 		return
 	}
 	ctx := r.Context()
+	rt.Release(ctx, name)
 	if err := rt.Store.RemoveDatabase(name); err != nil {
 		writeErr(w, err)
 		return

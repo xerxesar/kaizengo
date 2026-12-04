@@ -63,11 +63,11 @@ function shellStyle(kind: string, color: string, active: boolean): CSSProperties
 function ConditionNodeBody({ data }: { data: FlowNode['data'] }) {
   return (
     <>
-      <span className="block text-[7px] font-semibold uppercase leading-none tracking-wide text-[var(--kg-primary)]">
+      <span className="block text-xs font-semibold uppercase leading-none tracking-wide text-[var(--kg-primary)]">
         {paletteLabel('condition')}
       </span>
-      <div className="mt-0.5 line-clamp-1 text-[8px] font-medium leading-tight text-[var(--kg-text-muted)]">{data.title}</div>
-      <div className="mt-1 line-clamp-4 break-all font-mono text-[7px] leading-[1.15] text-[var(--kg-text)]">
+      <div className="mt-0.5 line-clamp-1 text-xs font-medium leading-tight text-[var(--kg-text-muted)]">{data.title}</div>
+      <div className="mt-1 line-clamp-4 break-all font-mono text-xs leading-snug text-[var(--kg-text)]">
         {data.detail || '…'}
       </div>
     </>
@@ -81,7 +81,7 @@ function NodeBody({ data, compact }: { data: FlowNode['data']; compact?: boolean
         className={
           'block font-semibold uppercase tracking-wide ' +
           kindClass(data.kind) +
-          (compact ? ' text-[9px]' : ' text-[10px]')
+          ' text-xs'
         }
       >
         {data.kind === 'trigger' ? t('workflow.editor.start') : paletteLabel(data.kind as PaletteKind)}
@@ -132,10 +132,10 @@ export function FlowNodeView({ data }: NodeProps<FlowNode>) {
           className={handleClass}
           style={handleStyle(color, { top: '68%' })}
         />
-        <span className="pointer-events-none absolute -right-7 top-[28%] text-[9px] font-semibold uppercase text-[var(--kg-text-muted)]">
+        <span className="pointer-events-none absolute -right-7 top-[28%] text-xs font-semibold uppercase text-[var(--kg-text-muted)]">
           yes
         </span>
-        <span className="pointer-events-none absolute -right-6 top-[62%] text-[9px] font-semibold uppercase text-[var(--kg-text-muted)]">
+        <span className="pointer-events-none absolute -right-6 top-[62%] text-xs font-semibold uppercase text-[var(--kg-text-muted)]">
           no
         </span>
       </div>

@@ -45,7 +45,7 @@ function SelectionBadge({ kind }: { kind: 'trigger' | PaletteKind }) {
   return (
     <span
       className={
-        'rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ' + tone
+        'rounded-[var(--kg-radius)] border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ' + tone
       }
     >
       {label}
@@ -56,7 +56,7 @@ function SelectionBadge({ kind }: { kind: 'trigger' | PaletteKind }) {
 function InspectorSection({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section className="border-t border-[var(--kg-border)] pt-3 first:border-0 first:pt-0">
-      <h3 className="mb-2 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--kg-text-muted)]">
+      <h3 className="mb-2 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[var(--kg-text-muted)]">
         {title}
         {hint ? <Hint text={hint} /> : null}
       </h3>

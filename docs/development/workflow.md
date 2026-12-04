@@ -38,6 +38,9 @@ make dev-apps         # Vite shell only
 make generate         # Regenerate apps/*/__types__ and locale/template.pot
 make spa-build        # production SPA build
 make run              # production build + Go (no HMR)
+make debug            # Delve (:2345) + Vite shell (:5173)
+make debug SPA=false  # Delve + API only (no Vite)
+make run DEBUG=1      # go run without optimizations (breakpoints)
 ```
 
 All app views (`apps/*/views/*.page.tsx`) compile into the **single** central SPA via the view registry — there is no per-app Vite bundle or `make dev APP=…` flag.
@@ -58,6 +61,14 @@ make dev-apps
 ```
 
 ## Debugging
+
+### Go API (Cursor / VS Code)
+
+**Easiest:** Run and Debug → **Debug Server** (starts the API under Delve with HMR off). Set breakpoints, then F5.
+
+**With Vite:** Terminal 1: `make debug` (Delve + shell). Run and Debug → **Attach to Server (make debug)** → set breakpoints → **Continue** (F5). Do not use `make debug CONTINUE=true` unless you attach before startup code runs.
+
+Requires the [Go extension](https://marketplace.visualstudio.com/items?itemName=golang.go) and `dlv` (`go install github.com/go-delve/delve/cmd/dlv@latest`).
 
 | Layer | Where to look |
 |-------|----------------|
@@ -90,7 +101,7 @@ If you set `KaizenGo_POSTGRES_DSN` manually in fish, use:
 set -x KaizenGo_POSTGRES_DSN 'postgres://kaizengo:kaizengo@localhost:6432/kaizengo?sslmode=disable'
 ```
 
-A bad or unreachable selected database puts the server into **bootstrap mode**: only the [database manager](../tutorial/run-the-platform.md#database-manager) is served until you select a working DB. Selecting a database hot-rebuilds the platform in-process (no process restart).
+Each request is served by the platform for the database named in the `kg_db` cookie. Platforms are built lazily and kept in a per-process pool, so two browsers can use two databases on the same server. A request with no cookie is assigned the catalog `default` database and the cookie is set. An unknown name is redirected to the [database manager](../tutorial/run-the-platform.md#database-manager), where the user can pick another database. A database that fails to start returns 503 for that request only.
 
 Data persists in the `kaizengo_pgdata` Docker volume. App schemas are created when an app is **installed** or **upgraded** (App Manager), and again on boot for already-installed apps (pending SQL only).
 

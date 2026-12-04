@@ -5,6 +5,7 @@ export {
   KForm,
   KFormField,
   KStatus,
+  KStat,
   KTable,
   KTableView,
   KChart,
