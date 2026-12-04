@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { fetchModelViews, type ModelView } from '@/lib/model-client'
 import { usePageView } from '@/lib/page-view'
-import { BarChart3, Columns3, Grid3x3, Table2 } from 'lucide-react'
+import { BarChart3, Columns3, Grid3x3, List, Table2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -46,7 +46,7 @@ import {
 import { recordIdOf, useScreenRecordOptional } from './k-screen-record'
 import { useCollectionViewParam } from './url-state'
 
-export type KCollectionView = 'table' | 'kanban' | 'chart' | 'pivot'
+export type KCollectionView = 'table' | 'kanban' | 'chart' | 'pivot' | 'simple'
 
 export type KCollectionChartConfig = {
   /** Prefer a named appspec chart preset when available. */
@@ -221,6 +221,7 @@ const VIEW_META: Record<
   kanban: { label: 'Kanban', icon: Columns3 },
   chart: { label: 'Chart', icon: BarChart3 },
   pivot: { label: 'Pivot', icon: Grid3x3 },
+  simple: { label: 'List', icon: List },
 }
 
 function normalizeViews(views?: KCollectionView[]): KCollectionView[] {
@@ -245,7 +246,7 @@ function ViewToggle(props: {
 
   return (
     <div
-      className="inline-flex shrink-0 overflow-hidden border border-[var(--kg-border)]"
+      className="inline-flex shrink-0 overflow-hidden rounded-[var(--kg-radius)] border border-[var(--kg-border)]"
       role="group"
       aria-label="Collection view"
     >
@@ -260,11 +261,11 @@ function ViewToggle(props: {
             variant={props.view === id ? 'secondary' : 'ghost'}
             aria-pressed={props.view === id}
             aria-label={meta.label}
-            className="px-2"
+            className="!rounded-none px-2.5"
             onClick={() => props.onChange(id)}
           >
             <Icon className="size-4" aria-hidden />
-            <span className="sr-only">{meta.label}</span>
+            {meta.label}
           </Button>
         )
       })}
@@ -402,7 +403,7 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     onerror: props.onerror,
   })
   const specViews = (kq.view?.views ?? []).filter((item): item is KCollectionView =>
-    item === 'table' || item === 'kanban' || item === 'chart' || item === 'pivot',
+    item === 'table' || item === 'kanban' || item === 'chart' || item === 'pivot' || item === 'simple',
   )
   const availableViews = useMemo(
     () => normalizeViews(props.views ?? (specViews.length ? specViews : undefined)),
@@ -618,6 +619,7 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
         />
       ) : (
         <KTableView
+          type={view === 'simple' ? 'simple' : 'full'}
           columns={columns}
           rows={items}
           groupBy={kq.groupByFields}

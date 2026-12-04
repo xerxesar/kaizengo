@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { applyLocale, Card, FormActions } from '@/lib'
+import { applyLocale, Card, FormActions, FormSection, getTheme, setTheme, t, THEMES, type ThemeId } from '@/lib'
 import { KAppStatus } from '@/k'
 import { fetchSettings, updateSettings, type PlatformSettings } from '../lib/graphql'
 
@@ -126,7 +126,7 @@ export default function General() {
           <Progress indeterminate className="w-48 max-w-full" />
         </div>
       ) : settings ? (
-        <Card>
+        <Card className="max-w-lg">
           <form className="flex max-w-md flex-col gap-5" onSubmit={submit}>
             <div className="flex min-w-[12rem] flex-1 flex-col gap-1">
               <Label>{settings.labels.locale}</Label>
@@ -164,6 +164,26 @@ export default function General() {
           </form>
         </Card>
       ) : null}
+
+      <Card className="max-w-lg" title={t('identity.settings.appearance')}>
+        <FormSection title={t('identity.settings.theme')} description={t('identity.settings.theme_desc')}>
+          <div className="flex max-w-md flex-col gap-1">
+            <Label>{t('identity.settings.theme_label')}</Label>
+            <Select value={getTheme()} onValueChange={(value) => setTheme(value as ThemeId)}>
+              <SelectTrigger aria-label={t('identity.settings.theme_label')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {THEMES.map((theme) => (
+                  <SelectItem key={theme.id} value={theme.id}>
+                    {theme.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </FormSection>
+      </Card>
 
       <KAppStatus />
     </>

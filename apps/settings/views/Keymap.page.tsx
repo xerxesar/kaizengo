@@ -46,7 +46,7 @@ function KeymapBindingRow(props: RowProps) {
         <div className="font-medium">{keymapLabelFor(props.binding)}</div>
         <div className="text-xs text-[var(--kg-text-muted)]">{props.binding.id}</div>
       </div>
-      <kbd className="min-w-[6rem] rounded border border-[var(--kg-border)] px-2 py-1 text-center font-mono text-xs">
+      <kbd className="min-w-[6rem] rounded-[var(--kg-radius)] border border-[var(--kg-border)] px-2 py-1 text-center font-mono text-xs">
         {liveDisplay}
       </kbd>
       <div className="flex gap-2">

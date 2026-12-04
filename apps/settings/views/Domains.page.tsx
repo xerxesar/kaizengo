@@ -331,7 +331,7 @@ export default function Domains() {
         <Label htmlFor="domain-app">{t('settings.domains.app')}</Label>
         <select
           id="domain-app"
-          className="h-10 rounded border border-[var(--kg-border-strong)] bg-[var(--kg-surface)] px-3 text-sm"
+          className="h-10 rounded-[var(--kg-radius)] border border-[var(--kg-border-strong)] bg-[var(--kg-surface)] px-3 text-sm"
           value={app}
           onChange={(e) => setApp(e.target.value)}
         >
@@ -539,7 +539,7 @@ function Side(props: { label: string; value: string; active?: boolean; onPick?: 
       disabled={!props.onPick}
       onClick={props.onPick}
       className={cn(
-        'rounded border p-2 text-left',
+        'rounded-[var(--kg-radius)] border p-2 text-left',
         props.active ? 'border-[var(--kg-primary)] bg-[var(--kg-surface-hover)]' : 'border-[var(--kg-border)]',
         props.onPick ? 'cursor-pointer' : 'cursor-default opacity-80',
       )}

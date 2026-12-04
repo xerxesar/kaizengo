@@ -51,6 +51,59 @@ func (a *Admin) maintenanceDSN() (string, error) {
 	return cloned.String(), nil
 }
 
+// PostgresStatus is a live snapshot of the Postgres server behind the platform DSN.
+type PostgresStatus struct {
+	Version        string             `json:"version"`
+	Connections    int                `json:"connections"`
+	MaxConnections int                `json:"max_connections"`
+	Databases      []PostgresDatabase `json:"databases"`
+}
+
+// PostgresDatabase is one non-template database and its on-disk size.
+type PostgresDatabase struct {
+	Name      string `json:"name"`
+	SizeBytes int64  `json:"size_bytes"`
+}
+
+// ServerStatus reads version, connection counts, and database sizes.
+func (a *Admin) ServerStatus(ctx context.Context) (*PostgresStatus, error) {
+	out := &PostgresStatus{Databases: []PostgresDatabase{}}
+	err := a.withPool(ctx, func(pool *pgxpool.Pool) error {
+		var conns, maxConns int64
+		if err := pool.QueryRow(ctx, `
+			SELECT current_setting('server_version'),
+			       (SELECT count(*) FROM pg_stat_activity),
+			       current_setting('max_connections')::bigint
+		`).Scan(&out.Version, &conns, &maxConns); err != nil {
+			return err
+		}
+		out.Connections = int(conns)
+		out.MaxConnections = int(maxConns)
+		rows, err := pool.Query(ctx, `
+			SELECT datname, pg_database_size(datname)
+			FROM pg_database
+			WHERE NOT datistemplate
+			ORDER BY pg_database_size(datname) DESC, datname
+		`)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var db PostgresDatabase
+			if err := rows.Scan(&db.Name, &db.SizeBytes); err != nil {
+				return err
+			}
+			out.Databases = append(out.Databases, db)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DatabaseExists reports whether a database exists on the server.
 func (a *Admin) DatabaseExists(ctx context.Context, name string) (bool, error) {
 	if err := ValidateDBName(name); err != nil {

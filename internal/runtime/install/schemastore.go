@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -52,8 +53,10 @@ func (s *SchemaStore) EnsureBootstrap(ctx context.Context) error {
 		fmt.Sprintf(`CREATE SCHEMA IF NOT EXISTS %s`, quoteIdent(s.schema)),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
 			version TEXT PRIMARY KEY,
-			applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+			applied_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+			checksum TEXT NOT NULL DEFAULT ''
 		)`, s.t("schema_migrations")),
+		fmt.Sprintf(`ALTER TABLE %s ADD COLUMN IF NOT EXISTS checksum TEXT NOT NULL DEFAULT ''`, s.t("schema_migrations")),
 	}
 	for _, stmt := range stmts {
 		if _, err := s.pool.Exec(ctx, stmt); err != nil {
@@ -64,36 +67,88 @@ func (s *SchemaStore) EnsureBootstrap(ctx context.Context) error {
 }
 
 // ApplyMigrations applies pending SQL files keyed by version string.
+// checksums maps a version to the hash of the source file. An empty checksum
+// on an already-applied row is filled in so a later edit can be detected.
+// A checksum that no longer matches the file is left unchanged; the file is
+// not run again.
 func (s *SchemaStore) ApplyMigrations(ctx context.Context, migrationSQL map[string]string) error {
+	return s.ApplyMigrationsChecksums(ctx, migrationSQL, nil)
+}
+
+// ApplyMigrationsChecksums is ApplyMigrations with caller-supplied file hashes.
+// Missing hashes are computed from migrationSQL.
+func (s *SchemaStore) ApplyMigrationsChecksums(ctx context.Context, migrationSQL, checksums map[string]string) error {
 	keys := make([]string, 0, len(migrationSQL))
 	for k := range migrationSQL {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
 	for _, ver := range keys {
-		var exists bool
-		row := s.pool.QueryRow(ctx, fmt.Sprintf(`SELECT EXISTS(SELECT 1 FROM %s WHERE version = $1)`, s.t("schema_migrations")), ver)
-		if err := row.Scan(&exists); err != nil {
-			return err
+		sum := ""
+		if checksums != nil {
+			sum = checksums[ver]
 		}
-		if exists {
+		if sum == "" {
+			sum = Checksum(migrationSQL[ver])
+		}
+		var stored string
+		err := s.pool.QueryRow(ctx, fmt.Sprintf(`SELECT checksum FROM %s WHERE version = $1`, s.t("schema_migrations")), ver).Scan(&stored)
+		if errors.Is(err, pgx.ErrNoRows) {
+			tx, txErr := s.pool.BeginTx(ctx, pgx.TxOptions{})
+			if txErr != nil {
+				return txErr
+			}
+			if _, txErr = tx.Exec(ctx, migrationSQL[ver]); txErr != nil {
+				_ = tx.Rollback(ctx)
+				return txErr
+			}
+			if _, txErr = tx.Exec(ctx, fmt.Sprintf(`INSERT INTO %s(version, checksum) VALUES($1, $2)`, s.t("schema_migrations")), ver, sum); txErr != nil {
+				_ = tx.Rollback(ctx)
+				return txErr
+			}
+			if txErr = tx.Commit(ctx); txErr != nil {
+				return txErr
+			}
 			continue
 		}
-		tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{})
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, migrationSQL[ver]); err != nil {
-			_ = tx.Rollback(ctx)
-			return err
+		if stored == "" && sum != "" {
+			if _, err := s.pool.Exec(ctx, fmt.Sprintf(`UPDATE %s SET checksum = $2 WHERE version = $1 AND checksum = ''`, s.t("schema_migrations")), ver, sum); err != nil {
+				return err
+			}
 		}
-		if _, err := tx.Exec(ctx, fmt.Sprintf(`INSERT INTO %s(version) VALUES($1)`, s.t("schema_migrations")), ver); err != nil {
-			_ = tx.Rollback(ctx)
-			return err
+	}
+	return nil
+}
+
+// AppliedChecksums returns schema_migrations.version → checksum.
+func (s *SchemaStore) AppliedChecksums(ctx context.Context) (map[string]string, error) {
+	rows, err := s.pool.Query(ctx, fmt.Sprintf(`SELECT version, checksum FROM %s`, s.t("schema_migrations")))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var ver, sum string
+		if err := rows.Scan(&ver, &sum); err != nil {
+			return nil, err
 		}
-		if err := tx.Commit(ctx); err != nil {
-			return err
-		}
+		out[ver] = sum
+	}
+	return out, rows.Err()
+}
+
+// SetChecksum records the current file hash for one applied migration.
+func (s *SchemaStore) SetChecksum(ctx context.Context, version, checksum string) error {
+	tag, err := s.pool.Exec(ctx, fmt.Sprintf(`UPDATE %s SET checksum = $2 WHERE version = $1`, s.t("schema_migrations")), version, checksum)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("migration %s is not applied", version)
 	}
 	return nil
 }

@@ -92,7 +92,7 @@ function QueryPreview({
 
 function QueryOutputBar({ children }: { children: ReactNode }) {
   return (
-    <div className="border border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))] px-3 py-2 text-sm leading-relaxed">
+    <div className="overflow-hidden rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))] px-3 py-2 text-sm leading-relaxed">
       <div className="mb-1 text-xxs font-semibold uppercase tracking-wide text-[var(--kg-text-muted)]">
         Generated query
       </div>
@@ -122,7 +122,7 @@ function LeafRow({
       : String(leaf.value).replace(/^%|%$/g, '')
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border border-[var(--kg-border)] bg-[var(--kg-surface)] px-2 py-1.5">
+    <div className="flex flex-wrap items-center gap-2 rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] px-2 py-1.5">
       <Select
         value={leaf.field}
         onValueChange={(key) => {

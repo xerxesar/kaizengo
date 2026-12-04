@@ -10,7 +10,7 @@ export const Checkbox = React.forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      'flex h-4 w-4 items-center justify-center border border-[var(--kg-border-strong)] bg-[var(--kg-field)] data-[state=checked]:border-[var(--kg-primary)] data-[state=checked]:bg-[var(--kg-primary)] data-[state=checked]:text-[var(--kg-text-on-color)]',
+      'flex h-4 w-4 items-center justify-center rounded-[var(--kg-radius-sm)] border border-[var(--kg-border-strong)] bg-[var(--kg-field)] data-[state=checked]:border-[var(--kg-primary)] data-[state=checked]:bg-[var(--kg-primary)] data-[state=checked]:text-[var(--kg-text-on-color)]',
       className,
     )}
     {...props}

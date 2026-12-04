@@ -27,6 +27,9 @@ Odoo-style manager (create / import / select / duplicate / drop / backup / resto
 | URL | Role |
 |-----|------|
 | http://localhost:8080/web/database/manager | Manager UI (also linked from the login page) |
+| http://localhost:8080/web/database/manager#server | Server load, memory, and Postgres |
+
+After the master password unlocks the manager, a sidebar switches between database management and server management. The database page includes a load summary. The server page shows host load, memory, the Go process, loaded platforms, and Postgres sizes (`GET /web/database/server`, session required).
 
 The catalog (database names, selection, master password hash) lives in `.kaizengo/databases.json` (override with `KaizenGo_DATABASES_CONFIG`). Server connection settings stay in `KaizenGo_POSTGRES_DSN` — they are not stored in the catalog. To set the master password without the UI, put plaintext in `NEW_PASSWORD` and restart once — it is hashed and cleared automatically.
 

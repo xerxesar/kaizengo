@@ -57,7 +57,7 @@ export function KAppStatus(props: Props) {
           <Progress indeterminate className="w-48 max-w-full" />
         </div>
       ) : (
-        <section className="border border-[var(--kg-border)] bg-[var(--kg-surface)]">
+        <section className="overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface)]">
           <header className="flex items-center justify-between border-b border-[var(--kg-border)] px-5 py-4">
             <h3 className="text-sm font-semibold text-[var(--kg-text)]">{t(`${appName}.ping`)}</h3>
           </header>

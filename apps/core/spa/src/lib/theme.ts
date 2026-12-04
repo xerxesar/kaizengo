@@ -1,4 +1,4 @@
-export type ThemeId = 'carbon' | 'carbon-dark' | 'kaizen'
+export type ThemeId = 'carbon' | 'carbon-dark' | 'kaizen' | 'modern' | 'modern-dark'
 export type ThemeMode = 'light' | 'dark'
 
 export type ThemeDef = {
@@ -10,10 +10,13 @@ export type ThemeDef = {
 export const THEMES: ThemeDef[] = [
   { id: 'carbon', label: 'Carbon (Light)', mode: 'light' },
   { id: 'carbon-dark', label: 'Carbon (Dark)', mode: 'dark' },
-  { id: 'kaizen', label: 'KaizenGo Brand', mode: 'light' },
+  { id: 'kaizen', label: 'Kaizen', mode: 'light' },
+  { id: 'modern', label: 'Modern (Light)', mode: 'light' },
+  { id: 'modern-dark', label: 'Modern (Dark)', mode: 'dark' },
 ]
 
 const STORAGE_KEY = 'kg-theme'
+const DEFAULT_THEME: ThemeId = 'modern-dark'
 const VALID: ThemeId[] = THEMES.map((t) => t.id)
 
 function isThemeId(v: string | undefined): v is ThemeId {
@@ -28,12 +31,13 @@ export function getThemeMode(id: ThemeId = getTheme()): ThemeMode {
   return getThemeDef(id).mode
 }
 
-export function themeIconHref(mode: ThemeMode = getThemeMode()): string {
-  return mode === 'dark' ? '/static/icon-mono-dark.png' : '/static/icon-mono.png'
+export function themeIconHref(id: ThemeId = getTheme()): string {
+  if (id === 'kaizen') return '/static/icon.png'
+  return getThemeMode(id) === 'dark' ? '/static/icon-mono-dark.png' : '/static/icon-mono.png'
 }
 
-function applyFavicon(mode: ThemeMode) {
-  const href = themeIconHref(mode)
+function applyFavicon(id: ThemeId) {
+  const href = themeIconHref(id)
   document.querySelectorAll('link[rel="icon"]').forEach((el) => el.remove())
   const link = document.createElement('link')
   link.rel = 'icon'
@@ -47,7 +51,7 @@ export function setTheme(id: ThemeId) {
   const mode = getThemeMode(id)
   document.documentElement.dataset.kgTheme = id
   document.documentElement.dataset.kgThemeMode = mode
-  applyFavicon(mode)
+  applyFavicon(id)
   try {
     localStorage.setItem(STORAGE_KEY, id)
   } catch {
@@ -65,11 +69,11 @@ export function getTheme(): ThemeId {
   } catch {
     /* ignore */
   }
-  return 'carbon'
+  return DEFAULT_THEME
 }
 
-/** Call once at app startup. Defaults to IBM Carbon light theme. */
-export function initTheme(preferred: ThemeId = 'carbon') {
+/** Call once at app startup. A saved choice wins; otherwise Modern (Dark). */
+export function initTheme(preferred: ThemeId = DEFAULT_THEME) {
   const theme = getTheme() || preferred
   setTheme(theme)
 }

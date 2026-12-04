@@ -50,7 +50,7 @@ export const CHART_TYPE_LABELS: Record<ChartType, string> = {
 
 export function EmptyChart(props: { message: string }) {
   return (
-    <div className="rounded border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
+    <div className="rounded-[var(--kg-radius)] border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
       <p className="text-base font-medium text-[var(--kg-text)]">{props.message}</p>
     </div>
   )
@@ -303,7 +303,7 @@ export function ChartCanvas(props: {
   }
 
   return (
-    <div className={cn('border border-[var(--kg-border)] bg-[var(--kg-surface)] p-4', props.className)}>
+    <div className={cn('overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface)] p-4', props.className)}>
       <EChartsHost option={option} height={props.height ?? 320} />
     </div>
   )

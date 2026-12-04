@@ -26,7 +26,7 @@ export function KStat(props: KStatProps) {
     </>
   )
   const className = cn(
-    'block min-w-[10rem] flex-1 border border-[var(--kg-border)] bg-[var(--kg-surface)] px-4 py-3 text-left',
+    'block min-w-[10rem] flex-1 rounded-[var(--kg-radius)] border border-[var(--kg-border)] border-s-[3px] border-s-[var(--kg-primary)] bg-[var(--kg-surface)] px-4 py-3 text-left shadow-[var(--kg-shadow-sm)]',
     (props.href || props.onClick) && 'hover:bg-[var(--kg-surface-hover)]',
     props.className,
   )

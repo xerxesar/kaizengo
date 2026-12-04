@@ -56,11 +56,13 @@ export function KQueryShell(props: KQueryShellProps) {
           <Progress indeterminate className="w-48 max-w-full" />
         </div>
       ) : empty ? (
-        <div className="border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-5 py-10 text-center">
+        <div className="border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-5 py-10 text-center rounded-[var(--kg-radius-lg)]">
           <p className="text-sm font-medium text-[var(--kg-text)]">
             {props.emptyMessage ?? 'No records found'}
           </p>
-          <p className="mt-1 text-sm text-[var(--kg-text-muted)]">Try another search or clear filters.</p>
+          <p className="mt-1 text-sm text-[var(--kg-text-muted)]">
+            {kq.searchable ? 'Try another search or clear filters.' : 'Nothing here yet.'}
+          </p>
         </div>
       ) : (
         props.children

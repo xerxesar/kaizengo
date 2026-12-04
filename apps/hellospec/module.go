@@ -6,9 +6,9 @@ import (
 	"context"
 	"fmt"
 
-	"kaizengo/internal/runtime/engine"
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/engine"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -16,7 +16,7 @@ import (
 func init() {
 	app := engine.New(engine.Options{
 		AppName: "hellospec",
-		Version: "0.5.1",
+		Version: "0.5.2",
 		Setup:   registerDomainMigrations,
 	})
 	module.Register(app.Hooks("greeting", greetingHooks()))

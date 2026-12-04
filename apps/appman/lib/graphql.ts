@@ -26,11 +26,19 @@ export type AppRow = {
   upgrade: boolean
   status: string
   depends: string
+  conflictCount: number
+  pendingMigrations: number
+  rebaseStatus: string
+  migratePending: boolean
+  conflicts: string
+  migrationConflicts: string
 }
 
 const fields = `
   id name title summary version installedVersion
   installed loaded autoInstall upgrade status depends
+  conflictCount pendingMigrations rebaseStatus migratePending
+  conflicts migrationConflicts
 `
 
 export function installApp(name: string) {
@@ -40,9 +48,17 @@ export function installApp(name: string) {
   ).then((d) => d.appmanInstallApp)
 }
 
-export function upgradeApp(name: string) {
+export type UpgradeOptions = {
+  resolutions?: string
+  force?: boolean
+  acceptDrift?: boolean
+}
+
+export function upgradeApp(name: string, opts?: UpgradeOptions) {
   return gql<{ appmanUpgradeApp: AppRow }>(
-    `mutation ($name: String!) { appmanUpgradeApp(name: $name) { ${fields} } }`,
-    { name },
+    `mutation ($name: String!, $resolutions: String, $force: Boolean, $acceptDrift: Boolean) {
+      appmanUpgradeApp(name: $name, resolutions: $resolutions, force: $force, acceptDrift: $acceptDrift) { ${fields} }
+    }`,
+    { name, resolutions: opts?.resolutions ?? null, force: opts?.force ?? false, acceptDrift: opts?.acceptDrift ?? false },
   ).then((d) => d.appmanUpgradeApp)
 }

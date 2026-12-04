@@ -202,7 +202,7 @@ msgstr ""
 msgid "shell.inbox.empty"
 msgstr ""
 
-#: app.yaml spa/src/components/shell/Inbox.tsx
+#: app.yaml spa/src/components/shell/Inbox.tsx views/Home.page.tsx
 msgid "shell.inbox.mail"
 msgstr ""
 
@@ -210,12 +210,16 @@ msgstr ""
 msgid "shell.inbox.mark_all_read"
 msgstr ""
 
-#: app.yaml spa/src/components/shell/Inbox.tsx
+#: app.yaml spa/src/components/shell/Inbox.tsx views/Home.page.tsx
 msgid "shell.inbox.notifications"
 msgstr ""
 
 #: spa/src/components/shell/Inbox.tsx
 msgid "shell.inbox.open"
+msgstr ""
+
+#: views/Home.page.tsx
+msgid "shell.inbox.unread"
 msgstr ""
 
 #: spa/src/App.tsx

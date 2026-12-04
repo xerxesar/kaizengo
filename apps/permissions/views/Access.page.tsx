@@ -111,7 +111,7 @@ function sortIndicator(active: boolean, dir: SortDir): string {
 
 function kindBadge(kind: string): ReactNode {
   return (
-    <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium ${kindBadgeClass(kind)}`}>
+    <span className={`inline-flex items-center rounded-[var(--kg-radius)] px-2 py-0.5 text-xs font-medium ${kindBadgeClass(kind)}`}>
       {kind || '—'}
     </span>
   )
@@ -791,7 +791,7 @@ export default function Access() {
                         key={kind || 'all'}
                         type="button"
                         className={cn(
-                          'cursor-pointer rounded-sm border px-2.5 py-1 text-xs font-medium',
+                          'cursor-pointer rounded-[var(--kg-radius-sm)] border px-2.5 py-1 text-xs font-medium',
                           kindFilter === kind
                             ? 'border-[var(--kg-text)] bg-[var(--kg-text)] text-[var(--kg-surface)]'
                             : 'border-[var(--kg-border)] bg-transparent text-[var(--kg-text-secondary)] hover:border-[var(--kg-text-muted)]',

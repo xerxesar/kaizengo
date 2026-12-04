@@ -94,10 +94,14 @@ export function Layout(props: Props) {
           {props.title ? (
             <div className="w-full border-b border-[var(--kg-border)] bg-[var(--kg-header-bg)]">
               <Container size={props.containerSize ?? 'fluid'} align={pageAlign}>
-                <div className="flex flex-wrap items-start justify-between gap-4 py-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 py-3">
                   <div>
-                    <h1 className="text-2xl font-normal text-[var(--kg-text)]">{props.title}</h1>
-                    {props.subtitle ? (
+                    <h1 className="text-xl font-semibold tracking-tight text-[var(--kg-text)]">
+                      {menu.selected?.label || props.title}
+                    </h1>
+                    {menu.selected?.label && menu.selected.label !== props.title ? (
+                      <p className="mt-0.5 text-sm text-[var(--kg-text-secondary)]">{props.title}</p>
+                    ) : props.subtitle ? (
                       <p className="mt-1 text-sm text-[var(--kg-text-secondary)]">{props.subtitle}</p>
                     ) : null}
                   </div>

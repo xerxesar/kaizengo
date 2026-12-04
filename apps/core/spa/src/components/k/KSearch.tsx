@@ -194,7 +194,7 @@ function TagChip({
   return (
     <span
       className={cn(
-        'inline-flex max-w-full items-center gap-2 rounded-md border px-3 py-1.5 text-sm leading-snug',
+        'inline-flex max-w-full items-center gap-2 rounded-[var(--kg-radius-pill)] border px-3 py-1.5 text-sm leading-snug',
         tagStyles[kind],
         onClick && 'cursor-pointer hover:opacity-90',
         className,
@@ -221,7 +221,7 @@ function TagChip({
       {onRemove ? (
         <button
           type="button"
-          className="shrink-0 rounded-sm p-0.5 opacity-70 transition hover:bg-black/10 hover:opacity-100"
+          className="shrink-0 rounded-[var(--kg-radius-pill)] p-0.5 opacity-70 transition hover:bg-black/10 hover:opacity-100"
           aria-label="Remove"
           onClick={(e) => {
             e.stopPropagation()
@@ -279,11 +279,11 @@ function FilterChipTree({
   return (
     <span
       className={cn(
-        'inline-flex flex-wrap items-center gap-1.5 rounded-md border border-[var(--kg-warning-border)] bg-[var(--kg-warning-bg)] px-2.5 py-1.5',
+        'inline-flex flex-wrap items-center gap-1.5 rounded-[var(--kg-radius-pill)] border border-[var(--kg-warning-border)] bg-[var(--kg-warning-bg)] px-2.5 py-1.5',
         depth > 0 && 'ml-1 border-l-2 border-l-[var(--kg-warning)]',
       )}
     >
-      <span className="rounded bg-[var(--kg-warning)]/15 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wide text-[var(--kg-warning)]">
+      <span className="rounded-[var(--kg-radius-pill)] bg-[var(--kg-warning)]/15 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wide text-[var(--kg-warning)]">
         {node.junction}
       </span>
       {node.children.map((child, i) => (
@@ -317,9 +317,9 @@ function GroupNestChip({
             {i > 0 ? (
               <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--kg-success)]" aria-hidden />
             ) : null}
-            <span className="inline-flex items-center gap-1.5 rounded bg-black/10 px-2 py-0.5">
+            <span className="inline-flex items-center gap-1.5 rounded-[var(--kg-radius-pill)] bg-black/10 px-2 py-0.5">
               <span
-                className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--kg-success)]/20 text-xxs font-bold tabular-nums text-[var(--kg-success)]"
+                className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[var(--kg-radius-pill)] bg-[var(--kg-success)]/20 text-xxs font-bold tabular-nums text-[var(--kg-success)]"
                 aria-hidden
               >
                 {i + 1}
@@ -327,7 +327,7 @@ function GroupNestChip({
               <span>{fieldLabel(fields, key)}</span>
               <button
                 type="button"
-                className="rounded-sm p-0.5 opacity-70 transition hover:bg-black/10 hover:opacity-100"
+                className="rounded-[var(--kg-radius-sm)] p-0.5 opacity-70 transition hover:bg-black/10 hover:opacity-100"
                 aria-label={`Remove group ${fieldLabel(fields, key)}`}
                 onClick={() => onRemove(key)}
               >
@@ -687,7 +687,7 @@ export function KSearch(props: KSearchProps) {
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 border border-[var(--kg-border)] bg-[var(--kg-surface)] p-3',
+        'flex flex-col gap-2 rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] p-3 shadow-[var(--kg-shadow-sm)]',
         props.className,
       )}
     >
@@ -729,7 +729,7 @@ export function KSearch(props: KSearchProps) {
               <div
                 id="k-search-suggestions"
                 role="listbox"
-                className="absolute z-50 mt-1 max-h-64 w-full overflow-auto border border-[var(--kg-border-strong)] bg-[var(--kg-surface)] shadow-lg"
+                className="absolute z-50 mt-1 max-h-64 w-full overflow-auto rounded-[var(--kg-radius)] border border-[var(--kg-border-strong)] bg-[var(--kg-surface-elevated)] shadow-[var(--kg-shadow-lg)]"
               >
                 {suggestions.map((item, i) => (
                   <button

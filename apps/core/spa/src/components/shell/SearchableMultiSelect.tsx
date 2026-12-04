@@ -60,7 +60,7 @@ export function SearchableMultiSelect({
         onBlur={() => window.setTimeout(() => setOpen(false), 150)}
       />
       {open ? (
-        <div className="absolute z-50 mt-1 max-h-64 w-full overflow-auto border border-[var(--kg-border-strong)] bg-[var(--kg-surface)] shadow-lg">
+        <div className="absolute z-50 mt-1 max-h-64 w-full overflow-auto rounded-[var(--kg-radius)] border border-[var(--kg-border-strong)] bg-[var(--kg-surface-elevated)] shadow-[var(--kg-shadow-lg)]">
           {filtered.map((opt) => (
             <label
               key={opt.value}

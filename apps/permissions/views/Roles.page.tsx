@@ -523,7 +523,7 @@ export default function Roles() {
                   <span className="font-medium text-[var(--kg-text)]">
                     {selectedRole.label || selectedRole.name}
                   </span>
-                  <Badge className={cn('ms-2 inline-flex items-center rounded px-2 py-0.5 text-xs font-medium', badgeVariants.muted)}>
+                  <Badge className={cn('ms-2 inline-flex items-center rounded-[var(--kg-radius)] px-2 py-0.5 text-xs font-medium', badgeVariants.muted)}>
                     {String(selectedRole.name)}
                   </Badge>
                   <span className="ms-2">
@@ -706,7 +706,7 @@ function StatusBadge({ active }: { active: boolean }) {
   return (
     <Badge
       className={cn(
-        'inline-flex items-center rounded px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center rounded-[var(--kg-radius)] px-2 py-0.5 text-xs font-medium',
         active ? badgeVariants.success : badgeVariants.muted,
       )}
     >
@@ -725,7 +725,7 @@ function UserStatusBadge({ status }: { status: string }) {
   const tone =
     status === 'suspended' ? badgeVariants.danger : status === 'invited' ? badgeVariants.warning : badgeVariants.success
   return (
-    <Badge className={cn('inline-flex items-center rounded px-2 py-0.5 text-xs font-medium', tone)}>
+    <Badge className={cn('inline-flex items-center rounded-[var(--kg-radius)] px-2 py-0.5 text-xs font-medium', tone)}>
       {t(key)}
     </Badge>
   )

@@ -172,7 +172,7 @@ export function KPivotView<T extends Record<string, unknown>>(props: KPivotViewP
     return (
       <div className={cn('flex flex-col gap-3', props.className)}>
         {toolbar}
-        <div className="rounded border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
+        <div className="rounded-[var(--kg-radius)] border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
           <p className="text-base font-medium text-[var(--kg-text)]">
             {props.emptyMessage ?? 'No records found'}
           </p>
@@ -185,7 +185,7 @@ export function KPivotView<T extends Record<string, unknown>>(props: KPivotViewP
     return (
       <div className={cn('flex flex-col gap-3', props.className)}>
         {toolbar}
-        <div className="rounded border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
+        <div className="rounded-[var(--kg-radius)] border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
           <p className="text-base font-medium text-[var(--kg-text)]">Pivot requires rowFields</p>
         </div>
       </div>
@@ -198,7 +198,8 @@ export function KPivotView<T extends Record<string, unknown>>(props: KPivotViewP
   return (
     <div className={cn('flex flex-col gap-3', props.className)}>
       {toolbar}
-      <div className="overflow-x-auto border border-[var(--kg-border)] bg-[var(--kg-surface)]">
+      <div className="overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface)]">
+        <div className="overflow-x-auto">
         <table className="kg-table w-full min-w-[20rem] border-collapse text-sm">
           <thead>
             <tr className="border-b border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))]">
@@ -260,6 +261,7 @@ export function KPivotView<T extends Record<string, unknown>>(props: KPivotViewP
             ) : null}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   )

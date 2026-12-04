@@ -52,7 +52,7 @@ type Membership = {
   effectiveFrom: string
   effectiveTo: string
 }
-type StatusFilter = 'all' | 'active' | 'suspended' | 'invited'
+type StatusFilter = 'all' | 'active' | 'suspended' | 'invited' | 'unassigned'
 
 const STATUSES = ['active', 'suspended', 'invited'] as const
 
@@ -121,7 +121,9 @@ export default function Users() {
     const q = query.trim().toLowerCase()
     return people.filter((person) => {
       const status = person.status || 'active'
-      if (statusFilter !== 'all' && status !== statusFilter) return false
+      if (statusFilter === 'unassigned') {
+        if (rolesForUser.has(person.id)) return false
+      } else if (statusFilter !== 'all' && status !== statusFilter) return false
       if (!q) return true
       const roleNames = (rolesForUser.get(person.id) ?? [])
         .map((role) => `${role.label ?? ''} ${role.name ?? ''}`)
@@ -158,7 +160,7 @@ export default function Users() {
           <span className="inline-flex items-center gap-2">
             {row.name}
             {row.id === current.id ? (
-              <Badge className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', badgeVariants.info)}>
+              <Badge className={cn('rounded-[var(--kg-radius)] px-1.5 py-0.5 text-[10px] font-medium', badgeVariants.info)}>
                 {t('identity.users.you')}
               </Badge>
             ) : null}
@@ -185,7 +187,7 @@ export default function Users() {
               {shown.map((role) => (
                 <Badge
                   key={role.id}
-                  className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', badgeVariants.muted)}
+                  className={cn('rounded-[var(--kg-radius)] px-1.5 py-0.5 text-[10px] font-medium', badgeVariants.muted)}
                 >
                   {String(role.label || role.name)}
                 </Badge>
@@ -446,7 +448,7 @@ export default function Users() {
         <Toolbar
           start={
             <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="m-0 text-2xl font-light tracking-tight text-[var(--kg-text)]">
+              <h1 className="m-0 text-xl font-semibold tracking-tight text-[var(--kg-text)]">
                 {t('identity.tab.users')}
               </h1>
               <p className="m-0 text-sm text-[var(--kg-text-muted)]">{t('identity.users.subtitle')}</p>
@@ -488,34 +490,22 @@ export default function Users() {
         ) : null}
 
         <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
-          <StatCard label={t('identity.stat.users')} value={summary.total} />
-          <StatCard label={t('identity.users.status.active')} value={summary.active} />
-          <StatCard label={t('identity.users.stat.suspended')} value={summary.suspended} />
-          <StatCard label={t('identity.users.stat.invited')} value={summary.invited} />
-          <StatCard label={t('permissions.role.unassigned')} value={summary.unassigned} />
+          <StatCard label={t('identity.stat.users')} value={summary.total} active={statusFilter === 'all'} onClick={() => setStatusFilter('all')} />
+          <StatCard label={t('identity.users.status.active')} value={summary.active} active={statusFilter === 'active'} onClick={() => setStatusFilter('active')} />
+          <StatCard label={t('identity.users.stat.suspended')} value={summary.suspended} active={statusFilter === 'suspended'} onClick={() => setStatusFilter('suspended')} />
+          <StatCard label={t('identity.users.stat.invited')} value={summary.invited} active={statusFilter === 'invited'} onClick={() => setStatusFilter('invited')} />
+          <StatCard label={t('permissions.role.unassigned')} value={summary.unassigned} active={statusFilter === 'unassigned'} onClick={() => setStatusFilter('unassigned')} />
         </div>
 
         <div className="grid min-w-0 grid-cols-1 gap-[var(--kg-space-05)] xl:grid-cols-[minmax(0,1.3fr)_minmax(20rem,0.9fr)]">
           <Card title={t('identity.users.count', visible.length, people.length)}>
-            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_11rem]">
+            <div className="mb-4">
               <Input
                 value={query}
                 placeholder={t('identity.users.search')}
                 onChange={(event) => setQuery(event.target.value)}
+                aria-label={t('identity.users.search')}
               />
-              <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as StatusFilter)}>
-                <SelectTrigger aria-label={t('identity.users.filter_status')}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t('identity.users.status.all')}</SelectItem>
-                  {STATUSES.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {t(`identity.users.status.${status}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
             {error && people.length === 0 ? null : visible.length > 0 ? (
               <DataTable
@@ -606,7 +596,7 @@ export default function Users() {
                               {String(role.name)}
                             </span>
                             {role.active === false ? (
-                              <Badge className={cn('ms-2 rounded px-1.5 py-0.5 text-[10px]', badgeVariants.muted)}>
+                              <Badge className={cn('ms-2 rounded-[var(--kg-radius)] px-1.5 py-0.5 text-[10px]', badgeVariants.muted)}>
                                 {t('permissions.filter.status_inactive')}
                               </Badge>
                             ) : null}
@@ -854,7 +844,7 @@ function UserStatusBadge({ status }: { status: string }) {
   const tone =
     status === 'suspended' ? badgeVariants.danger : status === 'invited' ? badgeVariants.warning : badgeVariants.success
   return (
-    <Badge className={cn('inline-flex items-center rounded px-2 py-0.5 text-xs font-medium', tone)}>
+    <Badge className={cn('inline-flex items-center rounded-[var(--kg-radius)] px-2 py-0.5 text-xs font-medium', tone)}>
       {t(`identity.users.status.${status === 'suspended' || status === 'invited' ? status : 'active'}`)}
     </Badge>
   )

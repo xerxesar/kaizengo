@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"kaizengo/internal/host/auth"
-	"kaizengo/internal/runtime/engine"
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/auth"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/engine"
 
 	"github.com/google/uuid"
 )
@@ -23,11 +23,13 @@ type Invoker interface {
 	Invoke(ctx context.Context, ref, orgID, userID string, args map[string]any) (any, error)
 }
 
-type engineInvoker struct{}
+type engineInvoker struct {
+	host *module.Host
+}
 
-func (engineInvoker) Invoke(ctx context.Context, ref, orgID, userID string, args map[string]any) (any, error) {
+func (e engineInvoker) Invoke(ctx context.Context, ref, orgID, userID string, args map[string]any) (any, error) {
 	ctx = auth.WithPrincipal(ctx, &auth.Principal{UserID: userID, OrgID: orgID})
-	return engine.Invoke(ctx, ref, engine.Call{OrgID: orgID, UserID: userID, FromWorkflow: true}, args)
+	return engine.Invoke(ctx, e.host, ref, engine.Call{OrgID: orgID, UserID: userID, FromWorkflow: true}, args)
 }
 
 // Runtime binds workflow specs and drains the run queue.
@@ -61,13 +63,16 @@ func Open(ctx context.Context, host *module.Host) (*Runtime, error) {
 	if err != nil {
 		return nil, err
 	}
-	rt := New(store, engineInvoker{})
+	rt := New(store, engineInvoker{host: host})
 	rt.host = host
 	if host != nil && host.Log != nil {
 		rt.log = host.Log
 	}
 	engine.OnCommand(rt.onCommand)
-	engine.OnSpecMounted(func(_ *module.Host, spec appspec.AppSpec) {
+	engine.OnSpecMounted(func(mounted *module.Host, spec appspec.AppSpec) {
+		if mounted != rt.host {
+			return
+		}
 		rt.Bind(spec)
 	})
 	if host != nil {
@@ -136,6 +141,9 @@ func (rt *Runtime) Bind(spec appspec.AppSpec) {
 }
 
 func (rt *Runtime) onCommand(ctx context.Context, ev engine.CommandDone) {
+	if ev.Host != rt.host {
+		return
+	}
 	rt.mu.Lock()
 	matched := append([]bound(nil), rt.byCommand[ev.App+"."+ev.Name]...)
 	rt.mu.Unlock()

@@ -79,19 +79,19 @@ export default function Overview() {
               label={t('identity.stat.org')}
               value={identity.selectedOrg.name}
               hint={identity.selectedOrg.slug}
-              icon="🏢"
+              onClick={() => go('settings')}
             />
             <StatCard
               label={t('identity.stat.users')}
               value={statsLoading ? '…' : identity.userCount}
               hint={t('identity.stat.users_hint')}
-              icon="👥"
+              onClick={() => go('users')}
             />
             <StatCard
               label={t('identity.stat.units')}
               value={statsLoading ? '…' : identity.unitCount}
               hint={t('identity.stat.units_hint')}
-              icon="⎔"
+              onClick={() => go('structure')}
             />
           </div>
 

@@ -293,7 +293,7 @@ export function KChartView<T extends Record<string, unknown>>(props: KChartViewP
             </Button>
           </div>
         ) : null}
-        <div className="rounded border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
+        <div className="rounded-[var(--kg-radius)] border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
           <p className="text-base font-medium text-[var(--kg-text)]">
             {props.emptyMessage ?? 'No records found'}
           </p>

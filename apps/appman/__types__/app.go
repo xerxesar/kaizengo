@@ -12,12 +12,13 @@ const (
 	AppStatusInstalled AppStatus = "installed"
 	AppStatusUpgrade   AppStatus = "upgrade"
 	AppStatusSystem    AppStatus = "system"
+	AppStatusConflict  AppStatus = "conflict"
 )
 
 // Valid reports whether v is a known AppStatus value.
 func (v AppStatus) Valid() bool {
 	switch v {
-	case AppStatusAvailable, AppStatusInstalled, AppStatusUpgrade, AppStatusSystem:
+	case AppStatusAvailable, AppStatusInstalled, AppStatusUpgrade, AppStatusSystem, AppStatusConflict:
 		return true
 	default:
 		return false
@@ -26,21 +27,27 @@ func (v AppStatus) Valid() bool {
 
 // App is the generated type for appman.app.
 type App struct {
-	ID               string    `json:"id"`
-	OrgID            string    `json:"orgId"`
-	AuthorID         string    `json:"authorId"`
-	Deleted          bool      `json:"deleted"`
-	CreatedAt        time.Time `json:"createdAt"`
-	UpdatedAt        time.Time `json:"updatedAt"`
-	Name             string    `json:"name"`  // required
-	Title            string    `json:"title"` // required
-	Summary          string    `json:"summary"`
-	Version          string    `json:"version"`
-	InstalledVersion string    `json:"installedVersion"`
-	Installed        bool      `json:"installed"`
-	Loaded           bool      `json:"loaded"`
-	AutoInstall      bool      `json:"autoInstall"`
-	Upgrade          bool      `json:"upgrade"`
-	Status           AppStatus `json:"status"` // default=available
-	Depends          string    `json:"depends"`
+	ID                 string    `json:"id"`
+	OrgID              string    `json:"orgId"`
+	AuthorID           string    `json:"authorId"`
+	Deleted            bool      `json:"deleted"`
+	CreatedAt          time.Time `json:"createdAt"`
+	UpdatedAt          time.Time `json:"updatedAt"`
+	Name               string    `json:"name"`  // required
+	Title              string    `json:"title"` // required
+	Summary            string    `json:"summary"`
+	Version            string    `json:"version"`
+	InstalledVersion   string    `json:"installedVersion"`
+	Installed          bool      `json:"installed"`
+	Loaded             bool      `json:"loaded"`
+	AutoInstall        bool      `json:"autoInstall"`
+	Upgrade            bool      `json:"upgrade"`
+	Status             AppStatus `json:"status"` // default=available
+	Depends            string    `json:"depends"`
+	ConflictCount      int       `json:"conflictCount"`
+	PendingMigrations  int       `json:"pendingMigrations"`
+	RebaseStatus       string    `json:"rebaseStatus"`
+	MigratePending     bool      `json:"migratePending"`
+	Conflicts          string    `json:"conflicts"`
+	MigrationConflicts string    `json:"migrationConflicts"`
 }

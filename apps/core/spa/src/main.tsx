@@ -4,7 +4,7 @@ import '@/styles/index.css'
 import '@/styles/app.css'
 import App from './App'
 
-initTheme('carbon')
+initTheme()
 void syncDocumentLocale().then(({ locale }) => setI18nLocale(locale))
 
 const root = document.getElementById('app')

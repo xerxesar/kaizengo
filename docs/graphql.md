@@ -110,7 +110,8 @@ mutation { updateSettings(locale: "fa", defaultCalendar: "persian", shellTitle: 
 ```graphql
 query { apps { name title version installed upgrade autoInstall depends } }
 mutation { installApp(name: "typesense") { name installed version } }
-mutation { upgradeApp(name: "typesense") { name version installedVersion } }
+mutation { upgradeApp(name: "typesense") { name version installedVersion status conflictCount rebaseStatus } }
+mutation { upgradeApp(name: "hellospec", resolutions: "[{\"path\":\"title\",\"side\":\"ours\"}]") { status conflictCount } }
 ```
 
 **Domains** (platform meta — see [CLI](cli.md) `domain` / [Architecture](architecture.md))

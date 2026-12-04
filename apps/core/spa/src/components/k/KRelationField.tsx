@@ -228,7 +228,7 @@ export function KRelationField(props: Props) {
               <span className="max-w-[12rem] truncate">{item.label}</span>
               <button
                 type="button"
-                className="rounded-sm p-0.5 opacity-70 hover:opacity-100"
+                className="rounded-[var(--kg-radius-sm)] p-0.5 opacity-70 hover:opacity-100"
                 aria-label={`Remove ${item.label}`}
                 onClick={() => clear(item.id)}
               >
@@ -275,7 +275,7 @@ export function KRelationField(props: Props) {
         </button>
       </div>
       {open ? (
-        <div className="absolute z-[10060] mt-1 w-full border border-[var(--kg-border-strong)] bg-[var(--kg-surface)] shadow-lg">
+        <div className="absolute z-[10060] mt-1 w-full rounded-[var(--kg-radius)] border border-[var(--kg-border-strong)] bg-[var(--kg-surface-elevated)] shadow-[var(--kg-shadow-lg)]">
           <div className="border-b border-[var(--kg-border)] p-2">
             <Input
               ref={searchRef}

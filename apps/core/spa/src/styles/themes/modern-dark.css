@@ -1,0 +1,85 @@
+/* Modern dark — Linear's luminance steps.
+   Canvas, panels, and fields are separate grays; borders are solid, not 8% white. */
+
+[data-kg-theme='modern-dark'] {
+  --kg-font: 'Inter', 'IBM Plex Sans', system-ui, sans-serif;
+  --kg-font-display: 'Inter', 'IBM Plex Sans', system-ui, sans-serif;
+  --kg-letter-spacing: -0.011em;
+  --kg-line-height: 1.5;
+  --kg-heading-weight: 600;
+  --kg-heading-tracking: -0.02em;
+
+  --kg-primary: #5e6ad2;
+  --kg-primary-hover: #828fff;
+  --kg-primary-active: #4c57c4;
+  --kg-primary-subtle: #22264a;
+  --kg-accent: #9aa6ff;
+
+  --kg-bg: #14151c;
+  --kg-bg-subtle: #191a22;
+  --kg-surface: #1c1e28;
+  --kg-surface-muted: #181922;
+  --kg-surface-elevated: #262836;
+  --kg-surface-hover: #2c2e3c;
+
+  --kg-shell-bg: #0e0f14;
+  --kg-shell-text: #f4f5f8;
+  --kg-shell-text-muted: #9aa1b2;
+  --kg-shell-border: #2a2c38;
+  --kg-shell-hover: #1c1e28;
+
+  --kg-border: #343746;
+  --kg-border-strong: #4c5162;
+  --kg-border-subtle: #262833;
+
+  --kg-text: #f4f5f8;
+  --kg-text-secondary: #c8ccd8;
+  --kg-text-muted: #9aa1b2;
+  --kg-text-placeholder: #7d8494;
+  --kg-text-on-color: #ffffff;
+
+  --kg-field: #101118;
+  --kg-field-hover: #101118;
+
+  --kg-control-border-width: 1px;
+  --kg-control-border-bottom-width: 1px;
+  --kg-control-border-hover: #6d7388;
+
+  --kg-success: #3dd68c;
+  --kg-success-bg: #10281c;
+  --kg-success-border: #1f8a56;
+  --kg-warning: #f5c451;
+  --kg-warning-bg: #2a220c;
+  --kg-warning-border: #8a6a14;
+  --kg-danger: #ff6369;
+  --kg-danger-bg: #2e1214;
+  --kg-danger-border: #8f3036;
+  --kg-info: #9aa6ff;
+  --kg-info-bg: #1c2040;
+  --kg-info-border: #3d4580;
+
+  --kg-tab-indicator: var(--kg-primary);
+  --kg-tab-hover: #2c2e3c;
+  --kg-header-bg: #14151c;
+  --kg-toolbar-bg: #1c1e28;
+
+  --kg-radius-sm: 8px;
+  --kg-radius: 12px;
+  --kg-radius-lg: 16px;
+  --kg-radius-pill: 999px;
+
+  --kg-bevel: none;
+  --kg-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --kg-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --kg-shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.55);
+
+  --kg-focus-ring: 2px solid #828fff;
+  --kg-focus-offset: 2px;
+
+  color-scheme: dark;
+}
+
+[data-kg-theme='modern-dark'] ::selection {
+  background: #3a4178;
+  color: #f4f5f8;
+}

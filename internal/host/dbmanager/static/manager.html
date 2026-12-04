@@ -32,7 +32,70 @@
         var(--bg);
       color: var(--text);
     }
+    .app { display: flex; min-height: 100vh; align-items: stretch; }
+    .sidebar {
+      width: 220px;
+      flex: 0 0 220px;
+      padding: 1.35rem 0.85rem;
+      border-right: 1px solid var(--border);
+      background: color-mix(in srgb, var(--panel) 88%, #fff);
+    }
+    .brand { display: flex; gap: 0.7rem; align-items: center; padding: 0.2rem 0.65rem 1.1rem; }
+    .brand-mark {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+    .brand-name { font-weight: 600; letter-spacing: -0.02em; }
+    .brand-sub { color: var(--muted); font-size: 0.75rem; }
+    .nav-label {
+      margin: 0.2rem 0.65rem 0.4rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .nav-item {
+      display: block;
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.92rem;
+    }
+    .nav-item:hover, .nav-item.active { background: #ffe5e5; }
+    .nav-item.active { font-weight: 600; }
+    .content { flex: 1; min-width: 0; }
     .wrap { max-width: 720px; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+    body.has-sidebar .wrap { max-width: 920px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; }
+    .stat {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem 0.8rem;
+      background: var(--input);
+    }
+    .stat .label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat .value { font-size: 1.15rem; font-weight: 600; margin-top: 0.2rem; word-break: break-word; }
+    .stat .sub { font-size: 0.75rem; color: var(--muted); margin-top: 0.15rem; }
+    .bar { height: 4px; border-radius: 999px; background: #ffe5e5; margin-top: 0.45rem; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); }
+    .bar-fill.hot { background: var(--danger); }
+    a.text-link { color: var(--accent); font-size: 0.85rem; text-decoration: none; }
+    a.text-link:hover { text-decoration: underline; }
+    .db-item.static { cursor: default; }
+    .db-item.static:hover { background: transparent; }
+    @media (max-width: 800px) {
+      .app { flex-direction: column; }
+      .sidebar { width: auto; flex: none; border-right: 0; border-bottom: 1px solid var(--border); }
+      .sidebar nav { display: flex; gap: 0.35rem; }
+      .brand { padding-bottom: 0.75rem; }
+    }
     header { margin-bottom: 1.5rem; }
     header h1 { margin: 0 0 0.35rem; font-size: 1.65rem; font-weight: 600; letter-spacing: -0.02em; }
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
@@ -212,11 +275,27 @@
   </style>
 </head>
 <body>
+  <div class="app">
+    <aside id="sidebar" class="sidebar hidden">
+      <div class="brand">
+        <div class="brand-mark">K</div>
+        <div>
+          <div class="brand-name">KaizenGo</div>
+          <div class="brand-sub">Admin</div>
+        </div>
+      </div>
+      <div class="nav-label">Manage</div>
+      <nav>
+        <a class="nav-item" href="#databases" data-nav="databases">Databases</a>
+        <a class="nav-item" href="#server" data-nav="server">Server</a>
+      </nav>
+    </aside>
+    <div class="content">
   <div class="wrap">
     <header>
       <a class="back" href="/app/">← Back to app</a>
-      <h1>Database Manager</h1>
-      <p>Click a database to select it for this browser (stored in localStorage and activated on the server).</p>
+      <h1 id="page-title">Database Manager</h1>
+      <p id="page-lead">Click a database to select it for this browser (stored in localStorage and activated on the server).</p>
     </header>
 
     <div id="flash" class="hidden"></div>
@@ -244,6 +323,17 @@
     </section>
 
     <div id="main-panels" class="hidden">
+      <div id="page-databases">
+      <section class="panel">
+        <div class="toolbar">
+          <div>
+            <h2>Server load</h2>
+            <p id="load-updated" class="pg-line">Loading server stats…</p>
+          </div>
+          <a class="text-link" href="#server">Server details</a>
+        </div>
+        <div id="load-strip" class="stats"></div>
+      </section>
       <section class="panel">
         <div class="toolbar">
           <div>
@@ -261,6 +351,37 @@
         <div id="db-empty" class="hint hidden">No databases registered yet.</div>
         <ul id="db-list" class="db-list"></ul>
       </section>
+      </div>
+
+      <div id="page-server" class="hidden">
+        <section class="panel">
+          <div class="toolbar">
+            <h2>Load</h2>
+            <button type="button" class="ghost" id="btn-server-refresh">Refresh</button>
+          </div>
+          <div id="server-load" class="stats"><p class="hint">Loading server stats…</p></div>
+        </section>
+        <section class="panel">
+          <h2>Memory</h2>
+          <div id="server-memory" class="stats"></div>
+        </section>
+        <section class="panel">
+          <h2>Process</h2>
+          <div id="server-process" class="stats"></div>
+        </section>
+        <section class="panel">
+          <h2>Postgres</h2>
+          <p id="server-pg-error" class="hint hidden"></p>
+          <div id="server-pg"></div>
+        </section>
+        <section class="panel">
+          <h2>Loaded platforms</h2>
+          <ul id="server-platforms" class="db-list"></ul>
+          <p id="server-platforms-empty" class="hint hidden">No platforms are built in this process.</p>
+        </section>
+      </div>
+    </div>
+  </div>
     </div>
   </div>
 
@@ -287,6 +408,8 @@
     const DB_COOKIE = 'kg_db';
     let status = null;
     let openMenu = null;
+    let serverSnap = null;
+    let serverTimer = null;
     const logs = [];
 
     function params() { return new URLSearchParams(window.location.search); }
@@ -331,7 +454,8 @@
       if (db) p.set('db', db); else p.delete('db');
       if (debug) p.set('debug', '1'); else p.delete('debug');
       const q = p.toString();
-      history.replaceState(null, '', window.location.pathname + (q ? '?' + q : '') + window.location.hash);
+      const hash = window.location.hash || '#databases';
+      history.replaceState(null, '', window.location.pathname + (q ? '?' + q : '') + hash);
     }
 
     function debugOn() { return getStoredDebug(); }
@@ -397,9 +521,193 @@
       });
     }
 
+    function currentPage() {
+      return (location.hash || '#databases') === '#server' ? 'server' : 'databases';
+    }
+
+    function applyPage() {
+      const page = currentPage();
+      $('page-databases').classList.toggle('hidden', page !== 'databases');
+      $('page-server').classList.toggle('hidden', page !== 'server');
+      document.querySelectorAll('[data-nav]').forEach((a) => {
+        const on = a.getAttribute('data-nav') === page;
+        a.classList.toggle('active', on);
+        if (on) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+      if (page === 'server') {
+        $('page-title').textContent = 'Server';
+        $('page-lead').textContent = 'Host load, memory, and Postgres for this process.';
+        document.title = 'KaizenGo — Server';
+      } else {
+        $('page-title').textContent = 'Database Manager';
+        $('page-lead').textContent = 'Click a database to select it for this browser (stored in localStorage and activated on the server).';
+        document.title = 'KaizenGo — Database Manager';
+      }
+    }
+
     function showOnly(id) {
       ['setup-panel', 'unlock-panel', 'main-panels'].forEach((x) => $(x).classList.add('hidden'));
       $(id).classList.remove('hidden');
+      const unlocked = id === 'main-panels';
+      $('sidebar').classList.toggle('hidden', !unlocked);
+      document.body.classList.toggle('has-sidebar', unlocked);
+      if (unlocked) applyPage();
+      else stopServerPoll();
+    }
+
+    function formatBytes(n) {
+      if (n == null || Number.isNaN(Number(n))) return '—';
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      let v = Number(n);
+      let i = 0;
+      while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+      const text = i === 0
+        ? String(Math.round(v))
+        : v.toFixed(1).replace(/\.0$/, '');
+      return text + ' ' + units[i];
+    }
+
+    function formatUptime(sec) {
+      sec = Math.max(0, Math.floor(Number(sec) || 0));
+      const d = Math.floor(sec / 86400);
+      const h = Math.floor((sec % 86400) / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (d) return d + 'd ' + h + 'h';
+      if (h) return h + 'h ' + m + 'm';
+      if (m) return m + 'm ' + s + 's';
+      return s + 's';
+    }
+
+    function statCard(label, value, sub, pct) {
+      let bar = '';
+      if (pct != null && !Number.isNaN(pct)) {
+        const hot = pct >= 85 ? ' hot' : '';
+        const w = Math.max(0, Math.min(100, pct));
+        bar = `<div class="bar"><div class="bar-fill${hot}" style="width:${w}%"></div></div>`;
+      }
+      const subHtml = sub ? `<div class="sub">${escapeHtml(sub)}</div>` : '';
+      return `<div class="stat"><div class="label">${escapeHtml(label)}</div><div class="value">${escapeHtml(value)}</div>${subHtml}${bar}</div>`;
+    }
+
+    function renderLoadStrip(snap) {
+      const el = $('load-strip');
+      if (!snap) {
+        el.innerHTML = '<p class="hint">Loading server stats…</p>';
+        return;
+      }
+      const load = snap.load;
+      const mem = snap.memory || {};
+      const cards = [];
+      if (load) {
+        const pct = snap.num_cpu ? (load.load1 / snap.num_cpu) * 100 : null;
+        cards.push(statCard(
+          'Load 1m',
+          load.load1.toFixed(2),
+          '5m ' + load.load5.toFixed(2) + ' · 15m ' + load.load15.toFixed(2) + ' · ' + snap.num_cpu + ' CPUs',
+          pct
+        ));
+      } else {
+        cards.push(statCard('Load', '—', 'Load average unavailable'));
+      }
+      if (mem.total) {
+        cards.push(statCard('Memory', formatBytes(mem.used), 'of ' + formatBytes(mem.total), (mem.used / mem.total) * 100));
+      } else {
+        cards.push(statCard('Go heap', formatBytes(mem.heap_alloc), 'sys ' + formatBytes(mem.sys)));
+      }
+      cards.push(statCard('Goroutines', String(snap.goroutines), snap.hostname || ''));
+      cards.push(statCard('Uptime', formatUptime(snap.uptime_sec), snap.go_version || ''));
+      el.innerHTML = cards.join('');
+      $('load-updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    }
+
+    function renderServerPage(snap) {
+      if (!snap) return;
+      const load = snap.load;
+      const mem = snap.memory || {};
+      const cpu = snap.num_cpu || 1;
+      const loadCards = [];
+      if (load) {
+        loadCards.push(statCard('1 minute', load.load1.toFixed(2), Math.round((load.load1 / cpu) * 100) + '% of ' + snap.num_cpu + ' CPUs', (load.load1 / cpu) * 100));
+        loadCards.push(statCard('5 minutes', load.load5.toFixed(2), '', (load.load5 / cpu) * 100));
+        loadCards.push(statCard('15 minutes', load.load15.toFixed(2), '', (load.load15 / cpu) * 100));
+      } else {
+        loadCards.push(statCard('Load average', 'Unavailable', 'This host does not expose a load average'));
+      }
+      $('server-load').innerHTML = loadCards.join('');
+
+      const memCards = [];
+      if (mem.total) {
+        memCards.push(statCard('Used', formatBytes(mem.used), 'available ' + formatBytes(mem.available), (mem.used / mem.total) * 100));
+        memCards.push(statCard('Total', formatBytes(mem.total), ''));
+      }
+      memCards.push(statCard('Go alloc', formatBytes(mem.alloc), 'heap ' + formatBytes(mem.heap_alloc)));
+      memCards.push(statCard('Go sys', formatBytes(mem.sys), 'heap in use ' + formatBytes(mem.heap_inuse)));
+      $('server-memory').innerHTML = memCards.join('');
+
+      const platforms = snap.platforms || [];
+      $('server-process').innerHTML = [
+        statCard('Hostname', snap.hostname || '—', ''),
+        statCard('Go', snap.go_version || '—', ''),
+        statCard('CPUs', String(snap.num_cpu), ''),
+        statCard('Goroutines', String(snap.goroutines), ''),
+        statCard('Uptime', formatUptime(snap.uptime_sec), ''),
+        statCard('Platforms', String(platforms.length), 'built in this process'),
+      ].join('');
+
+      const errEl = $('server-pg-error');
+      const pgEl = $('server-pg');
+      if (snap.postgres_error) {
+        errEl.textContent = snap.postgres_error;
+        errEl.className = 'alert error';
+        pgEl.innerHTML = '';
+      } else if (snap.postgres) {
+        errEl.className = 'hint hidden';
+        const pg = snap.postgres;
+        const rows = (pg.databases || []).map((d) =>
+          `<li class="db-item static"><div class="name">${escapeHtml(d.name)}</div><div class="meta"><span class="badge">${escapeHtml(formatBytes(d.size_bytes))}</span></div></li>`
+        ).join('');
+        pgEl.innerHTML = `<div class="stats" style="margin-bottom:0.9rem">${
+          statCard('Version', pg.version || '—', '') +
+          statCard('Connections', pg.connections + ' / ' + pg.max_connections, '')
+        }</div><ul class="db-list">${rows}</ul>`;
+      } else {
+        errEl.className = 'hint hidden';
+        pgEl.innerHTML = '';
+      }
+
+      const list = $('server-platforms');
+      const empty = $('server-platforms-empty');
+      list.innerHTML = platforms.map((n) => `<li class="db-item static"><div class="name">${escapeHtml(n)}</div></li>`).join('');
+      empty.classList.toggle('hidden', platforms.length > 0);
+    }
+
+    function stopServerPoll() {
+      if (serverTimer) {
+        clearInterval(serverTimer);
+        serverTimer = null;
+      }
+    }
+
+    function startServerPoll() {
+      if (serverTimer) return;
+      serverTimer = setInterval(() => {
+        if (document.hidden) return;
+        void refreshServer();
+      }, 5000);
+    }
+
+    async function refreshServer() {
+      if (!status || !status.unlocked) return;
+      try {
+        serverSnap = await api('/server');
+        renderLoadStrip(serverSnap);
+        renderServerPage(serverSnap);
+      } catch (e) {
+        $('load-updated').textContent = e.message;
+        log('server stats: ' + e.message);
+      }
     }
 
     function renderDebug() {
@@ -524,6 +832,8 @@
         syncURLFromPrefs();
       }
       renderDBs();
+      void refreshServer();
+      startServerPoll();
     }
 
     const useCheckbox =
@@ -740,6 +1050,11 @@
         flash('Master password updated.', true);
       } catch (e) { flash(e.message, false); }
     });
+
+    window.addEventListener('hashchange', () => {
+      if (!$('main-panels').classList.contains('hidden')) applyPage();
+    });
+    $('btn-server-refresh').addEventListener('click', () => void refreshServer());
 
     syncPrefsFromURL();
     syncURLFromPrefs();

@@ -1,13 +1,14 @@
 package appman
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 
-	"kaizengo/internal/runtime/engine"
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/engine"
 
 	"github.com/graphql-go/graphql"
 )
@@ -77,7 +78,15 @@ func registerCommands(app *engine.App) {
 		if strings.TrimSpace(name) == "" {
 			return nil, fmt.Errorf("name is required")
 		}
-		info, err := mgr.Upgrade(c.Context, name)
+		resolutions, err := parseResolutions(stringArg(args["resolutions"]))
+		if err != nil {
+			return nil, err
+		}
+		info, err := mgr.UpgradeWith(c.Context, name, engine.UpgradeOptions{
+			Force:       boolArg(args["force"]),
+			AcceptDrift: boolArg(args["acceptDrift"]),
+			Resolutions: resolutions,
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -88,17 +97,46 @@ func registerCommands(app *engine.App) {
 	})
 }
 
-func appLane(a engine.AppInfo) string {
-	if a.AutoInstall {
-		return "system"
+func stringArg(v any) string {
+	s, _ := v.(string)
+	return s
+}
+
+func boolArg(v any) bool {
+	b, _ := v.(bool)
+	return b
+}
+
+// parseResolutions reads a JSON list of {path, side} objects.
+// side is ours|tip or theirs|code.
+func parseResolutions(raw string) (map[string]string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, nil
 	}
-	if a.Upgrade {
-		return "upgrade"
+	var list []struct {
+		Path string `json:"path"`
+		Side string `json:"side"`
 	}
-	if a.Installed {
-		return "installed"
+	if err := json.Unmarshal([]byte(raw), &list); err != nil {
+		return nil, fmt.Errorf("resolutions: %w", err)
 	}
-	return "available"
+	out := make(map[string]string, len(list))
+	for _, item := range list {
+		path := strings.TrimSpace(item.Path)
+		if path == "" {
+			return nil, fmt.Errorf("resolution path is required")
+		}
+		switch strings.ToLower(strings.TrimSpace(item.Side)) {
+		case "ours", "tip":
+			out[path] = "ours"
+		case "theirs", "code":
+			out[path] = "theirs"
+		default:
+			return nil, fmt.Errorf("resolution %q: side must be ours or theirs", path)
+		}
+	}
+	return out, nil
 }
 
 func appToRecord(a engine.AppInfo) engine.Record {
@@ -107,37 +145,71 @@ func appToRecord(a engine.AppInfo) engine.Record {
 		deps = []string{}
 	}
 	return engine.Record{
-		"id":               a.Name,
-		"name":             a.Name,
-		"title":            a.Title,
-		"summary":          a.Summary,
-		"version":          a.Version,
-		"installedVersion": a.InstalledVersion,
-		"installed":        a.Installed,
-		"loaded":           a.Loaded,
-		"autoInstall":      a.AutoInstall,
-		"upgrade":          a.Upgrade,
-		"status":           appLane(a),
-		"depends":          strings.Join(deps, ", "),
+		"id":                 a.Name,
+		"name":               a.Name,
+		"title":              a.Title,
+		"summary":            a.Summary,
+		"version":            a.Version,
+		"installedVersion":   a.InstalledVersion,
+		"installed":          a.Installed,
+		"loaded":             a.Loaded,
+		"autoInstall":        a.AutoInstall,
+		"upgrade":            a.Upgrade,
+		"status":             a.Lane(),
+		"depends":            strings.Join(deps, ", "),
+		"conflictCount":      a.ConflictCount,
+		"pendingMigrations":  a.PendingMigrations,
+		"rebaseStatus":       a.RebaseStatus,
+		"migratePending":     a.MigratePending,
+		"conflicts":          conflictsJSON(a.Conflicts),
+		"migrationConflicts": conflictsListJSON(a.MigrationConflicts),
 	}
+}
+
+func conflictsJSON(cs []appspec.Conflict) string {
+	if len(cs) == 0 {
+		return "[]"
+	}
+	b, err := json.Marshal(cs)
+	if err != nil {
+		return "[]"
+	}
+	return string(b)
+}
+
+func conflictsListJSON(items []string) string {
+	if len(items) == 0 {
+		return "[]"
+	}
+	b, err := json.Marshal(items)
+	if err != nil {
+		return "[]"
+	}
+	return string(b)
 }
 
 func appRecordType() *graphql.Object {
 	return graphql.NewObject(graphql.ObjectConfig{
 		Name: "AppmanAppRecord",
 		Fields: graphql.Fields{
-			"id":               mapStringID("id"),
-			"name":             mapNonNullString("name"),
-			"title":            mapNonNullString("title"),
-			"summary":          mapNonNullString("summary"),
-			"version":          mapNonNullString("version"),
-			"installedVersion": mapString("installedVersion"),
-			"installed":        mapNonNullBool("installed"),
-			"loaded":           mapNonNullBool("loaded"),
-			"autoInstall":      mapNonNullBool("autoInstall"),
-			"upgrade":          mapNonNullBool("upgrade"),
-			"status":           mapNonNullString("status"),
-			"depends":          mapNonNullString("depends"),
+			"id":                 mapStringID("id"),
+			"name":               mapNonNullString("name"),
+			"title":              mapNonNullString("title"),
+			"summary":            mapNonNullString("summary"),
+			"version":            mapNonNullString("version"),
+			"installedVersion":   mapString("installedVersion"),
+			"installed":          mapNonNullBool("installed"),
+			"loaded":             mapNonNullBool("loaded"),
+			"autoInstall":        mapNonNullBool("autoInstall"),
+			"upgrade":            mapNonNullBool("upgrade"),
+			"status":             mapNonNullString("status"),
+			"depends":            mapNonNullString("depends"),
+			"conflictCount":      mapNonNullInt("conflictCount"),
+			"pendingMigrations":  mapNonNullInt("pendingMigrations"),
+			"rebaseStatus":       mapNonNullString("rebaseStatus"),
+			"migratePending":     mapNonNullBool("migratePending"),
+			"conflicts":          mapNonNullString("conflicts"),
+			"migrationConflicts": mapNonNullString("migrationConflicts"),
 		},
 	})
 }
@@ -180,6 +252,24 @@ func mapString(key string) *graphql.Field {
 				return nil, nil
 			}
 			return fmt.Sprint(v), nil
+		},
+	}
+}
+
+func mapNonNullInt(key string) *graphql.Field {
+	return &graphql.Field{
+		Type: graphql.NewNonNull(graphql.Int),
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			switch n := sourceRecord(p)[key].(type) {
+			case int:
+				return n, nil
+			case int64:
+				return int(n), nil
+			case float64:
+				return int(n), nil
+			default:
+				return 0, nil
+			}
 		},
 	}
 }

@@ -184,7 +184,7 @@ domain rebase hellospec --force      # take code on every conflict path
 domain revert hellospec 1            # always available escape hatch
 ```
 
-Visual resolution: **Settings → Domains**. The web terminal navigates there when a domain command needs migrate or hits rebase conflicts. A migrate gate also stashes the proposed tip server-side (`platformDomainMigratePending`), so opening Domains from the menu (or after native CLI) still fills **Data migrate**. Conflicts are three-way (ancestor / tip / code) with per-path Keep tip or Take code. Data migrate offers guided actions (rename / backfill / skip / custom) plus advanced pre/post SQL. Step-by-step test scenarios: [Domains UI](development/domains-ui.md).
+Visual resolution: **App Manager** (upgrade stays unstamped until each conflict path is chosen) or **Settings → Domains**. The web terminal navigates to Domains when a domain command needs migrate or hits rebase conflicts. A migrate gate also stashes the proposed tip server-side (`platformDomainMigratePending`), so opening Domains from the menu (or after native CLI) still fills **Data migrate**. Conflicts are three-way (ancestor / tip / code) with per-path Keep tip or Take code. Data migrate offers guided actions (rename / backfill / skip / custom) plus advanced pre/post SQL. Step-by-step test scenarios: [Domains UI](development/domains-ui.md).
 
 ```text
 domain history hellospec

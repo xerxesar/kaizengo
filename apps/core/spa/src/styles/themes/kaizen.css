@@ -1,62 +1,103 @@
-/* KaizenGo theme — Windows XP Luna application chrome */
+/* Kaizen — the logo: sumi ink on warm paper, with an antique-gold accent.
+   The shell is the pine silhouette; the page is a lighter wash of the disk. */
 
 [data-kg-theme='kaizen'] {
-  --kg-primary: #316ac5;
-  --kg-primary-hover: #245edc;
-  --kg-primary-active: #0054e3;
-  --kg-primary-subtle: #c1d2ee;
-  --kg-accent: #245edc;
+  --kg-font: 'IBM Plex Sans', system-ui, sans-serif;
+  --kg-font-display: 'Source Serif 4', 'Iowan Old Style', 'Palatino Linotype', serif;
+  --kg-letter-spacing: 0.005em;
+  --kg-line-height: 1.5;
+  --kg-heading-weight: 600;
+  --kg-heading-tracking: -0.015em;
 
-  --kg-bg: #f0f0f0;
-  --kg-bg-subtle: #ece9d8;
-  --kg-surface: #ffffff;
-  --kg-surface-muted: #ece9d8;
-  --kg-surface-elevated: #ffffff;
-  --kg-surface-hover: #c1d2ee;
+  --kg-primary: #342c18;
+  --kg-primary-hover: #4a3f24;
+  --kg-primary-active: #211c10;
+  --kg-primary-subtle: #f0e2c0;
+  --kg-accent: #7a5b1e;
 
-  --kg-shell-bg: #245edc;
-  --kg-shell-text: #ffffff;
-  --kg-shell-text-muted: #d6e4ff;
-  --kg-shell-border: #003c74;
-  --kg-shell-hover: #0054e3;
+  --kg-bg: #f3ead6;
+  --kg-bg-subtle: #e9dcc4;
+  --kg-surface: #faf6ec;
+  --kg-surface-muted: #f1e6d0;
+  --kg-surface-elevated: #fffdf8;
+  --kg-surface-hover: #efe4cc;
 
-  --kg-border: #7a96df;
-  --kg-border-strong: #003c74;
-  --kg-border-subtle: #ece9d8;
+  --kg-shell-bg: #2c2618;
+  --kg-shell-text: #f6edd8;
+  --kg-shell-text-muted: #cbb892;
+  --kg-shell-border: #c6a35a;
+  --kg-shell-hover: #3d3422;
 
-  --kg-text: #000000;
-  --kg-text-secondary: #212121;
-  --kg-text-muted: #5a5a5a;
-  --kg-text-placeholder: #5a5a5a;
-  --kg-text-on-color: #ffffff;
+  --kg-border: #e0d3b8;
+  --kg-border-strong: #b9a67e;
+  --kg-border-subtle: #efe6d4;
 
-  --kg-field: #ffffff;
-  --kg-field-hover: #c1d2ee;
+  --kg-text: #241e14;
+  --kg-text-secondary: #4a4032;
+  --kg-text-muted: #5e5344;
+  --kg-text-placeholder: #6e6250;
+  --kg-text-on-color: #f6edd8;
 
-  --kg-success: #1b7a32;
-  --kg-success-bg: #dff6e4;
-  --kg-success-border: #1b7a32;
-  --kg-warning: #8a5a00;
-  --kg-warning-bg: #fff4d6;
-  --kg-warning-border: #8a5a00;
-  --kg-danger: #b42318;
-  --kg-danger-bg: #fde8e6;
-  --kg-danger-border: #b42318;
-  --kg-info: #0054e3;
-  --kg-info-bg: #d6e4ff;
-  --kg-info-border: #0054e3;
+  --kg-field: #fffdf8;
+  --kg-field-hover: #faf6ec;
 
-  --kg-tab-indicator: var(--kg-primary);
-  --kg-tab-hover: #c1d2ee;
-  --kg-header-bg: var(--kg-surface);
-  --kg-toolbar-bg: #ece9d8;
+  --kg-control-border-width: 1px;
+  --kg-control-border-bottom-width: 1px;
+  --kg-control-border-hover: #8c7850;
 
-  --kg-radius-sm: 2px;
-  --kg-radius: 2px;
-  --kg-radius-lg: 2px;
+  --kg-success: #1f6b3a;
+  --kg-success-bg: #e4f2e6;
+  --kg-success-border: #1f6b3a;
+  --kg-warning: #8a5410;
+  --kg-warning-bg: #f8ecd4;
+  --kg-warning-border: #8a5410;
+  --kg-danger: #8d2e28;
+  --kg-danger-bg: #f8e6e2;
+  --kg-danger-border: #8d2e28;
+  --kg-info: #2f4d6e;
+  --kg-info-bg: #e6eef6;
+  --kg-info-border: #2f4d6e;
 
-  --kg-bevel: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #aca899;
-  --kg-shadow-sm: 1px 1px 0 rgba(0, 60, 116, 0.18);
-  --kg-shadow: 1px 2px 2px rgba(0, 60, 116, 0.22);
-  --kg-shadow-lg: 2px 4px 8px rgba(0, 60, 116, 0.28);
+  --kg-tab-indicator: var(--kg-accent);
+  --kg-tab-hover: #efe4cc;
+  --kg-header-bg: #f3ead6;
+  --kg-toolbar-bg: #faf6ec;
+
+  --kg-radius-sm: 4px;
+  --kg-radius: 6px;
+  --kg-radius-lg: 10px;
+
+  --kg-bevel: none;
+  --kg-shadow-sm: 0 1px 2px rgba(42, 36, 22, 0.06);
+  --kg-shadow: 0 8px 24px rgba(42, 36, 22, 0.08);
+  --kg-shadow-lg: 0 16px 40px rgba(42, 36, 22, 0.12);
+
+  --kg-focus-ring: 2px solid #7a5b1e;
+  --kg-focus-offset: 2px;
+
+  color-scheme: light;
+}
+
+[data-kg-theme='kaizen'] .shell-bar {
+  border-bottom-width: 2px;
+}
+
+[data-kg-theme='kaizen'] .brand-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+[data-kg-theme='kaizen'] .brand-text {
+  font-family: var(--kg-font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+[data-kg-theme='kaizen'] .kg-terminal {
+  border-top-color: var(--kg-accent);
+}
+
+[data-kg-theme='kaizen'] ::selection {
+  background: #e4d2a4;
+  color: #241e14;
 }

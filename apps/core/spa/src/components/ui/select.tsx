@@ -13,7 +13,7 @@ export const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'inline-flex h-[var(--kg-control-height)] w-full items-center justify-between gap-2 rounded-[var(--kg-radius)] border-0 border-b border-[var(--kg-border-strong)] bg-[var(--kg-field)] px-4 text-sm text-[var(--kg-text)] outline-none focus:border-[var(--kg-primary)] focus-visible:outline-[var(--kg-focus-ring)] focus-visible:outline-offset-[var(--kg-focus-offset)] disabled:cursor-not-allowed disabled:opacity-50',
+      'kg-control inline-flex h-[var(--kg-control-height)] w-full items-center justify-between gap-2 px-4 text-sm disabled:cursor-not-allowed',
       className,
     )}
     {...props}
@@ -34,7 +34,7 @@ export const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        'z-[10050] max-h-64 min-w-[8rem] overflow-auto rounded-[var(--kg-radius)] border border-[var(--kg-border-strong)] bg-[var(--kg-surface)] py-1 shadow-[var(--kg-shadow)]',
+        'z-[10050] max-h-64 min-w-[8rem] overflow-auto rounded-[var(--kg-radius)] border border-[var(--kg-border-strong)] bg-[var(--kg-surface-elevated)] py-1 shadow-[var(--kg-shadow-lg)]',
         className,
       )}
       position={position}

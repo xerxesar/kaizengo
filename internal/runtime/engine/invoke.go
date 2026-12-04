@@ -6,10 +6,10 @@ import (
 	"strings"
 	"sync"
 
-	sdkgql "kaizengo/internal/runtime/gql"
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
+	sdkgql "kaizengo/internal/runtime/gql"
 )
 
 // OpFunc runs one query or command the way its GraphQL resolver does, without
@@ -28,6 +28,7 @@ type Call struct {
 
 // CommandDone is a command that finished successfully.
 type CommandDone struct {
+	Host          *module.Host
 	OrgID, UserID string
 	App, Name     string
 	Args          map[string]any
@@ -43,32 +44,37 @@ type opEntry struct {
 }
 
 var (
-	opMu          sync.RWMutex
-	opTable       = map[string]*opEntry{}
-	afterCommand  func(context.Context, CommandDone)
-	specMountedFn func(*module.Host, appspec.AppSpec)
+	opMu         sync.RWMutex
+	opTable      = map[string]*opEntry{}
+	commandHooks []func(context.Context, CommandDone)
+	specHooks    []func(*module.Host, appspec.AppSpec)
 )
 
-func opKey(app, name string) string { return app + "/" + name }
+// opKey scopes an operation to one platform. Several databases can be loaded
+// in this process; app.name alone would let the last Setup replace every other
+// database's queries and commands.
+func opKey(host *module.Host, app, name string) string {
+	return fmt.Sprintf("%p\x00%s\x00%s", host, app, name)
+}
 
-// RegisterOp records the in-process implementation for app.name.
-// Query and command names are unique within an app.
+// RegisterOp records the in-process implementation for app.name on one host.
+// Query and command names are unique within an app on that host.
 func RegisterOp(app, kind, name, resource, action string, host *module.Host, fn OpFunc) {
 	if app == "" || name == "" || fn == nil {
 		return
 	}
 	opMu.Lock()
 	defer opMu.Unlock()
-	opTable[opKey(app, name)] = &opEntry{
+	opTable[opKey(host, app, name)] = &opEntry{
 		app: app, kind: kind, name: name,
 		resource: resource, action: action, host: host, fn: fn,
 	}
 }
 
-func clearAppOps(app string) {
+func clearAppOps(host *module.Host, app string) {
 	opMu.Lock()
 	defer opMu.Unlock()
-	prefix := app + "/"
+	prefix := fmt.Sprintf("%p\x00%s\x00", host, app)
 	for k := range opTable {
 		if strings.HasPrefix(k, prefix) {
 			delete(opTable, k)
@@ -77,42 +83,50 @@ func clearAppOps(app string) {
 }
 
 // OnCommand receives every successful command that was not itself a workflow step.
+// Each database platform registers its own hook; events carry the host they ran on.
 func OnCommand(fn func(context.Context, CommandDone)) {
+	if fn == nil {
+		return
+	}
 	opMu.Lock()
-	afterCommand = fn
+	commandHooks = append(commandHooks, fn)
 	opMu.Unlock()
 }
 
 // OnSpecMounted receives an app spec after Setup and after a domain remount.
+// Each database platform registers its own hook and ignores other hosts.
 func OnSpecMounted(fn func(*module.Host, appspec.AppSpec)) {
+	if fn == nil {
+		return
+	}
 	opMu.Lock()
-	specMountedFn = fn
+	specHooks = append(specHooks, fn)
 	opMu.Unlock()
 }
 
 func notifySpecMounted(host *module.Host, spec appspec.AppSpec) {
 	opMu.RLock()
-	fn := specMountedFn
+	hooks := append([]func(*module.Host, appspec.AppSpec){}, specHooks...)
 	opMu.RUnlock()
-	if fn != nil {
+	for _, fn := range hooks {
 		fn(host, spec)
 	}
 }
 
-// Invoke runs a registered operation named app.op.
+// Invoke runs a registered operation named app.op on host.
 // ACL is enforced unless call.System is set or no authorizer is registered.
-func Invoke(ctx context.Context, ref string, call Call, args map[string]any) (any, error) {
-	return invoke(ctx, ref, call, args, !call.System)
+func Invoke(ctx context.Context, host *module.Host, ref string, call Call, args map[string]any) (any, error) {
+	return invoke(ctx, host, ref, call, args, !call.System)
 }
 
-func invoke(ctx context.Context, ref string, call Call, args map[string]any, checkACL bool) (any, error) {
+func invoke(ctx context.Context, host *module.Host, ref string, call Call, args map[string]any, checkACL bool) (any, error) {
 	app, name, err := splitRef(ref)
 	if err != nil {
 		return nil, err
 	}
 	opMu.RLock()
-	op := opTable[opKey(app, name)]
-	listener := afterCommand
+	op := opTable[opKey(host, app, name)]
+	hooks := append([]func(context.Context, CommandDone){}, commandHooks...)
 	opMu.RUnlock()
 	if op == nil {
 		return nil, fmt.Errorf("operation %s is not registered", ref)
@@ -129,15 +143,18 @@ func invoke(ctx context.Context, ref string, call Call, args map[string]any, che
 	if err != nil {
 		return nil, err
 	}
-	if op.kind == KindCommand && !call.FromWorkflow && listener != nil {
+	if op.kind == KindCommand && !call.FromWorkflow && len(hooks) > 0 {
 		cp := map[string]any{}
 		for k, v := range args {
 			cp[k] = v
 		}
-		listener(ctx, CommandDone{
-			OrgID: call.OrgID, UserID: call.UserID,
+		ev := CommandDone{
+			Host: host, OrgID: call.OrgID, UserID: call.UserID,
 			App: app, Name: name, Args: cp, Result: out,
-		})
+		}
+		for _, hook := range hooks {
+			hook(ctx, ev)
+		}
 	}
 	return out, nil
 }
@@ -168,6 +185,6 @@ func registerAndResolve(host *module.Host, app, kind, name, resource, action str
 	RegisterOp(app, kind, name, resource, action, host, fn)
 	ref := app + "." + name
 	return func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
-		return invoke(ctx, ref, Call{OrgID: orgID, UserID: userID}, args, false)
+		return invoke(ctx, host, ref, Call{OrgID: orgID, UserID: userID}, args, false)
 	}
 }

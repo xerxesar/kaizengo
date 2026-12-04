@@ -10,7 +10,7 @@ export function Progress({
 }: React.ComponentPropsWithoutRef<typeof ProgressPrimitive.Root> & { indeterminate?: boolean }) {
   return (
     <ProgressPrimitive.Root
-      className={cn('h-1 w-full overflow-hidden bg-[var(--kg-border)]', className)}
+      className={cn('h-1 w-full overflow-hidden rounded-[var(--kg-radius-pill)] bg-[var(--kg-border)]', className)}
       value={indeterminate ? undefined : value}
       {...props}
     >

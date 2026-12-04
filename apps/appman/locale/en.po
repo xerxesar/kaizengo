@@ -13,7 +13,7 @@ msgid "appman.title"
 msgstr "Apps"
 
 msgid "appman.subtitle"
-msgstr "Install or upgrade bundled apps. Install runs migrations and loads the app into this process."
+msgstr "Install or upgrade bundled apps, including platform apps. Upgrade runs pending migrations and stamps the new version after domain conflicts and changed migration files are resolved."
 
 msgid "appman.search"
 msgstr "Search apps…"
@@ -62,3 +62,63 @@ msgstr "No apps match."
 
 msgid "appman.loaded"
 msgstr "Loaded"
+
+msgid "appman.conflict"
+msgstr "Conflict"
+
+msgid "appman.resolve"
+msgstr "Resolve"
+
+msgid "appman.conflicts_title"
+msgstr "Resolve upgrade for %s"
+
+msgid "appman.conflicts_body"
+msgstr "The installed version stays in place until every conflict is resolved. For each domain path, keep the installed tip or take the new code."
+
+msgid "appman.ancestor"
+msgstr "Previous"
+
+msgid "appman.ours"
+msgstr "Installed tip"
+
+msgid "appman.theirs"
+msgstr "New code"
+
+msgid "appman.apply_resolutions"
+msgstr "Apply choices"
+
+msgid "appman.take_all_code"
+msgstr "Take new code for all"
+
+msgid "appman.migrate_blocked"
+msgstr "This upgrade needs a data migration. Finish it in Settings → Domains, then upgrade again."
+
+msgid "appman.open_domains"
+msgstr "Open Domains"
+
+msgid "appman.upgraded"
+msgstr "Upgraded to %s"
+
+msgid "appman.upgrade_paused"
+msgstr "Upgrade paused until the conflicts below are resolved."
+
+msgid "appman.dismiss"
+msgstr "Dismiss"
+
+msgid "appman.filter.upgrade"
+msgstr "Needs upgrade"
+
+msgid "appman.filter.conflict"
+msgstr "Conflicts"
+
+msgid "appman.pending_migrations"
+msgstr "%s pending migration(s)"
+
+msgid "appman.conflict_count"
+msgstr "%s domain conflict(s)"
+
+msgid "appman.migration_drift"
+msgstr "These migration files changed after they were applied. The database was not run again. Accept them only when the database already matches the files."
+
+msgid "appman.accept_drift"
+msgstr "Accept migration files"

@@ -22,7 +22,7 @@
   font-family: var(--kg-font-mono, ui-monospace, monospace);
   font-size: 0.6875rem;
   line-height: 1.2;
-  border-radius: 0.25rem;
+  border-radius: var(--kg-radius-sm);
   background: var(--kg-shell-bg, #161616);
   color: var(--kg-shell-text, #f4f4f4);
   border: 1px solid var(--kg-shell-border, #393939);

@@ -13,7 +13,7 @@ msgid "appman.title"
 msgstr "برنامه‌ها"
 
 msgid "appman.subtitle"
-msgstr "نصب یا ارتقای برنامه‌های همراه. نصب مهاجرت‌ها را اجرا می‌کند و برنامه را در همین فرایند بارگذاری می‌کند."
+msgstr "نصب یا ارتقای برنامه‌های همراه، از جمله برنامه‌های سکو. ارتقا مهاجرت‌های مانده را اجرا می‌کند و نسخهٔ جدید را پس از رفع تعارض‌های دامنه و فایل‌های مهاجرتِ تغییرکرده ثبت می‌کند."
 
 msgid "appman.search"
 msgstr "جستجوی برنامه…"
@@ -62,3 +62,63 @@ msgstr "برنامه‌ای پیدا نشد."
 
 msgid "appman.loaded"
 msgstr "بارگذاری‌شده"
+
+msgid "appman.conflict"
+msgstr "تعارض"
+
+msgid "appman.resolve"
+msgstr "رفع تعارض"
+
+msgid "appman.conflicts_title"
+msgstr "رفع تعارض ارتقای %s"
+
+msgid "appman.conflicts_body"
+msgstr "نسخهٔ نصب‌شده تا رفع همهٔ تعارض‌ها سر جایش می‌ماند. برای هر مسیر دامنه، نوک نصب‌شده را نگه دارید یا کد جدید را بردارید."
+
+msgid "appman.ancestor"
+msgstr "قبلی"
+
+msgid "appman.ours"
+msgstr "نوک نصب‌شده"
+
+msgid "appman.theirs"
+msgstr "کد جدید"
+
+msgid "appman.apply_resolutions"
+msgstr "اعمال انتخاب‌ها"
+
+msgid "appman.take_all_code"
+msgstr "کد جدید برای همه"
+
+msgid "appman.migrate_blocked"
+msgstr "این ارتقا به مهاجرت داده نیاز دارد. آن را در تنظیمات ← دامنه‌ها تمام کنید و دوباره ارتقا دهید."
+
+msgid "appman.open_domains"
+msgstr "باز کردن دامنه‌ها"
+
+msgid "appman.upgraded"
+msgstr "به %s ارتقا یافت"
+
+msgid "appman.upgrade_paused"
+msgstr "ارتقا تا رفع تعارض‌های زیر متوقف است."
+
+msgid "appman.dismiss"
+msgstr "بستن"
+
+msgid "appman.filter.upgrade"
+msgstr "نیازمند ارتقا"
+
+msgid "appman.filter.conflict"
+msgstr "تعارض‌ها"
+
+msgid "appman.pending_migrations"
+msgstr "%s مهاجرت مانده"
+
+msgid "appman.conflict_count"
+msgstr "%s تعارض دامنه"
+
+msgid "appman.migration_drift"
+msgstr "این فایل‌های مهاجرت پس از اعمال تغییر کرده‌اند. پایگاه داده دوباره اجرا نشده است. فقط وقتی پایگاه داده از قبل با فایل‌ها یکی است آن‌ها را بپذیرید."
+
+msgid "appman.accept_drift"
+msgstr "پذیرش فایل‌های مهاجرت"

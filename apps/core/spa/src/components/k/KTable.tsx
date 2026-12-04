@@ -1,4 +1,5 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import type { ModelRecord } from '@/lib/model-client'
@@ -31,6 +32,8 @@ export type KTableViewProps<T extends Record<string, unknown> = ModelRecord> = {
   onRowClick?: (row: T) => void
   selectedRowKey?: string
   className?: string
+  /** full is the grid. compact tightens rows. simple is a title-and-meta list. */
+  type?: 'full' | 'compact' | 'simple'
 }
 
 function compactColumn(col: { type?: string; key: string }): boolean {
@@ -64,10 +67,32 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
     () => buildGroupedTableRows(props.rows, groupBy, labelOf, rowKey),
     [props.rows, groupBy, labelOf, props.keyField, props.keyOf],
   )
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
+
+  function toggleGroup(key: string) {
+    setCollapsed((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  const visibleRows = useMemo(() => {
+    const stack: { key: string; level: number }[] = []
+    const out: typeof groupedRows = []
+    for (const entry of groupedRows) {
+      while (stack.length && stack[stack.length - 1].level >= entry.level) stack.pop()
+      const hidden = stack.some((frame) => collapsed.has(frame.key))
+      if (entry.kind === 'header') stack.push({ key: entry.key, level: entry.level })
+      if (!hidden) out.push(entry)
+    }
+    return out
+  }, [groupedRows, collapsed])
 
   if (!props.rows.length) {
     return (
-      <div className="border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-12 text-center">
+      <div className="overflow-hidden rounded-[var(--kg-radius-lg)] border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-12 text-center">
         <p className="text-sm font-medium text-[var(--kg-text)]">
           {props.emptyMessage ?? 'No records found'}
         </p>
@@ -107,58 +132,110 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
   }
 
   const colSpan = props.columns.length + (props.actions ? 1 : 0)
+  const density = props.type ?? 'full'
+
+  if (density === 'simple') {
+    const [title, ...meta] = props.columns
+    return (
+      <ul className={cn('divide-y divide-[var(--kg-border)]', props.className)}>
+        {props.rows.map((row, index) => {
+          const key = rowKey(row, index)
+          const selected = props.selectedRowKey === key
+          return (
+            <li key={key}>
+              <button
+                type="button"
+                className={cn(
+                  'flex w-full flex-col gap-0.5 px-1 py-2.5 text-left',
+                  props.onRowClick && 'hover:bg-[var(--kg-surface-hover)]',
+                  selected && 'bg-[var(--kg-primary-subtle)]',
+                )}
+                onClick={() => props.onRowClick?.(row)}
+              >
+                {title ? (
+                  <span className="truncate text-sm font-medium text-[var(--kg-text)]">
+                    {renderTableCell(row, title)}
+                  </span>
+                ) : null}
+                {meta.length ? (
+                  <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--kg-text-muted)]">
+                    {meta.map((col) => (
+                      <span key={col.key} className="truncate">
+                        {renderTableCell(row, col)}
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    )
+  }
+
+  const cellY = density === 'compact' ? 'py-1.5' : 'py-2.5'
+  const headY = density === 'compact' ? 'py-1.5' : 'py-2'
 
   return (
     <div
       className={cn(
-        'overflow-x-auto border-y border-[var(--kg-border)] bg-[var(--kg-surface)]',
+        'overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface)]',
         props.className,
       )}
     >
+      <div className="overflow-x-auto">
       <table className="kg-table w-full border-collapse text-sm">
         <thead>
-          <tr className="border-b border-r border-l border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))]">
+          <tr className="border-b border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))]">
             {props.columns.map((col) => (
               <th
                 key={col.key}
-                className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-[var(--kg-text-secondary)]"
+                className={cn(
+                  'sticky top-0 bg-[var(--kg-surface-muted)] px-3 text-left text-xs font-medium text-[var(--kg-text-muted)]',
+                  headY,
+                )}
                 style={{ width: col.width, textAlign: col.align ?? 'left' }}
               >
                 {col.label}
               </th>
             ))}
             {props.actions ? (
-              <th className="kg-table-actions-col px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-[var(--kg-text-secondary)]">
+              <th
+                className={cn(
+                  'kg-table-actions-col sticky top-0 bg-[var(--kg-surface-muted)] px-3 text-left text-xs font-medium text-[var(--kg-text-muted)]',
+                  headY,
+                )}
+              >
                 Actions
               </th>
             ) : null}
           </tr>
         </thead>
         <tbody>
-          {groupedRows.map((entry) => {
+          {visibleRows.map((entry) => {
             if (entry.kind === 'header') {
               const tone = GROUP_HEADER_TONES[entry.level % GROUP_HEADER_TONES.length]
-              const indent = 16 + entry.level * 28
+              const indent = 8 + entry.level * 28
+              const open = !collapsed.has(entry.key)
               return (
-                <tr key={entry.key} className={cn('border-b border-l border-r border-[var(--kg-border)]', tone)}>
-                  <td colSpan={colSpan} className="py-2.5 pr-4" style={{ paddingLeft: indent }}>
-                    <div className="flex items-baseline gap-2">
-                      <span
-                        className="inline-block w-1 shrink-0 self-stretch rounded-full bg-[var(--kg-border-strong)]"
+                <tr key={entry.key} className={cn('border-b border-[var(--kg-border)] last:border-b-0', tone)}>
+                  <td colSpan={colSpan} className="p-0">
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-2 py-2 pr-4 text-left hover:bg-[var(--kg-surface-hover)]"
+                      style={{ paddingLeft: indent }}
+                      aria-expanded={open}
+                      onClick={() => toggleGroup(entry.key)}
+                    >
+                      <ChevronRight
+                        className={cn('h-4 w-4 shrink-0 text-[var(--kg-text-muted)] transition-transform', open && 'rotate-90')}
                         aria-hidden
-                        style={{ minHeight: '1em' }}
                       />
-                      <span>
-                        <span className="text-xs font-semibold uppercase tracking-wide text-[var(--kg-text-muted)]">
-                          {entry.fieldLabel}
-                        </span>
-                        <span className="mx-1.5 text-[var(--kg-text-muted)]">·</span>
-                        <span className="font-semibold text-[var(--kg-text)]">{entry.value}</span>
-                        <span className="ml-2 text-xs tabular-nums text-[var(--kg-text-muted)]">
-                          ({entry.count})
-                        </span>
-                      </span>
-                    </div>
+                      <span className="text-xs font-medium text-[var(--kg-text-muted)]">{entry.fieldLabel}</span>
+                      <span className="font-medium text-[var(--kg-text)]">{entry.value}</span>
+                      <span className="text-xs tabular-nums text-[var(--kg-text-muted)]">{entry.count}</span>
+                    </button>
                   </td>
                 </tr>
               )
@@ -171,7 +248,7 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
               <tr
                 key={entry.key}
                 className={cn(
-                  'border-b border-l border-r border-[var(--kg-border)]',
+                  'border-b border-[var(--kg-border)] last:border-b-0',
                   clickable && 'cursor-pointer hover:bg-[var(--kg-surface-hover)]',
                   selected && 'bg-[var(--kg-primary-subtle)]',
                 )}
@@ -191,7 +268,8 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
                   <td
                     key={col.key}
                     className={cn(
-                      'px-3 py-2.5 text-[var(--kg-text)]',
+                      'px-3 text-[var(--kg-text)]',
+                      cellY,
                       colIndex === 0 && 'font-medium',
                       col.mono && 'font-mono text-xs font-normal',
                       compactColumn(col) ? 'whitespace-nowrap tabular-nums' : 'max-w-[20rem]',
@@ -223,6 +301,7 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
           })}
         </tbody>
       </table>
+      </div>
     </div>
   )
 }
@@ -241,6 +320,7 @@ type Props = {
   /** @deprecated use className */
   class?: string
   refreshToken?: number
+  type?: 'full' | 'compact' | 'simple'
 }
 
 /**
@@ -262,6 +342,7 @@ export function KTable(props: Props) {
   return (
     <KQueryShell query={kq} emptyMessage={props.emptyMessage} className={className}>
       <KTableView
+        type={props.type}
         columns={kq.columns}
         rows={kq.items}
         groupBy={kq.groupByFields}

@@ -24,7 +24,7 @@ export function ConditionCriteria({
 
   return (
     <div className="col-span-full flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2 rounded border border-[var(--kg-border)] bg-[var(--kg-bg)]/50 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-bg)]/50 px-3 py-2">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--kg-text-muted)]">
             {t('workflow.editor.condition_rules')}

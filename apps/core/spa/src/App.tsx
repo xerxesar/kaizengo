@@ -29,7 +29,7 @@ import {
 import { setI18nLocale, syncDocumentLocale, t } from '@/lib'
 import { KeymapProvider } from '@/lib/keymap'
 import { openTerminal } from '@/lib/platform-shell'
-import { getTheme, getThemeMode, themeIconHref, type ThemeId } from '@/lib/theme'
+import { getTheme, themeIconHref, type ThemeId } from '@/lib/theme'
 import type { NavEntry } from '@/lib/nav'
 import { homeAppPath, homeShellPath } from '@/lib/menu-route'
 import { Login } from '@/pages/Login'
@@ -133,7 +133,7 @@ function Shell() {
   const [dbReady, setDbReady] = useState(false)
   const [i18nReady, setI18nReady] = useState(false)
 
-  const brandIcon = themeIconHref(getThemeMode(theme))
+  const brandIcon = themeIconHref(theme)
   const activeEntry = apps.find((a) => a.route === appRoute)
 
   const loadApps = useCallback(async () => {
@@ -252,10 +252,10 @@ function Shell() {
 
             <DropdownMenu open={appsMenuOpen} onOpenChange={setAppsMenuOpen}>
               <DropdownMenuTrigger
-                className="inline-flex h-12 justify-center items-center gap-2 border-0 bg-transparent px-4 text-sm text-[var(--kg-shell-text)] hover:bg-[var(--kg-shell-hover)]"
+                className="inline-flex h-full items-center gap-2 border-0 bg-transparent px-3 text-sm text-[var(--kg-shell-text)] hover:bg-[var(--kg-shell-hover)]"
                 data-keymap-id="toggle-apps"
               >
-                <LayoutGridIcon className='h-6 w-6' />
+                <LayoutGridIcon className="h-4 w-4" />
                 <span className='pt-0.5 flex flex-row justify-center items-center'>
                   {t('shell.apps')}
                 </span>

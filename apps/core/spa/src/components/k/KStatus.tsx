@@ -66,7 +66,7 @@ export function KStatus(props: KStatusProps) {
             <span className="inline-flex items-center gap-1.5">
               <span
                 className={cn(
-                  'grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] font-semibold',
+                  'grid h-5 w-5 shrink-0 place-items-center rounded-[var(--kg-radius)] border text-[10px] font-semibold',
                   state === 'done' &&
                     'border-[var(--kg-success)] bg-[var(--kg-success-bg)] text-[var(--kg-success)]',
                   state === 'current' &&

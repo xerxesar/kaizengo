@@ -26,7 +26,7 @@ export function Inbox() {
       >
         <Bell size={16} />
         {unread > 0 ? (
-          <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center bg-[var(--kg-danger)] px-1 text-[10px] font-semibold text-white">
+          <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-[var(--kg-radius-pill)] bg-[var(--kg-danger)] px-1 text-[10px] font-semibold text-white">
             {unread > 9 ? '9+' : unread}
           </span>
         ) : null}

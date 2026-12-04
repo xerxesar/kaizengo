@@ -1,0 +1,84 @@
+/* Modern light — cool gray canvas, white panels, indigo accent.
+   Input edges are a real stroke so fields don't disappear on white cards. */
+
+[data-kg-theme='modern'] {
+  --kg-font: 'Inter', 'IBM Plex Sans', system-ui, sans-serif;
+  --kg-font-display: 'Inter', 'IBM Plex Sans', system-ui, sans-serif;
+  --kg-letter-spacing: -0.011em;
+  --kg-line-height: 1.5;
+  --kg-heading-weight: 600;
+  --kg-heading-tracking: -0.02em;
+
+  --kg-primary: #5e6ad2;
+  --kg-primary-hover: #4c59c4;
+  --kg-primary-active: #3e4ab0;
+  --kg-primary-subtle: #eceeff;
+  --kg-accent: #5e6ad2;
+
+  --kg-bg: #eef0f4;
+  --kg-bg-subtle: #e4e7ee;
+  --kg-surface: #ffffff;
+  --kg-surface-muted: #f6f7fa;
+  --kg-surface-elevated: #ffffff;
+  --kg-surface-hover: #eceef3;
+
+  --kg-shell-bg: #ffffff;
+  --kg-shell-text: #111318;
+  --kg-shell-text-muted: #5c6474;
+  --kg-shell-border: #d9dce3;
+  --kg-shell-hover: #eceef3;
+
+  --kg-border: #d5d9e2;
+  --kg-border-strong: #b4bbca;
+  --kg-border-subtle: #e6e9ef;
+
+  --kg-text: #111318;
+  --kg-text-secondary: #3a4050;
+  --kg-text-muted: #5c6474;
+  --kg-text-placeholder: #6e7686;
+  --kg-text-on-color: #ffffff;
+
+  --kg-field: #ffffff;
+  --kg-field-hover: #f7f8fb;
+
+  --kg-control-border-width: 1px;
+  --kg-control-border-bottom-width: 1px;
+  --kg-control-border-hover: #8e95a8;
+
+  --kg-success: #187a42;
+  --kg-success-bg: #e5f6ec;
+  --kg-success-border: #187a42;
+  --kg-warning: #8a5b00;
+  --kg-warning-bg: #fff6dd;
+  --kg-warning-border: #8a5b00;
+  --kg-danger: #d13138;
+  --kg-danger-bg: #ffecec;
+  --kg-danger-border: #d13138;
+  --kg-info: #4450b8;
+  --kg-info-bg: #eceeff;
+  --kg-info-border: #4450b8;
+
+  --kg-tab-indicator: var(--kg-primary);
+  --kg-tab-hover: #e4e7ee;
+  --kg-header-bg: #eef0f4;
+  --kg-toolbar-bg: #ffffff;
+
+  --kg-radius-sm: 8px;
+  --kg-radius: 12px;
+  --kg-radius-lg: 16px;
+  --kg-radius-pill: 999px;
+
+  --kg-bevel: none;
+  --kg-shadow-sm: 0 1px 2px rgba(16, 18, 28, 0.06);
+  --kg-shadow: 0 8px 24px rgba(16, 18, 28, 0.08);
+  --kg-shadow-lg: 0 16px 40px rgba(16, 18, 28, 0.12);
+
+  --kg-focus-offset: 2px;
+
+  color-scheme: light;
+}
+
+[data-kg-theme='modern'] ::selection {
+  background: #d9ddff;
+  color: #111318;
+}

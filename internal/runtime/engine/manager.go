@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"sync"
 
-	"kaizengo/internal/host/module"
-	"kaizengo/internal/runtime/install"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/runtime/extension"
+	"kaizengo/internal/runtime/install"
 )
 
 // ManagerKey is the host bag key for the app install manager.
@@ -16,16 +16,32 @@ const ManagerKey = "module.apps"
 
 // AppInfo is one compiled-in app and its install state.
 type AppInfo struct {
-	Name             string
-	Title            string
-	Summary          string
-	Version          string
-	InstalledVersion string
-	Depends          []string
-	Installed        bool
-	Loaded           bool
-	AutoInstall      bool
-	Upgrade          bool
+	Name               string
+	Title              string
+	Summary            string
+	Version            string
+	InstalledVersion   string
+	Depends            []string
+	Installed          bool
+	Loaded             bool
+	AutoInstall        bool
+	Upgrade            bool
+	PendingMigrations  int
+	ConflictCount      int
+	RebaseStatus       string // "", needs_rebase, conflict, migrate
+	MigratePending     bool
+	Conflicts          []appspec.Conflict
+	MigrationConflicts []string
+}
+
+// UpgradeOptions controls an app-manager upgrade.
+// Resolutions map a domain conflict path to "ours" (keep tip) or "theirs" (take code).
+// Force takes code on every domain conflict. AcceptDrift records current migration
+// file hashes without re-running SQL that was already applied.
+type UpgradeOptions struct {
+	Force       bool
+	AcceptDrift bool
+	Resolutions map[string]string
 }
 
 // Manager installs and upgrades compiled-in apps (migrations + Setup/Mount).
@@ -170,6 +186,7 @@ func (m *Manager) Apps(ctx context.Context) ([]AppInfo, error) {
 		return nil, err
 	}
 	presentSet := toSet(present)
+	domains := m.domainByApp(ctx)
 	var out []AppInfo
 	for _, name := range m.reg.Names() {
 		if _, ok := presentSet[name]; !ok {
@@ -208,11 +225,41 @@ func (m *Manager) Apps(ctx context.Context) ([]AppInfo, error) {
 		}
 		if ok {
 			info.InstalledVersion = rec.Version
-			info.Upgrade = module.VersionLess(rec.Version, mf.Version)
+			if state, err := app.InspectMigrations(ctx, m.host, name); err != nil {
+				if m.host != nil && m.host.Log != nil {
+					m.host.Log.Warn("migration state", "app", name, "err", err)
+				}
+			} else {
+				info.PendingMigrations = len(state.Pending)
+				info.MigrationConflicts = state.Drift
+			}
 		}
+		if d, found := domains[name]; found {
+			info.applyDomain(d)
+		}
+		info.markUpgrade(mf.Version)
 		out = append(out, info)
 	}
 	return out, nil
+}
+
+func (m *Manager) domainByApp(ctx context.Context) map[string]DomainInfo {
+	doms, err := DomainsFromHost(m.host)
+	if err != nil {
+		return nil
+	}
+	list, err := doms.List(ctx)
+	if err != nil {
+		if m.host != nil && m.host.Log != nil {
+			m.host.Log.Warn("domain list", "err", err)
+		}
+		return nil
+	}
+	out := make(map[string]DomainInfo, len(list))
+	for _, d := range list {
+		out[d.App] = d
+	}
+	return out
 }
 
 // Install runs migrations, Setup, and Mount for name and its missing depends.
@@ -224,6 +271,13 @@ func (m *Manager) Install(ctx context.Context, name string) (*AppInfo, error) {
 
 // Upgrade applies pending migrations and stamps the code version.
 func (m *Manager) Upgrade(ctx context.Context, name string) (*AppInfo, error) {
+	return m.UpgradeWith(ctx, name, UpgradeOptions{})
+}
+
+// UpgradeWith applies pending SQL, rebases the domain tip onto the new code,
+// and stamps the code version only when nothing is left in conflict.
+// Domain conflicts and migration-file drift keep the previously installed version.
+func (m *Manager) UpgradeWith(ctx context.Context, name string, opts UpgradeOptions) (*AppInfo, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	rec, err := m.store.Get(ctx, name)
@@ -233,18 +287,88 @@ func (m *Manager) Upgrade(ctx context.Context, name string) (*AppInfo, error) {
 	if rec == nil {
 		return nil, fmt.Errorf("app %q is not installed", name)
 	}
-	if !m.loaded(name) {
-		return m.installLocked(ctx, name)
+	startedLoaded := m.loaded(name)
+	if !startedLoaded {
+		if _, err := m.installLocked(ctx, name); err != nil {
+			return nil, err
+		}
+	}
+	info, err := m.finishUpgrade(ctx, name, opts)
+	if err != nil {
+		if !startedLoaded {
+			_ = m.store.Upsert(ctx, name, rec.Version)
+		}
+		return nil, err
+	}
+	if info != nil && info.blocked() && info.InstalledVersion != rec.Version {
+		if err := m.store.Upsert(ctx, name, rec.Version); err != nil {
+			return nil, err
+		}
+		return m.info(ctx, name)
+	}
+	return info, nil
+}
+
+func (m *Manager) finishUpgrade(ctx context.Context, name string, opts UpgradeOptions) (*AppInfo, error) {
+	if opts.AcceptDrift {
+		if err := app.AcceptMigrationDrift(ctx, m.host, name); err != nil {
+			return nil, fmt.Errorf("accept migration drift %s: %w", name, err)
+		}
 	}
 	if err := app.Migrate(m.host, name); err != nil {
 		return nil, fmt.Errorf("migrate %s: %w", name, err)
+	}
+	if err := m.reconcileDomain(ctx, name, opts); err != nil {
+		return nil, err
+	}
+	info, err := m.info(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	if info.blocked() {
+		if m.host != nil && m.host.Log != nil {
+			m.host.Log.Warn("upgrade blocked", "name", name, "rebase", info.RebaseStatus, "conflicts", info.ConflictCount, "drift", len(info.MigrationConflicts), "migrate", info.MigratePending)
+		}
+		return info, nil
 	}
 	mf := mustManifest(m.reg, name)
 	if err := m.store.Upsert(ctx, name, mf.Version); err != nil {
 		return nil, err
 	}
-	m.host.Log.Info("upgrade app", "name", name, "version", mf.Version)
+	if m.host != nil && m.host.Log != nil {
+		m.host.Log.Info("upgrade app", "name", name, "version", mf.Version)
+	}
 	return m.info(ctx, name)
+}
+
+// reconcileDomain rebases a runtime tip onto the new code when an upgrade needs it.
+// Existing conflicts stay put until the caller sends resolutions or force.
+func (m *Manager) reconcileDomain(ctx context.Context, name string, opts UpgradeOptions) error {
+	doms, err := DomainsFromHost(m.host)
+	if err != nil {
+		return nil
+	}
+	d, err := doms.Get(ctx, name)
+	if err != nil || d == nil {
+		return nil
+	}
+	hasChoice := opts.Force || len(opts.Resolutions) > 0
+	if d.RebaseStatus == "conflict" && !hasChoice {
+		return nil
+	}
+	if d.RebaseStatus == "" && !hasChoice {
+		return nil
+	}
+	res, err := doms.RebaseWith(ctx, name, RebaseOptions{
+		Force: opts.Force, Resolutions: opts.Resolutions,
+	})
+	if err != nil {
+		return fmt.Errorf("rebase %s: %w", name, err)
+	}
+	if res != nil && res.MigrateRequired && m.host != nil && m.host.Log != nil {
+		m.host.Log.Info("upgrade needs data migration", "name", name)
+	}
+	return nil
 }
 
 func (m *Manager) installLocked(ctx context.Context, name string) (*AppInfo, error) {
@@ -320,6 +444,60 @@ func (m *Manager) info(ctx context.Context, name string) (*AppInfo, error) {
 		}
 	}
 	return nil, fmt.Errorf("unknown app %q", name)
+}
+
+func (info *AppInfo) applyDomain(d DomainInfo) {
+	info.RebaseStatus = d.RebaseStatus
+	info.MigratePending = d.MigratePending
+	info.ConflictCount = len(d.Conflicts)
+	info.Conflicts = append([]appspec.Conflict(nil), d.Conflicts...)
+	if info.MigratePending && info.RebaseStatus == "" {
+		info.RebaseStatus = "migrate"
+	}
+}
+
+func (info *AppInfo) markUpgrade(codeVersion string) {
+	if !info.Installed {
+		info.Upgrade = false
+		return
+	}
+	info.Upgrade = module.VersionLess(info.InstalledVersion, codeVersion) || info.PendingMigrations > 0 || info.blocked()
+}
+
+// blocked reports whether the installed version must stay put.
+// Domain conflicts, a pending data migration, migration-file drift, and an
+// unfinished rebase all hold the stamp.
+func (info AppInfo) blocked() bool {
+	if !info.Installed {
+		return false
+	}
+	if info.MigratePending || info.ConflictCount > 0 || len(info.MigrationConflicts) > 0 {
+		return true
+	}
+	switch info.RebaseStatus {
+	case "conflict", "needs_rebase", "migrate":
+		return true
+	default:
+		return false
+	}
+}
+
+// Lane is the App Manager column for this app.
+// A platform app with a newer version is "upgrade", not "system".
+func (info AppInfo) Lane() string {
+	if info.Installed && (info.ConflictCount > 0 || info.MigratePending || len(info.MigrationConflicts) > 0 || info.RebaseStatus == "conflict" || info.RebaseStatus == "migrate") {
+		return "conflict"
+	}
+	if info.Upgrade || (info.Installed && info.RebaseStatus == "needs_rebase") {
+		return "upgrade"
+	}
+	if info.AutoInstall {
+		return "system"
+	}
+	if info.Installed {
+		return "installed"
+	}
+	return "available"
 }
 
 func specAutoInstall(name string) bool {

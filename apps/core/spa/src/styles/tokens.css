@@ -37,6 +37,21 @@
   --kg-radius-sm: 0;
   --kg-radius: 0;
   --kg-radius-lg: 0;
+  /* Chips and badges. Themes that want pills override this. */
+  --kg-radius-pill: var(--kg-radius);
+
+  /* Type. Themes override these; Carbon keeps the IBM tracking. */
+  --kg-letter-spacing: 0.16px;
+  --kg-line-height: 1.42857;
+  --kg-heading-weight: 400;
+  --kg-heading-tracking: 0;
+
+  /* Field chrome. 0px + a bottom edge is the Carbon underline.
+     Boxed themes set every side to 1px. */
+  --kg-control-border-width: 0px;
+  --kg-control-border-bottom-width: 1px;
+  --kg-control-border-color: var(--kg-border-strong);
+  --kg-control-border-hover: var(--kg-border-strong);
 
   /* Focus ring */
   --kg-focus-ring: 2px solid var(--kg-primary);

@@ -207,7 +207,7 @@ export function WorkflowInspector({
                 ]}
               />
             ) : null}
-            <details className="col-span-full rounded border border-dashed border-[var(--kg-border)] px-2 py-1.5">
+            <details className="col-span-full rounded-[var(--kg-radius)] border border-dashed border-[var(--kg-border)] px-2 py-1.5">
               <summary className="cursor-pointer text-xs text-[var(--kg-text-muted)]">{t('workflow.editor.advanced_step')}</summary>
               <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Field label={t('workflow.editor.step_key')} hint={t('workflow.editor.hint_step_key')}>
@@ -242,7 +242,7 @@ export function WorkflowInspector({
                 fields={conditionSearchFields}
                 onChange={(next) => patchStep(step.id, next)}
               />
-              <details className="col-span-full rounded border border-dashed border-[var(--kg-border)] px-2 py-1.5">
+              <details className="col-span-full rounded-[var(--kg-radius)] border border-dashed border-[var(--kg-border)] px-2 py-1.5">
                 <summary className="cursor-pointer text-xs text-[var(--kg-text-muted)]">
                   {t('workflow.editor.condition_simple')}
                 </summary>

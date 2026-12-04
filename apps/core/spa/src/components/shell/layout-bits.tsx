@@ -15,7 +15,7 @@ export function Card({
   children?: ReactNode
 }) {
   return (
-    <section className={cn('border border-[var(--kg-border)] bg-[var(--kg-surface)]', className)}>
+    <section className={cn('rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] shadow-[var(--kg-shadow-sm)]', className)}>
       {(title || actions) && (
         <header className="flex items-center justify-between gap-3 border-b border-[var(--kg-border)] px-5 py-4">
           {title ? <h3 className="text-sm font-semibold text-[var(--kg-text)]">{title}</h3> : <span />}
@@ -49,24 +49,39 @@ export function StatCard({
   value,
   hint,
   icon,
+  active,
+  onClick,
 }: {
   label: string
   value: ReactNode
   hint?: string
   icon?: ReactNode
+  active?: boolean
+  onClick?: () => void
 }) {
-  return (
-    <div className="border border-[var(--kg-border)] bg-[var(--kg-surface)] px-5 py-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs uppercase tracking-wide text-[var(--kg-text-muted)]">{label}</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--kg-text)]">{value}</p>
-          {hint ? <p className="mt-1 text-xs text-[var(--kg-text-secondary)]">{hint}</p> : null}
-        </div>
-        {icon}
+  const className = cn(
+    'rounded-[var(--kg-radius)] border bg-[var(--kg-surface)] px-4 py-3 text-left shadow-[var(--kg-shadow-sm)]',
+    active ? 'border-[var(--kg-primary)]' : 'border-[var(--kg-border)]',
+    onClick && 'hover:bg-[var(--kg-surface-hover)]',
+  )
+  const body = (
+    <div className="flex items-start justify-between gap-3">
+      <div>
+        <p className="text-xs font-medium text-[var(--kg-text-muted)]">{label}</p>
+        <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--kg-text)]">{value}</p>
+        {hint ? <p className="mt-1 text-xs text-[var(--kg-text-secondary)]">{hint}</p> : null}
       </div>
+      {icon}
     </div>
   )
+  if (onClick) {
+    return (
+      <button type="button" className={className} aria-pressed={active} onClick={onClick}>
+        {body}
+      </button>
+    )
+  }
+  return <div className={className}>{body}</div>
 }
 
 export function FormActions({ children }: { children?: ReactNode }) {
@@ -126,14 +141,15 @@ export function DataTable<T extends Record<string, unknown>>({
 
   if (!rows.length) {
     return (
-      <div className="rounded border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
+      <div className="rounded-[var(--kg-radius)] border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
         <p className="text-base font-medium text-[var(--kg-text)]">{emptyMessage ?? 'No records found'}</p>
       </div>
     )
   }
 
   return (
-    <div className={cn('overflow-x-auto border-y border-[var(--kg-border)] bg-[var(--kg-surface)]', className)}>
+    <div className={cn('overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface)]', className)}>
+      <div className="overflow-x-auto">
       <table className="kg-table w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))]">
@@ -183,6 +199,7 @@ export function DataTable<T extends Record<string, unknown>>({
           })}
         </tbody>
       </table>
+      </div>
     </div>
   )
 }

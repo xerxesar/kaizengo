@@ -3,8 +3,8 @@
   font-size: 0.875rem;
   font-weight: 400;
   color: var(--kg-text);
-  line-height: 1.42857;
-  letter-spacing: 0.16px;
+  line-height: var(--kg-line-height);
+  letter-spacing: var(--kg-letter-spacing);
   -webkit-font-smoothing: antialiased;
   background: var(--kg-bg);
 }
@@ -21,9 +21,9 @@
 .kg-app h4 {
   margin: 0;
   font-family: var(--kg-font-display);
-  font-weight: 400;
+  font-weight: var(--kg-heading-weight);
   line-height: 1.25;
-  letter-spacing: 0;
+  letter-spacing: var(--kg-heading-tracking);
   color: var(--kg-text);
 }
 
@@ -47,6 +47,42 @@
 .kg-app :is(button, input, select, textarea, a):focus-visible {
   outline: var(--kg-focus-ring);
   outline-offset: var(--kg-focus-offset);
+}
+
+/* Shared field chrome. Border widths come from the active theme. */
+.kg-control {
+  border-style: solid;
+  border-color: var(--kg-control-border-color);
+  border-width: var(--kg-control-border-width);
+  border-bottom-width: var(--kg-control-border-bottom-width);
+  border-radius: var(--kg-radius);
+  background: var(--kg-field);
+  color: var(--kg-text);
+  outline: none;
+  transition:
+    border-color 80ms cubic-bezier(0.2, 0, 0.38, 0.9),
+    background-color 80ms cubic-bezier(0.2, 0, 0.38, 0.9);
+}
+
+.kg-control::placeholder {
+  color: var(--kg-text-placeholder);
+}
+
+.kg-control:hover:not(:disabled):not(:focus):not(:focus-within) {
+  background: var(--kg-field-hover);
+  border-color: var(--kg-control-border-hover);
+}
+
+.kg-control:focus,
+.kg-control:focus-within {
+  border-color: var(--kg-primary);
+  background: var(--kg-field);
+}
+
+.kg-control:disabled {
+  cursor: not-allowed;
+  background: var(--kg-surface-muted);
+  color: var(--kg-text-muted);
 }
 
 /* Writing direction is set on <html dir="…"> via applyLocale / syncDocumentLocale. */

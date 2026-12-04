@@ -370,6 +370,15 @@ export function KForm(props: Props) {
       )
     }
 
+    if (fieldDef.readonly && type !== 'bool' && widget !== 'checkbox') {
+      const shown = ['datetime', 'timestamp', 'date'].includes(type)
+        ? formatFieldValue(fieldDef.key, value, type)
+        : value == null || value === ''
+          ? ''
+          : String(value)
+      return <p className="whitespace-pre-wrap text-sm leading-6 text-[var(--kg-text)]">{shown || '—'}</p>
+    }
+
     if (widget === 'checkbox' || (!widget && type === 'bool')) {
       return (
         <label className="inline-flex cursor-pointer items-center gap-2">

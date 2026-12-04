@@ -42,7 +42,7 @@ function shellStyle(kind: string, color: string, active: boolean): CSSProperties
   }
   switch (kind) {
     case 'trigger':
-      return { ...base, borderRadius: 9999, border: `1px solid ${ring}` }
+      return { ...base, borderRadius: 'var(--kg-radius-lg)', border: `1px solid ${ring}` }
     case 'condition':
       return {
         ...base,
@@ -51,12 +51,12 @@ function shellStyle(kind: string, color: string, active: boolean): CSSProperties
     case 'hold':
       return {
         ...base,
-        borderRadius: 12,
+        borderRadius: 'var(--kg-radius)',
         border: `2px dashed ${ring}`,
       }
     case 'action':
     default:
-      return { ...base, borderRadius: 6, border: `1px solid ${ring}` }
+      return { ...base, borderRadius: 'var(--kg-radius)', border: `1px solid ${ring}` }
   }
 }
 

@@ -43,9 +43,21 @@ models:
         type: bool
       - name: status
         type: enum
-        values: [available, installed, upgrade, system]
+        values: [available, installed, upgrade, system, conflict]
       - name: depends
         type: string
+      - name: conflictCount
+        type: int
+      - name: pendingMigrations
+        type: int
+      - name: rebaseStatus
+        type: string
+      - name: migratePending
+        type: bool
+      - name: conflicts
+        type: text
+      - name: migrationConflicts
+        type: text
     filters:
       - id: installed
         labelKey: appman.filter.installed
@@ -69,6 +81,18 @@ models:
           - - status
             - "="
             - available
+      - id: upgrade
+        labelKey: appman.filter.upgrade
+        domain:
+          - - status
+            - "="
+            - upgrade
+      - id: conflict
+        labelKey: appman.filter.conflict
+        domain:
+          - - status
+            - "="
+            - conflict
     charts:
       - id: by_status
         labelKey: appman.chart.by_status
@@ -99,6 +123,12 @@ commands:
       - name: name
         type: string
         required: true
+      - name: resolutions
+        type: text
+      - name: force
+        type: bool
+      - name: acceptDrift
+        type: bool
     returns: app
 
 views:

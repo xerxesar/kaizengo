@@ -49,37 +49,37 @@ queries:
 views:
   - name: Home
     path: views/Home.page.tsx
-    layout:
-      direction: row
-      resizable: true
-      items:
-        - { component: notifications, span: 1 }
-        - { component: mail, span: 2 }
-    components:
-      - id: notifications
-        kind: collection
-        model: notification
-        labelKey: shell.inbox.notifications
-        defaultView: table
-        views: [table]
-        itemForm: Notifications.form
-        itemOpen: navigate
-        columns:
-          - { field: message, order: 1 }
-          - { field: kind, order: 2 }
-          - { field: createdAt, order: 3 }
-      - id: mail
-        kind: collection
-        model: mail
-        labelKey: shell.inbox.mail
-        defaultView: table
-        views: [table]
-        itemForm: Mail.form
-        itemOpen: navigate
-        columns:
-          - { field: subject, order: 1 }
-          - { field: body, order: 2 }
-          - { field: createdAt, order: 3 }
+    # layout:
+    #   direction: row
+    #   resizable: true
+    #   items:
+    #     - { component: notifications, span: 1 }
+    #     - { component: mail, span: 2 }
+    # components:
+    #   - id: notifications
+    #     kind: collection
+    #     model: notification
+    #     labelKey: shell.inbox.notifications
+    #     defaultView: simple
+    #     views: [simple]
+    #     itemForm: Notifications.form
+    #     itemOpen: navigate
+    #     columns:
+    #       - { field: message, order: 1 }
+    #       - { field: kind, order: 2 }
+    #       - { field: createdAt, order: 3 }
+    #   - id: mail
+    #     kind: collection
+    #     model: mail
+    #     labelKey: shell.inbox.mail
+    #     defaultView: simple
+    #     views: [simple]
+    #     itemForm: Mail.form
+    #     itemOpen: navigate
+    #     columns:
+    #       - { field: subject, order: 1 }
+    #       - { field: body, order: 2 }
+    #       - { field: createdAt, order: 3 }
   - name: Notifications
     path: views/Notifications.page.tsx
     layout:

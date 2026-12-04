@@ -83,10 +83,7 @@ function MenuBar({
   }
 
   return (
-    <nav
-      className="kg-menubar w-full border-b border-[var(--kg-border)] bg-[var(--kg-surface,var(--kg-bg))]"
-      aria-label={label ?? 'Menu'}
-    >
+    <nav className="kg-menubar w-full" aria-label={label ?? 'Menu'}>
       <div className="flex min-h-10 w-full items-stretch overflow-x-auto px-[var(--kg-page-padding-x)]">
         {items.map((item) => {
           const isLeaf = !item.children?.length
@@ -96,7 +93,7 @@ function MenuBar({
                 key={item.id}
                 className={cn(
                   menubarLinkClass,
-                  active === item.id && 'border-[var(--kg-primary)] font-semibold text-[var(--kg-primary)]',
+                  active === item.id && 'border-[var(--kg-tab-indicator)] font-semibold text-[var(--kg-text)]',
                 )}
                 href={menuItemHref(app, item)}
                 aria-current={active === item.id ? 'page' : undefined}
@@ -115,7 +112,7 @@ function MenuBar({
                 className={cn(
                   menubarLinkClass,
                   hasActiveDescendant(item) &&
-                    'border-[var(--kg-primary)] font-semibold text-[var(--kg-primary)]',
+                    'border-[var(--kg-tab-indicator)] font-semibold text-[var(--kg-text)]',
                 )}
               >
                 <span>{item.label}</span>

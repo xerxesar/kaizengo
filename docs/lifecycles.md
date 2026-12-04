@@ -101,7 +101,7 @@ flowchart TD
 
 ### Conflicts and revisions
 
-If code changed under a tip that already has runtime edits, the engine runs a **three-way merge** (ancestor = last `compiled`/`rebase` tip, ours = current tip, theirs = new code): untouched paths auto-take code, and only paths both sides changed become conflicts. Conflicts keep the old tip mounted and set `rebaseStatus=conflict`; resolve in Settings → Domains, or `domain rebase <app>` / `--force` (code wins every conflict). Data-migration gates return structured `migrateHints` + `proposedSpec` for the Domains migrate wizard. Reverting any prior revision stays available.
+If code changed under a tip that already has runtime edits, the engine runs a **three-way merge** (ancestor = last `compiled`/`rebase` tip, ours = current tip, theirs = new code): untouched paths auto-take code, and only paths both sides changed become conflicts. Conflicts keep the old tip mounted and set `rebaseStatus=conflict`. App Manager will not stamp the new version until those paths are resolved there (keep tip or take code), or via `domain rebase <app>` / `--force` (code wins every conflict). Data-migration gates return structured `migrateHints` + `proposedSpec` for the Domains migrate wizard. Reverting any prior revision stays available.
 
 `kaizengo.domain_revisions` is append-only: `(app, revision)` with the full tip document, `source` (`compiled`, `graphql`, `plugin:<name>`, `revert:<n>`, `restore`), and the computed change list. New writes use layer label `revision` (legacy rows may still say `base` / `overlay`).
 

@@ -47,7 +47,7 @@ export function Login({ onlogin }: Props) {
           <div className="login-stack">
             <div className="login-brand">
               <div className="login-logo" aria-hidden="true">
-                <img src="/static/icon-mono.png" alt="Kaizengo" />
+                <img src="/static/icon.png" alt="KaizenGo" />
               </div>
               <h1 className="login-title">{t('login.brand')}</h1>
               <p className="login-tagline">{t('login.tagline')}</p>

@@ -1,15 +1,7 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Progress } from '@/components/ui/progress'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Label } from '@/components/ui/label'
-import { formatDateTime, getTheme, setTheme, t, THEMES, type ThemeId, Card, FormSection } from '@/lib'
+import { formatDateTime, t, Card, FormSection } from '@/lib'
 import { KAppStatus, KForm, KFormField } from '@/k'
 import { IdentityToolbar } from '../lib/IdentityToolbar'
 import { initIdentity, updateSelectedOrg, useIdentityState } from '../lib/state'
@@ -17,16 +9,6 @@ import { initIdentity, updateSelectedOrg, useIdentityState } from '../lib/state'
 export default function Settings() {
   const identity = useIdentityState()
   const org = identity.selectedOrg
-  const theme = getTheme()
-  const themeOptions = useMemo(
-    () => THEMES.map((th) => ({ value: th.id, label: th.label })),
-    [],
-  )
-
-  function onThemeChange(value: string) {
-    setTheme(value as ThemeId)
-  }
-
   function onOrgSaved(record: Record<string, unknown>) {
     if (!org) return
     updateSelectedOrg({
@@ -111,29 +93,6 @@ export default function Settings() {
                 <dd>{formatDateTime(org.createdAt)}</dd>
               </div>
             </dl>
-          </Card>
-
-          <Card title={t('identity.settings.appearance')}>
-            <FormSection
-              title={t('identity.settings.theme')}
-              description={t('identity.settings.theme_desc')}
-            >
-              <div className="flex min-w-[12rem] flex-1 flex-col gap-1">
-                <Label>{t('identity.settings.theme_label')}</Label>
-                <Select value={theme} onValueChange={onThemeChange}>
-                  <SelectTrigger aria-label={t('identity.settings.theme_label')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {themeOptions.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </FormSection>
           </Card>
 
           <Card title={t('identity.settings.security')}>

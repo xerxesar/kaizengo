@@ -6,16 +6,16 @@ import (
 	"sort"
 	"strings"
 
-	sdkgql "kaizengo/internal/runtime/gql"
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
+	sdkgql "kaizengo/internal/runtime/gql"
 
 	"github.com/graphql-go/graphql"
 )
 
 func registerCQRS(host *module.Host, spec appspec.AppSpec, models *ModelRegistry, handlers *handlerRegistry) error {
-	clearAppOps(spec.Name)
+	clearAppOps(host, spec.Name)
 	objs := map[string]*graphql.Object{}
 	for _, m := range spec.Models {
 		if m.Virtual {

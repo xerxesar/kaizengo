@@ -123,10 +123,6 @@ msgid "hellospec.menu.greetings"
 msgstr ""
 
 #: app.yaml
-msgid "hellospec.menu.group"
-msgstr ""
-
-#: app.yaml
 msgid "hellospec.menu.list"
 msgstr ""
 

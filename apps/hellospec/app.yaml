@@ -149,11 +149,10 @@ views:
         itemForm: GreetingForm
         itemOpen: dialog
         views: [table, kanban]
-        groupBy: [mood]
         columns:
           - field: message
             width: 2fr
-            order: 1
+            order: 5
           - field: mood
             width: 8rem
             align: left
@@ -164,11 +163,6 @@ views:
           - field: length
             width: 5rem
             order: 4
-          - field: internalNote
-            order: 5
-          - field: updatedAt
-            width: 11rem
-            order: 6
   - name: GreetingForm
     layout:
       direction: row
@@ -183,8 +177,8 @@ views:
         kind: collection
         model: greeting
         labelKey: hellospec.collection.recent
-        defaultView: table
-        views: [table]
+        defaultView: simple
+        views: [simple]
         itemForm: form
         itemOpen: inline
         columns:
@@ -316,18 +310,15 @@ menus:
   - id: greetings
     labelKey: hellospec.menu.greetings
     children:
-      - id: greeting_group
-        labelKey: hellospec.menu.group
-        children:
-          - id: greeting_list
-            labelKey: hellospec.menu.list
-            view: GreetingList
-          - id: greeting_board
-            labelKey: hellospec.menu.board
-            view: GreetingBoard
-          - id: greeting_new
-            labelKey: hellospec.menu.new
-            view: GreetingForm
+      - id: greeting_list
+        labelKey: hellospec.menu.list
+        view: GreetingList
+      - id: greeting_board
+        labelKey: hellospec.menu.board
+        view: GreetingBoard
+      - id: greeting_new
+        labelKey: hellospec.menu.new
+        view: GreetingForm
   - id: topics
     labelKey: hellospec.menu.topics
     children:

@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
-	"kaizengo/internal/runtime/install"
-	"kaizengo/internal/runtime/extension"
+	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/postgres"
-	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/runtime/extension"
+	"kaizengo/internal/runtime/install"
 
 	"github.com/graphql-go/graphql"
 	"gopkg.in/yaml.v3"
@@ -326,7 +326,7 @@ func (d *Domains) resolveCompiled(base appspec.AppSpec) appspec.AppSpec {
 		return merged.Spec
 	}
 	d.setPending(name, string(codeDoc), merged.Conflicts)
-	d.setError(name, fmt.Sprintf("conflict: %d path(s); tip kept — domain rebase %s [--force]", len(merged.Conflicts), name))
+	d.setError(name, fmt.Sprintf("conflict: %d path(s); tip kept — resolve in App Manager or domain rebase %s [--force]", len(merged.Conflicts), name))
 	d.host.Log.Warn("domain rebase conflicts", "app", name, "conflicts", len(merged.Conflicts))
 	return tipSpec
 }
@@ -471,7 +471,7 @@ func (d *Domains) RebaseWith(ctx context.Context, name string, opts RebaseOption
 	}
 	if len(merged.Conflicts) > 0 && !opts.Force {
 		d.setPending(name, mustMarshal(theirs), merged.Conflicts)
-		d.setError(name, fmt.Sprintf("conflict: %d path(s); tip kept — resolve in Settings → Domains or domain rebase %s --force", len(merged.Conflicts), name))
+		d.setError(name, fmt.Sprintf("conflict: %d path(s); tip kept — resolve in App Manager, or domain rebase %s --force", len(merged.Conflicts), name))
 		info, _ := d.Get(ctx, name)
 		if info == nil {
 			info = &DomainInfo{App: name}

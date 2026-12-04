@@ -40,7 +40,7 @@ export function buildItemClickFromSpec(spec: ModelView): {
   return { click: undefined, open }
 }
 
-const collectionViews = new Set<KCollectionView>(['table', 'kanban', 'chart', 'pivot'])
+const collectionViews = new Set<KCollectionView>(['table', 'kanban', 'chart', 'pivot', 'simple'])
 
 type PageView = { app: string; view: string }
 
@@ -372,8 +372,8 @@ export function SpecScreen({ id }: { id: string }) {
     <KCollection
       model={modelRef}
       screen={spec.name}
-      paginated
-      searchable
+      paginated={preferred === 'simple' ? { pageSize: 8 } : true}
+      searchable={preferred !== 'simple'}
       views={modes.length ? modes : undefined}
       defaultView={preferred}
       groupByField={groupBy}

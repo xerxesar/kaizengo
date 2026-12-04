@@ -46,7 +46,7 @@ export default function Home() {
           {t('shell.get_started_hint')}
         </HelpBanner>
       </div>
-      <SpecLayout />
+      {/* <SpecLayout /> */}
       <KAppStatus />
     </>
   )
@@ -72,14 +72,14 @@ function HelpBanner({
   return (
     <div className="flex items-start gap-3 border border-[var(--kg-warning)] bg-[var(--kg-warning-bg)] px-4 py-3 text-sm">
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-[var(--kg-warning)]">{title}</p>
+        <p className="font-semibold text-[var(--kg-text)]">{title}</p>
         <p className="mt-1 text-[var(--kg-text)]">{children}</p>
       </div>
       <Button
         type="button"
         variant="ghost"
         size="sm"
-        className="shrink-0 text-[var(--kg-warning)] hover:bg-[var(--kg-warning)]/10"
+        className="shrink-0 text-[var(--kg-text-muted)]"
         aria-label={t('shell.dismiss')}
         onClick={() => {
           try {

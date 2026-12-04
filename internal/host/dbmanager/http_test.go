@@ -100,6 +100,34 @@ func TestHTTPSetupLoginAndGate(t *testing.T) {
 		t.Fatalf("expected unlocked: %#v", st)
 	}
 
+	t.Setenv("KaizenGo_POSTGRES_DSN", "")
+	res = httptest.NewRecorder()
+	r.ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/web/database/server", nil))
+	if res.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for server stats, got %d", res.Code)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/web/database/server", nil)
+	req.AddCookie(loginCookie)
+	res = httptest.NewRecorder()
+	r.ServeHTTP(res, req)
+	if res.Code != http.StatusOK {
+		t.Fatalf("server stats %d: %s", res.Code, res.Body.String())
+	}
+	var stats ServerStats
+	if err := json.Unmarshal(res.Body.Bytes(), &stats); err != nil {
+		t.Fatal(err)
+	}
+	if stats.NumCPU < 1 || stats.Goroutines < 1 || stats.GoVersion == "" {
+		t.Fatalf("stats: %+v", stats)
+	}
+	if stats.Platforms == nil {
+		t.Fatal("platforms should be an array")
+	}
+	if stats.Postgres != nil || stats.PostgresError == "" {
+		t.Fatalf("expected postgres error without DSN: %+v", stats)
+	}
+
 	res = httptest.NewRecorder()
 	r.ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/web/database/manager", nil))
 	if res.Code != http.StatusOK {
@@ -107,6 +135,10 @@ func TestHTTPSetupLoginAndGate(t *testing.T) {
 	}
 	if ct := res.Header().Get("Content-Type"); ct == "" || !strings.Contains(ct, "text/html") {
 		t.Fatalf("content-type: %s", ct)
+	}
+	html := res.Body.String()
+	if !strings.Contains(html, `data-nav="databases"`) || !strings.Contains(html, `data-nav="server"`) || !strings.Contains(html, `id="load-strip"`) {
+		t.Fatal("manager UI missing sidebar or server load stats")
 	}
 }
 

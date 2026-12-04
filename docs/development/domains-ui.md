@@ -100,7 +100,7 @@ Conflicts appear after an upgrade when tip diverged from code. To **simulate** w
 
    Expect `rebaseStatus=conflict` and one or more paths.
 
-6. Open **Settings → Domains** (or run a failing `domain rebase hellospec` from the terminal and let it navigate).
+6. Open **App Manager** and upgrade the app (the new version stays unstamped until each path is chosen), or open **Settings → Domains** (or run a failing `domain rebase hellospec` from the terminal and let it navigate).
 7. On **Conflicts**:
    - Each path shows **Ancestor / Tip (ours) / Code (theirs)**.
    - Click Tip or Code per path.

@@ -175,10 +175,6 @@ msgid "identity.settings.admin_password"
 msgstr ""
 
 #: views/Settings.page.tsx
-msgid "identity.settings.appearance"
-msgstr ""
-
-#: views/Settings.page.tsx
 msgid "identity.settings.created"
 msgstr ""
 
@@ -226,19 +222,7 @@ msgstr ""
 msgid "identity.settings.slug_hint"
 msgstr ""
 
-#: views/Settings.page.tsx
-msgid "identity.settings.theme"
-msgstr ""
-
-#: views/Settings.page.tsx
-msgid "identity.settings.theme_desc"
-msgstr ""
-
-#: views/Settings.page.tsx
-msgid "identity.settings.theme_label"
-msgstr ""
-
-#: views/Overview.page.tsx
+#: lib/IdentityToolbar.tsx views/Overview.page.tsx
 msgid "identity.stat.org"
 msgstr ""
 
@@ -439,10 +423,6 @@ msgid "identity.users.empty_search"
 msgstr ""
 
 #: views/Users.page.tsx
-msgid "identity.users.filter_status"
-msgstr ""
-
-#: views/Users.page.tsx
 msgid "identity.users.initial_roles"
 msgstr ""
 
@@ -552,10 +532,6 @@ msgstr ""
 
 #: views/Users.page.tsx
 msgid "identity.users.status.active"
-msgstr ""
-
-#: views/Users.page.tsx
-msgid "identity.users.status.all"
 msgstr ""
 
 #: views/Users.page.tsx

@@ -121,6 +121,8 @@ Supported types: `bar`, `line`, `area`, `pie`, `doughnut`, `scatter`, `radar`. S
 useKQuery → KQueryShell (KSearch + KPagination) → KTableView | KKanbanBoard | KChartView | KPivotView
 
 `KStat` is a count card. Home uses it for unread notifications and mail, linking to those screens.
+
+`KTable` `type` is `full` (grid), `compact` (tighter rows), or `simple` (title and meta). A collection `defaultView: simple` renders `KTable` with `type="simple"`.
 ```
 
 - Prefer `query` / `model` props; do not hand-fetch in normal app pages.

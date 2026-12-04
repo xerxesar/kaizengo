@@ -60,7 +60,7 @@ export function KKanbanBoard<T>(props: KKanbanBoardProps<T>) {
         role={clickable ? 'button' : undefined}
         tabIndex={clickable ? 0 : undefined}
         className={cn(
-          'h-full min-h-0 min-w-0 overflow-hidden border border-[var(--kg-border)] bg-[var(--kg-surface)] p-2.5 shadow-sm [&_:is(h1,h2,h3,h4,h5,h6)]:truncate [&_p]:line-clamp-2',
+          'h-full min-h-0 min-w-0 overflow-hidden rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] p-2.5 shadow-sm [&_:is(h1,h2,h3,h4,h5,h6)]:truncate [&_p]:line-clamp-2',
           clickable &&
             'cursor-pointer transition-colors hover:border-[var(--kg-border-strong)] hover:bg-[var(--kg-surface-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kg-primary)]',
           selected && 'border-[var(--kg-primary)] bg-[var(--kg-primary-subtle)]',
@@ -86,7 +86,7 @@ export function KKanbanBoard<T>(props: KKanbanBoardProps<T>) {
 
   if (props.items.length === 0) {
     return (
-      <div className="rounded border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
+      <div className="rounded-[var(--kg-radius)] border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
         <p className="text-base font-medium text-[var(--kg-text)]">
           {props.emptyMessage ?? 'No records found'}
         </p>
@@ -111,7 +111,7 @@ export function KKanbanBoard<T>(props: KKanbanBoardProps<T>) {
         return (
           <section
             key={col.id}
-            className="flex min-h-[12rem] w-fit flex-col border border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))]"
+            className="flex min-h-[12rem] w-fit flex-col overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))]"
           >
             <header className="flex items-center justify-between gap-2 border-b border-[var(--kg-border)] px-4 py-3">
               <h3 className="text-sm font-semibold text-[var(--kg-text)]">{col.label}</h3>
@@ -122,7 +122,7 @@ export function KKanbanBoard<T>(props: KKanbanBoardProps<T>) {
                 {subGroups.map((sub) => (
                   <div
                     key={sub.id}
-                    className="rounded border border-[var(--kg-border)] bg-[var(--kg-surface)]/60 p-2"
+                    className="rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)]/60 p-2"
                   >
                     <div className="mb-2 flex items-center justify-between gap-2 px-1">
                       <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--kg-text-muted)]">

@@ -135,7 +135,7 @@ func validateDynamicView(v ViewSpec, models map[string]ModelSpec) error {
 			return err
 		}
 	}
-	allowed := map[string]struct{}{"table": {}, "kanban": {}, "chart": {}, "pivot": {}}
+	allowed := map[string]struct{}{"table": {}, "kanban": {}, "chart": {}, "pivot": {}, "simple": {}}
 	for _, mode := range v.Views {
 		if _, ok := allowed[mode]; !ok {
 			return fmt.Errorf("view %q has unsupported views entry %q", v.Name, mode)

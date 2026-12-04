@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -33,6 +34,7 @@ func (rt *Runtime) Mount(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Use(rt.requireSession)
 			r.Get("/list", rt.handleList)
+			r.Get("/server", rt.handleServer)
 			r.Post("/create", rt.handleCreate)
 			r.Post("/import", rt.handleImport)
 			r.Post("/duplicate", rt.handleDuplicate)
@@ -97,6 +99,24 @@ func (rt *Runtime) handleStatus(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, payload)
+}
+
+func (rt *Runtime) handleServer(w http.ResponseWriter, r *http.Request) {
+	stats := collectHostStats()
+	names := rt.LoadedNames()
+	sort.Strings(names)
+	stats.Platforms = names
+	if rt.Admin != nil {
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+		pg, err := rt.Admin().ServerStatus(ctx)
+		if err != nil {
+			stats.PostgresError = err.Error()
+		} else {
+			stats.Postgres = pg
+		}
+	}
+	writeJSON(w, http.StatusOK, stats)
 }
 
 func (rt *Runtime) handleList(w http.ResponseWriter, r *http.Request) {

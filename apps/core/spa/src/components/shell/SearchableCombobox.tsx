@@ -67,7 +67,7 @@ export function SearchableCombobox({
     open && menuRect
       ? createPortal(
           <div
-            className="max-h-64 overflow-auto rounded border border-[var(--kg-border-strong)] bg-[var(--kg-surface)] shadow-lg"
+            className="max-h-64 overflow-auto rounded-[var(--kg-radius)] border border-[var(--kg-border-strong)] bg-[var(--kg-surface-elevated)] shadow-[var(--kg-shadow-lg)]"
             style={{
               position: 'fixed',
               top: menuRect.top,
