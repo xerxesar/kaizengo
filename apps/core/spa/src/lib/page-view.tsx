@@ -128,7 +128,7 @@ function LayoutFrame({ node, path }: { node: ModelLayoutNode; path: string }) {
   const template = items.map(trackSize).join(' ') || 'minmax(0, 1fr)'
   const style: CSSProperties = {
     display: 'grid',
-    gap: '1.5rem',
+    gap: 'var(--kg-layout-gap)',
     alignItems: 'start',
     minWidth: 0,
   }

@@ -102,8 +102,10 @@ Platform apps (`core`, `identity`, `auth`, `permissions`, `appman`, `settings`) 
 KaizenGo_APPS=core,identity,auth,permissions,appman,hellospec ./bin/server
 ```
 
-Install and upgrade from the App Manager UI (or GraphQL `installApp` / `upgradeApp`), including platform apps when the compiled version is newer. Upgrade applies `apps/<name>/migrations/*.sql` and stamps `kaizengo.installed_apps` only after the upgrade is clean.
+Install from the App Manager UI (or GraphQL `installApp`). That creates the app schema on **this** database and stamps `kaizengo.installed_apps`. The version string is the label compiled into the running binary (`module.go`), not a platform release. Which binary serves the database is the release id on the catalog entry — see [Databases and releases](architecture.md#databases-and-releases).
 
-If the domain tip and the new code both changed the same path, the installed version stays put and App Manager asks for a choice per path (keep the tip, or take the new code). A migration file whose bytes changed after it was applied is the same kind of hold: accept the current file when the database already matches, or restore the file. A data-migration gate still finishes in Settings → Domains.
+`upgradeApp` runs when that label is newer than the stamp. It applies any `apps/<name>/migrations/*.sql` still pending and stamps the label only after the upgrade is clean. Platform start already applies those files for installed apps, so the stamp is the bookkeeping step, not a code switch.
+
+If the domain tip and the new code both changed the same path, the stamp stays put and App Manager asks for a choice per path (keep the tip, or take the new code). Pass `resolutions` (`[{"path","side"}]` with `ours`/`tip` or `theirs`/`code`), `force` (take code on every path), or `acceptDrift` (keep a migration file whose bytes changed after it was applied). A data-migration gate still finishes in Settings → Domains.
 
 Empty `KaizenGo_APPS` / `*` no longer means “every compiled app” — it means installed + auto-install.

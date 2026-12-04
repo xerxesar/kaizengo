@@ -103,6 +103,8 @@ flowchart TD
 
 If code changed under a tip that already has runtime edits, the engine runs a **three-way merge** (ancestor = last `compiled`/`rebase` tip, ours = current tip, theirs = new code): untouched paths auto-take code, and only paths both sides changed become conflicts. Conflicts keep the old tip mounted and set `rebaseStatus=conflict`. App Manager will not stamp the new version until those paths are resolved there (keep tip or take code), or via `domain rebase <app>` / `--force` (code wins every conflict). Data-migration gates return structured `migrateHints` + `proposedSpec` for the Domains migrate wizard. Reverting any prior revision stays available.
 
+That stamp is the app's label on this database. It does not choose the binary. A hosted customer who has not accepted a new release stays on the previous process; see [Databases and releases](architecture.md#databases-and-releases).
+
 `kaizengo.domain_revisions` is append-only: `(app, revision)` with the full tip document, `source` (`compiled`, `graphql`, `plugin:<name>`, `revert:<n>`, `restore`), and the computed change list. New writes use layer label `revision` (legacy rows may still say `base` / `overlay`).
 
 | Operation | Effect |
@@ -129,7 +131,7 @@ The shell grammar lives on the server (`internal/runtime/shell`) and is exposed 
 
 ## Workflow lifecycle
 
-Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is declared as `workflows:` on the owning app; `apps/workflow` is the run and approval surface. Sample processes compiled into apps are `procure`, `inventory`, and `billing` (not dynamic domains). The platform exposes `workflow runs` / `show` / `notifications` / `approve` both through GraphQL and the shell.
+Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL, on the host that owns that database. The flow itself is declared as `workflows:` on the owning app; `apps/workflow` is the run and approval surface. Sample processes compiled into apps are `procure`, `inventory`, and `billing` (not dynamic domains). The platform exposes `workflow runs` / `show` / `notifications` / `approve` both through GraphQL and the shell.
 
 ```mermaid
 flowchart LR
@@ -143,7 +145,7 @@ flowchart LR
 
 ## Plugin lifecycle (external Go apps)
 
-An external app is a separate Go binary served with hashicorp/go-plugin. At boot the host launches each binary listed in `KaizenGo_PLUGINS`. The plugin lifecycle:
+An external app is a separate Go binary served with hashicorp/go-plugin. At boot the host launches each binary listed in `KaizenGo_PLUGINS` (one list for every database this process opens). A customer's plugins are meant to be pinned on that database and started only by the process for the release it has accepted ([Databases and releases](architecture.md#databases-and-releases)). The plugin lifecycle:
 
 1. **Describe itself** — name, version, optional domain document, hook bindings, handler names.
 2. **Provide domain definitions** — applied through the same domain pipeline (source `plugin:<name>`).

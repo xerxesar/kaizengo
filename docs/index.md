@@ -23,7 +23,7 @@ The engine turns `app.yaml` into model CRUD, GraphQL, nav, and [ACL checks](acl.
 
 | Section | Purpose |
 |---------|---------|
-| [Architecture](architecture.md) | 3+1 layers, GraphQL vs gRPC, CLI, dynamic domain |
+| [Architecture](architecture.md) | 3+1 layers, GraphQL vs gRPC, CLI, dynamic domain, releases |
 | [Lifecycles](lifecycles.md) | Server, platform, app, domain, mutation, workflow, plugin |
 | [Tutorial](tutorial/index.md) | Build a first app on the spec path |
 | [Development](development/index.md) | Install, `make dev`, platform APIs, [Domains UI](development/domains-ui.md) testing |

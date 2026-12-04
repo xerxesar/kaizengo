@@ -111,8 +111,10 @@ mutation { updateSettings(locale: "fa", defaultCalendar: "persian", shellTitle: 
 query { apps { name title version installed upgrade autoInstall depends } }
 mutation { installApp(name: "typesense") { name installed version } }
 mutation { upgradeApp(name: "typesense") { name version installedVersion status conflictCount rebaseStatus } }
-mutation { upgradeApp(name: "hellospec", resolutions: "[{\"path\":\"title\",\"side\":\"ours\"}]") { status conflictCount } }
+mutation { upgradeApp(name: "hellospec", resolutions: "[{\"path\":\"title\",\"side\":\"ours\"}]", force: false, acceptDrift: false) { status conflictCount } }
 ```
+
+`upgradeApp` stamps this database's installed label for code already running in the process. `resolutions` is a JSON list of `{path, side}` (`ours`/`tip` or `theirs`/`code`). `force` takes code on every conflict path. `acceptDrift` keeps a migration file whose checksum no longer matches the applied bytes. It does not switch binaries — [Databases and releases](architecture.md#databases-and-releases).
 
 **Domains** (platform meta — see [CLI](cli.md) `domain` / [Architecture](architecture.md))
 

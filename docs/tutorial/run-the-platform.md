@@ -33,6 +33,8 @@ After the master password unlocks the manager, a sidebar switches between databa
 
 The catalog (database names, selection, master password hash) lives in `.kaizengo/databases.json` (override with `KaizenGo_DATABASES_CONFIG`). Server connection settings stay in `KaizenGo_POSTGRES_DSN` — they are not stored in the catalog. To set the master password without the UI, put plaintext in `NEW_PASSWORD` and restart once — it is hashed and cleared automatically.
 
+Each request uses the database named by the `kg_db` cookie (the catalog default when the cookie is missing). That database gets its own platform inside this process: its own domain tips, migration history, and operation handlers. A second database does not reuse the first database's queries. The binary is still shared. Moving one database onto a new binary, and leaving the others on the old one, is a per-database release accept — [Databases and releases](../architecture.md#databases-and-releases).
+
 Backup/restore run entirely in the Go server over `KaizenGo_POSTGRES_DSN` (SQL export/import via pgx — no `pg_dump`/`pg_restore` binaries).
 
 ## Dev server

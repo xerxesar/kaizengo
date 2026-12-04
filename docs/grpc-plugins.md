@@ -10,6 +10,8 @@ External apps are separate Go binaries that the host launches with [HashiCorp go
 
 The UI and the CLI never speak gRPC.
 
+`KaizenGo_PLUGINS` is the list this process launches for every database it opens. A plugin is part of that binary's release: customers who have not accepted the release stay on the previous process, and their plugins stay loaded there. Pinning a customer's plugins on the database, and starting them only in the matching release process, is described in [Databases and releases](architecture.md#databases-and-releases).
+
 ## What an external app can do
 
 1. **Provide domain definitions** — `app.yaml` documents applied through the dynamic-domain path (source `plugin:<name>`). Same validation and additive DDL as `platformApplyDomain`.

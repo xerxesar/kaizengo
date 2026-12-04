@@ -117,7 +117,7 @@ export function Layout(props: Props) {
             </main>
           ) : (
             <Container size={props.containerSize ?? 'fluid'} align={pageAlign}>
-              <div className="flex w-full min-w-0 flex-col gap-5 py-[var(--kg-page-padding-y)]">
+              <div className="flex w-full min-w-0 flex-col gap-[var(--kg-layout-gap)] py-[var(--kg-page-padding-y)]">
                 {slotAlerts ? <div className="kg-layout-alerts w-full">{slotAlerts}</div> : null}
                 <main className="kg-layout-main w-full min-w-0 flex-1">
                   <MainBody loading={props.loading}>{props.children}</MainBody>
@@ -134,12 +134,12 @@ export function Layout(props: Props) {
 function MainBody({ children, loading }: { children?: ReactNode; loading?: boolean }) {
   if (loading) {
     return (
-      <div className="kg-layout-body flex w-full min-w-0 flex-col gap-5">
+      <div className="kg-layout-body flex w-full min-w-0 flex-col gap-[var(--kg-layout-gap)]">
         <div className="flex items-center justify-center py-8" role="status" aria-label="Loading">
           <Progress indeterminate className="w-48 max-w-full" />
         </div>
       </div>
     )
   }
-  return <div className="kg-layout-body flex w-full min-w-0 flex-col gap-5">{children}</div>
+  return <div className="kg-layout-body flex w-full min-w-0 flex-col gap-[var(--kg-layout-gap)]">{children}</div>
 }

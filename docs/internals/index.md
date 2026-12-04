@@ -177,6 +177,8 @@ ACL for model CRUD is enforced inside `modelService` (`internal/domain/acl` via 
 4. Registers CRUD GraphQL + `{app}Views` / `{app}Menus`, remembering which root fields came from the spec (`App.ownedQueries` / `ownedMutations`)
 5. Provides the model registry on the host (`ModelsKey(appName)`)
 
+CQRS operations (`RegisterOp`) and workflow command hooks are keyed by that host. Loading a second database must not replace the first database's query and command implementations.
+
 Dynamic apps run the same Setup with an empty tip until the first apply, then generated DDL for every model. Applying a tip later calls `App.remount`: the spec-owned fields are swapped, model services are replaced inside the same `ModelRegistry`, and `Options.Setup`/`Mount` are not re-run. See [Architecture → One domain pipeline](../architecture.md#one-domain-pipeline-tip-revisions-git-like).
 
 ## Boot order with domain revisions and plugins

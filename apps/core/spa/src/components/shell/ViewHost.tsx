@@ -55,7 +55,7 @@ export function ViewHost({ hostApp, onerror }: Props) {
 
   if (!menu.ready && !menu.error) {
     return (
-      <div className="kg-view-host flex min-h-0 w-full min-w-0 flex-1 flex-col">
+      <div className="kg-view-host flex min-h-0 w-full min-w-0 flex-1 flex-col gap-[var(--kg-layout-gap)]">
         <div className="flex items-center justify-center py-8" role="status" aria-label="Loading">
           <Progress indeterminate className="w-48 max-w-full" />
         </div>
@@ -64,7 +64,7 @@ export function ViewHost({ hostApp, onerror }: Props) {
   }
 
   return (
-    <div className="kg-view-host flex min-h-0 w-full min-w-0 flex-1 flex-col">
+    <div className="kg-view-host flex min-h-0 w-full min-w-0 flex-1 flex-col gap-[var(--kg-layout-gap)]">
       {viewMountKey && ViewComponent ? (
         <I18nProvider app={contentApp} key={viewMountKey}>
           <PageViewProvider app={contentApp} view={menu.selected?.view?.trim() || ''}>

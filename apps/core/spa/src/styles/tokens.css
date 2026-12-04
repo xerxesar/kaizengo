@@ -20,7 +20,7 @@
   /* Layout aliases */
   --kg-page-padding-x: var(--kg-space-06);
   --kg-page-padding-y: var(--kg-space-06);
-  --kg-layout-gap: var(--kg-space-05);
+  --kg-layout-gap: var(--kg-space-06);
 
   /* Container max widths */
   --kg-container-sm: 42rem;

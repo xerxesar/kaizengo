@@ -43,7 +43,7 @@ tip revision = full AppSpec snapshot (git commit analogy)
                  └─ dynamic: same as compiled with difference that the domain is empty until first runtime domain gets applied;
 ```
 
-- **Boot.** `engine.NewDomains` is provided before `module.Load`. Each compiled app's `Setup` ensures a tip exists from code when needed, then mounts the tip document (full snapshot, or a legacy overlay merged onto code). `Domains.LoadAll` mounts apps that only have stored tips. If code `app.yaml` changed under a tip that already has runtime edits, the engine runs a **three-way merge** (ancestor = last `compiled`/`rebase` tip, ours = current tip, theirs = new code). Untouched paths auto-take code; only paths both sides changed become conflicts. Clean → append tip `source=rebase` and mount. Conflicts → **keep the old tip mounted**, stash incoming code as pending (not tip), set `rebaseStatus=conflict`. Resolve in **Settings → Domains** (per-path tip vs code), or `domain rebase <app>` / `--force` (code wins every conflict). `platformRebaseDomain` accepts `resolutions: [{path, side}]`. Data-migration gates return structured `migrateHints` + `proposedSpec` for the Domains migrate wizard. Revert to any prior revision remains available.
+- **Boot.** `engine.NewDomains` is provided before `module.Load`. Each compiled app's `Setup` ensures a tip exists from code when needed, then mounts the tip document (full snapshot, or a legacy overlay merged onto code). `Domains.LoadAll` mounts apps that only have stored tips. If code `app.yaml` changed under a tip that already has runtime edits, the engine runs a **three-way merge** (ancestor = last `compiled`/`rebase` tip, ours = current tip, theirs = new code). Untouched paths auto-take code; only paths both sides changed become conflicts. Clean → append tip `source=rebase` and mount. Conflicts → **keep the old tip mounted**, stash incoming code as pending (not tip), set `rebaseStatus=conflict`. Resolve in **App Manager** (the installed version stays unstamped until each path is keep-tip or take-code) or **Settings → Domains**, or `domain rebase <app>` / `--force` (code wins every conflict). `platformRebaseDomain` and `upgradeApp` accept `resolutions: [{path, side}]`. Data-migration gates return structured `migrateHints` + `proposedSpec` for the Domains migrate wizard. Revert to any prior revision remains available.
 
 - **Apply.** `platformApplyDomain` takes the complete effective document (what `domain show` prints) and stores it as the next tip. Compiled-origin entities may be overridden (edit HelloSpec `GreetingForm`, remove a field from the API, etc.). Helpers (`add-field` / `set-view` / `remove-field`, …) patch the tip and apply.
 - **Soft vs `--force`.** Default side effects stay additive: omit a field/index/relation from the tip and GraphQL, but keep Postgres columns/indexes/junctions. With `force: true` / `--force`, removed objects are `DROP`ped when safe; type rewrites are allowed in the changelog and columns are dropped/recreated.
@@ -176,6 +176,30 @@ A plugin that fails to start or apply its domains is recorded with its error in 
 
 Details and the protobuf contract: [gRPC plugins](grpc-plugins.md).
 
+## Databases and releases
+
+One server process runs one binary. The `kg_db` cookie selects a database, and the host builds a platform (`module.Host`) for it. Domain tips, `schema_migrations`, and `installed_apps` belong to that database. Queries, commands, and workflow listeners are registered on that host, so a second database cannot replace them or run its commands against the first database's pool.
+
+An app version in `module.go` (`hellospec` `0.5.2`) names code compiled into this binary. `installed_apps` records that the app is installed on this database and which of those labels was last stamped. Files in `apps/<name>/migrations/` are the schema ledger: each applied file stores a checksum of its bytes, and a later edit is drift until someone accepts the current file or restores the old one. Those versions are not a platform release. Two databases on this process can install different apps and keep different tips. They run the same code.
+
+**App Manager** installs an app onto the current database. When this binary's manifest is newer than the stamp, Upgrade applies any SQL still pending and stamps the manifest version only after the domain rebase is clean. A conflict, migration-file drift, or a data-migrate gate leaves the stamp unchanged. The screen does not replace the binary: this process is already the new code, and platform start has already applied pending SQL for installed apps.
+
+### Accepting a release
+
+Customers share a host and keep dedicated databases. They edit domain tips and install plugins. A new platform binary can break some of those databases, so acceptance is per database.
+
+The host runs one process per supported release (the current binary and the previous one). The catalog stores the release id that database has accepted. The router sends `kg_db` to the process for that id. Databases that have not accepted the new release stay on the old process, with their tips, SQL, and plugins.
+
+Accepting one database:
+
+1. Snapshot that database.
+2. The new process migrates it and rebases its tips onto the new code. Traffic for that database stays on the old process until this finishes.
+3. A domain conflict, migration drift, a data-migrate gate, or a plugin that does not support the new release stops the accept. Other databases are unchanged.
+4. On success the catalog release id moves forward and later requests hit the new process.
+5. Revert sets the release id back and restores the snapshot. The old process is still running.
+
+Plugins a customer installed are pinned on that database (path and version) and started only by the process for its release. Today `KaizenGo_PLUGINS` is a process-wide list loaded for every platform this binary builds. The router, the per-database release id, and the snapshot accept are the model; this process still opens every catalog database inside the binary that was started.
+
 ## Decisions
 
 - CLI clients (web and native) talk **only GraphQL**; they never use gRPC.
@@ -186,4 +210,6 @@ Details and the protobuf contract: [gRPC plugins](grpc-plugins.md).
 - The shell grammar lives on the server so every client shares it.
 - In-process compiled-in apps (`blank-import` + `module.Register`) remain the default; plugins and dynamic apps are additional load paths.
 - The UI is React; there is no event store (direct SQL writes through the engine).
+- A platform release is one binary (plus the plugin binaries it loads) and the databases that have accepted it. Per-app versions label code and record install membership; they do not select which binary serves a database.
+- Customers accept a release per database. Until they do, that database stays on the previous process. Rollback restores that database's snapshot and routes it back.
 - Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/workflow` is the run and approval surface. Sample processes are compiled apps (`procure`, `inventory`, `billing`), not dynamic domains.

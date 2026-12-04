@@ -101,9 +101,9 @@ If you set `KaizenGo_POSTGRES_DSN` manually in fish, use:
 set -x KaizenGo_POSTGRES_DSN 'postgres://kaizengo:kaizengo@localhost:6432/kaizengo?sslmode=disable'
 ```
 
-Each request is served by the platform for the database named in the `kg_db` cookie. Platforms are built lazily and kept in a per-process pool, so two browsers can use two databases on the same server. A request with no cookie is assigned the catalog `default` database and the cookie is set. An unknown name is redirected to the [database manager](../tutorial/run-the-platform.md#database-manager), where the user can pick another database. A database that fails to start returns 503 for that request only.
+Each request is served by the platform for the database named in the `kg_db` cookie. Platforms are built lazily and kept in a per-process pool, so two browsers can use two databases on the same server. Queries, commands, and workflow listeners are stored on that platform's host. A request with no cookie is assigned the catalog `default` database and the cookie is set. An unknown name is redirected to the [database manager](../tutorial/run-the-platform.md#database-manager), where the user can pick another database. A database that fails to start returns 503 for that request only. How a database accepts a new binary without taking the others with it: [Databases and releases](../architecture.md#databases-and-releases).
 
-Data persists in the `kaizengo_pgdata` Docker volume. App schemas are created when an app is **installed** or **upgraded** (App Manager), and again on boot for already-installed apps (pending SQL only).
+Data persists in the `kaizengo_pgdata` Docker volume. App schemas are created when an app is **installed** (App Manager), and pending SQL runs again on boot for already-installed apps. `upgradeApp` stamps the binary's app label once conflicts and migration drift are clear.
 
 Docker maps Postgres to host port **6432** (not 5432) so it does not clash with a system PostgreSQL install.
 
