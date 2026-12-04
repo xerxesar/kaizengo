@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react'
+import { onSpaLinkClick } from '@/lib/menu-route'
 import { cn } from '@/lib/utils'
 
 export type KStatProps = {
@@ -27,12 +28,19 @@ export function KStat(props: KStatProps) {
   )
   const className = cn(
     'block min-w-[10rem] flex-1 rounded-[var(--kg-radius)] border border-[var(--kg-border)] border-s-[3px] border-s-[var(--kg-primary)] bg-[var(--kg-surface)] px-4 py-3 text-left shadow-[var(--kg-shadow-sm)]',
-    (props.href || props.onClick) && 'hover:bg-[var(--kg-surface-hover)]',
+    (props.href || props.onClick) && 'no-underline hover:bg-[var(--kg-surface-hover)]',
     props.className,
   )
   if (props.href) {
     return (
-      <a href={props.href} className={className} onClick={props.onClick}>
+      <a
+        href={props.href}
+        className={className}
+        onClick={(event) => {
+          props.onClick?.(event)
+          if (!event.defaultPrevented) onSpaLinkClick(event)
+        }}
+      >
         {body}
       </a>
     )

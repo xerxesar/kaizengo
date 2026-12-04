@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { type NavClick } from '@/lib/menu-route'
 import { fetchModelViews, type ModelView } from '@/lib/model-client'
 import { usePageView } from '@/lib/page-view'
 import { BarChart3, Columns3, Grid3x3, List, Table2 } from 'lucide-react'
@@ -166,7 +167,7 @@ type QueryProps<T extends Record<string, unknown> = ModelRecord> = SharedProps &
   /** How openForm presents: auto (default), inline, dialog, or navigate. */
   itemOpen?: KCollectionItemOpen
   /** Custom handler; when set, replaces default `itemClick` behavior. */
-  onItemClick?: (item: T) => void
+  onItemClick?: (item: T, event?: NavClick) => void
   /** @deprecated use itemClick: 'none' */
   linkForm?: boolean
   items?: undefined
@@ -494,9 +495,9 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     return props.keyOf?.(item) ?? recordIdOf(item as Record<string, unknown>) ?? String(index)
   }
 
-  function handleItemClick(item: T) {
+  function handleItemClick(item: T, event?: NavClick) {
     if (props.onItemClick) {
-      props.onItemClick(item)
+      props.onItemClick(item, event)
       return
     }
     if (!screenRecord || !modelRef) return
@@ -519,6 +520,7 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
       view: click.formView,
       open: click.open,
       app: kq.app,
+      event,
     })
   }
 

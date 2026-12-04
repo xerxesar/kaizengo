@@ -461,12 +461,12 @@ export default function Editor() {
         </div>
       </header>
       {saveNote ? (
-        <div className="px-4 pt-3">
+        <div className="px-4 pt-[var(--kg-space-04)]">
           <Alert variant={saveNote.ok ? 'success' : 'danger'}>{saveNote.text}</Alert>
         </div>
       ) : null}
       {error ? (
-        <div className="px-4 pt-3">
+        <div className="px-4 pt-[var(--kg-space-04)]">
           <Alert variant="danger">{error}</Alert>
         </div>
       ) : null}

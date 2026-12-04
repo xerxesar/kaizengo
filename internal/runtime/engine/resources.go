@@ -6,10 +6,11 @@ import (
 	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/domain/views"
+	"kaizengo/internal/host/module"
 )
 
 // RegisterAppResources catalogs every securable surface declared by an app spec.
-func RegisterAppResources(spec appspec.AppSpec) {
+func RegisterAppResources(host *module.Host, spec appspec.AppSpec) {
 	app := spec.Name
 	acl.Register(acl.ResourceDescriptor{
 		App:         app,
@@ -27,7 +28,7 @@ func RegisterAppResources(spec appspec.AppSpec) {
 	for _, view := range spec.Views {
 		registerViewResource(app, view)
 	}
-	for _, view := range viewCatalog(spec) {
+	for _, view := range viewCatalog(host, spec) {
 		registerCatalogViewResource(app, view)
 	}
 	trackMenuViews(app, menuCatalog(spec))
@@ -35,22 +36,22 @@ func RegisterAppResources(spec appspec.AppSpec) {
 	acl.Register(acl.ResourceDescriptor{
 		App: app, Kind: acl.KindQuery, Name: camel(app) + "Ping",
 		Resource: acl.QueryResource(app, camel(app)+"Ping"),
-		Label: app + " health", Actions: acl.CallActions(), Surface: "graphql",
+		Label:    app + " health", Actions: acl.CallActions(), Surface: "graphql",
 	})
 	acl.Register(acl.ResourceDescriptor{
 		App: app, Kind: acl.KindQuery, Name: camel(app) + "Views",
 		Resource: acl.QueryResource(app, camel(app)+"Views"),
-		Label: app + " view catalog", Actions: acl.CallActions(), Surface: "graphql",
+		Label:    app + " view catalog", Actions: acl.CallActions(), Surface: "graphql",
 	})
 	acl.Register(acl.ResourceDescriptor{
 		App: app, Kind: acl.KindQuery, Name: camel(app) + "Menus",
 		Resource: acl.QueryResource(app, camel(app)+"Menus"),
-		Label: app + " menu catalog", Actions: acl.CallActions(), Surface: "graphql",
+		Label:    app + " menu catalog", Actions: acl.CallActions(), Surface: "graphql",
 	})
 	acl.Register(acl.ResourceDescriptor{
 		App: app, Kind: acl.KindQuery, Name: camel(app) + "ViewSlots",
 		Resource: acl.QueryResource(app, camel(app)+"ViewSlots"),
-		Label: app + " view slots", Actions: acl.CallActions(), Surface: "graphql",
+		Label:    app + " view slots", Actions: acl.CallActions(), Surface: "graphql",
 	})
 }
 

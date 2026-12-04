@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { Progress } from '@/components/ui/progress'
 import type { Column } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -126,7 +126,7 @@ export function DataTable<T extends Record<string, unknown>>({
   keyOf?: (row: T) => string
   loading?: boolean
   emptyMessage?: string
-  onRowClick?: (row: T) => void
+  onRowClick?: (row: T, event?: MouseEvent) => void
   rowClassName?: (row: T) => string | undefined
   actions?: (row: T) => ReactNode
   className?: string
@@ -176,7 +176,8 @@ export function DataTable<T extends Record<string, unknown>>({
                   onRowClick && 'cursor-pointer hover:bg-[var(--kg-surface-hover)]',
                   rowClassName?.(row),
                 )}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                onClick={onRowClick ? (e) => onRowClick(row, e) : undefined}
+                onAuxClick={onRowClick ? (e) => onRowClick(row, e) : undefined}
               >
                 {columns.map((col) => (
                   <td

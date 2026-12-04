@@ -2,8 +2,6 @@ import type { ComponentType } from 'react'
 import { ModelRecordPage } from '@/components/shell/ModelRecordPage'
 import { SearchBar } from '@/components/shell/SearchBar'
 import { registerViewComponent } from '@/lib/view-components'
-// Explicit so a newly added page registers even if the eager glob was scanned earlier.
-import SettingsDomains from '@apps/settings/views/Domains.page.tsx'
 
 type ViewModule = { default: ComponentType }
 
@@ -52,7 +50,6 @@ for (const [path, mod] of Object.entries(appViewModules)) {
   if (!parsed) continue
   viewByKey.set(`${parsed.app}.${parsed.name}`, mod.default)
 }
-viewByKey.set('settings.Domains', SettingsDomains)
 
 const componentExports: Record<string, ComponentType> = {}
 

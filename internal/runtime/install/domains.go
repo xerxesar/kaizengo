@@ -149,7 +149,7 @@ func (s *DomainStore) Tip(ctx context.Context, appName string) (*DomainRevision,
 func (s *DomainStore) TipAt(ctx context.Context, appName string, asOf int64) (*DomainRevision, error) {
 	rec, err := scanRevision(s.pool.QueryRow(ctx, fmt.Sprintf(`
 		SELECT %s FROM %s
-		WHERE app = $1 AND ($2 = 0 OR revision <= $2)
+		WHERE app = $1 AND source <> 'baseline' AND ($2 = 0 OR revision <= $2)
 		ORDER BY revision DESC
 		LIMIT 1
 	`, revisionCols, s.table()), appName, asOf))
@@ -165,7 +165,7 @@ func (s *DomainStore) TipAt(ctx context.Context, appName string, asOf int64) (*D
 // Tips returns the tip revision of every app that has at least one revision.
 func (s *DomainStore) Tips(ctx context.Context) (map[string]DomainRevision, error) {
 	recs, err := s.queryRevisions(ctx, fmt.Sprintf(`
-		SELECT DISTINCT ON (app) %s FROM %s ORDER BY app, revision DESC
+		SELECT DISTINCT ON (app) %s FROM %s WHERE source <> 'baseline' ORDER BY app, revision DESC
 	`, revisionCols, s.table()))
 	if err != nil {
 		return nil, err

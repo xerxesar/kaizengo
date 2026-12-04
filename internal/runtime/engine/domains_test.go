@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"kaizengo/internal/runtime/install"
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/install"
 )
 
 const crmDoc = `
@@ -404,5 +404,84 @@ func TestSchemaDDLOnlyCoversLayerAdditions(t *testing.T) {
 	}
 	if got := schemaDDL(base, base, true); len(got) != 1 || !got[0].create {
 		t.Fatalf("autoSchema ensures every table: %+v", got)
+	}
+}
+
+func workflowSpec(message string) appspec.AppSpec {
+	return appspec.AppSpec{
+		Name: "demo", Title: "Demo", Summary: "s",
+		Workflows: []appspec.WorkflowSpec{{
+			Name:    "approve",
+			Trigger: appspec.WorkflowTriggerSpec{Command: "post"},
+			Steps: []appspec.WorkflowStepSpec{{
+				ID: "tell", Type: "notify", Message: message,
+			}},
+		}},
+	}
+}
+
+func TestAncestorIgnoresRebaseTips(t *testing.T) {
+	seed, err := appspec.MarshalDomain(workflowSpec("seed"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	custom, err := appspec.MarshalDomain(workflowSpec("mine"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := appspec.MarshalDomain(workflowSpec("seed-v2"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Newest first, matching domain history. The rebase tip holds the customization.
+	hist := []app.DomainRevision{
+		{Source: SourceBaseline, Spec: string(next)},
+		{Source: SourceRebase, Spec: string(custom)},
+		{Source: SourceCompiled, Spec: string(seed)},
+	}
+	got := ancestorFromHistory(hist)
+	if len(got.Workflows) != 1 || got.Workflows[0].Steps[0].Message != "seed-v2" {
+		t.Fatalf("ancestor = %+v", got.Workflows)
+	}
+	if isPureCodeTip(&app.DomainRevision{Source: SourceGraphQL, Layer: app.LayerBase}) {
+		t.Fatal("a graphql tip is not pure code")
+	}
+	if !isPureCodeTip(&app.DomainRevision{Source: SourceCompiled}) || !isPureCodeTip(&app.DomainRevision{Layer: app.LayerBase}) {
+		t.Fatal("compiled and legacy base tips are pure code")
+	}
+}
+
+func TestCustomizedWorkflowConflictsAgainstCodeBaseline(t *testing.T) {
+	seed := workflowSpec("seed")
+	custom := workflowSpec("mine")
+	next := workflowSpec("seed-v2")
+	// The bug: treating the rebase tip as the ancestor makes ancestor == ours,
+	// so the new seed replaces the customization with no conflict.
+	silent, err := appspec.MergeThreeWay(custom, custom, next, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(silent.Conflicts) != 0 || silent.Spec.Workflows[0].Steps[0].Message == "mine" {
+		t.Fatalf("rebase-as-ancestor should take the seed, got %+v", silent)
+	}
+	kept, err := appspec.MergeThreeWay(seed, custom, next, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(kept.Conflicts) != 1 || !strings.Contains(kept.Conflicts[0].Path, "workflows.approve") {
+		t.Fatalf("conflicts = %+v", kept.Conflicts)
+	}
+	if kept.Spec.Workflows[0].Steps[0].Message != "mine" {
+		t.Fatalf("tip kept = %q", kept.Spec.Workflows[0].Steps[0].Message)
+	}
+	if !strings.Contains(kept.Conflicts[0].Ours, "mine") || !strings.Contains(kept.Conflicts[0].Theirs, "seed-v2") {
+		t.Fatalf("sides = %+v", kept.Conflicts[0])
+	}
+	untouched, err := appspec.MergeThreeWay(seed, seed, next, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(untouched.Conflicts) != 0 || untouched.Spec.Workflows[0].Steps[0].Message != "seed-v2" {
+		t.Fatalf("untouched workflow should take the seed, got %+v msg=%q", untouched.Conflicts, untouched.Spec.Workflows[0].Steps[0].Message)
 	}
 }

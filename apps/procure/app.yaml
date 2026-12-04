@@ -56,12 +56,12 @@ workflows:
         - from: trigger
           to: byAmount
         - from: byAmount
-          to: notifyHigh
+          to: notifyHighx
           when: yes
         - from: byAmount
           to: notifyRoutine
           when: no
-        - from: notifyHigh
+        - from: notifyHighx
           to: draftReceipt
         - from: notifyRoutine
           to: draftReceipt
@@ -72,7 +72,7 @@ workflows:
       layout:
         trigger: { x: 40, y: 200 }
         byAmount: { x: 280, y: 200 }
-        notifyHigh: { x: 540, y: 80 }
+        notifyHighx: { x: 540, y: 80 }
         notifyRoutine: { x: 540, y: 320 }
         draftReceipt: { x: 820, y: 200 }
         draftInvoice: { x: 1080, y: 200 }
@@ -83,7 +83,7 @@ workflows:
         field: $.input.amount
         op: gte
         value: "100"
-      - id: notifyHigh
+      - id: notifyHighx
         type: notify
         to: role:manager
         message: High-value purchase request

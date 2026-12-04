@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { motion } from 'motion/react'
 import { Dialog } from '@/components/ui/dialog'
-import { t } from '@/lib'
+import { appPath, isPlainLeftClick, t } from '@/lib'
 import type { NavEntry } from '@/lib/nav'
 import {
   fetchPlatformCatalog,
@@ -17,6 +17,7 @@ type Item = {
   group: 'apps' | 'queries' | 'commands' | 'shell'
   label: string
   detail: string
+  href?: string
   run: () => void
 }
 
@@ -81,6 +82,7 @@ export function CommandPalette({ open, onOpenChange, apps, onNavigate }: Props) 
       group: 'apps',
       label: a.title,
       detail: a.route,
+      href: appPath(a.route),
       run: () => close(() => onNavigate(a.route)),
     })),
     ...ops.map<Item>((op) => {
@@ -166,17 +168,38 @@ export function CommandPalette({ open, onOpenChange, apps, onNavigate }: Props) 
               {i === 0 || items[i - 1].group !== item.group ? (
                 <div className="kg-palette-group">{t(GROUP_LABEL[item.group])}</div>
               ) : null}
-              <button
-                type="button"
-                role="option"
-                aria-selected={i === current}
-                className="kg-palette-item"
-                onMouseMove={() => setActive(i)}
-                onClick={item.run}
-              >
-                <span className="kg-palette-label">{item.label}</span>
-                <span className="kg-palette-detail">{item.detail}</span>
-              </button>
+              {item.href ? (
+                <a
+                  href={item.href}
+                  role="option"
+                  aria-selected={i === current}
+                  className="kg-palette-item"
+                  onMouseMove={() => setActive(i)}
+                  onClick={(e) => {
+                    if (!isPlainLeftClick(e)) {
+                      onOpenChange(false)
+                      return
+                    }
+                    e.preventDefault()
+                    item.run()
+                  }}
+                >
+                  <span className="kg-palette-label">{item.label}</span>
+                  <span className="kg-palette-detail">{item.detail}</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={i === current}
+                  className="kg-palette-item"
+                  onMouseMove={() => setActive(i)}
+                  onClick={item.run}
+                >
+                  <span className="kg-palette-label">{item.label}</span>
+                  <span className="kg-palette-detail">{item.detail}</span>
+                </button>
+              )}
             </li>
           ))}
           {!items.length ? (

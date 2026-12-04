@@ -48,14 +48,14 @@ func TestMergeTwoWayConflictOnDivergentField(t *testing.T) {
 	ours := appspec.AppSpec{
 		Name: "crm", Title: "CRM", Summary: "x",
 		Models: []appspec.ModelSpec{{
-			Name: "lead",
+			Name:   "lead",
 			Fields: []appspec.FieldSpec{{Name: "amount", Type: appspec.TypeNumber}},
 		}},
 	}
 	theirs := appspec.AppSpec{
 		Name: "crm", Title: "CRM", Summary: "x",
 		Models: []appspec.ModelSpec{{
-			Name: "lead",
+			Name:   "lead",
 			Fields: []appspec.FieldSpec{{Name: "amount", Type: appspec.TypeInt}},
 		}},
 	}
@@ -190,5 +190,8 @@ func TestMergeThreeWayConflictsWhenBothChangedSamePath(t *testing.T) {
 	}
 	if len(got.Conflicts) != 1 || !strings.Contains(got.Conflicts[0].Path, "mood") {
 		t.Fatalf("conflicts = %+v", got.Conflicts)
+	}
+	if !strings.Contains(got.Conflicts[0].Ours, "name: mood") || strings.Contains(got.Conflicts[0].Ours, "TypeString") {
+		t.Fatalf("conflict side should be YAML, got %q", got.Conflicts[0].Ours)
 	}
 }

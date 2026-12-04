@@ -25,8 +25,15 @@ import {
   findMenuByView,
   menuItemHref,
   navigateApp,
+  wantsNewTab,
+  type NavClick,
 } from '@/lib/menu-route'
-import { queueOpenRecord, takeQueuedRecord } from '@/lib/open-record'
+import {
+  queueOpenRecord,
+  takeQueuedRecord,
+  takeRecordFromUrl,
+  withRecordParam,
+} from '@/lib/open-record'
 import type { KCollectionItemOpen } from './k-collection-click'
 import { KForm } from './KForm'
 
@@ -40,6 +47,8 @@ export type OpenRecordOptions = {
   view?: string
   open?: KCollectionItemOpen
   app?: string
+  /** Ctrl/Cmd-click: open the record URL in a new tab. */
+  event?: NavClick | null
 }
 
 type ScreenRecordContextValue = {
@@ -176,8 +185,30 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
 
       const open = options?.open ?? 'auto'
       const viewName = options?.view?.trim() || undefined
+      const newTab = wantsNewTab(options?.event)
       const inlineAvailable =
         (viewName && hasInlineForm(key, viewName)) || (!viewName && hasInlineForm(key))
+
+      if (newTab) {
+        const current = window.location.pathname + window.location.search + window.location.hash
+        if (open === 'navigate') {
+          const app = options?.app?.trim()
+          const screen =
+            formScreenFromCatalogView(viewName) ?? formScreenFromCatalogView(options?.view)
+          if (app && screen) {
+            void fetchAppMenus(app).then((menus) => {
+              const item = findMenuByView(menus, screen)
+              const href = item
+                ? withRecordParam(menuItemHref(app, item), key, recordId)
+                : withRecordParam(current, key, recordId)
+              window.open(href, '_blank', 'noopener')
+            })
+            return
+          }
+        }
+        window.open(withRecordParam(current, key, recordId), '_blank', 'noopener')
+        return
+      }
 
       if (open === 'inline') {
         if (inlineAvailable) selectRecord(key, recordId)
@@ -219,6 +250,13 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
     },
     [hasInlineForm, openDialog, selectRecord],
   )
+
+  useEffect(() => {
+    const pending = takeRecordFromUrl()
+    for (const [modelRef, id] of Object.entries(pending)) {
+      openRecord(modelRef, id)
+    }
+  }, [openRecord])
 
   const value = useMemo(
     () => ({

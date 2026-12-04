@@ -5,6 +5,7 @@ import (
 
 	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/domain/views"
+	"kaizengo/internal/host/module"
 )
 
 func TestViewCatalogIncludesFilterPresets(t *testing.T) {
@@ -53,7 +54,7 @@ func TestViewCatalogGeneratesListAndFormFromModels(t *testing.T) {
 		}},
 	}
 
-	catalog := viewCatalog(spec)
+	catalog := viewCatalog(nil, spec)
 	if len(catalog) != 2 {
 		t.Fatalf("expected 2 model views, got %d", len(catalog))
 	}
@@ -95,7 +96,7 @@ func TestViewCatalogDeclaredReplaceAndAppend(t *testing.T) {
 			{Name: "GreetingCustom", Path: "views/GreetingCustom.page.tsx", Type: "page"},
 		},
 	}
-	catalog := viewCatalog(spec)
+	catalog := viewCatalog(nil, spec)
 	if len(catalog) != 3 {
 		t.Fatalf("expected generated form plus two dynamic views (path ignored), got %d", len(catalog))
 	}
@@ -131,7 +132,7 @@ func TestViewCatalogPageKeepsLayout(t *testing.T) {
 			}},
 		}},
 	}
-	catalog := viewCatalog(spec)
+	catalog := viewCatalog(nil, spec)
 	var board *views.View
 	for i := range catalog {
 		if catalog[i].Name == "GreetingBoard" {
@@ -167,7 +168,7 @@ func TestViewCatalogPageComponents(t *testing.T) {
 			},
 		}},
 	}
-	catalog := viewCatalog(spec)
+	catalog := viewCatalog(nil, spec)
 	names := map[string]views.Kind{}
 	for _, v := range catalog {
 		names[v.Name] = v.Kind
@@ -204,7 +205,7 @@ func TestViewCatalogDynamicScreen(t *testing.T) {
 			},
 		}},
 	}
-	catalog := viewCatalog(spec)
+	catalog := viewCatalog(nil, spec)
 	var screen *views.View
 	for i := range catalog {
 		if catalog[i].Name == "GreetingForm" {
@@ -225,17 +226,11 @@ func TestViewCatalogDynamicScreen(t *testing.T) {
 }
 
 func TestViewCatalogIncludesRegisteredModels(t *testing.T) {
-	t.Cleanup(func() {
-		registry.mu.Lock()
-		registry.byApp = map[string][]RegisteredModel{}
-		registry.byName = map[string]map[string]RegisteredModel{}
-		registry.mu.Unlock()
-	})
-
+	host := module.NewHost(nil, nil)
 	spec := appspec.AppSpec{Name: "identity", Resource: "identity"}
-	registry.mu.Lock()
-	registry.byName["identity"] = map[string]RegisteredModel{}
-	registry.byApp["identity"] = []RegisteredModel{{
+	reg := hostModels(host)
+	reg.byName["identity"] = map[string]RegisteredModel{}
+	reg.byApp["identity"] = []RegisteredModel{{
 		Name: "user",
 		Fields: []appspec.FieldSpec{
 			{Name: "email", Type: "string", Required: true},
@@ -246,9 +241,8 @@ func TestViewCatalogIncludesRegisteredModels(t *testing.T) {
 			{Key: "email", Label: "Email"},
 		},
 	}}
-	registry.mu.Unlock()
 
-	catalog := viewCatalog(spec)
+	catalog := viewCatalog(host, spec)
 	if len(catalog) != 2 {
 		t.Fatalf("expected 2 registered views, got %d", len(catalog))
 	}
@@ -261,13 +255,7 @@ func TestViewCatalogIncludesRegisteredModels(t *testing.T) {
 }
 
 func TestViewCatalogMergesYamlAndRegistered(t *testing.T) {
-	t.Cleanup(func() {
-		registry.mu.Lock()
-		registry.byApp = map[string][]RegisteredModel{}
-		registry.byName = map[string]map[string]RegisteredModel{}
-		registry.mu.Unlock()
-	})
-
+	host := module.NewHost(nil, nil)
 	spec := appspec.AppSpec{
 		Name: "identity",
 		Models: []appspec.ModelSpec{{
@@ -278,25 +266,23 @@ func TestViewCatalogMergesYamlAndRegistered(t *testing.T) {
 			},
 		}},
 	}
-	registry.mu.Lock()
-	registry.byName["identity"] = map[string]RegisteredModel{
-		"user": {
-			Name: "user",
-			Fields: []appspec.FieldSpec{
-				{Name: "email", Type: "string", Required: true},
-				{Name: "name", Type: "string", Required: true},
-			},
-			ListColumns: []views.Column{
-				{Key: "name", Label: "Name"},
-				{Key: "email", Label: "Email"},
-				{Key: "status", Label: "Status"},
-			},
+	user := RegisteredModel{
+		Name: "user",
+		Fields: []appspec.FieldSpec{
+			{Name: "email", Type: "string", Required: true},
+			{Name: "name", Type: "string", Required: true},
+		},
+		ListColumns: []views.Column{
+			{Key: "name", Label: "Name"},
+			{Key: "email", Label: "Email"},
+			{Key: "status", Label: "Status"},
 		},
 	}
-	registry.byApp["identity"] = []RegisteredModel{registry.byName["identity"]["user"]}
-	registry.mu.Unlock()
+	reg := hostModels(host)
+	reg.byName["identity"] = map[string]RegisteredModel{"user": user}
+	reg.byApp["identity"] = []RegisteredModel{user}
 
-	catalog := viewCatalog(spec)
+	catalog := viewCatalog(host, spec)
 	if len(catalog) != 2 {
 		t.Fatalf("expected 2 views (no duplicates), got %d", len(catalog))
 	}
@@ -314,7 +300,7 @@ func TestViewCatalogSkipsFormForInternalModels(t *testing.T) {
 			Fields:   []appspec.FieldSpec{{Name: "quantity", Type: "number"}},
 		}},
 	}
-	catalog := viewCatalog(spec)
+	catalog := viewCatalog(nil, spec)
 	if len(catalog) != 1 {
 		t.Fatalf("expected list-only catalog, got %d views: %+v", len(catalog), catalog)
 	}
@@ -341,7 +327,7 @@ func TestViewCatalogCQRSIncludesFormAndBindings(t *testing.T) {
 			{Name: "discardGreeting", Delete: "greeting"},
 		},
 	}
-	catalog := viewCatalog(spec)
+	catalog := viewCatalog(nil, spec)
 	if len(catalog) != 2 {
 		t.Fatalf("expected list+form for CQRS internal model, got %d", len(catalog))
 	}

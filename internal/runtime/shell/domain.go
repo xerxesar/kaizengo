@@ -304,7 +304,7 @@ func applyDomain(s *session, doc string, dryRun, force bool, mig migrateOpts) (s
 	res, _ := data["platformApplyDomain"].(map[string]any)
 	if req, _ := res["migrateRequired"].(bool); req {
 		var b strings.Builder
-		b.WriteString("migration required — open Settings → Domains to resolve\n")
+		b.WriteString("migration required — open the app in App Manager to resolve\n")
 		if hints, ok := res["migrateHints"].([]any); ok {
 			for _, raw := range hints {
 				h, _ := raw.(map[string]any)

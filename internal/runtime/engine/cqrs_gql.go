@@ -19,7 +19,7 @@ func registerCQRS(host *module.Host, spec appspec.AppSpec, models *ModelRegistry
 	objs := map[string]*graphql.Object{}
 	for _, m := range spec.Models {
 		if m.Virtual {
-			obj, err := virtualModelObject(spec, m)
+			obj, err := virtualModelObject(host, spec, m)
 			if err != nil {
 				return err
 			}
@@ -62,7 +62,7 @@ func registerCQRS(host *module.Host, spec appspec.AppSpec, models *ModelRegistry
 						return nil, err
 					}
 					rc := RequestContext{Context: p.Context, OrgID: pr.OrgID, UserID: pr.UserID}
-					page, err := listCQRSPage(spec.Name, models, modelName, rc, parseListPageOpts(p.Args))
+					page, err := listCQRSPage(host, spec.Name, models, modelName, rc, parseListPageOpts(p.Args))
 					if err != nil {
 						return nil, err
 					}
@@ -87,7 +87,7 @@ func registerCQRS(host *module.Host, spec appspec.AppSpec, models *ModelRegistry
 						return nil, err
 					}
 					rc := RequestContext{Context: p.Context, OrgID: pr.OrgID, UserID: pr.UserID}
-					return groupsCQRS(spec.Name, models, modelName, rc, parseListPageOpts(p.Args))
+					return groupsCQRS(host, spec.Name, models, modelName, rc, parseListPageOpts(p.Args))
 				},
 			})
 			acl.Register(acl.ResourceDescriptor{
@@ -178,7 +178,7 @@ func buildQueryField(
 			Args: listPageArgs(),
 			Resolve: opResolve(host, spec.Name, KindQuery, q.Name, resource, acl.ActRead, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
 				rc := RequestContext{Context: ctx, OrgID: orgID, UserID: userID}
-				page, err := listCQRSPage(spec.Name, models, modelName, rc, parseListPageOpts(args))
+				page, err := listCQRSPage(host, spec.Name, models, modelName, rc, parseListPageOpts(args))
 				if err != nil {
 					return nil, err
 				}
@@ -203,7 +203,7 @@ func buildQueryField(
 			Resolve: opResolve(host, spec.Name, KindQuery, q.Name, resource, acl.ActRead, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
 				id, _ := args["id"].(string)
 				rc := RequestContext{Context: ctx, OrgID: orgID, UserID: userID}
-				if rec, handled, err := lookupRegisteredRecord(spec.Name, modelName, rc, id); handled {
+				if rec, handled, err := lookupRegisteredRecord(host, spec.Name, modelName, rc, id); handled {
 					return rec, err
 				}
 				if models == nil {
@@ -403,8 +403,8 @@ func cqrsBindingsForModel(spec appspec.AppSpec, model string) (list, get, create
 
 // virtualModelObject builds a GraphQL type for virtual (non-Postgres) models.
 // Prefer RegisterModel.ObjectType when present.
-func virtualModelObject(spec appspec.AppSpec, m appspec.ModelSpec) (*graphql.Object, error) {
-	if rm, ok := registeredModelByName(spec.Name, m.Name); ok && rm.ObjectType != nil {
+func virtualModelObject(host *module.Host, spec appspec.AppSpec, m appspec.ModelSpec) (*graphql.Object, error) {
+	if rm, ok := registeredModelByName(host, spec.Name, m.Name); ok && rm.ObjectType != nil {
 		return rm.ObjectType, nil
 	}
 	fields := graphql.Fields{
@@ -425,8 +425,8 @@ func virtualModelObject(spec appspec.AppSpec, m appspec.ModelSpec) (*graphql.Obj
 
 // lookupRegisteredRecord reads one row from a RegisterModel handler.
 // handled is false when the model is not code-backed.
-func lookupRegisteredRecord(app, model string, rc RequestContext, id string) (any, bool, error) {
-	rm, ok := registeredModelByName(app, model)
+func lookupRegisteredRecord(host *module.Host, app, model string, rc RequestContext, id string) (any, bool, error) {
+	rm, ok := registeredModelByName(host, app, model)
 	if !ok {
 		return nil, false, nil
 	}
@@ -454,9 +454,9 @@ func lookupRegisteredRecord(app, model string, rc RequestContext, id string) (an
 }
 
 // listCQRSPage prefers a RegisteredModel List (virtual / code-backed), else ModelRegistry.
-func listCQRSPage(app string, models *ModelRegistry, model string, rc RequestContext, opts ListPageOpts) (ListPageResult, error) {
+func listCQRSPage(host *module.Host, app string, models *ModelRegistry, model string, rc RequestContext, opts ListPageOpts) (ListPageResult, error) {
 	opts = opts.Normalize()
-	if rm, ok := registeredModelByName(app, model); ok && rm.List != nil {
+	if rm, ok := registeredModelByName(host, app, model); ok && rm.List != nil {
 		list, err := rm.List(rc)
 		if err != nil {
 			return ListPageResult{}, err
@@ -485,12 +485,12 @@ func listCQRSPage(app string, models *ModelRegistry, model string, rc RequestCon
 	return models.ListPage(rc.Context, rc.OrgID, model, opts)
 }
 
-func groupsCQRS(app string, models *ModelRegistry, model string, rc RequestContext, opts ListPageOpts) ([]GroupBucket, error) {
+func groupsCQRS(host *module.Host, app string, models *ModelRegistry, model string, rc RequestContext, opts ListPageOpts) ([]GroupBucket, error) {
 	opts = opts.Normalize()
 	if len(opts.GroupBy) == 0 {
 		return nil, nil
 	}
-	if rm, ok := registeredModelByName(app, model); ok && rm.List != nil {
+	if rm, ok := registeredModelByName(host, app, model); ok && rm.List != nil {
 		list, err := rm.List(rc)
 		if err != nil {
 			return nil, err

@@ -14,6 +14,7 @@ import {
   menuPagePath,
   menuRouteOf,
   navigateApp,
+  onSpaLinkClick,
   resolveMenuSelection,
 } from '@/lib/menu-route'
 import { cn } from '@/lib/utils'
@@ -45,11 +46,13 @@ function MenuNodes({
           return (
             <DropdownMenuItem
               key={node.id}
+              asChild
               className={cn(active === node.id && 'font-semibold text-[var(--kg-primary)]')}
               style={{ paddingLeft: `calc(1rem + ${depth} * 1rem)` }}
-              onSelect={() => navigateApp(menuItemHref(app, node))}
             >
-              {node.label}
+              <a href={menuItemHref(app, node)} onClick={onSpaLinkClick}>
+                {node.label}
+              </a>
             </DropdownMenuItem>
           )
         }
@@ -97,10 +100,7 @@ function MenuBar({
                 )}
                 href={menuItemHref(app, item)}
                 aria-current={active === item.id ? 'page' : undefined}
-                onClick={(e) => {
-                  e.preventDefault()
-                  navigateApp(menuItemHref(app, item))
-                }}
+                onClick={onSpaLinkClick}
               >
                 {item.label}
               </a>
@@ -158,7 +158,9 @@ export function LayoutMenu(props: Props) {
     setActive(leaf?.id ?? '')
     if (!name || !leaf) return
     const want = menuRouteOf(leaf)
-    if (page !== want) navigateApp(menuPagePath(name, want), true, { keepSearch: true })
+    if (page !== want && !page.startsWith(want + '/')) {
+      navigateApp(menuPagePath(name, want), true, { keepSearch: true })
+    }
   }
 
   useEffect(() => {

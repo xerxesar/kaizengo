@@ -24,7 +24,7 @@ menus:
         view: TaskForm
 ```
 
-Core eager-imports `apps/*/views/**/*.page.tsx` and keys pages as `{app}.{Name}` (`todo.Overview`). A new `.page.tsx` file is enough; do not register the component in Go unless you add an explicit export like `settings.Domains` in the view registry.
+Core eager-imports `apps/*/views/**/*.page.tsx` and keys pages as `{app}.{Name}` (`todo.Overview`). A new `.page.tsx` file is enough; do not register the component in Go unless a glob edge case needs an explicit export in the view registry.
 
 Add strings to `apps/todo/locale/en.po`:
 

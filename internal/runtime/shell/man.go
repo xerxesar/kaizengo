@@ -68,7 +68,7 @@ EXAMPLES
 DESCRIPTION
   Inspect and change app domain tips (git-like revisions). Most mutators append
   a new tip snapshot and hot-mount the app. Data-touching field changes may
-  require a migrate (Settings → Domains or --migrate-pre / --migrate / --no-migrate).
+  require a migrate (the app page in App Manager, or --migrate-pre / --migrate / --no-migrate).
 
 SUBCOMMANDS
   list, show, show-view, show-menu, show-query, show-command, show-model, show-policy
@@ -91,7 +91,7 @@ EXAMPLES
   domain set-view hellospec GreetingList -ted
   domain add-field hellospec.greeting scratch string --no-migrate
 
-See also: man domain set-view, man domain show-view, Settings → Domains.`,
+See also: man domain set-view, man domain show-view, App Manager.`,
 
 	"domain show": `SYNOPSIS
   domain show <app> [--rev N]

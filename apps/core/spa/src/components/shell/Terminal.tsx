@@ -113,18 +113,20 @@ function maybeOpenDomains(line: string, result: Entry) {
   const conflict = /conflict:\s*\d+\s*path/i.test(out) || /rebaseStatus.*conflict/i.test(out)
   if (!migrate && !conflict) return
   const app = data?.domain?.app || appFromDomainLine(line)
-  const proposedSpec = (data?.proposedSpec || data?.domain?.spec || '').trim() || undefined
-  writeDomainsPending({
-    app,
-    tab: migrate ? 'migrate' : 'conflicts',
-    proposedSpec,
-    migrateHints: data?.migrateHints,
-    command: line,
-  })
-  const href = app
-    ? `/app/settings/domains?app=${encodeURIComponent(app)}`
-    : '/app/settings/domains'
-  navigateApp(href)
+  if (!app) return
+  if (migrate) {
+    const proposedSpec = (data?.proposedSpec || data?.domain?.spec || '').trim() || undefined
+    writeDomainsPending({
+      app,
+      tab: 'migrate',
+      proposedSpec,
+      migrateHints: data?.migrateHints,
+      command: line,
+    })
+    navigateApp(`/app/appman/apps/${encodeURIComponent(app)}/migrate`)
+    return
+  }
+  navigateApp(`/app/appman/apps/${encodeURIComponent(app)}/conflicts`)
 }
 
 function tedFromResult(result: Entry): TedSession | null {

@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"sync"
 
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/domain/views"
+	"kaizengo/internal/host/module"
 
 	"github.com/graphql-go/graphql"
 )
@@ -54,18 +54,39 @@ type modelRegistry struct {
 	byName map[string]map[string]RegisteredModel
 }
 
-var registry modelRegistry = modelRegistry{
-	byApp:  map[string][]RegisteredModel{},
-	byName: map[string]map[string]RegisteredModel{},
+const registeredModelsKey = "engine.registeredModels"
+
+// hostModels returns the code-backed model registry for this platform.
+// Each database has its own host, so a List func closed over that host's
+// services must not be visible to another database.
+func hostModels(host *module.Host) *modelRegistry {
+	if host == nil {
+		return &modelRegistry{
+			byApp:  map[string][]RegisteredModel{},
+			byName: map[string]map[string]RegisteredModel{},
+		}
+	}
+	if v, ok := host.Lookup(registeredModelsKey); ok {
+		if r, ok := v.(*modelRegistry); ok {
+			return r
+		}
+	}
+	r := &modelRegistry{
+		byApp:  map[string][]RegisteredModel{},
+		byName: map[string]map[string]RegisteredModel{},
+	}
+	host.Provide(registeredModelsKey, r)
+	return r
 }
 
-// clearRegisteredModels drops code-backed handlers for one app. Setup runs again
-// when the platform is rebuilt for another database; the registry is process-global.
-func clearRegisteredModels(app string) {
-	registry.mu.Lock()
-	delete(registry.byName, app)
-	delete(registry.byApp, app)
-	registry.mu.Unlock()
+// clearRegisteredModels drops code-backed handlers for one app on this host.
+// Setup runs again when that platform is rebuilt; other databases keep theirs.
+func clearRegisteredModels(host *module.Host, app string) {
+	r := hostModels(host)
+	r.mu.Lock()
+	delete(r.byName, app)
+	delete(r.byApp, app)
+	r.mu.Unlock()
 }
 
 // RegisterModel wires GraphQL CRUD for a code-backed model.
@@ -86,6 +107,7 @@ func RegisterModel(host *module.Host, spec appspec.AppSpec, m RegisteredModel) e
 		return fmt.Errorf("registered model %q has no fields (declare them in app.yaml or RegisterModel)", m.Name)
 	}
 
+	registry := hostModels(host)
 	registry.mu.Lock()
 	if registry.byName[spec.Name] == nil {
 		registry.byName[spec.Name] = map[string]RegisteredModel{}
@@ -123,7 +145,8 @@ func mergeRegisteredModel(spec appspec.AppSpec, m RegisteredModel) RegisteredMod
 	return m
 }
 
-func registeredModels(app string) []RegisteredModel {
+func registeredModels(host *module.Host, app string) []RegisteredModel {
+	registry := hostModels(host)
 	registry.mu.RLock()
 	defer registry.mu.RUnlock()
 	out := make([]RegisteredModel, len(registry.byApp[app]))
@@ -131,7 +154,8 @@ func registeredModels(app string) []RegisteredModel {
 	return out
 }
 
-func registeredModelByName(app, name string) (RegisteredModel, bool) {
+func registeredModelByName(host *module.Host, app, name string) (RegisteredModel, bool) {
+	registry := hostModels(host)
 	registry.mu.RLock()
 	defer registry.mu.RUnlock()
 	m, ok := registry.byName[app][name]

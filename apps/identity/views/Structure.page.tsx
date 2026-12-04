@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
@@ -141,7 +147,7 @@ export default function Structure() {
               ) : (
                 <TreeView
                   nodes={treeNodes}
-                  selectedId={selectedId}
+                  selectedId={selectedId ?? undefined}
                   onSelect={(node) => setSelectedId(node.id)}
                 />
               )}
@@ -188,22 +194,11 @@ export default function Structure() {
             </div>
           </div>
 
-          {showModal ? (
-            <div className="fixed inset-0 z-[9000] flex items-center justify-center bg-black/50 p-4">
-              <div className="flex max-h-[90vh] w-full max-w-xl flex-col bg-[var(--kg-surface)] shadow-lg">
-                <header className="flex items-center justify-between border-b border-[var(--kg-border)] px-5 py-4">
-                  <h2 className="text-xl font-normal text-[var(--kg-text)]">
-                    {t('identity.structure.add_title')}
-                  </h2>
-                  <button
-                    type="button"
-                    className="border-0 bg-transparent text-2xl leading-none text-[var(--kg-text-secondary)]"
-                    onClick={() => setShowModal(false)}
-                  >
-                    ×
-                  </button>
-                </header>
-                <div className="p-5">
+          <Dialog open={showModal} onOpenChange={setShowModal} className="max-w-xl">
+            <DialogHeader className="flex flex-row items-center justify-between gap-2">
+              <DialogTitle>{t('identity.structure.add_title')}</DialogTitle>
+            </DialogHeader>
+            <DialogContent className="p-5">
                   <form
                     className="flex flex-col gap-3.5"
                     onSubmit={(e) => {
@@ -271,10 +266,8 @@ export default function Structure() {
                       </Button>
                     </FormActions>
                   </form>
-                </div>
-              </div>
-            </div>
-          ) : null}
+            </DialogContent>
+          </Dialog>
         </>
       )}
 

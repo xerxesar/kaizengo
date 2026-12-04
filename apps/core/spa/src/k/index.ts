@@ -111,4 +111,12 @@ export {
   type KFormContext,
   type KFormFieldContext,
   type KStatusProps,
+  DomainConflictResolver,
+  MigrateHintTable,
+  type ConflictSide,
+  type DomainConflictItem,
+  type DomainConflictLabels,
+  type MigrateGuidedAction,
+  type MigrateHintItem,
+  type MigrateHintLabels,
 } from '@/components/k'

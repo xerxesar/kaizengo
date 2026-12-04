@@ -32,7 +32,7 @@ export const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      'flex cursor-pointer items-center px-4 py-2 text-sm text-[var(--kg-text)] outline-none data-[highlighted]:bg-[var(--kg-surface-hover)]',
+      'flex cursor-pointer items-center px-4 py-2 text-sm text-[var(--kg-text)] no-underline outline-none data-[highlighted]:bg-[var(--kg-surface-hover)]',
       className,
     )}
     {...props}

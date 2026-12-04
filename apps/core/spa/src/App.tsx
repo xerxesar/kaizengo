@@ -31,7 +31,7 @@ import { KeymapProvider } from '@/lib/keymap'
 import { openTerminal } from '@/lib/platform-shell'
 import { getTheme, themeIconHref, type ThemeId } from '@/lib/theme'
 import type { NavEntry } from '@/lib/nav'
-import { homeAppPath, homeShellPath } from '@/lib/menu-route'
+import { homeAppPath, homeShellPath, isPlainLeftClick, appPath } from '@/lib/menu-route'
 import { Login } from '@/pages/Login'
 
 function DebugBar() {
@@ -242,6 +242,7 @@ function Shell() {
               href={homeAppPath()}
               data-keymap-id="go-home"
               onClick={(e) => {
+                if (!isPlainLeftClick(e)) return
                 e.preventDefault()
                 navigate(homeShellPath())
               }}
@@ -262,8 +263,17 @@ function Shell() {
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 {apps.map((a) => (
-                  <DropdownMenuItem key={a.route} onSelect={() => navigate(`/${a.route}`)}>
-                    {a.title}
+                  <DropdownMenuItem key={a.route} asChild>
+                    <a
+                      href={appPath(a.route)}
+                      onClick={(e) => {
+                        if (!isPlainLeftClick(e)) return
+                        e.preventDefault()
+                        navigate(`/${a.route}`)
+                      }}
+                    >
+                      {a.title}
+                    </a>
                   </DropdownMenuItem>
                 ))}
                 {!apps.length ? (

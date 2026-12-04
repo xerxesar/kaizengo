@@ -41,6 +41,10 @@ const fields = `
   conflicts migrationConflicts
 `
 
+export function fetchApps() {
+  return gql<{ appmanApps: AppRow[] }>(`{ appmanApps { ${fields} } }`).then((d) => d.appmanApps ?? [])
+}
+
 export function installApp(name: string) {
   return gql<{ appmanInstallApp: AppRow }>(
     `mutation ($name: String!) { appmanInstallApp(name: $name) { ${fields} } }`,

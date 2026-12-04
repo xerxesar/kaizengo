@@ -9,7 +9,34 @@ type DialogProps = {
   className?: string
 }
 
+const dialogEscapeStack: Array<() => void> = []
+
 export function Dialog({ open, onOpenChange, children, className }: DialogProps) {
+  React.useEffect(() => {
+    if (!open) return
+    const close = () => onOpenChange(false)
+    dialogEscapeStack.push(close)
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (dialogEscapeStack[dialogEscapeStack.length - 1] !== close) return
+      const target = event.target
+      if (
+        target instanceof Element &&
+        target.closest('[data-radix-select-content], [data-radix-dropdown-menu-content], [role="listbox"]')
+      ) {
+        return
+      }
+      event.preventDefault()
+      onOpenChange(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      const i = dialogEscapeStack.lastIndexOf(close)
+      if (i >= 0) dialogEscapeStack.splice(i, 1)
+    }
+  }, [open, onOpenChange])
+
   if (!open) return null
   return (
     <div className="fixed inset-0 z-[9000] flex items-center justify-center p-4">

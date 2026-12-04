@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { NavClick } from '@/lib/nav-click'
 import type { ModelRecord } from '@/lib/model-client'
 import { cn } from '@/lib/utils'
 import { nestedGroupsInColumn } from './group-by'
@@ -26,7 +27,7 @@ export type KKanbanBoardProps<T> = {
   nestedGroupLabel?: (value: string) => string
   card: (item: T) => ReactNode
   keyOf?: (item: T) => string
-  onCardClick?: (item: T) => void
+  onCardClick?: (item: T, event?: NavClick) => void
   selectedCardKey?: string
   emptyMessage?: string
   className?: string
@@ -66,13 +67,14 @@ export function KKanbanBoard<T>(props: KKanbanBoardProps<T>) {
           selected && 'border-[var(--kg-primary)] bg-[var(--kg-primary-subtle)]',
         )}
         data-kanban-card={cardKey}
-        onClick={clickable ? () => props.onCardClick?.(item) : undefined}
+        onClick={clickable ? (e) => props.onCardClick?.(item, e) : undefined}
+        onAuxClick={clickable ? (e) => props.onCardClick?.(item, e) : undefined}
         onKeyDown={
           clickable
             ? (e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault()
-                  props.onCardClick?.(item)
+                  props.onCardClick?.(item, e)
                 }
               }
             : undefined
@@ -111,7 +113,7 @@ export function KKanbanBoard<T>(props: KKanbanBoardProps<T>) {
         return (
           <section
             key={col.id}
-            className="flex min-h-[12rem] w-fit flex-col overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))]"
+            className="flex min-h-[12rem] w-full flex-col overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))]"
           >
             <header className="flex items-center justify-between gap-2 border-b border-[var(--kg-border)] px-4 py-3">
               <h3 className="text-sm font-semibold text-[var(--kg-text)]">{col.label}</h3>
@@ -132,14 +134,14 @@ export function KKanbanBoard<T>(props: KKanbanBoardProps<T>) {
                         {sub.items.length}
                       </span>
                     </div>
-                    <div className="grid auto-rows-[9rem] grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] content-start gap-3">
+                    <div className="grid auto-rows-auto grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] content-start gap-3">
                       {renderCards(sub.items as T[])}
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="grid flex-1 auto-rows-[9rem] grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] content-start gap-3 p-3">
+              <div className="grid flex-1 auto-rows-auto grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] content-start gap-3 p-3">
                 {renderCards(columnItems)}
               </div>
             )}

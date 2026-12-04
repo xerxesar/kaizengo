@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/internal/runtime/install"
-	"kaizengo/internal/runtime/extension"
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/extension"
+	"kaizengo/internal/runtime/install"
 )
 
 // Options configures how an app is mounted from its declarative spec.
@@ -92,7 +92,7 @@ func (a *App) ensureSpec() {
 
 func (a *App) Setup(host *module.Host) error {
 	if a.opts.AppName != "" {
-		clearRegisteredModels(a.opts.AppName)
+		clearRegisteredModels(host, a.opts.AppName)
 	}
 	base, err := a.loadSpec()
 	if err != nil {
@@ -153,7 +153,7 @@ func (a *App) Setup(host *module.Host) error {
 // services (including model CRUD GraphQL for apps without CQRS).
 func (a *App) mountModels(host *module.Host, spec appspec.AppSpec) (*EventsSetup, error) {
 	registerBasics(host, spec)
-	RegisterAppResources(spec)
+	RegisterAppResources(host, spec)
 	events, err := setupEvents(host, a.opts.AppName, spec, a.opts.Hooks, schemaDDL(a.base, spec, a.opts.AutoSchema), a.models)
 	if err != nil {
 		return nil, err

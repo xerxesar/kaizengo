@@ -154,8 +154,11 @@ func (m *Manager) Wanted(ctx context.Context, envList []string) ([]string, error
 	return wanted, nil
 }
 
-// SyncLoaded stamps auto-installed apps that are not yet in the table.
-// Existing rows keep their version so Upgrade stays visible after a code bump.
+// SyncLoaded records apps that loaded this boot.
+// A missing row is inserted at the manifest version. An installed row whose
+// manifest is newer is stamped when nothing is blocked (no domain conflict,
+// data-migrate gate, or migration-file drift). Blocked apps keep the old
+// stamp so an admin can resolve them in the web app.
 func (m *Manager) SyncLoaded(ctx context.Context) error {
 	for _, mf := range m.host.Loaded {
 		rec, err := m.store.Get(ctx, mf.Name)
@@ -166,9 +169,68 @@ func (m *Manager) SyncLoaded(ctx context.Context) error {
 			if err := m.store.Upsert(ctx, mf.Name, mf.Version); err != nil {
 				return err
 			}
+			continue
+		}
+		if err := m.stampIfClean(ctx, mf.Name); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+// stampIfClean moves the installed label to the running manifest when this
+// database is not blocked. The binary is already the new code.
+func (m *Manager) stampIfClean(ctx context.Context, name string) error {
+	if m == nil || m.store == nil {
+		return nil
+	}
+	a, ok := m.reg.Get(name)
+	if !ok {
+		return nil
+	}
+	mf := a.Manifest()
+	rec, err := m.store.Get(ctx, name)
+	if err != nil || rec == nil {
+		return err
+	}
+	if !module.VersionLess(rec.Version, mf.Version) {
+		return nil
+	}
+	if m.stampBlocked(ctx, name) {
+		if m.host != nil && m.host.Log != nil {
+			m.host.Log.Info("app upgrade waiting", "app", name, "installed", rec.Version, "code", mf.Version)
+		}
+		return nil
+	}
+	if err := m.store.Upsert(ctx, name, mf.Version); err != nil {
+		return err
+	}
+	if m.host != nil && m.host.Log != nil {
+		m.host.Log.Info("app upgraded", "app", name, "from", rec.Version, "to", mf.Version)
+	}
+	return nil
+}
+
+func (m *Manager) stampBlocked(ctx context.Context, name string) bool {
+	if doms, err := DomainsFromHost(m.host); err == nil && doms != nil {
+		if info, err := doms.Get(ctx, name); err == nil && info != nil {
+			if info.MigratePending || len(info.Conflicts) > 0 {
+				return true
+			}
+			switch info.RebaseStatus {
+			case "conflict", "needs_rebase", "migrate":
+				return true
+			}
+		}
+	}
+	state, err := app.InspectMigrations(ctx, m.host, name)
+	if err != nil {
+		if m.host != nil && m.host.Log != nil {
+			m.host.Log.Warn("app migrations not inspected", "app", name, "err", err)
+		}
+		return true
+	}
+	return len(state.Pending) > 0 || len(state.Drift) > 0
 }
 
 // Apps lists every compiled-in app and its install state.

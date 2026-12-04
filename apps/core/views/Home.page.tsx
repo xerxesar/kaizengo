@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { KAppStatus, KStat, SpecLayout } from '@/k'
-import { getCurrentUser, menuPagePath, navigateApp, t, useWorkflowInbox } from '@/lib'
+import { getCurrentUser, menuPagePath, t, useWorkflowInbox } from '@/lib'
 
 const helpKeys = {
   welcome: 'kg.help.shell.welcome',
@@ -22,20 +22,12 @@ export default function Home() {
           value={unreadNotes}
           hint={t('shell.inbox.unread')}
           href={menuPagePath('core', 'notifications')}
-          onClick={(event) => {
-            event.preventDefault()
-            navigateApp(menuPagePath('core', 'notifications'))
-          }}
         />
         <KStat
           label={t('shell.inbox.mail')}
           value={unreadMail}
           hint={t('shell.inbox.unread')}
           href={menuPagePath('core', 'mail')}
-          onClick={(event) => {
-            event.preventDefault()
-            navigateApp(menuPagePath('core', 'mail'))
-          }}
         />
       </div>
       <div className="mb-4 flex flex-col gap-3">

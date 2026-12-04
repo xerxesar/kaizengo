@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import type { NavClick } from '@/lib/nav-click'
 import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -29,7 +30,7 @@ export type KTableViewProps<T extends Record<string, unknown> = ModelRecord> = {
   actions?: (row: T) => ReactNode
   keyField?: string
   keyOf?: (row: T) => string
-  onRowClick?: (row: T) => void
+  onRowClick?: (row: T, event?: NavClick) => void
   selectedRowKey?: string
   className?: string
   /** full is the grid. compact tightens rows. simple is a title-and-meta list. */
@@ -150,7 +151,8 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
                   props.onRowClick && 'hover:bg-[var(--kg-surface-hover)]',
                   selected && 'bg-[var(--kg-primary-subtle)]',
                 )}
-                onClick={() => props.onRowClick?.(row)}
+                onClick={(e) => props.onRowClick?.(row, e)}
+                onAuxClick={(e) => props.onRowClick?.(row, e)}
               >
                 {title ? (
                   <span className="truncate text-sm font-medium text-[var(--kg-text)]">
@@ -259,7 +261,18 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
                         if (target.closest('button, a, input, select, textarea, [role="button"]')) {
                           return
                         }
-                        props.onRowClick?.(row)
+                        props.onRowClick?.(row, e)
+                      }
+                    : undefined
+                }
+                onAuxClick={
+                  clickable
+                    ? (e) => {
+                        const target = e.target as HTMLElement
+                        if (target.closest('button, a, input, select, textarea, [role="button"]')) {
+                          return
+                        }
+                        props.onRowClick?.(row, e)
                       }
                     : undefined
                 }

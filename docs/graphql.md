@@ -114,7 +114,7 @@ mutation { upgradeApp(name: "typesense") { name version installedVersion status 
 mutation { upgradeApp(name: "hellospec", resolutions: "[{\"path\":\"title\",\"side\":\"ours\"}]", force: false, acceptDrift: false) { status conflictCount } }
 ```
 
-`upgradeApp` stamps this database's installed label for code already running in the process. `resolutions` is a JSON list of `{path, side}` (`ours`/`tip` or `theirs`/`code`). `force` takes code on every conflict path. `acceptDrift` keeps a migration file whose checksum no longer matches the applied bytes. It does not switch binaries — [Databases and releases](architecture.md#databases-and-releases).
+A clean upgrade stamps this database's installed label at platform start, for code already running in the process. `upgradeApp` finishes an app that is blocked. `resolutions` is a JSON list of `{path, side}` (`ours`/`tip` or `theirs`/`code`). `force` takes code on every conflict path. `acceptDrift` keeps a migration file whose checksum no longer matches the applied bytes. It does not switch binaries — [Databases and releases](architecture.md#databases-and-releases).
 
 **Domains** (platform meta — see [CLI](cli.md) `domain` / [Architecture](architecture.md))
 

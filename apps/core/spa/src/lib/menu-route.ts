@@ -1,5 +1,10 @@
+import type { MouseEvent as ReactMouseEvent } from 'react'
 import type { MenuItem } from './types'
 import { flattenMenuItems, firstMenuLeaf } from './menu'
+import { isPlainLeftClick, wantsNewTab, type NavClick } from './nav-click'
+
+export type { NavClick } from './nav-click'
+export { isPlainLeftClick, wantsNewTab } from './nav-click'
 
 const APP_BASE = '/app'
 
@@ -74,12 +79,18 @@ export function formScreenFromCatalogView(formView?: string): string | undefined
 export function findMenuByRoute(items: MenuItem[], page: string): MenuItem | null {
   const want = page.trim().replace(/^\/+|\/+$/g, '')
   if (!want) return null
+  let nested: MenuItem | null = null
+  let nestedLen = -1
   for (const leaf of flattenMenuItems(items)) {
-    if (menuRouteOf(leaf) === want) return leaf
-    if (leaf.id === want) return leaf
-    if (leaf.view && leaf.view === want) return leaf
+    const route = menuRouteOf(leaf)
+    if (route === want || leaf.id === want || (leaf.view != null && leaf.view === want)) return leaf
+    // `/appman/apps/purchasing` stays on the Apps leaf instead of snapping back to the list.
+    if (route && want.startsWith(route + '/') && route.length > nestedLen) {
+      nested = leaf
+      nestedLen = route.length
+    }
   }
-  return null
+  return nested
 }
 
 /** Resolve active leaf from URL, or first leaf when page is empty. */
@@ -96,17 +107,21 @@ export type NavigateAppOptions = {
   keepSearch?: boolean
 }
 
-/**
- * Navigate within the shell without a full reload.
- * Updates history and notifies listeners (shell + LayoutMenu).
- */
-export function navigateApp(path: string, replace = false, opts?: NavigateAppOptions): void {
+/** In-app path with durable prefs (`db`, `debug`) when the path has no query of its own. */
+export function resolveAppUrl(path: string, opts?: NavigateAppOptions): string {
   let url = path.startsWith('/') ? path : `${APP_BASE}/${path}`
+  if (url.includes('://')) {
+    try {
+      const parsed = new URL(url)
+      url = parsed.pathname + parsed.search + parsed.hash
+    } catch {
+      /* keep as-is */
+    }
+  }
   if (!url.includes('?') && !url.includes('#')) {
     if (opts?.keepSearch) {
       url += window.location.search + window.location.hash
     } else {
-      // Drop ephemeral params (page, pageSize, …); keep durable prefs.
       const keep = new URLSearchParams()
       const cur = new URLSearchParams(window.location.search)
       for (const key of ['db', 'debug']) {
@@ -117,8 +132,44 @@ export function navigateApp(path: string, replace = false, opts?: NavigateAppOpt
       url += (qs ? `?${qs}` : '') + window.location.hash
     }
   }
+  return url
+}
+
+/**
+ * Same-tab shell navigation, or a new tab when the click used a modifier.
+ */
+export function activateAppPath(path: string, event?: NavClick | null, opts?: NavigateAppOptions): void {
+  const url = resolveAppUrl(path, opts)
+  if (wantsNewTab(event)) {
+    window.open(url, '_blank', 'noopener')
+    return
+  }
+  navigateApp(url, false, opts)
+}
+
+/** `<a href>` click: modified clicks keep native new-tab behavior. */
+export function onSpaLinkClick(event: ReactMouseEvent<HTMLAnchorElement>): void {
+  if (event.defaultPrevented || !isPlainLeftClick(event)) return
+  event.preventDefault()
+  const href = event.currentTarget.getAttribute('href') ?? ''
+  if (href) navigateApp(href)
+}
+
+/**
+ * Navigate within the shell without a full reload.
+ * Updates history and notifies listeners (shell + LayoutMenu).
+ */
+export function navigateApp(path: string, replace = false, opts?: NavigateAppOptions): void {
+  const url = resolveAppUrl(path, opts)
   const current = window.location.pathname + window.location.search + window.location.hash
   if (url === current) return
+  const nextApp = url.match(/^\/app\/([^/?#]+)/)?.[1] ?? ''
+  const here = currentAppRoute()
+  // pushState does not change the shell's app param. A different app needs a real navigation.
+  if (nextApp && here && nextApp !== here) {
+    window.location.assign(url)
+    return
+  }
   if (replace) history.replaceState(history.state, '', url)
   else history.pushState(history.state, '', url)
   window.dispatchEvent(new PopStateEvent('popstate'))

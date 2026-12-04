@@ -184,7 +184,7 @@ domain rebase hellospec --force      # take code on every conflict path
 domain revert hellospec 1            # always available escape hatch
 ```
 
-Visual resolution: **App Manager** (upgrade stays unstamped until each conflict path is chosen) or **Settings → Domains**. The web terminal navigates to Domains when a domain command needs migrate or hits rebase conflicts. A migrate gate also stashes the proposed tip server-side (`platformDomainMigratePending`), so opening Domains from the menu (or after native CLI) still fills **Data migrate**. Conflicts are three-way (ancestor / tip / code) with per-path Keep tip or Take code. Data migrate offers guided actions (rename / backfill / skip / custom) plus advanced pre/post SQL. Step-by-step test scenarios: [Domains UI](development/domains-ui.md).
+Visual resolution: open the app in **App Manager**. A clean upgrade stamps itself at platform start. A conflict stays unstamped until each path is chosen on that app's page. Data migrations for a domain document you are applying are on the same page. The web terminal opens that page on rebase conflicts and on a data-migration gate. A migrate gate also stashes the proposed tip server-side (`platformDomainMigratePending`), so opening the app page later (including after the native CLI) still fills the proposed document. Conflicts are three-way (ancestor / tip / code) with per-path Keep tip or Take code. Data migrate offers guided actions (rename / backfill / skip / custom) plus advanced pre/post SQL. Step-by-step test scenarios: [Domains UI](development/domains-ui.md).
 
 ```text
 domain history hellospec

@@ -134,6 +134,8 @@ commands:
 views:
   - name: Index
     path: views/Index.page.tsx
+  - name: App
+    path: views/App.page.tsx
 
 menus:
   - id: apps

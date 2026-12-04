@@ -6,20 +6,32 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: views/Index.page.tsx
+#: views/App.page.tsx
 msgid "appman.accept_drift"
 msgstr ""
 
-#: views/Index.page.tsx
+#: views/App.page.tsx
+msgid "appman.analyze"
+msgstr ""
+
+#: views/App.page.tsx
 msgid "appman.ancestor"
 msgstr ""
 
-#: views/Index.page.tsx
+#: views/App.page.tsx
 msgid "appman.apply_resolutions"
 msgstr ""
 
 #: views/Index.page.tsx
 msgid "appman.available"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.back"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.changes"
 msgstr ""
 
 #: app.yaml
@@ -30,20 +42,68 @@ msgstr ""
 msgid "appman.chart.by_status_radar"
 msgstr ""
 
+#: views/App.page.tsx
+msgid "appman.code_version"
+msgstr ""
+
 #: views/Index.page.tsx
 msgid "appman.conflict"
 msgstr ""
 
-#: views/Index.page.tsx
+#: views/App.page.tsx
+msgid "appman.conflict_choice"
+msgstr ""
+
+#: views/App.page.tsx views/Index.page.tsx
 msgid "appman.conflict_count"
 msgstr ""
 
-#: views/Index.page.tsx
+#: views/App.page.tsx
+msgid "appman.conflict_group_fields"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.conflict_group_menus"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.conflict_group_models"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.conflict_group_other"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.conflict_group_security"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.conflict_group_workflows"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.conflict_path"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.conflict_pick"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.conflict_summary"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.conflict_unresolved"
+msgstr ""
+
+#: views/App.page.tsx
 msgid "appman.conflicts_body"
 msgstr ""
 
-#: views/Index.page.tsx
-msgid "appman.conflicts_title"
+#: views/App.page.tsx
+msgid "appman.conflicts_heading"
 msgstr ""
 
 #: app.yaml
@@ -56,6 +116,10 @@ msgstr ""
 
 #: views/Index.page.tsx
 msgid "appman.depends"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.depends_label"
 msgstr ""
 
 #: views/Index.page.tsx
@@ -178,12 +242,24 @@ msgstr ""
 msgid "appman.filter.upgrade"
 msgstr ""
 
+#: views/App.page.tsx
+msgid "appman.history"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.history_empty"
+msgstr ""
+
 #: views/Index.page.tsx
 msgid "appman.install"
 msgstr ""
 
 #: views/Index.page.tsx
 msgid "appman.installed"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.installed_label"
 msgstr ""
 
 #: views/Index.page.tsx
@@ -194,11 +270,87 @@ msgstr ""
 msgid "appman.menu.apps"
 msgstr ""
 
-#: views/Index.page.tsx
+#: views/App.page.tsx
+msgid "appman.migrate_action"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_advanced"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_applied"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_apply"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_backfill"
+msgstr ""
+
+#: views/App.page.tsx
 msgid "appman.migrate_blocked"
 msgstr ""
 
-#: views/Index.page.tsx
+#: views/App.page.tsx
+msgid "appman.migrate_body"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_custom"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_empty"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_heading"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_hide_advanced"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_hint"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_need_spec"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_post"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_pre"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_rename"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_skip"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_skip_apply"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_still"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.migrate_stub"
+msgstr ""
+
+#: views/App.page.tsx
 msgid "appman.migration_drift"
 msgstr ""
 
@@ -206,15 +358,19 @@ msgstr ""
 msgid "appman.new_placeholder"
 msgstr ""
 
-#: views/Index.page.tsx
-msgid "appman.open_domains"
+#: views/App.page.tsx
+msgid "appman.no_conflicts"
 msgstr ""
 
-#: views/Index.page.tsx
+#: views/App.page.tsx
+msgid "appman.not_found"
+msgstr ""
+
+#: views/App.page.tsx
 msgid "appman.ours"
 msgstr ""
 
-#: views/Index.page.tsx
+#: views/App.page.tsx views/Index.page.tsx
 msgid "appman.pending_migrations"
 msgstr ""
 
@@ -222,8 +378,20 @@ msgstr ""
 msgid "appman.ping"
 msgstr ""
 
+#: views/App.page.tsx
+msgid "appman.proposed_spec"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.rebase_status"
+msgstr ""
+
 #: views/Index.page.tsx
 msgid "appman.resolve"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.revision"
 msgstr ""
 
 #: app.yaml
@@ -234,6 +402,10 @@ msgstr ""
 msgid "appman.saved"
 msgstr ""
 
+#: views/App.page.tsx
+msgid "appman.source"
+msgstr ""
+
 #: app.yaml views/Index.page.tsx
 msgid "appman.subtitle"
 msgstr ""
@@ -242,11 +414,11 @@ msgstr ""
 msgid "appman.system"
 msgstr ""
 
-#: views/Index.page.tsx
+#: views/App.page.tsx
 msgid "appman.take_all_code"
 msgstr ""
 
-#: views/Index.page.tsx
+#: views/App.page.tsx
 msgid "appman.theirs"
 msgstr ""
 
@@ -258,16 +430,20 @@ msgstr ""
 msgid "appman.upgrade"
 msgstr ""
 
-#: views/Index.page.tsx
+#: views/App.page.tsx
 msgid "appman.upgrade_paused"
 msgstr ""
 
-#: views/Index.page.tsx
+#: views/App.page.tsx views/Index.page.tsx
 msgid "appman.upgraded"
 msgstr ""
 
 #: views/Index.page.tsx
 msgid "appman.version"
+msgstr ""
+
+#: views/App.page.tsx
+msgid "appman.when"
 msgstr ""
 
 #: app.yaml

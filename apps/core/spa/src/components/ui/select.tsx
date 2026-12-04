@@ -35,12 +35,13 @@ export const SelectContent = React.forwardRef<
       ref={ref}
       className={cn(
         'z-[10050] max-h-64 min-w-[8rem] overflow-auto rounded-[var(--kg-radius)] border border-[var(--kg-border-strong)] bg-[var(--kg-surface-elevated)] py-1 shadow-[var(--kg-shadow-lg)]',
+        position === 'popper' && 'min-w-[calc(var(--radix-select-trigger-width)+1.75rem)]',
         className,
       )}
       position={position}
       {...props}
     >
-      <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
+      <SelectPrimitive.Viewport className="w-full min-w-0 p-1">{children}</SelectPrimitive.Viewport>
     </SelectPrimitive.Content>
   </SelectPrimitive.Portal>
 ))
@@ -53,7 +54,7 @@ export const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex cursor-pointer items-center px-4 py-2 text-sm text-[var(--kg-text)] outline-none data-[highlighted]:bg-[var(--kg-surface-hover)] data-[state=checked]:font-semibold data-[state=checked]:text-[var(--kg-primary)]',
+      'relative flex cursor-pointer items-center py-2 pl-3 pr-9 text-sm text-[var(--kg-text)] outline-none data-[highlighted]:bg-[var(--kg-surface-hover)] data-[state=checked]:font-semibold data-[state=checked]:text-[var(--kg-primary)]',
       className,
     )}
     {...props}

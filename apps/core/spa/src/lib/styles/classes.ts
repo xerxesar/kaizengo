@@ -30,10 +30,10 @@ export const selectTriggerClass =
   'kg-control inline-flex h-10 w-full items-center justify-between gap-2 px-4 text-sm disabled:cursor-not-allowed'
 
 export const selectContentClass =
-  'z-50 max-h-64 min-w-[8rem] overflow-auto rounded-[var(--kg-radius)] border border-[var(--kg-border-strong)] bg-[var(--kg-surface-elevated)] py-1 shadow-[var(--kg-shadow-lg)]'
+  'z-50 max-h-64 min-w-[calc(var(--radix-select-trigger-width)+1.75rem)] overflow-auto rounded-[var(--kg-radius)] border border-[var(--kg-border-strong)] bg-[var(--kg-surface-elevated)] py-1 shadow-[var(--kg-shadow-lg)]'
 
 export const selectItemClass =
-  'flex cursor-pointer items-center px-4 py-2 text-sm text-[var(--kg-text)] outline-none data-highlighted:bg-[var(--kg-surface-hover)] data-selected:font-semibold data-selected:text-[var(--kg-primary)]'
+  'relative flex cursor-pointer items-center py-2 pl-3 pr-9 text-sm text-[var(--kg-text)] outline-none data-highlighted:bg-[var(--kg-surface-hover)] data-selected:font-semibold data-selected:text-[var(--kg-primary)]'
 
 export const comboboxControlClass =
   'kg-control flex h-10 w-full items-center gap-2 px-4 disabled:cursor-not-allowed'

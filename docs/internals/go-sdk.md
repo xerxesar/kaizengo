@@ -212,6 +212,8 @@ engine.RegisterModel(host, spec, engine.RegisteredModel{
 
 `useKQuery` / `KCollection query="appman.apps"` then work like a normal model list.
 
+The handler is stored on the `host` passed to `Setup`. Each database has its own host, so `List` must read that host's services. A process-wide handler would show one database's rows on every other database.
+
 ### App checklist (current standard)
 
 Every app under `apps/<name>/` should have:

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { menuPagePath, navigateApp } from './menu-route'
-import { queueOpenRecord } from './open-record'
+import { activateAppPath, menuPagePath, type NavClick, wantsNewTab } from './menu-route'
+import { queueOpenRecord, withRecordParam } from './open-record'
 import { gqlFetch } from './auth'
 
 export type InboxKind = 'notification' | 'mail'
@@ -52,13 +52,23 @@ function consumeInboxOpen(kind: InboxKind): string {
   return id
 }
 
+export function inboxItemHref(kind: InboxKind, id: string): string {
+  const page = kind === 'mail' ? 'mail' : 'notifications'
+  const model = kind === 'mail' ? 'core.mail' : 'core.notification'
+  return withRecordParam(menuPagePath('core', page), model, id)
+}
+
 /** Open the Core notifications or mail screen with this row in the form. */
-export function openInboxForm(kind: InboxKind, id: string) {
+export function openInboxForm(kind: InboxKind, id: string, event?: NavClick) {
+  void markInboxRead(kind, id)
+  if (wantsNewTab(event)) {
+    activateAppPath(inboxItemHref(kind, id), event)
+    return
+  }
   pendingOpen = { kind, id }
   window.dispatchEvent(new CustomEvent<OpenRequest>('kaizengo:inbox-open', { detail: pendingOpen }))
   queueOpenRecord(kind === 'mail' ? 'core.mail' : 'core.notification', id)
-  navigateApp(menuPagePath('core', kind === 'mail' ? 'mail' : 'notifications'))
-  void markInboxRead(kind, id)
+  activateAppPath(menuPagePath('core', kind === 'mail' ? 'mail' : 'notifications'), event)
 }
 
 if (typeof window !== 'undefined') {

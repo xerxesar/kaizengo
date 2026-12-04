@@ -143,3 +143,7 @@ export {
 export type { OpenRecordOptions } from './k-screen-record'
 export type { ScreenRecordDialog } from './k-screen-record'
 export type { KFormActionsContext, KFormContext, KFormFieldContext } from './kform-types'
+export { DomainConflictResolver } from './DomainConflictResolver'
+export type { ConflictSide, DomainConflictItem, DomainConflictLabels } from './DomainConflictResolver'
+export { MigrateHintTable } from './MigrateHintTable'
+export type { MigrateGuidedAction, MigrateHintItem, MigrateHintLabels } from './MigrateHintTable'

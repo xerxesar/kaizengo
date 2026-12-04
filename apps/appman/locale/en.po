@@ -91,7 +91,7 @@ msgid "appman.take_all_code"
 msgstr "Take new code for all"
 
 msgid "appman.migrate_blocked"
-msgstr "This upgrade needs a data migration. Finish it in Settings → Domains, then upgrade again."
+msgstr "This upgrade needs a data migration before the new version can be stamped."
 
 msgid "appman.open_domains"
 msgstr "Open Domains"
@@ -122,3 +122,141 @@ msgstr "These migration files changed after they were applied. The database was 
 
 msgid "appman.accept_drift"
 msgstr "Accept migration files"
+
+msgid "appman.conflict_unresolved"
+msgstr "Unresolved"
+
+msgid "appman.conflict_path"
+msgstr "Path"
+
+msgid "appman.conflict_choice"
+msgstr "Choice"
+
+msgid "appman.conflict_summary"
+msgstr "Tip vs code"
+
+msgid "appman.conflict_pick"
+msgstr "Select a path to compare the installed tip with the new code."
+
+msgid "appman.conflict_group_workflows"
+msgstr "Workflows"
+
+msgid "appman.conflict_group_models"
+msgstr "Models"
+
+msgid "appman.conflict_group_fields"
+msgstr "Fields"
+
+msgid "appman.conflict_group_menus"
+msgstr "Menus"
+
+msgid "appman.conflict_group_security"
+msgstr "Security"
+
+msgid "appman.conflict_group_other"
+msgstr "Other"
+
+msgid "appman.back"
+msgstr "Back to apps"
+
+msgid "appman.not_found"
+msgstr "No app named %s."
+
+msgid "appman.code_version"
+msgstr "Code version"
+
+msgid "appman.installed_label"
+msgstr "Installed version"
+
+msgid "appman.depends_label"
+msgstr "Depends on"
+
+msgid "appman.rebase_status"
+msgstr "Rebase"
+
+msgid "appman.history"
+msgstr "Version history"
+
+msgid "appman.history_empty"
+msgstr "No domain revisions yet."
+
+msgid "appman.revision"
+msgstr "Revision"
+
+msgid "appman.source"
+msgstr "Source"
+
+msgid "appman.when"
+msgstr "When"
+
+msgid "appman.changes"
+msgstr "Changes"
+
+msgid "appman.conflicts_heading"
+msgstr "Conflicts"
+
+msgid "appman.no_conflicts"
+msgstr "No domain conflicts."
+
+msgid "appman.migrate_heading"
+msgstr "Data migration"
+
+msgid "appman.migrate_body"
+msgstr "Apply a domain document for this app. A stored-field change needs a data migration before the tip is saved."
+
+msgid "appman.proposed_spec"
+msgstr "Proposed domain document"
+
+msgid "appman.analyze"
+msgstr "Analyze migration needs"
+
+msgid "appman.migrate_hide_advanced"
+msgstr "Hide advanced SQL"
+
+msgid "appman.migrate_hint"
+msgstr "Change"
+
+msgid "appman.migrate_stub"
+msgstr "Suggested SQL"
+
+msgid "appman.migrate_action"
+msgstr "Action"
+
+msgid "appman.migrate_empty"
+msgstr "No data-migration hints."
+
+msgid "appman.migrate_rename"
+msgstr "Rename"
+
+msgid "appman.migrate_backfill"
+msgstr "Backfill"
+
+msgid "appman.migrate_skip"
+msgstr "Skip"
+
+msgid "appman.migrate_custom"
+msgstr "Custom SQL"
+
+msgid "appman.migrate_apply"
+msgstr "Apply with migration"
+
+msgid "appman.migrate_skip_apply"
+msgstr "Apply without migration"
+
+msgid "appman.migrate_advanced"
+msgstr "Show advanced SQL"
+
+msgid "appman.migrate_pre"
+msgstr "SQL before"
+
+msgid "appman.migrate_post"
+msgstr "SQL after"
+
+msgid "appman.migrate_need_spec"
+msgstr "There is no proposed domain document to apply."
+
+msgid "appman.migrate_still"
+msgstr "A data migration is still required."
+
+msgid "appman.migrate_applied"
+msgstr "Domain changes applied."

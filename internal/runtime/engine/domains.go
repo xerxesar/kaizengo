@@ -31,6 +31,10 @@ const (
 	SourceCompiled = "compiled"
 	SourceRestore  = "restore"
 	SourceRebase   = "rebase"
+	// SourceBaseline is the code document a clean rebase merged against.
+	// It is not a tip: Tip skips it. The next upgrade uses it as the ancestor
+	// so a customized path conflicts when a later seed edits that path.
+	SourceBaseline = "baseline"
 )
 
 // Handler kinds for BindHandler.
@@ -263,7 +267,8 @@ func (d *Domains) resolveCompiled(base appspec.AppSpec) appspec.AppSpec {
 		return base
 	}
 	// Tip is pure code: fast-forward when app.yaml changed.
-	if tip.Source == SourceCompiled || tip.Layer == app.LayerBase {
+	// A graphql, rebase, or restore tip is never pure code, even on a legacy base layer.
+	if isPureCodeTip(tip) {
 		if tip.Spec != string(codeDoc) {
 			prev, _ := appspec.Parse([]byte(tip.Spec))
 			changes, derr := diffSpecs(&prev, base)
@@ -291,6 +296,7 @@ func (d *Domains) resolveCompiled(base appspec.AppSpec) appspec.AppSpec {
 		return base
 	}
 	if snapshotEqualsCode(tip.Spec, string(codeDoc)) {
+		d.noteCodeBaseline(ctx, name, string(codeDoc))
 		d.clearPending(name)
 		d.setError(name, "")
 		return tipSpec
@@ -310,19 +316,25 @@ func (d *Domains) resolveCompiled(base appspec.AppSpec) appspec.AppSpec {
 			d.setError(name, ferr.Error())
 			return tipSpec
 		}
-		changes, _ := diffSpecs(&tipSpec, merged.Spec)
-		rec, aerr := d.store.Append(ctx, app.DomainRevision{
-			App: name, Layer: app.LayerRevision, Spec: string(full), Source: SourceRebase, Changes: changes,
-		})
-		if aerr != nil {
-			d.host.Log.Warn("domain rebase not stored", "app", name, "err", aerr)
-			d.setPending(name, string(codeDoc), nil)
-			d.setError(name, aerr.Error())
-			return tipSpec
+		if !snapshotEqualsCode(tip.Spec, string(full)) {
+			changes, _ := diffSpecs(&tipSpec, merged.Spec)
+			rec, aerr := d.store.Append(ctx, app.DomainRevision{
+				App: name, Layer: app.LayerRevision, Spec: string(full), Source: SourceRebase, Changes: changes,
+			})
+			if aerr != nil {
+				d.host.Log.Warn("domain rebase not stored", "app", name, "err", aerr)
+				d.setPending(name, string(codeDoc), nil)
+				d.setError(name, aerr.Error())
+				return tipSpec
+			}
+			d.host.Log.Info("domain rebased", "app", name, "revision", rec.Revision)
 		}
+		// Record the code this merge accepted. The next upgrade's ancestor is
+		// that snapshot, not this tip, so a customized workflow still conflicts
+		// when a later seed edits it.
+		d.noteCodeBaseline(ctx, name, string(codeDoc))
 		d.clearPending(name)
 		d.setError(name, "")
-		d.host.Log.Info("domain rebased", "app", name, "revision", rec.Revision)
 		return merged.Spec
 	}
 	d.setPending(name, string(codeDoc), merged.Conflicts)
@@ -382,26 +394,101 @@ func snapshotEqualsCode(tip, code string) bool {
 	return reflect.DeepEqual(a, b)
 }
 
-// ancestorCompiled returns the newest baseline tip for three-way rebase:
-// source=compiled, source=rebase (prior clean/forced upgrade), or legacy base layer.
+// ancestorCompiled returns the newest code snapshot for a three-way rebase.
+// That is a baseline row, a compiled tip, or a legacy base layer — never a
+// rebase or graphql tip. A rebase tip already contains customizations, so
+// using it as the ancestor makes ancestor == ours and the next seed silently
+// replaces those customizations.
 func (d *Domains) ancestorCompiled(ctx context.Context, name string) appspec.AppSpec {
 	hist, err := d.store.History(ctx, name)
 	if err != nil {
 		return appspec.AppSpec{}
 	}
+	return ancestorFromHistory(hist)
+}
+
+func ancestorFromHistory(hist []app.DomainRevision) appspec.AppSpec {
 	for _, r := range hist {
-		switch {
-		case r.Source == SourceCompiled, r.Source == SourceRebase, r.Layer == app.LayerBase:
-		default:
+		if !isCodeBaseline(r) {
 			continue
 		}
-		spec, err := appspec.Parse([]byte(r.Spec))
+		spec, err := appspec.DecodeDocument([]byte(r.Spec))
 		if err != nil {
 			continue
 		}
 		return spec
 	}
 	return appspec.AppSpec{}
+}
+
+func isCodeBaseline(r app.DomainRevision) bool {
+	switch r.Source {
+	case SourceBaseline, SourceCompiled:
+		return true
+	case SourceGraphQL, SourceRebase, SourceRestore:
+		return false
+	default:
+		return r.Layer == app.LayerBase
+	}
+}
+
+func isPureCodeTip(tip *app.DomainRevision) bool {
+	if tip == nil {
+		return false
+	}
+	switch tip.Source {
+	case SourceCompiled:
+		return true
+	case SourceGraphQL, SourceRebase, SourceRestore, SourceBaseline:
+		return false
+	default:
+		return tip.Layer == app.LayerBase
+	}
+}
+
+// noteCodeBaseline stores the code document a clean rebase accepted.
+// Tip() ignores source=baseline, so the mounted document stays the merge.
+func (d *Domains) noteCodeBaseline(ctx context.Context, name, codeDoc string) {
+	if d.store == nil || strings.TrimSpace(codeDoc) == "" {
+		return
+	}
+	hist, err := d.store.History(ctx, name)
+	if err != nil {
+		if d.host != nil && d.host.Log != nil {
+			d.host.Log.Warn("domain baseline", "app", name, "err", err)
+		}
+		return
+	}
+	for _, r := range hist {
+		if !isCodeBaseline(r) {
+			continue
+		}
+		if snapshotEqualsCode(r.Spec, codeDoc) {
+			return
+		}
+		break
+	}
+	if _, err := d.store.Append(ctx, app.DomainRevision{
+		App: name, Layer: app.LayerRevision, Spec: codeDoc, Source: SourceBaseline,
+		Changes: []string{"code baseline"},
+	}); err != nil && d.host != nil && d.host.Log != nil {
+		d.host.Log.Warn("domain baseline", "app", name, "err", err)
+	}
+}
+
+// stampIfClean records the running manifest version when this database has
+// nothing left to resolve. Boot does the same for every loaded app.
+func (d *Domains) stampIfClean(ctx context.Context, name string) {
+	if d == nil || d.host == nil {
+		return
+	}
+	mgr, err := ManagerFromHost(d.host)
+	if err != nil || mgr == nil {
+		return
+	}
+	if err := mgr.stampIfClean(ctx, name); err != nil && d.host.Log != nil {
+		d.host.Log.Warn("app version not stamped", "app", name, "err", err)
+	}
 }
 
 // Conflicts returns pending rebase conflicts for app (empty when none).
@@ -500,6 +587,9 @@ func (d *Domains) RebaseWith(ctx context.Context, name string, opts RebaseOption
 	res, err := d.commitTip(ctx, name, base, string(full), &merged.Spec, &ours, SourceRebase, changes, ApplyOptions{})
 	if err != nil {
 		return nil, err
+	}
+	if !res.DryRun && !res.MigrateRequired {
+		d.noteCodeBaseline(ctx, name, mustMarshal(theirs))
 	}
 	d.clearPending(name)
 	d.setError(name, "")
@@ -785,9 +875,21 @@ func (d *Domains) Delete(ctx context.Context, name string, dryRun bool) (*ApplyR
 	return d.commitTip(ctx, name, nil, "", nil, prev, SourceGraphQL, []string{"delete app " + name + " (tables kept)"}, ApplyOptions{DryRun: dryRun})
 }
 
-// History returns every stored revision of name, newest first.
+// History returns stored revisions of name, newest first.
+// Code baselines are omitted; they are merge ancestors, not tips.
 func (d *Domains) History(ctx context.Context, name string) ([]app.DomainRevision, error) {
-	return d.store.History(ctx, name)
+	recs, err := d.store.History(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]app.DomainRevision, 0, len(recs))
+	for _, r := range recs {
+		if r.Source == SourceBaseline {
+			continue
+		}
+		out = append(out, r)
+	}
+	return out, nil
 }
 
 // Revision returns one stored revision, or nil.
@@ -1057,7 +1159,7 @@ func (d *Domains) commitTip(ctx context.Context, name string, base *appspec.AppS
 			info.Layer = doc
 		}
 		info.MigratePending = true
-		changes = append([]string{"migration required — open Settings → Domains"}, changes...)
+		changes = append([]string{"migration required — open the app in App Manager"}, changes...)
 		return &ApplyResult{
 			Domain: info, Changes: changes, DryRun: true,
 			MigrateRequired: true, MigrateHints: hints, ProposedSpec: doc,
@@ -1119,6 +1221,7 @@ func (d *Domains) commitTip(ctx context.Context, name string, base *appspec.AppS
 	d.clearPendingMigrate(name)
 	d.setError(name, "")
 	res.Domain = d.info(name, base, tipOr(tip, doc, source), next)
+	d.stampIfClean(ctx, name)
 	return res, nil
 }
 

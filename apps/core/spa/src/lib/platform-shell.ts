@@ -112,7 +112,7 @@ export function saveTerminalState(state: TerminalPersistedState) {
   }
 }
 
-/** sessionStorage payload so Settings → Domains can open the right tab after a shell error. */
+/** sessionStorage payload so App Manager can open the app page after a shell error. */
 export const DOMAINS_PENDING_KEY = 'kaizengo:domains.pending'
 
 export type DomainsPending = {

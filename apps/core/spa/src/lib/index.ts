@@ -92,8 +92,13 @@ export {
   menuPagePath,
   menuRouteOf,
   navigateApp,
+  activateAppPath,
+  onSpaLinkClick,
+  resolveAppUrl,
   resolveMenuSelection,
+  type NavigateAppOptions,
 } from './menu-route'
+export { type NavClick, isPlainLeftClick, wantsNewTab } from './nav-click'
 export {
   getMenuContext,
   getLayoutRegistry,
@@ -206,6 +211,7 @@ export { TreeView } from '@/components/shell/TreeView'
 export { Card, Toolbar, StatCard, FormActions, FormSection, DataTable } from '@/components/shell/layout-bits'
 export { SearchBar } from '@/components/shell/SearchBar'
 export {
+  inboxItemHref,
   markInboxAllRead,
   markInboxRead,
   openInboxForm,

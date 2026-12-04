@@ -89,7 +89,7 @@ function PurchaseDecision() {
   }
 
   return (
-    <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 border border-[var(--kg-border)] bg-[var(--kg-surface)] px-4 py-3">
+    <div className="mx-4 my-[var(--kg-space-04)] flex flex-wrap items-center justify-between gap-3 rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] px-4 py-3">
       <p className="text-sm text-[var(--kg-text)]">{t('procure.approval.waiting')}</p>
       <div className="flex gap-2">
         <Button size="sm" disabled={busy} onClick={() => void decide('approved')}>

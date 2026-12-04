@@ -1,13 +1,13 @@
 # Domains UI — scenarios & how to test
 
-Hands-on checklist for **Settings → Domains** (tip-vs-code conflicts + data migrate). Use a disposable DB or `hellospec` tip you can revert.
+Hands-on checklist for an app's page in **App Manager** (tip-vs-code conflicts + data migrate). Use a disposable DB or `hellospec` tip you can revert.
 
 ## Setup
 
 1. `make dev` (or restart after pulling these changes).
 2. Sign in: `admin@kaizengo.local` / `changeme`.
 3. Open the SPA (`http://localhost:5173/app/core/home` or `http://localhost:8080/`).
-4. Confirm **Settings → Domains** appears in the settings menu (`/app/settings/domains`).
+4. Open **App Manager** (`/app/appman/apps`) and click an app. Conflicts, version history, and data migration are on that page (`/app/appman/apps/<name>`).
 
 Native CLI (optional):
 
@@ -42,24 +42,24 @@ bin/kaizen domain show hellospec
    - To **force** the migrate gate without default pre-SQL, apply a tip that adds a new stored field **without** migrate flags (edit tip YAML and `domain apply`, or `add-field` without `--no-migrate` on a fresh name).
 
 4. When migrate is required, the terminal should:
-   - Print `migration required — open Settings → Domains…`
-   - Navigate to `/app/settings/domains` (migrate tab)
+   - Print `migration required — open the app in App Manager…`
+   - Navigate to `/app/appman/apps/<name>/migrate`
    - Server stashes the proposal (`platformDomainMigratePending`); sessionStorage also carries it for SPA handoff
 
-5. On **Domains → Data migrate**:
-   - Confirm proposed tip YAML is filled automatically (from session or server pending). HelloSpec should show `(migrate pending)` in the app picker.
-   - Guided hints should appear without pasting YAML. Click **Analyze migrate needs** only if you edited the tip.
+5. On the app page, **Data migration**:
+   - Confirm the proposed domain document is filled automatically (from session or server pending).
+   - Hints show in a table (path, what changed, suggested SQL, guided action). Click **Analyze migration needs** only if you edited the document.
    - For each hint, try guided actions: **Rename (pre)**, **Backfill (post)**, **Skip**, **Custom SQL**.
-   - Open **Show advanced SQL** and check pre/post textareas update.
-   - **Apply with migrate**, or **Apply with --no-migrate** for a dry acceptance of empty columns.
+   - Proposed tip YAML stays under the table. Open **Show advanced SQL** and check pre/post textareas update.
+   - **Apply with migration**, or **Apply without migration** for a dry acceptance of empty columns.
 
 6. Verify: `domain show hellospec` has the new field names; list/form still load.
 
 ### A2. Migrate without terminal navigation
 
-1. After a CLI/terminal migrate gate (even from native `kaizen`), open Settings → Domains.
-2. Select the app — if `migratePending`, the **Data migrate** tab loads the stashed proposed tip + hints.
-3. Or paste a full tip YAML that adds/renames a field vs current tip, then Analyze → pick guided/custom → Apply.
+1. After a CLI/terminal migrate gate (even from native `kaizen`), open the app in App Manager.
+2. If `migratePending`, **Data migration** loads the stashed proposed document and hints.
+3. Or paste a full tip YAML that adds/renames a field vs the current tip, then Analyze → pick guided/custom → Apply.
 
 ### A3. CLI-only migrate (control case)
 
@@ -80,7 +80,7 @@ Conflicts appear after an upgrade when tip diverged from code. To **simulate** w
 
 ### B1. Create a tip-only edit, then diverge code (dev)
 
-1. Note current tip: `domain show hellospec` (or Settings → Domains → Overview).
+1. Note current tip: `domain show hellospec` (or the app page **Version history**).
 2. Change something **only on the tip** that also exists in `apps/hellospec/app.yaml`, e.g. a view label via CLI:
 
    ```text
@@ -100,11 +100,12 @@ Conflicts appear after an upgrade when tip diverged from code. To **simulate** w
 
    Expect `rebaseStatus=conflict` and one or more paths.
 
-6. Open **App Manager** and upgrade the app (the new version stays unstamped until each path is chosen), or open **Settings → Domains** (or run a failing `domain rebase hellospec` from the terminal and let it navigate).
-7. On **Conflicts**:
-   - Each path shows **Ancestor / Tip (ours) / Code (theirs)**.
-   - Click Tip or Code per path.
-   - **Apply resolutions** — should clear conflicts and append a `source=rebase` tip.
+6. Open **App Manager**, click the app (or **Resolve**), and land on its page. A clean version bump is already stamped at startup; a conflict stays unstamped until each path is chosen. A failing `domain rebase hellospec` from the terminal opens that page.
+7. On the app page, **Conflicts**:
+   - Paths are grouped (workflows, models, fields, menus, security, other). Select one in the tree or the table.
+   - The selected path shows ancestor, tip, and code. Lines that differ between tip and code are highlighted. A single-line side, including `(removed)`, stays one row.
+   - The table lists path, choice, and a one-line tip-vs-code summary. Unresolved paths stay marked until you choose tip or code.
+   - **Apply** stays disabled until every path has a side, then clears conflicts and appends a `source=rebase` tip.
 8. Alternate: **Take code on all** (`--force` equivalent).
 
 9. Confirm: `domain list` shows no conflict; app menus/views match your choices.
@@ -119,24 +120,24 @@ domain rebase hellospec --force
 
 ---
 
-## Scenario C — Terminal → Domains handoff
+## Scenario C — Terminal → App Manager handoff
 
 | Trigger | Expected |
 |---------|----------|
-| Domain apply/helper returns migrate required | Navigate to Domains, tab **Data migrate**; YAML + hints filled from session and/or `platformDomainMigratePending` |
-| Rebase / conflict message | Navigate to Domains, tab **Conflicts** |
-| Happy path apply | Stay in terminal; Domains unchanged; pending migrate cleared |
+| Domain apply/helper returns migrate required | Navigate to `/app/appman/apps/<name>/migrate`; document + hints filled from session and/or `platformDomainMigratePending` |
+| Rebase / conflict message | Navigate to `/app/appman/apps/<name>/conflicts` |
+| Happy path apply | Stay in terminal; pending migrate cleared |
 
-SPA handoff: `sessionStorage` key `kaizengo:domains.pending` (cleared when Domains loads it). Server stash: in-memory until a successful apply/`--no-migrate` (survives opening Domains from the menu after native CLI).
+SPA handoff: `sessionStorage` key `kaizengo:domains.pending` (cleared when the app page loads it). Server stash: in-memory until a successful apply/`--no-migrate` (survives opening the app page after the native CLI).
 
 ---
 
 ## Scenario D — Smoke checklist
 
-- [ ] Settings menu shows **Domains**
-- [ ] Overview lists apps, revision, rebase status
+- [ ] Settings has no Domains screen
+- [ ] App page overview shows version, installed label, and rebase status
 - [ ] Conflicts empty state when no pending conflicts
-- [ ] Migrate empty state until Analyze / proposed tip
+- [ ] Data migration shows an empty hint table until Analyze or a proposed document
 - [ ] `domain history hellospec` shows new revisions after UI apply/rebase
 - [ ] Escape hatch: `domain revert hellospec <N>` if a test tip is bad
 

@@ -91,7 +91,7 @@ msgid "appman.take_all_code"
 msgstr "کد جدید برای همه"
 
 msgid "appman.migrate_blocked"
-msgstr "این ارتقا به مهاجرت داده نیاز دارد. آن را در تنظیمات ← دامنه‌ها تمام کنید و دوباره ارتقا دهید."
+msgstr "این ارتقا پیش از ثبت نسخه جدید به مهاجرت داده نیاز دارد."
 
 msgid "appman.open_domains"
 msgstr "باز کردن دامنه‌ها"
@@ -122,3 +122,141 @@ msgstr "این فایل‌های مهاجرت پس از اعمال تغییر ک
 
 msgid "appman.accept_drift"
 msgstr "پذیرش فایل‌های مهاجرت"
+
+msgid "appman.conflict_unresolved"
+msgstr "حل‌نشده"
+
+msgid "appman.conflict_path"
+msgstr "مسیر"
+
+msgid "appman.conflict_choice"
+msgstr "انتخاب"
+
+msgid "appman.conflict_summary"
+msgstr "نوک در برابر کد"
+
+msgid "appman.conflict_pick"
+msgstr "یک مسیر را انتخاب کنید تا نوک نصب‌شده با کد جدید مقایسه شود."
+
+msgid "appman.conflict_group_workflows"
+msgstr "گردش‌کارها"
+
+msgid "appman.conflict_group_models"
+msgstr "مدل‌ها"
+
+msgid "appman.conflict_group_fields"
+msgstr "فیلدها"
+
+msgid "appman.conflict_group_menus"
+msgstr "منوها"
+
+msgid "appman.conflict_group_security"
+msgstr "امنیت"
+
+msgid "appman.conflict_group_other"
+msgstr "سایر"
+
+msgid "appman.back"
+msgstr "بازگشت به اپ‌ها"
+
+msgid "appman.not_found"
+msgstr "اپی به نام %s نیست."
+
+msgid "appman.code_version"
+msgstr "نسخه کد"
+
+msgid "appman.installed_label"
+msgstr "نسخه نصب‌شده"
+
+msgid "appman.depends_label"
+msgstr "وابسته به"
+
+msgid "appman.rebase_status"
+msgstr "بازپایه"
+
+msgid "appman.history"
+msgstr "تاریخچه نسخه"
+
+msgid "appman.history_empty"
+msgstr "هنوز بازبینی دامنه‌ای نیست."
+
+msgid "appman.revision"
+msgstr "بازبینی"
+
+msgid "appman.source"
+msgstr "منبع"
+
+msgid "appman.when"
+msgstr "زمان"
+
+msgid "appman.changes"
+msgstr "تغییرها"
+
+msgid "appman.conflicts_heading"
+msgstr "تعارض‌ها"
+
+msgid "appman.no_conflicts"
+msgstr "تعارض دامنه‌ای نیست."
+
+msgid "appman.migrate_heading"
+msgstr "مهاجرت داده"
+
+msgid "appman.migrate_body"
+msgstr "سند دامنه این اپ را اعمال کنید. تغییر فیلد ذخیره‌شده پیش از ذخیره tip به مهاجرت داده نیاز دارد."
+
+msgid "appman.proposed_spec"
+msgstr "سند دامنه پیشنهادی"
+
+msgid "appman.analyze"
+msgstr "بررسی نیاز مهاجرت"
+
+msgid "appman.migrate_hide_advanced"
+msgstr "پنهان کردن SQL پیشرفته"
+
+msgid "appman.migrate_hint"
+msgstr "تغییر"
+
+msgid "appman.migrate_stub"
+msgstr "SQL پیشنهادی"
+
+msgid "appman.migrate_action"
+msgstr "عمل"
+
+msgid "appman.migrate_empty"
+msgstr "راهنمای مهاجرت داده‌ای نیست."
+
+msgid "appman.migrate_rename"
+msgstr "تغییر نام"
+
+msgid "appman.migrate_backfill"
+msgstr "پر کردن"
+
+msgid "appman.migrate_skip"
+msgstr "رد کردن"
+
+msgid "appman.migrate_custom"
+msgstr "SQL سفارشی"
+
+msgid "appman.migrate_apply"
+msgstr "اعمال با مهاجرت"
+
+msgid "appman.migrate_skip_apply"
+msgstr "اعمال بدون مهاجرت"
+
+msgid "appman.migrate_advanced"
+msgstr "نمایش SQL پیشرفته"
+
+msgid "appman.migrate_pre"
+msgstr "SQL قبل"
+
+msgid "appman.migrate_post"
+msgstr "SQL بعد"
+
+msgid "appman.migrate_need_spec"
+msgstr "سند دامنه پیشنهادی برای اعمال وجود ندارد."
+
+msgid "appman.migrate_still"
+msgstr "هنوز مهاجرت داده لازم است."
+
+msgid "appman.migrate_applied"
+msgstr "تغییرهای دامنه اعمال شد."

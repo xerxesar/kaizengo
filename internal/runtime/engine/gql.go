@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/internal/runtime/extension"
-	sdkgql "kaizengo/internal/runtime/gql"
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/domain/views"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/extension"
+	sdkgql "kaizengo/internal/runtime/gql"
 
 	"github.com/graphql-go/graphql"
 )
@@ -46,7 +46,7 @@ func registerBasics(host *module.Host, spec appspec.AppSpec) {
 			if _, err := sdkgql.RequirePrincipal(p); err != nil {
 				return nil, err
 			}
-			return viewCatalog(spec), nil
+			return viewCatalog(host, spec), nil
 		},
 	})
 
@@ -333,12 +333,12 @@ func mapField(key string) graphql.FieldResolveFn {
 	}
 }
 
-func viewCatalog(spec appspec.AppSpec) []views.View {
-	out := make([]views.View, 0, (len(spec.Models)+len(registeredModels(spec.Name)))*2)
+func viewCatalog(host *module.Host, spec appspec.AppSpec) []views.View {
+	out := make([]views.View, 0, (len(spec.Models)+len(registeredModels(host, spec.Name)))*2)
 	seen := map[string]struct{}{}
 	for _, m := range spec.Models {
 		list := buildListView(spec, m)
-		if rm, ok := registeredModelByName(spec.Name, m.Name); ok {
+		if rm, ok := registeredModelByName(host, spec.Name, m.Name); ok {
 			if len(rm.ListColumns) > 0 {
 				list = buildListViewFromRegistered(rm)
 				applyCQRSBindings(&list, spec, m.Name)
@@ -348,7 +348,7 @@ func viewCatalog(spec appspec.AppSpec) []views.View {
 		includeForm := (!m.Internal || spec.HasCQRS()) && !m.Virtual
 		if includeForm {
 			form := buildFormView(spec, m)
-			if rm, ok := registeredModelByName(spec.Name, m.Name); ok {
+			if rm, ok := registeredModelByName(host, spec.Name, m.Name); ok {
 				if len(rm.Fields) > 0 {
 					form = buildFormViewFromRegistered(rm)
 					applyCQRSBindings(&form, spec, m.Name)
@@ -358,7 +358,7 @@ func viewCatalog(spec appspec.AppSpec) []views.View {
 		}
 		seen[m.Name] = struct{}{}
 	}
-	for _, m := range registeredModels(spec.Name) {
+	for _, m := range registeredModels(host, spec.Name) {
 		if _, ok := seen[m.Name]; ok {
 			continue
 		}

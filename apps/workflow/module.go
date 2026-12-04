@@ -3,11 +3,11 @@ package workflow
 import (
 	"context"
 
+	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/host/auth"
-	"kaizengo/internal/runtime/engine"
 	"kaizengo/internal/host/module"
 	wf "kaizengo/internal/platform/workflow"
-	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/runtime/engine"
 
 	"github.com/graphql-go/graphql"
 )
@@ -15,7 +15,7 @@ import (
 func init() {
 	module.Register(engine.New(engine.Options{
 		AppName: "workflow",
-		Version: "0.1.0",
+		Version: "0.1.3",
 		Setup: func(host *module.Host, _ *engine.EventsSetup) error {
 			registerAPI(host)
 			spec, err := appspec.LoadApp("workflow")

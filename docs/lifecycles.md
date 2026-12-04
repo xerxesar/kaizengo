@@ -101,11 +101,11 @@ flowchart TD
 
 ### Conflicts and revisions
 
-If code changed under a tip that already has runtime edits, the engine runs a **three-way merge** (ancestor = last `compiled`/`rebase` tip, ours = current tip, theirs = new code): untouched paths auto-take code, and only paths both sides changed become conflicts. Conflicts keep the old tip mounted and set `rebaseStatus=conflict`. App Manager will not stamp the new version until those paths are resolved there (keep tip or take code), or via `domain rebase <app>` / `--force` (code wins every conflict). Data-migration gates return structured `migrateHints` + `proposedSpec` for the Domains migrate wizard. Reverting any prior revision stays available.
+If code changed under a tip that already has runtime edits, the engine runs a **three-way merge** (ancestor = last code snapshot, ours = current tip, theirs = new code): untouched paths auto-take code, and only paths both sides changed become conflicts. The ancestor is a compiled tip or the `baseline` row stored at the previous clean rebase, not the rebase tip itself. Conflicts keep the old tip mounted and set `rebaseStatus=conflict`. Platform start stamps the new version when the merge is clean. A conflict, migration drift, or a data-migrate gate leaves the stamp until an admin resolves it on the app's page in App Manager, or via `domain rebase <app>` / `--force` (code wins every conflict). Data-migration gates return structured `migrateHints` + `proposedSpec` for the app page in App Manager. Reverting any prior revision stays available.
 
 That stamp is the app's label on this database. It does not choose the binary. A hosted customer who has not accepted a new release stays on the previous process; see [Databases and releases](architecture.md#databases-and-releases).
 
-`kaizengo.domain_revisions` is append-only: `(app, revision)` with the full tip document, `source` (`compiled`, `graphql`, `plugin:<name>`, `revert:<n>`, `restore`), and the computed change list. New writes use layer label `revision` (legacy rows may still say `base` / `overlay`).
+`kaizengo.domain_revisions` is append-only: `(app, revision)` with the full document, `source` (`compiled`, `graphql`, `rebase`, `baseline`, `plugin:<name>`, `revert:<n>`, `restore`), and the computed change list. `baseline` is the code snapshot a clean rebase merged against. It is not a tip. New writes use layer label `revision` (legacy rows may still say `base` / `overlay`).
 
 | Operation | Effect |
 |-----------|--------|

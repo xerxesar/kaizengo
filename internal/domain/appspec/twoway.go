@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"sort"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 // Conflict is one path where both sides changed away from the ancestor differently
@@ -14,6 +16,22 @@ type Conflict struct {
 	Ancestor string `json:"ancestor,omitempty"`
 	Ours     string `json:"ours"`
 	Theirs   string `json:"theirs"`
+}
+
+// sideText renders a conflict side as YAML so an admin can read a workflow,
+// model, or menu. Strings stay as-is (including the "(removed)" marker).
+func sideText(v any) string {
+	switch t := v.(type) {
+	case string:
+		return t
+	case nil:
+		return ""
+	}
+	b, err := yaml.Marshal(v)
+	if err != nil {
+		return fmt.Sprint(v)
+	}
+	return strings.TrimSpace(string(b))
 }
 
 // MergeResult is the outcome of MergeTwoWay / MergeThreeWay.
@@ -196,7 +214,7 @@ func pickNav3(ancestor, ours, theirs NavSpec, opts MergeOpts, anc bool, conflict
 				}
 				return ours, conflicts
 			}
-			return ours, append(conflicts, Conflict{Path: path, Ours: fmt.Sprint(ours), Theirs: fmt.Sprint(theirs)})
+			return ours, append(conflicts, Conflict{Path: path, Ours: sideText(ours), Theirs: sideText(theirs)})
 		}
 	}
 	switch {
@@ -217,7 +235,7 @@ func pickNav3(ancestor, ours, theirs NavSpec, opts MergeOpts, anc bool, conflict
 			}
 			return ours, conflicts
 		}
-		return ours, append(conflicts, Conflict{Path: path, Ancestor: fmt.Sprint(ancestor), Ours: fmt.Sprint(ours), Theirs: fmt.Sprint(theirs)})
+		return ours, append(conflicts, Conflict{Path: path, Ancestor: sideText(ancestor), Ours: sideText(ours), Theirs: sideText(theirs)})
 	}
 }
 
@@ -260,7 +278,7 @@ func mergeModels3(ancestor, ours, theirs []ModelSpec, opts MergeOpts, anc bool, 
 			if p.a != nil && !reflect.DeepEqual(*p.a, *p.t) {
 				if take, still := takeTheirs(path, opts); still {
 					conflicts = append(conflicts, Conflict{
-						Path: path, Ancestor: fmt.Sprint(*p.a), Ours: "(removed)", Theirs: fmt.Sprint(*p.t),
+						Path: path, Ancestor: sideText(*p.a), Ours: "(removed)", Theirs: sideText(*p.t),
 					})
 					continue // keep removed until resolved
 				} else if !take {
@@ -273,7 +291,7 @@ func mergeModels3(ancestor, ours, theirs []ModelSpec, opts MergeOpts, anc bool, 
 			if p.a != nil && !reflect.DeepEqual(*p.a, *p.o) {
 				if take, still := takeTheirs(path, opts); still {
 					conflicts = append(conflicts, Conflict{
-						Path: path, Ancestor: fmt.Sprint(*p.a), Ours: fmt.Sprint(*p.o), Theirs: "(removed)",
+						Path: path, Ancestor: sideText(*p.a), Ours: sideText(*p.o), Theirs: "(removed)",
 					})
 					out = append(out, *p.o)
 					continue
@@ -328,7 +346,7 @@ func mergeOneModel3(ancestor, ours, theirs ModelSpec, opts MergeOpts, anc bool) 
 				out.Search = ours.Search
 			}
 		} else {
-			conflicts = append(conflicts, Conflict{Path: sp, Ancestor: fmt.Sprint(ancestor.Search), Ours: fmt.Sprint(ours.Search), Theirs: fmt.Sprint(theirs.Search)})
+			conflicts = append(conflicts, Conflict{Path: sp, Ancestor: sideText(ancestor.Search), Ours: sideText(ours.Search), Theirs: sideText(theirs.Search)})
 			out.Search = ours.Search
 		}
 	}
@@ -351,7 +369,7 @@ func pickBool3(path string, ancestor, ours, theirs bool, opts MergeOpts, anc boo
 			}
 			return ours, conflicts
 		}
-		return ours, append(conflicts, Conflict{Path: path, Ours: fmt.Sprint(ours), Theirs: fmt.Sprint(theirs)})
+		return ours, append(conflicts, Conflict{Path: path, Ours: sideText(ours), Theirs: sideText(theirs)})
 	}
 	switch {
 	case ours == theirs:
@@ -368,7 +386,7 @@ func pickBool3(path string, ancestor, ours, theirs bool, opts MergeOpts, anc boo
 			return ours, conflicts
 		}
 		return ours, append(conflicts, Conflict{
-			Path: path, Ancestor: fmt.Sprint(ancestor), Ours: fmt.Sprint(ours), Theirs: fmt.Sprint(theirs),
+			Path: path, Ancestor: sideText(ancestor), Ours: sideText(ours), Theirs: sideText(theirs),
 		})
 	}
 }
@@ -418,7 +436,7 @@ func mergeKeyed3[T any](prefix string, ancestor, ours, theirs []T, opts MergeOpt
 		case p.o == nil && p.t != nil:
 			if p.a != nil && !reflect.DeepEqual(*p.a, *p.t) {
 				if take, still := takeTheirs(path, opts); still {
-					conflicts = append(conflicts, Conflict{Path: path, Ancestor: fmt.Sprint(*p.a), Ours: "(removed)", Theirs: fmt.Sprint(*p.t)})
+					conflicts = append(conflicts, Conflict{Path: path, Ancestor: sideText(*p.a), Ours: "(removed)", Theirs: sideText(*p.t)})
 					continue
 				} else if !take {
 					continue
@@ -428,7 +446,7 @@ func mergeKeyed3[T any](prefix string, ancestor, ours, theirs []T, opts MergeOpt
 		case p.o != nil && p.t == nil:
 			if p.a != nil && !reflect.DeepEqual(*p.a, *p.o) {
 				if take, still := takeTheirs(path, opts); still {
-					conflicts = append(conflicts, Conflict{Path: path, Ancestor: fmt.Sprint(*p.a), Ours: fmt.Sprint(*p.o), Theirs: "(removed)"})
+					conflicts = append(conflicts, Conflict{Path: path, Ancestor: sideText(*p.a), Ours: sideText(*p.o), Theirs: "(removed)"})
 					out = append(out, *p.o)
 					continue
 				} else if take {
@@ -456,9 +474,9 @@ func mergeKeyed3[T any](prefix string, ancestor, ours, theirs []T, opts MergeOpt
 			}
 			anc := ""
 			if p.a != nil {
-				anc = fmt.Sprint(*p.a)
+				anc = sideText(*p.a)
 			}
-			conflicts = append(conflicts, Conflict{Path: path, Ancestor: anc, Ours: fmt.Sprint(*p.o), Theirs: fmt.Sprint(*p.t)})
+			conflicts = append(conflicts, Conflict{Path: path, Ancestor: anc, Ours: sideText(*p.o), Theirs: sideText(*p.t)})
 			out = append(out, *p.o)
 		}
 	}

@@ -6,7 +6,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { cn, openInboxForm, t, useWorkflowInbox } from '@/lib'
+import { cn, inboxItemHref, isPlainLeftClick, markInboxRead, openInboxForm, t, useWorkflowInbox } from '@/lib'
 
 /** Shell notification center and mailbox for the signed-in user. */
 export function Inbox() {
@@ -46,33 +46,49 @@ export function Inbox() {
             <p className="px-3 py-6 text-sm text-[var(--kg-text-muted)]">{t('shell.inbox.empty')}</p>
           ) : tab === 'mail' ? (
             mail.map((item) => (
-              <button
+              <a
                 key={item.id}
-                type="button"
+                href={inboxItemHref('mail', item.id)}
                 className={cn(
-                  'block w-full border-b border-[var(--kg-border)] px-3 py-2 text-left last:border-b-0 hover:bg-[var(--kg-surface-hover)]',
+                  'block w-full border-b border-[var(--kg-border)] px-3 py-2 text-left no-underline last:border-b-0 hover:bg-[var(--kg-surface-hover)]',
                   !item.read && 'bg-[var(--kg-primary-subtle)]',
                 )}
-                onClick={() => { setOpen(false); openInboxForm('mail', item.id) }}
+                onClick={(e) => {
+                  setOpen(false)
+                  if (!isPlainLeftClick(e)) {
+                    void markInboxRead('mail', item.id)
+                    return
+                  }
+                  e.preventDefault()
+                  openInboxForm('mail', item.id)
+                }}
               >
                 <div className="text-sm font-medium text-[var(--kg-text)]">{item.subject}</div>
                 <div className="text-xs text-[var(--kg-text-muted)]">{item.body}</div>
-              </button>
+              </a>
             ))
           ) : (
             notes.map((item) => (
-              <button
+              <a
                 key={item.id}
-                type="button"
+                href={inboxItemHref('notification', item.id)}
                 className={cn(
-                  'block w-full border-b border-[var(--kg-border)] px-3 py-2 text-left last:border-b-0 hover:bg-[var(--kg-surface-hover)]',
+                  'block w-full border-b border-[var(--kg-border)] px-3 py-2 text-left no-underline last:border-b-0 hover:bg-[var(--kg-surface-hover)]',
                   !item.read && 'bg-[var(--kg-primary-subtle)]',
                 )}
-                onClick={() => { setOpen(false); openInboxForm('notification', item.id) }}
+                onClick={(e) => {
+                  setOpen(false)
+                  if (!isPlainLeftClick(e)) {
+                    void markInboxRead('notification', item.id)
+                    return
+                  }
+                  e.preventDefault()
+                  openInboxForm('notification', item.id)
+                }}
               >
                 <div className="text-sm text-[var(--kg-text)]">{item.message}</div>
                 <div className="text-[10px] uppercase tracking-wide text-[var(--kg-text-muted)]">{item.kind}</div>
-              </button>
+              </a>
             ))
           )}
         </div>

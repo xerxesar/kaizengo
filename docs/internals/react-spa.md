@@ -181,7 +181,7 @@ import.meta.glob('@apps/*/views/**/*.page.tsx', { eager: true })
 // keys: {app}.{Name}  e.g. hellospec.GreetingBoard
 ```
 
-Cross-app pages and shell widgets can be registered explicitly when a glob edge case needs it (see `settings.Domains` in the same file). There is **no** per-app Vite bundle and **no** runtime `/app-assets/<app>/spa.js` load — everything ships in the central `make spa-build` output.
+Cross-app pages and shell widgets can be registered explicitly in that file when a glob edge case needs it. There is **no** per-app Vite bundle and **no** runtime `/app-assets/<app>/spa.js` load — everything ships in the central `make spa-build` output.
 
 ## Auth and routing
 

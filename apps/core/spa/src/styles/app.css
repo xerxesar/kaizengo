@@ -406,6 +406,7 @@ main {
   background: transparent;
   color: var(--kg-text);
   text-align: start;
+  text-decoration: none;
   cursor: pointer;
   font: inherit;
   font-size: 0.875rem;

@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const alertVariants = cva(
-  'kg-alert flex items-start justify-between gap-3 rounded-[var(--kg-radius)] border px-4 py-3 text-sm',
+  'kg-alert mb-[var(--kg-space-04)] flex items-start justify-between gap-3 rounded-[var(--kg-radius)] border px-4 py-3 text-sm',
   {
     variants: {
       variant: {

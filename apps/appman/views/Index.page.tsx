@@ -1,37 +1,15 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { t, cn, type Column, badgeVariants } from '@/lib'
+import { activateAppPath, currentMenuPage, t, type Column, badgeVariants, type NavClick } from '@/lib'
 import type { ModelRecord } from '@/lib/model-client'
 import { KAppStatus, KCollection } from '@/k'
-import { installApp, upgradeApp, type AppRow, type UpgradeOptions } from '../lib/graphql'
+import { installApp, upgradeApp } from '../lib/graphql'
+import { appDetailPath, appFromMenuPage } from '../lib/route'
+import AppDetail from './App.page'
 
 type AppLane = 'available' | 'installed' | 'upgrade' | 'system' | 'conflict'
-type Side = 'ours' | 'theirs'
-
-type Conflict = {
-  path: string
-  ancestor?: string
-  ours: string
-  theirs: string
-}
-
-type Resolver = {
-  name: string
-  title: string
-  conflicts: Conflict[]
-  drift: string[]
-  migratePending: boolean
-}
 
 function laneOf(row: ModelRecord): AppLane {
   const status = String(row.status ?? '')
@@ -83,43 +61,6 @@ function laneBadgeVariant(lane: string): keyof typeof badgeVariants {
   }
 }
 
-function parseConflicts(raw: unknown): Conflict[] {
-  if (typeof raw !== 'string' || !raw.trim()) return []
-  try {
-    const parsed = JSON.parse(raw) as Conflict[]
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter((item) => item && typeof item.path === 'string' && item.path !== '')
-  } catch {
-    return []
-  }
-}
-
-function parseStringList(raw: unknown): string[] {
-  if (typeof raw !== 'string' || !raw.trim()) return []
-  try {
-    const parsed = JSON.parse(raw) as unknown
-    if (!Array.isArray(parsed)) return []
-    return parsed.map((item) => String(item)).filter(Boolean)
-  } catch {
-    return []
-  }
-}
-
-function resolverFrom(row: AppRow): Resolver | null {
-  const conflicts = parseConflicts(row.conflicts)
-  const drift = parseStringList(row.migrationConflicts)
-  if (!conflicts.length && !drift.length && !row.migratePending && row.status !== 'conflict') {
-    return null
-  }
-  return {
-    name: row.name,
-    title: row.title || row.name,
-    conflicts,
-    drift,
-    migratePending: row.migratePending,
-  }
-}
-
 const tableColumns: Column<ModelRecord>[] = [
   {
     key: 'title',
@@ -163,14 +104,30 @@ const tableColumns: Column<ModelRecord>[] = [
   },
 ]
 
+function openApp(name: string, focus = '', event?: NavClick) {
+  if (!name) return
+  activateAppPath(appDetailPath(name, focus), event)
+}
+
 export default function Index() {
-  const navigate = useNavigate()
+  const [page, setPage] = useState(() => currentMenuPage())
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState('')
   const [refreshToken, setRefreshToken] = useState(0)
-  const [resolver, setResolver] = useState<Resolver | null>(null)
-  const [sides, setSides] = useState<Record<string, Side>>({})
+
+  useEffect(() => {
+    const sync = () => setPage(currentMenuPage())
+    window.addEventListener('popstate', sync)
+    window.addEventListener('kaizengo:location', sync)
+    return () => {
+      window.removeEventListener('popstate', sync)
+      window.removeEventListener('kaizengo:location', sync)
+    }
+  }, [])
+
+  const detail = appFromMenuPage(page)
+  if (detail) return <AppDetail name={detail.name} focus={detail.focus} />
 
   async function install(name: string) {
     setBusy(name)
@@ -180,6 +137,7 @@ export default function Index() {
       await installApp(name)
       window.dispatchEvent(new CustomEvent('kaizengo:apps'))
       setRefreshToken((n) => n + 1)
+      openApp(name)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -187,33 +145,19 @@ export default function Index() {
     }
   }
 
-  async function upgrade(name: string, opts?: UpgradeOptions) {
+  async function upgrade(name: string) {
     setBusy(name)
     setError('')
     setMessage('')
     try {
-      const row = await upgradeApp(name, opts)
+      const row = await upgradeApp(name)
       window.dispatchEvent(new CustomEvent('kaizengo:apps'))
-      setRefreshToken((n) => n + 1)
-      const next = resolverFrom(row)
-      if (next) {
-        setMessage(next.migratePending && !next.conflicts.length && !next.drift.length
-          ? t('appman.migrate_blocked')
-          : t('appman.upgrade_paused'))
-        setResolver(next)
-        setSides((prev) => {
-          const keep: Record<string, Side> = {}
-          for (const conflict of next.conflicts) {
-            const side = prev[conflict.path]
-            if (side) keep[conflict.path] = side
-          }
-          return keep
-        })
-      } else {
-        setResolver(null)
-        setSides({})
-        setMessage(t('appman.upgraded', row.installedVersion || row.version))
+      if (row.status === 'conflict' || row.migratePending || Number(row.conflictCount) > 0) {
+        openApp(name, row.migratePending && !Number(row.conflictCount) ? 'migrate' : 'conflicts')
+        return
       }
+      setRefreshToken((n) => n + 1)
+      setMessage(t('appman.upgraded', row.installedVersion || row.version))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -230,29 +174,47 @@ export default function Index() {
         <Button
           size="sm"
           disabled={busy !== '' && busy !== name}
-          onClick={() => void install(name)}
+          onClick={(e) => {
+            e.stopPropagation()
+            void install(name)
+          }}
         >
           {busy === name ? '…' : t('appman.install')}
         </Button>
       )
     }
-    if (app.upgrade || lane === 'upgrade' || lane === 'conflict') {
-      const resolve = lane === 'conflict'
+    if (lane === 'conflict') {
       return (
         <Button
           size="sm"
-          variant={resolve ? 'secondary' : 'primary'}
-          disabled={busy !== '' && busy !== name}
-          onClick={() => void upgrade(name)}
+          variant="secondary"
+          onClick={(e) => {
+            e.stopPropagation()
+            openApp(name, 'conflicts')
+          }}
         >
-          {busy === name ? '…' : resolve ? t('appman.resolve') : t('appman.upgrade')}
+          {t('appman.resolve')}
+        </Button>
+      )
+    }
+    if (app.upgrade || lane === 'upgrade') {
+      return (
+        <Button
+          size="sm"
+          disabled={busy !== '' && busy !== name}
+          onClick={(e) => {
+            e.stopPropagation()
+            void upgrade(name)
+          }}
+        >
+          {busy === name ? '…' : t('appman.upgrade')}
         </Button>
       )
     }
     return null
   }
 
-  const unresolved = resolver?.conflicts.some((conflict) => !sides[conflict.path]) ?? true
+  const tableColumnsWithOpen: Column<ModelRecord>[] = tableColumns
 
   return (
     <>
@@ -274,7 +236,7 @@ export default function Index() {
         </Alert>
       ) : null}
       {message ? (
-        <Alert variant={resolver ? 'warning' : 'success'} className="mb-4">
+        <Alert variant="success" className="mb-4">
           <div className="min-w-0 flex-1">{message}</div>
           <button
             type="button"
@@ -294,8 +256,10 @@ export default function Index() {
         groupByField="status"
         views={['table', 'kanban', 'chart', 'pivot']}
         defaultView="kanban"
-        columns={tableColumns}
+        columns={tableColumnsWithOpen}
         keyOf={(app) => String(app.name ?? app.id)}
+        itemClick="none"
+        onItemClick={(app, event) => openApp(String(app.name ?? app.id ?? ''), '', event)}
         actions={(app) => appActions(app)}
         emptyMessage={t('appman.empty')}
         refreshToken={refreshToken}
@@ -308,7 +272,7 @@ export default function Index() {
           const pending = Number(app.pendingMigrations ?? 0)
           const conflictCount = Number(app.conflictCount ?? 0)
           return (
-            <div className="flex min-h-0 flex-col gap-2 overflow-hidden">
+            <div className="flex min-h-0 flex-col gap-2">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h4 className="truncate text-sm font-semibold text-[var(--kg-text)]">
@@ -334,9 +298,6 @@ export default function Index() {
                   ? ` · ${t('appman.installed_version', installedVersion)}`
                   : ''}
               </p>
-              {app.autoInstall && lane !== 'system' ? (
-                <p className="m-0 text-xs text-[var(--kg-text-muted)]">{t('appman.system')}</p>
-              ) : null}
               {pending > 0 ? (
                 <p className="m-0 text-xs text-[var(--kg-text-muted)]">
                   {t('appman.pending_migrations', pending)}
@@ -352,142 +313,17 @@ export default function Index() {
                   {t('appman.depends', depends)}
                 </p>
               ) : null}
-              {appActions(app) ? <div className="mt-1 shrink-0">{appActions(app)}</div> : null}
+              {appActions(app) ? (
+                <div className="mt-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                  {appActions(app)}
+                </div>
+              ) : null}
             </div>
           )
         }}
       />
 
-      <Dialog
-        open={resolver != null}
-        className="max-w-3xl"
-        onOpenChange={(open) => {
-          if (!open) setResolver(null)
-        }}
-      >
-        {resolver ? (
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t('appman.conflicts_title', resolver.title)}</DialogTitle>
-              <p className="mt-1 text-sm text-[var(--kg-text-secondary)]">{t('appman.conflicts_body')}</p>
-            </DialogHeader>
-            <div className="flex flex-col gap-4 px-5 py-4">
-              {resolver.conflicts.map((conflict) => (
-                <div key={conflict.path} className="flex flex-col gap-2">
-                  <div className="font-mono text-sm font-medium text-[var(--kg-text)]">{conflict.path}</div>
-                  <div className="grid gap-2 md:grid-cols-3">
-                    <SideChoice label={t('appman.ancestor')} value={conflict.ancestor || '—'} />
-                    <SideChoice
-                      label={t('appman.ours')}
-                      value={conflict.ours}
-                      active={sides[conflict.path] === 'ours'}
-                      onPick={() => setSides((current) => ({ ...current, [conflict.path]: 'ours' }))}
-                    />
-                    <SideChoice
-                      label={t('appman.theirs')}
-                      value={conflict.theirs}
-                      active={sides[conflict.path] === 'theirs'}
-                      onPick={() => setSides((current) => ({ ...current, [conflict.path]: 'theirs' }))}
-                    />
-                  </div>
-                </div>
-              ))}
-              {resolver.drift.length ? (
-                <Alert variant="warning">
-                  <div className="flex min-w-0 flex-col gap-2">
-                    <p>{t('appman.migration_drift')}</p>
-                    <ul className="m-0 list-disc pl-5 font-mono text-xs">
-                      {resolver.drift.map((version) => (
-                        <li key={version}>{version}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </Alert>
-              ) : null}
-              {resolver.migratePending ? (
-                <Alert variant="warning">{t('appman.migrate_blocked')}</Alert>
-              ) : null}
-            </div>
-            <DialogFooter className="flex-wrap">
-              {resolver.conflicts.length ? (
-                <>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={busy !== '' || unresolved}
-                    onClick={() =>
-                      void upgrade(resolver.name, {
-                        resolutions: JSON.stringify(
-                          resolver.conflicts.map((conflict) => ({
-                            path: conflict.path,
-                            side: sides[conflict.path],
-                          })),
-                        ),
-                      })
-                    }
-                  >
-                    {t('appman.apply_resolutions')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={busy !== ''}
-                    onClick={() => void upgrade(resolver.name, { force: true })}
-                  >
-                    {t('appman.take_all_code')}
-                  </Button>
-                </>
-              ) : null}
-              {resolver.drift.length ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  disabled={busy !== ''}
-                  onClick={() => void upgrade(resolver.name, { acceptDrift: true })}
-                >
-                  {t('appman.accept_drift')}
-                </Button>
-              ) : null}
-              {resolver.migratePending ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => navigate('/settings/domains')}
-                >
-                  {t('appman.open_domains')}
-                </Button>
-              ) : null}
-            </DialogFooter>
-          </DialogContent>
-        ) : null}
-      </Dialog>
-
       <KAppStatus />
     </>
-  )
-}
-
-function SideChoice(props: { label: string; value: string; active?: boolean; onPick?: () => void }) {
-  return (
-    <button
-      type="button"
-      disabled={!props.onPick}
-      onClick={props.onPick}
-      className={cn(
-        'rounded-[var(--kg-radius)] border p-2 text-left',
-        props.active
-          ? 'border-[var(--kg-primary)] bg-[var(--kg-surface-hover)]'
-          : 'border-[var(--kg-border)]',
-        props.onPick ? 'cursor-pointer' : 'cursor-default opacity-80',
-      )}
-    >
-      <div className="mb-1 text-xs font-medium text-[var(--kg-text-muted)]">{props.label}</div>
-      <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px]">
-        {props.value}
-      </pre>
-    </button>
   )
 }
