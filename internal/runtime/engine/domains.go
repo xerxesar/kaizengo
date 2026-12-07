@@ -764,6 +764,55 @@ func (d *Domains) ApplyWith(ctx context.Context, doc, source string, opts ApplyO
 	return d.commitTip(ctx, name, base, string(fullDoc), &next, prev, source, changes, opts)
 }
 
+// SetJobs replaces only the jobs on the current tip, then applies that document.
+func (d *Domains) SetJobs(ctx context.Context, name, jobsYAML string, opts ApplyOptions) (*ApplyResult, error) {
+	info, err := d.Get(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	if info == nil || strings.TrimSpace(info.Spec) == "" {
+		return nil, fmt.Errorf("app %q has no domain", name)
+	}
+	doc, err := mergeJobsDocument(info.Spec, jobsYAML)
+	if err != nil {
+		return nil, err
+	}
+	return d.ApplyWith(ctx, doc, SourceGraphQL, opts)
+}
+
+// mergeJobsDocument keeps every section of doc except jobs.
+func mergeJobsDocument(doc, jobsYAML string) (string, error) {
+	spec, err := appspec.DecodeDocument([]byte(doc))
+	if err != nil {
+		return "", err
+	}
+	jobs, err := parseJobsYAML(jobsYAML)
+	if err != nil {
+		return "", err
+	}
+	spec.Jobs = jobs
+	if err := spec.Validate(); err != nil {
+		return "", err
+	}
+	out, err := appspec.MarshalDomain(spec)
+	if err != nil {
+		return "", err
+	}
+	return string(out), nil
+}
+
+func parseJobsYAML(raw string) ([]appspec.JobSpec, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == "[]" || raw == "null" {
+		return nil, nil
+	}
+	var jobs []appspec.JobSpec
+	if err := yaml.Unmarshal([]byte(raw), &jobs); err != nil {
+		return nil, fmt.Errorf("jobs: %w", err)
+	}
+	return jobs, nil
+}
+
 // SetWorkflows replaces only the workflows on the current tip, then applies that document.
 func (d *Domains) SetWorkflows(ctx context.Context, name, workflowsYAML string, opts ApplyOptions) (*ApplyResult, error) {
 	info, err := d.Get(ctx, name)

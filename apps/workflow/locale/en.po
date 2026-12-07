@@ -383,3 +383,117 @@ msgstr "Who receives the notification."
 
 msgid "workflow.editor.hint_command_ref"
 msgstr "From platform catalog for this deployment."
+
+msgid "workflow.editor.kind_job"
+msgstr "Job"
+
+msgid "workflow.editor.section_job"
+msgstr "Job"
+
+msgid "workflow.editor.hint_job"
+msgstr "Runs on a schedule. Persist keeps the step waiting and repeats until it is released."
+
+msgid "workflow.editor.hint_job_schedule"
+msgstr "5-field cron in UTC. Example: 0 9 * * 1-5."
+
+msgid "workflow.editor.hint_job_name"
+msgstr "Optional jobs: name in this app. Leave empty to set the action on this step."
+
+msgid "workflow.editor.hint_job_signal"
+msgstr "Approval or resume releases a persistent step. None waits only for a one-shot run."
+
+msgid "workflow.editor.job_persist"
+msgstr "Keep running on the schedule"
+
+msgid "workflow.editor.job_signal_none"
+msgstr "None"
+
+msgid "workflow.editor.trigger_mode"
+msgstr "Start"
+
+msgid "workflow.editor.trigger_mode_command"
+msgstr "After a command"
+
+msgid "workflow.editor.trigger_mode_schedule"
+msgstr "On a schedule"
+
+msgid "workflow.editor.hint_trigger_mode"
+msgstr "A command starts a run when it succeeds. A schedule starts a run each time it is due."
+
+msgid "workflow.editor.trigger_schedule_explainer"
+msgstr "Starts this workflow on a cron schedule in UTC. A missed time is a failed job and does not start a run. Run it from Jobs."
+
+msgid "workflow.editor.hint_trigger_schedule"
+msgstr "5-field cron in UTC. Example: 0 9 * * 1."
+
+msgid "workflow.editor.hint_trigger_as"
+msgstr "Principal for the scheduled run. user:<id> or role:<name>."
+
+msgid "workflow.jobs.subtitle"
+msgstr "Background runs and scheduled occurrences. A missed time stays failed until you run it."
+
+msgid "workflow.jobs.missed"
+msgstr "job failed to start on time, you can run it manually now"
+
+msgid "workflow.jobs.run_now"
+msgstr "Run now"
+
+msgid "workflow.jobs.runs"
+msgstr "Job runs"
+
+msgid "workflow.jobs.filter.failed"
+msgstr "Failed"
+
+msgid "workflow.jobs.filter.running"
+msgstr "Running"
+
+msgid "workflow.jobs.filter.succeeded"
+msgstr "Succeeded"
+
+msgid "workflow.jobs.definitions"
+msgstr "Job definitions"
+
+msgid "workflow.jobs.definitions_hint"
+msgstr "Jobs live on the owning app. Saving replaces that app’s jobs: section."
+
+msgid "workflow.jobs.job"
+msgstr "Job"
+
+msgid "workflow.jobs.add"
+msgstr "Add job"
+
+msgid "workflow.jobs.save"
+msgstr "Save"
+
+msgid "workflow.jobs.delete"
+msgstr "Delete"
+
+msgid "workflow.jobs.empty"
+msgstr "This app has no jobs yet."
+
+msgid "workflow.jobs.saved"
+msgstr "Jobs saved."
+
+msgid "workflow.jobs.ran"
+msgstr "Job started."
+
+msgid "workflow.jobs.schedule"
+msgstr "Schedule"
+
+msgid "workflow.jobs.as"
+msgstr "Run as"
+
+msgid "workflow.jobs.named"
+msgstr "Job name"
+
+msgid "workflow.jobs.action_notify"
+msgstr "Notification"
+
+msgid "workflow.jobs.action_command"
+msgstr "Command"
+
+msgid "workflow.jobs.action_query"
+msgstr "Query"
+
+msgid "workflow.jobs.action_workflow"
+msgstr "Workflow"

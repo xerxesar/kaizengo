@@ -1,6 +1,6 @@
 name: workflow
-title: Workflow
-summary: Runs, approvals, and notifications for spec-driven workflows
+title: Automation
+summary: Workflows, background jobs, and scheduled jobs
 depends:
   - core
   - identity
@@ -8,10 +8,11 @@ depends:
   - permissions
 provides:
   - workflow.engine
+  - jobs.engine
 autoInstall: true
 
 nav:
-  label: Workflow
+  label: Automation
   route: workflow
   order: 55
 
@@ -49,22 +50,51 @@ models:
         labelKey: workflow.runs.filter.succeeded
         domain:
           - [status, "=", succeeded]
+  - name: job_run
+    internal: true
+    virtual: true
+    fields:
+      - { name: app, type: string, readonly: true }
+      - { name: job, type: string, readonly: true }
+      - name: status
+        type: enum
+        readonly: true
+        values: [running, succeeded, failed]
+      - { name: error, type: text, readonly: true }
+      - { name: scheduledFor, type: datetime, readonly: true }
+      - { name: manual, type: bool, readonly: true }
+      - { name: createdAt, type: datetime, readonly: true }
+    filters:
+      - id: failed
+        labelKey: workflow.jobs.filter.failed
+        domain:
+          - [status, "=", failed]
+      - id: running
+        labelKey: workflow.jobs.filter.running
+        domain:
+          - [status, "=", running]
+      - id: succeeded
+        labelKey: workflow.jobs.filter.succeeded
+        domain:
+          - [status, "=", succeeded]
 
 queries:
   - name: runs
     list: run
   - name: run
     get: run
+  - name: jobRuns
+    list: job_run
+  - name: jobRun
+    get: job_run
 
 views:
   - name: Runs
     path: views/Runs.page.tsx
     layout:
-      direction: row
-      resizable: true
+      direction: column
       items:
-        - { component: list, span: 1 }
-        - { component: form, span: 1 }
+        - { component: list }
     components:
       - id: list
         kind: collection
@@ -74,7 +104,7 @@ views:
         views: [table, kanban]
         groupBy: [status, app]
         itemForm: form
-        itemOpen: inline
+        itemOpen: dialog
         columns:
           - { field: workflow, width: 2fr, order: 1 }
           - { field: app, order: 2 }
@@ -101,13 +131,68 @@ views:
               - { field: notificationsSummary, span: 2, widget: textarea, order: 1 }
   - name: Editor
     path: views/Editor.page.tsx
+  - name: JobRuns
+    path: views/JobRuns.page.tsx
+    layout:
+      direction: column
+      items:
+        - { component: list }
+    components:
+      - id: list
+        kind: collection
+        model: job_run
+        labelKey: workflow.jobs.runs
+        defaultView: table
+        views: [table]
+        groupBy: [status, app]
+        itemForm: form
+        itemOpen: dialog
+        columns:
+          - { field: job, width: 2fr, order: 1 }
+          - { field: app, order: 2 }
+          - { field: status, width: 9rem, widget: status, order: 3 }
+          - { field: error, order: 4 }
+          - { field: scheduledFor, width: 11rem, order: 5 }
+          - { field: manual, width: 6rem, order: 6 }
+      - id: form
+        kind: form
+        model: job_run
+        groups:
+          - labelKey: workflow.jobs.runs
+            columns: 2
+            fields:
+              - { field: job, order: 1 }
+              - { field: app, order: 2 }
+              - { field: status, span: 2, widget: status, order: 3 }
+              - { field: scheduledFor, order: 4 }
+              - { field: manual, order: 5 }
+              - { field: createdAt, order: 6 }
+              - { field: error, span: 2, widget: textarea, order: 7 }
+  - name: JobDefinitions
+    path: views/JobDefinitions.page.tsx
 
 menus:
-  - id: runs
-    label: Runs
-    view: Runs
+  - id: workflows
+    label: Workflows
     order: 1
-  - id: editor
-    label: Editor
-    view: Editor
+    children:
+      - id: runs
+        label: Runs
+        view: Runs
+        order: 1
+      - id: editor
+        label: Editor
+        view: Editor
+        order: 2
+  - id: jobs
+    label: Jobs
     order: 2
+    children:
+      - id: job_definitions
+        label: Definitions
+        view: JobDefinitions
+        order: 1
+      - id: job_runs
+        label: Runs
+        view: JobRuns
+        order: 2

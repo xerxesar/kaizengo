@@ -83,11 +83,9 @@ views:
   - name: Notifications
     path: views/Notifications.page.tsx
     layout:
-      direction: row
-      resizable: true
+      direction: column
       items:
-        - { component: list, span: 1 }
-        - { component: form, span: 1 }
+        - { component: list }
     components:
       - id: list
         kind: collection
@@ -96,7 +94,7 @@ views:
         defaultView: table
         views: [table]
         itemForm: form
-        itemOpen: inline
+        itemOpen: dialog
         columns:
           - { field: message, order: 1 }
           - { field: kind, order: 2 }
@@ -119,11 +117,9 @@ views:
   - name: Mail
     path: views/Mail.page.tsx
     layout:
-      direction: row
-      resizable: true
+      direction: column
       items:
-        - { component: list, span: 1 }
-        - { component: form, span: 1 }
+        - { component: list }
     components:
       - id: list
         kind: collection
@@ -132,7 +128,7 @@ views:
         defaultView: table
         views: [table]
         itemForm: form
-        itemOpen: inline
+        itemOpen: dialog
         columns:
           - { field: subject, order: 1 }
           - { field: body, order: 2 }

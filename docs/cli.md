@@ -54,6 +54,7 @@ query { platformShellCommands { name usage summary } }
 | `domain import [--dry-run] <<EOF … EOF` | Restore a bundle (each tip becomes a new revision) |
 | `plugins` | External Go apps loaded over gRPC |
 | `workflow runs` / `show` / `notifications` / `approve` | Durable workflow runs and approval ack |
+| `job runs` / `show <id>` / `run <app.name>` | Job occurrences, or run a job now without moving its schedule |
 | `gql <document> [variables-json]` | Raw GraphQL escape hatch |
 
 Operations are addressed as `app.name` (`crm.leads`) or by GraphQL field (`crmLeads`). Values after `key=` are coerced by the argument's GraphQL type: `Int`, `Float`, `Boolean`, lists as JSON (`["a","b"]`) or comma-separated (`a,b`), everything else as a string. Quote values with spaces: `title="Big deal"`.

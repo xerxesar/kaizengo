@@ -51,6 +51,7 @@ func MarshalDomain(spec AppSpec) ([]byte, error) {
 			Name: c.Name, Create: c.Create, Update: c.Update, Delete: c.Delete, Args: outFields(c.Args), Returns: c.Returns,
 		})
 	}
+	doc.Jobs = append([]JobSpec(nil), spec.Jobs...)
 	doc.Workflows = append([]WorkflowSpec(nil), spec.Workflows...)
 	doc.Views = declaredViews(spec.Views)
 	sec := spec.Security
@@ -98,6 +99,7 @@ type outSpec struct {
 	Models     []outModel     `yaml:"models,omitempty"`
 	Queries    []outCQRS      `yaml:"queries,omitempty"`
 	Commands   []outCQRS      `yaml:"commands,omitempty"`
+	Jobs       []JobSpec      `yaml:"jobs,omitempty"`
 	Workflows  []WorkflowSpec `yaml:"workflows,omitempty"`
 	Views      []ViewSpec     `yaml:"views,omitempty"`
 	Locales    []LocaleSpec   `yaml:"locales,omitempty"`

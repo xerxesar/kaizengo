@@ -32,6 +32,7 @@ type fileSpec struct {
 	Models      yaml.Node      `yaml:"models"`
 	Queries     []fileCQRS     `yaml:"queries"`
 	Commands    []fileCQRS     `yaml:"commands"`
+	Jobs        []JobSpec      `yaml:"jobs"`
 	Workflows   []WorkflowSpec `yaml:"workflows"`
 	Views       []ViewSpec     `yaml:"views"`
 	Locales     []fileLocale   `yaml:"locales"`
@@ -217,6 +218,7 @@ func decode(b []byte, appRoot, source string) (AppSpec, error) {
 			Args: c.Args, Returns: c.Returns,
 		})
 	}
+	spec.Jobs = append([]JobSpec(nil), raw.Jobs...)
 	spec.Workflows = append([]WorkflowSpec(nil), raw.Workflows...)
 	if appRoot != "" {
 		pages, err := discoverPages(appRoot)

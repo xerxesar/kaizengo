@@ -17,6 +17,7 @@ import (
 	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/config"
 	_ "kaizengo/internal/platform/drivers"
+	"kaizengo/internal/platform/job"
 	"kaizengo/internal/platform/postgres"
 	"kaizengo/internal/platform/workflow"
 	"kaizengo/internal/plugin"
@@ -123,6 +124,10 @@ func buildPlatform(ctx context.Context, dsn string) (*dbmanager.Platform, error)
 	engine.RegisterPlatformAPI(host, doms)
 	shell.Register(host)
 	if err := doms.LoadAll(ctx); err != nil {
+		_ = module.Shutdown(ctx, host)
+		return nil, err
+	}
+	if _, err := job.Open(ctx, host); err != nil {
 		_ = module.Shutdown(ctx, host)
 		return nil, err
 	}

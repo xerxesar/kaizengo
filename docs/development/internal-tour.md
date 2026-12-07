@@ -152,11 +152,11 @@ A plugin that fails to start or apply its domains is recorded with its error in 
 
 The command grammar is implemented once on the server (`internal/runtime/shell`) and exposed through `platformShell(line)`. Every client — web terminal, command palette, native `kaizen` binary — sends lines and prints the result. Each command maps to GraphQL operations executed against the live schema with the caller's session, so ACL is enforced exactly as for the SPA.
 
-Commands: `help`, `whoami`, `apps`, `ls`, `describe`, `query`, `run`, `domain list/show/history/conflicts/rebase/apply/diff/revert/delete/export/import`, `plugins`, `workflow runs/show/notifications/approve`, `gql <document>`.
+Commands: `help`, `whoami`, `apps`, `ls`, `describe`, `query`, `run`, `domain list/show/history/conflicts/rebase/apply/diff/revert/delete/export/import`, `plugins`, `workflow runs/show/notifications/approve`, `job runs/show/run`, `gql <document>`.
 
 ## 11. Workflow runs
 
-Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/workflow` is the run and approval surface. Sample processes (`procure`, `inventory`, `billing`) are compiled apps, not dynamic domains.
+Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/workflow` is the Automation surface for runs, approvals, and jobs. Jobs are `jobs:` on the owning app; a schedule that passes while the process is down is a failed run and is not executed late. Sample processes (`procure`, `inventory`, `billing`) are compiled apps, not dynamic domains.
 
 ---
 

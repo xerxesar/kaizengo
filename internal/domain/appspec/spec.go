@@ -29,6 +29,7 @@ type AppSpec struct {
 	Models           []ModelSpec
 	Queries          []QuerySpec
 	Commands         []CommandSpec
+	Jobs             []JobSpec
 	Workflows        []WorkflowSpec
 	Views            []ViewSpec // yaml views: (path and/or layout) plus discovered pages
 	Locales          []LocaleSpec
@@ -313,6 +314,9 @@ func (s AppSpec) validate(appRoot string) error {
 		return err
 	}
 	if err := validateQueriesCommands(s, models); err != nil {
+		return err
+	}
+	if err := validateJobs(s); err != nil {
 		return err
 	}
 	if err := validateWorkflows(s); err != nil {

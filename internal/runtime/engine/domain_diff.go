@@ -22,6 +22,9 @@ func diffSpecs(old *appspec.AppSpec, next appspec.AppSpec) ([]string, error) {
 		for _, c := range next.Commands {
 			changes = append(changes, "add command "+c.Name)
 		}
+		for _, j := range next.Jobs {
+			changes = append(changes, "add job "+j.Name)
+		}
 		for _, w := range next.Workflows {
 			changes = append(changes, "add workflow "+w.Name)
 		}
@@ -88,6 +91,7 @@ func diffSpecs(old *appspec.AppSpec, next appspec.AppSpec) ([]string, error) {
 	changes = append(changes, diffNames("view", viewKeys(old.Views), viewKeys(next.Views))...)
 	changes = append(changes, diffNames("query", queryNames(old.Queries), queryNames(next.Queries))...)
 	changes = append(changes, diffNames("command", commandNames(old.Commands), commandNames(next.Commands))...)
+	changes = append(changes, diffNames("job", jobNames(old.Jobs), jobNames(next.Jobs))...)
 	changes = append(changes, diffNames("workflow", workflowNames(old.Workflows), workflowNames(next.Workflows))...)
 	if len(old.Security.Entries) != len(next.Security.Entries) || len(old.Security.Roles) != len(next.Security.Roles) {
 		changes = append(changes, fmt.Sprintf("policies: %d → %d entries", len(old.Security.Entries), len(next.Security.Entries)))
@@ -164,7 +168,15 @@ func queryNames(qs []appspec.QuerySpec) map[string]string {
 func workflowNames(ws []appspec.WorkflowSpec) map[string]string {
 	out := map[string]string{}
 	for _, w := range ws {
-		out[w.Name] = fmt.Sprintf("%s|%d", w.Trigger.Command, len(w.Steps))
+		out[w.Name] = fmt.Sprintf("%s|%s|%d", w.Trigger.Command, w.Trigger.Schedule, len(w.Steps))
+	}
+	return out
+}
+
+func jobNames(js []appspec.JobSpec) map[string]string {
+	out := map[string]string{}
+	for _, j := range js {
+		out[j.Name] = fmt.Sprintf("%s|%s|%s", j.Schedule, j.Kind(), j.ActionRef(j.Name))
 	}
 	return out
 }

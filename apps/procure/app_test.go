@@ -11,13 +11,25 @@ func TestPurchaseWorkflowSpec(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(spec.Workflows) != 1 || spec.Workflows[0].TriggerRef("procure") != "procure.submitRequest" {
+	if len(spec.Workflows) != 2 || spec.Workflows[0].Name != "purchaseApproval" || spec.Workflows[0].TriggerRef("procure") != "procure.submitRequest" {
 		t.Fatalf("workflow %+v", spec.Workflows)
 	}
-	if got := spec.Workflows[0].Steps[2].OpRef("procure"); got != "inventory.createReceiptDraft" {
-		t.Fatalf("receipt step %s", got)
+	if len(spec.Jobs) != 1 || spec.Jobs[0].Name != "nudgePending" {
+		t.Fatalf("jobs %+v", spec.Jobs)
 	}
-	if got := spec.Workflows[0].Steps[3].OpRef("procure"); got != "billing.createInvoiceDraft" {
-		t.Fatalf("invoice step %s", got)
+	var receipt, invoice string
+	for _, step := range spec.Workflows[0].Steps {
+		switch step.ID {
+		case "draftReceipt":
+			receipt = step.OpRef("procure")
+		case "draftInvoice":
+			invoice = step.OpRef("procure")
+		}
+	}
+	if receipt != "inventory.createReceiptDraft" {
+		t.Fatalf("receipt step %s", receipt)
+	}
+	if invoice != "billing.createInvoiceDraft" {
+		t.Fatalf("invoice step %s", invoice)
 	}
 }

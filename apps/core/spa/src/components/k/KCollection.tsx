@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { type NavClick } from '@/lib/menu-route'
 import { fetchModelViews, type ModelView } from '@/lib/model-client'
 import { usePageView } from '@/lib/page-view'
@@ -490,6 +490,27 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     openFormEnabled && modelRef && screenRecord
       ? screenRecord.selectedId(modelRef)
       : ''
+  const openedQueued = useRef('')
+  useEffect(() => {
+    if (!openFormEnabled || !modelRef || !screenRecord) return
+    if (itemClickConfig.open !== 'dialog') return
+    const id = screenRecord.selectedId(modelRef)
+    if (!id) return
+    const token = `${modelRef}:${id}:${itemClickConfig.formView ?? ''}`
+    if (openedQueued.current === token) return
+    openedQueued.current = token
+    screenRecord.openRecord(modelRef, id, {
+      view: itemClickConfig.formView,
+      open: 'dialog',
+    })
+  }, [
+    openFormEnabled,
+    modelRef,
+    screenRecord,
+    selectedRecordId,
+    itemClickConfig.open,
+    itemClickConfig.formView,
+  ])
 
   function itemKey(item: T, index: number): string {
     return props.keyOf?.(item) ?? recordIdOf(item as Record<string, unknown>) ?? String(index)

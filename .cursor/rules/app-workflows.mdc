@@ -22,7 +22,11 @@ Copy `apps/hellospec` for CQRS and `apps/procure` for a workflow.
 
 ## Workflow
 
-Put `workflows:` on the app that owns the record. The platform runner starts a run after the trigger command succeeds.
+Put `workflows:` on the app that owns the record. The platform runner starts a run after the trigger command succeeds, or on `trigger.schedule` (5-field cron, UTC, with `trigger.as`).
+
+## Jobs
+
+Put `jobs:` on the owning app and `uses: [jobs.engine]`. One of `command`, `query`, `workflow`, or `to` + `message`. `schedule` is optional; without it the job runs only when enqueued. `as` (`user:<id>` or `role:<name>`) is required for command, query, and workflow. Definitions are edited on Automation → Jobs and saved with `platformSetJobs`. A missed schedule is a failed run: `job failed to start on time, you can run it manually now`.
 
 | Editor node | YAML (runner) | Behavior |
 |-------------|---------------|----------|
@@ -30,6 +34,7 @@ Put `workflows:` on the app that owns the record. The platform runner starts a r
 | **Action** → command / query | `type: command` / `query` | Call CQRS by name. |
 | **Hold** | `type: hold` | Pause until assignees release (`signal: approval` can reject, `signal: resume` only continues). |
 | **Condition** | `type: condition` | Branch on `field` / `op` / `value` and `when: yes\|no` edges. |
+| **Job** | `type: job` | Run a `jobs:` entry (`job:`) or an inline action. `persist: true` repeats on `schedule` until `signal` releases it. |
 
 `flow.edges` connect `trigger` or step ids. A target with multiple incoming edges uses `join: all` (default) or `join: any`. Omit `flow.edges` to keep a linear chain in step order.
 

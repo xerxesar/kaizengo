@@ -35,6 +35,21 @@ EXAMPLES
   help domain
   man domain set-view`,
 
+	"job": `SYNOPSIS
+  job runs
+  job show <id>
+  job run <app.name>
+
+DESCRIPTION
+  Lists job occurrences, shows one, or runs a job now as the signed-in user.
+  A manual run does not move the schedule. A missed schedule is a failed run
+  whose error is: job failed to start on time, you can run it manually now.
+
+EXAMPLES
+  job runs
+  job show 6f0e
+  job run procure.nudgePending`,
+
 	"workflow": `SYNOPSIS
   workflow runs
   workflow show <id>
@@ -228,7 +243,7 @@ func cmdHelp(_ *session, args []string) (string, any, error) {
 		{"Inspection", []string{"help", "man", "whoami", "apps", "ls", "describe", "plugins"}},
 		{"Invoke", []string{"query", "run", "gql"}},
 		{"Domain", []string{"domain"}},
-		{"Workflow", []string{"workflow"}},
+		{"Automation", []string{"workflow", "job"}},
 	}
 	var b strings.Builder
 	for _, g := range groups {

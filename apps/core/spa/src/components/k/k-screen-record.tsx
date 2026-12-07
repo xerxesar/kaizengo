@@ -28,7 +28,9 @@ import {
   wantsNewTab,
   type NavClick,
 } from '@/lib/menu-route'
+import { fetchModelViews, formViewForModel } from '@/lib/model-client'
 import {
+  clearQueuedRecord,
   queueOpenRecord,
   takeQueuedRecord,
   takeRecordFromUrl,
@@ -42,6 +44,8 @@ export type ScreenRecordDialog = {
   id: string
   view?: string
 }
+
+export type RecordDialogFooter = (dialog: ScreenRecordDialog) => ReactNode
 
 export type OpenRecordOptions = {
   view?: string
@@ -60,6 +64,8 @@ type ScreenRecordContextValue = {
   /** Bumped after a form save/delete so visible collections and forms refetch. */
   dataRevision: number
   notifyDataChanged: () => void
+  /** Extra controls rendered under the record dialog for this model. */
+  registerDialogFooter: (modelRef: string, render: RecordDialogFooter) => () => void
 }
 
 function inlineFormKey(modelRef: string, formView?: string): string {
@@ -108,6 +114,7 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
   const [selected, setSelected] = useState<Record<string, string>>(takeQueuedRecord)
   const [dialog, setDialog] = useState<ScreenRecordDialog | null>(null)
   const [dataRevision, setDataRevision] = useState(0)
+  const [footers, setFooters] = useState<Record<string, RecordDialogFooter>>({})
   const inlineFormsRef = useRef(new Set<string>())
   const [, bump] = useState(0)
 
@@ -156,18 +163,6 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
     setSelected((prev) => ({ ...prev, [key]: recordId }))
     setDialog(null)
   }, [])
-
-  useEffect(() => {
-    const onOpen = (event: Event) => {
-      const detail = (event as CustomEvent<{ modelRef?: string; id?: string }>).detail
-      const modelRef = detail?.modelRef?.trim() ?? ''
-      const recordId = detail?.id?.trim() ?? ''
-      if (!modelRef || !recordId) return
-      selectRecord(modelRef, recordId)
-    }
-    window.addEventListener('kaizengo:open-record', onOpen)
-    return () => window.removeEventListener('kaizengo:open-record', onOpen)
-  }, [selectRecord])
 
   const openDialog = useCallback((modelRef: string, recordId: string, view?: string) => {
     setDialog({
@@ -251,6 +246,41 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
     [hasInlineForm, openDialog, selectRecord],
   )
 
+  const registerDialogFooter = useCallback((modelRef: string, render: RecordDialogFooter) => {
+    const key = modelRef.trim()
+    if (!key) return () => {}
+    setFooters((prev) => ({ ...prev, [key]: render }))
+    return () => {
+      setFooters((prev) => {
+        if (prev[key] !== render) return prev
+        const next = { ...prev }
+        delete next[key]
+        return next
+      })
+    }
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<{ modelRef?: string; id?: string }>).detail
+      const modelRef = detail?.modelRef?.trim() ?? ''
+      const recordId = detail?.id?.trim() ?? ''
+      if (!modelRef || !recordId) return
+      openRecord(modelRef, recordId)
+      // This page stays mounted for a same-screen open. A navigation unmounts
+      // first, and the next screen still has the queued record.
+      requestAnimationFrame(() => {
+        if (alive) clearQueuedRecord()
+      })
+    }
+    window.addEventListener('kaizengo:open-record', onOpen)
+    return () => {
+      alive = false
+      window.removeEventListener('kaizengo:open-record', onOpen)
+    }
+  }, [openRecord])
+
   useEffect(() => {
     const pending = takeRecordFromUrl()
     for (const [modelRef, id] of Object.entries(pending)) {
@@ -267,6 +297,7 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
       hasInlineForm,
       dataRevision,
       notifyDataChanged,
+      registerDialogFooter,
     }),
     [
       selectedId,
@@ -276,6 +307,7 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
       hasInlineForm,
       dataRevision,
       notifyDataChanged,
+      registerDialogFooter,
     ],
   )
 
@@ -287,10 +319,14 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
         onOpenChange={(open) => {
           if (!open) setDialog(null)
         }}
-        className="max-w-2xl"
+        className="max-w-3xl"
       >
         {dialog ? (
-          <RecordDialogBody dialog={dialog} onClose={() => setDialog(null)} />
+          <RecordDialogBody
+            dialog={dialog}
+            footer={footers[dialog.modelRef]}
+            onClose={() => setDialog(null)}
+          />
         ) : null}
       </Dialog>
     </ScreenRecordContext.Provider>
@@ -299,9 +335,11 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
 
 function RecordDialogBody({
   dialog,
+  footer,
   onClose,
 }: {
   dialog: ScreenRecordDialog
+  footer?: RecordDialogFooter
   onClose: () => void
 }) {
   const i18n = getI18n()
@@ -309,11 +347,34 @@ function RecordDialogBody({
     ? parseNamespace(dialog.modelRef).name
     : dialog.modelRef
   const app = isNamespaced(dialog.modelRef) ? parseNamespace(dialog.modelRef).app : ''
-  const title = translateOr(
-    i18n.t,
-    app ? [`${app}.edit`] : [],
-    `Edit ${humanizeLabel(modelName)}`,
-  )
+  const fallback = humanizeLabel(modelName)
+  const [title, setTitle] = useState(fallback)
+  useEffect(() => {
+    if (!app) return
+    let cancel = false
+    void fetchModelViews(app)
+      .then((views) => {
+        if (cancel) return
+        const match = dialog.view
+          ? views.find((view) => view.kind === 'form' && view.name === dialog.view)
+          : formViewForModel(views, modelName)
+        const group = match?.groups?.[0]
+        setTitle(
+          translateOr(
+            i18n.t,
+            [group?.labelKey ?? '', match?.labelKey ?? ''],
+            group?.label?.trim() || match?.label?.trim() || fallback,
+          ),
+        )
+      })
+      .catch(() => {
+        /* keep the model name */
+      })
+    return () => {
+      cancel = true
+    }
+  }, [app, dialog.view, fallback, modelName, i18n.t])
+  const extra = footer?.(dialog)
   const formId = 'k-record-dialog-form'
   return (
     <>
@@ -335,6 +396,9 @@ function RecordDialogBody({
           onCancel={onClose}
         />
       </DialogContent>
+      {extra ? (
+        <div className="shrink-0 border-t border-[var(--kg-border)] px-5 py-3">{extra}</div>
+      ) : null}
     </>
   )
 }

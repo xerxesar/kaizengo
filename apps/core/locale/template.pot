@@ -302,7 +302,7 @@ msgstr ""
 msgid "shell.welcome"
 msgstr ""
 
-#: spa/src/components/workflow/Inspector.tsx
+#: spa/src/components/workflow/Inspector.tsx spa/src/components/workflow/JobDefinitions.tsx
 msgid "workflow.editor.action_mode"
 msgstr ""
 
@@ -310,7 +310,7 @@ msgstr ""
 msgid "workflow.editor.advanced_step"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
+#: spa/src/components/workflow/Editor.tsx spa/src/components/workflow/JobDefinitions.tsx
 msgid "workflow.editor.app"
 msgstr ""
 
@@ -419,6 +419,22 @@ msgid "workflow.editor.hint_condition_value"
 msgstr ""
 
 #: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_job"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_job_name"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_job_schedule"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_job_signal"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.hint_join"
 msgstr ""
 
@@ -455,7 +471,19 @@ msgid "workflow.editor.hint_step_type"
 msgstr ""
 
 #: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_trigger_as"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.hint_trigger_command"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_trigger_mode"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.hint_trigger_schedule"
 msgstr ""
 
 #: spa/src/components/workflow/Inspector.tsx
@@ -471,6 +499,14 @@ msgid "workflow.editor.inspector_empty"
 msgstr ""
 
 #: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.job_persist"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.job_signal_none"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.join"
 msgstr ""
 
@@ -482,15 +518,15 @@ msgstr ""
 msgid "workflow.editor.join_any"
 msgstr ""
 
-#: spa/src/components/workflow/Inspector.tsx
+#: spa/src/components/workflow/Inspector.tsx spa/src/components/workflow/JobDefinitions.tsx
 msgid "workflow.editor.message"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
+#: spa/src/components/workflow/Editor.tsx spa/src/components/workflow/JobDefinitions.tsx
 msgid "workflow.editor.name"
 msgstr ""
 
-#: spa/src/components/workflow/Editor.tsx
+#: spa/src/components/workflow/Editor.tsx spa/src/components/workflow/JobDefinitions.tsx
 msgid "workflow.editor.new"
 msgstr ""
 
@@ -527,6 +563,10 @@ msgid "workflow.editor.section_event"
 msgstr ""
 
 #: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.section_job"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.section_step"
 msgstr ""
 
@@ -558,7 +598,7 @@ msgstr ""
 msgid "workflow.editor.title"
 msgstr ""
 
-#: spa/src/components/workflow/Inspector.tsx
+#: spa/src/components/workflow/Inspector.tsx spa/src/components/workflow/JobDefinitions.tsx
 msgid "workflow.editor.to"
 msgstr ""
 
@@ -575,7 +615,23 @@ msgid "workflow.editor.trigger_explainer"
 msgstr ""
 
 #: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.trigger_mode"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.trigger_mode_command"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.trigger_mode_schedule"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
 msgid "workflow.editor.trigger_pick"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.editor.trigger_schedule_explainer"
 msgstr ""
 
 #: spa/src/components/workflow/Inspector.tsx
@@ -584,5 +640,57 @@ msgstr ""
 
 #: spa/src/components/workflow/Editor.tsx
 msgid "workflow.editor.workflow"
+msgstr ""
+
+#: spa/src/components/workflow/JobDefinitions.tsx
+msgid "workflow.jobs.add"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx spa/src/components/workflow/JobDefinitions.tsx
+msgid "workflow.jobs.as"
+msgstr ""
+
+#: spa/src/components/workflow/JobDefinitions.tsx
+msgid "workflow.jobs.definitions"
+msgstr ""
+
+#: spa/src/components/workflow/JobDefinitions.tsx
+msgid "workflow.jobs.definitions_hint"
+msgstr ""
+
+#: spa/src/components/workflow/JobDefinitions.tsx
+msgid "workflow.jobs.delete"
+msgstr ""
+
+#: spa/src/components/workflow/JobDefinitions.tsx
+msgid "workflow.jobs.empty"
+msgstr ""
+
+#: spa/src/components/workflow/JobDefinitions.tsx
+msgid "workflow.jobs.job"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx
+msgid "workflow.jobs.named"
+msgstr ""
+
+#: spa/src/components/workflow/JobDefinitions.tsx
+msgid "workflow.jobs.ran"
+msgstr ""
+
+#: spa/src/components/workflow/JobDefinitions.tsx
+msgid "workflow.jobs.run_now"
+msgstr ""
+
+#: spa/src/components/workflow/JobDefinitions.tsx
+msgid "workflow.jobs.save"
+msgstr ""
+
+#: spa/src/components/workflow/JobDefinitions.tsx
+msgid "workflow.jobs.saved"
+msgstr ""
+
+#: spa/src/components/workflow/Inspector.tsx spa/src/components/workflow/JobDefinitions.tsx
+msgid "workflow.jobs.schedule"
 msgstr ""
 

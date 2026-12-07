@@ -25,6 +25,7 @@ function kindClass(kind: string): string {
     case 'trigger':
       return 'text-[var(--kg-primary)]'
     case 'hold':
+    case 'job':
       return 'text-[var(--kg-warning)]'
     case 'action':
       return 'text-[var(--kg-success)]'
@@ -49,6 +50,7 @@ function shellStyle(kind: string, color: string, active: boolean): CSSProperties
         clipPath: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',
       }
     case 'hold':
+    case 'job':
       return {
         ...base,
         borderRadius: 'var(--kg-radius)',

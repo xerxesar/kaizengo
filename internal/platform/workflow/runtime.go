@@ -11,6 +11,7 @@ import (
 	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/host/auth"
 	"kaizengo/internal/host/module"
+	"kaizengo/internal/platform/job"
 	"kaizengo/internal/runtime/engine"
 
 	"github.com/google/uuid"
@@ -43,6 +44,8 @@ type Runtime struct {
 
 	mu        sync.Mutex
 	byCommand map[string][]bound
+	byName    map[string]bound
+	jobRT     *job.Runtime
 	wake      chan struct{}
 	cancel    context.CancelFunc
 	tickMu    sync.Mutex
@@ -82,6 +85,16 @@ func Open(ctx context.Context, host *module.Host) (*Runtime, error) {
 			}
 		}
 		host.Provide(ServiceName, rt)
+		if jr, err := job.FromHost(host); err == nil {
+			rt.jobRT = jr
+			jr.SetHooks(job.Hooks{
+				StartWorkflow: rt.StartNamed,
+				Notify: func(ctx context.Context, orgID, audience, message, workflowRunID, stepKey string) error {
+					return rt.Deliver(ctx, orgID, audience, message, workflowRunID, stepKey)
+				},
+				StepDone: rt.FinishJobStep,
+			})
+		}
 		host.OnStop(func(context.Context) error {
 			rt.Stop()
 			return nil
@@ -96,6 +109,7 @@ func New(store Store, invoke Invoker) *Runtime {
 	return &Runtime{
 		store: store, invoke: invoke, worker: uuid.NewString(),
 		byCommand: map[string][]bound{},
+		byName:    map[string]bound{},
 		wake:      make(chan struct{}, 1),
 		log:       slog.Default(),
 	}
@@ -134,10 +148,87 @@ func (rt *Runtime) Bind(spec appspec.AppSpec) {
 			rt.byCommand[key] = kept
 		}
 	}
+	if rt.byName == nil {
+		rt.byName = map[string]bound{}
+	}
+	for key, b := range rt.byName {
+		if b.app == spec.Name {
+			delete(rt.byName, key)
+		}
+	}
 	for _, w := range spec.Workflows {
+		rt.byName[spec.Name+"."+w.Name] = bound{app: spec.Name, spec: w}
+		if strings.TrimSpace(w.Trigger.Command) == "" {
+			continue
+		}
 		ref := w.TriggerRef(spec.Name)
 		rt.byCommand[ref] = append(rt.byCommand[ref], bound{app: spec.Name, spec: w})
 	}
+}
+
+// StartNamed starts one workflow by app and name. Scheduled jobs use it.
+func (rt *Runtime) StartNamed(ctx context.Context, orgID, userID, app, name string, input map[string]any) (string, error) {
+	rt.mu.Lock()
+	b, ok := rt.byName[app+"."+name]
+	rt.mu.Unlock()
+	if !ok {
+		return "", fmt.Errorf("workflow %s.%s not found", app, name)
+	}
+	if input == nil {
+		input = map[string]any{}
+	}
+	return rt.start(ctx, orgID, userID, b, input)
+}
+
+// Deliver writes a notification and mail for a job or a workflow step.
+func (rt *Runtime) Deliver(ctx context.Context, orgID, audience, message, workflowRunID, stepKey string) error {
+	return rt.deliver(ctx, Run{ID: workflowRunID, OrgID: orgID, Input: map[string]any{}}, stepKey, NoteNotify, audience, message)
+}
+
+// FinishJobStep completes a one-shot job step after its run finishes.
+func (rt *Runtime) FinishJobStep(ctx context.Context, workflowRunID, stepKey string, ok bool, errText string) error {
+	if jr := rt.jobsRuntime(); jr != nil {
+		_ = jr.Disarm(ctx, workflowRunID, stepKey)
+	}
+	run, steps, err := rt.store.GetRun(ctx, workflowRunID)
+	if err != nil {
+		return err
+	}
+	var step *Step
+	for i := range steps {
+		if steps[i].Key != stepKey {
+			continue
+		}
+		switch steps[i].Status {
+		case StepWaiting, StepLeased, StepPending:
+			step = &steps[i]
+		}
+	}
+	if step == nil {
+		return fmt.Errorf("job step %s is not active", stepKey)
+	}
+	if ok {
+		return rt.succeed(ctx, run, step, map[string]any{"ok": true})
+	}
+	if errText == "" {
+		errText = "job failed"
+	}
+	return rt.fail(ctx, run, step, fmt.Errorf("%s", errText))
+}
+
+func (rt *Runtime) jobsRuntime() *job.Runtime {
+	if rt.jobRT != nil {
+		return rt.jobRT
+	}
+	if rt.host == nil {
+		return nil
+	}
+	jr, err := job.FromHost(rt.host)
+	if err != nil {
+		return nil
+	}
+	rt.jobRT = jr
+	return jr
 }
 
 func (rt *Runtime) onCommand(ctx context.Context, ev engine.CommandDone) {
@@ -282,6 +373,29 @@ func (rt *Runtime) execute(ctx context.Context, step *Step) error {
 			return rt.fail(ctx, run, step, err)
 		}
 		return rt.succeed(ctx, run, step, map[string]any{"result": ok})
+	case appspec.StepJob:
+		jr := rt.jobsRuntime()
+		if jr == nil {
+			return rt.fail(ctx, run, step, fmt.Errorf("jobs are not available"))
+		}
+		spec := step.Spec
+		spec.Message = bindString(spec.Message, run.Input, outputs)
+		spec.To = bindString(spec.To, run.Input, outputs)
+		if len(spec.Args) > 0 {
+			args, err := bindArgs(spec.Args, run.Input, outputs)
+			if err != nil {
+				return rt.fail(ctx, run, step, err)
+			}
+			spec.Args = args
+		}
+		immediate, err := jr.ArmStep(ctx, run.OrgID, run.UserID, run.App, run.ID, step.Key, spec)
+		if err != nil {
+			return rt.fail(ctx, run, step, err)
+		}
+		if immediate {
+			return nil
+		}
+		return rt.store.FinishStep(ctx, run.ID, step.ID, StepWaiting, RunWaiting, "", nil)
 	case appspec.StepCommand, appspec.StepQuery:
 		ref := step.Spec.OpRef(run.App)
 		args, err := bindArgs(step.Spec.Args, run.Input, outputs)
@@ -394,22 +508,21 @@ func (rt *Runtime) Approve(ctx context.Context, orgID, userID, runID, decision s
 	if orgID != "" && run.OrgID != orgID {
 		return Run{}, fmt.Errorf("workflow run %s not found", runID)
 	}
-	var waiting *Step
-	for i := range steps {
-		if steps[i].Status == StepWaiting && steps[i].Spec.Kind() == appspec.StepHold {
-			waiting = &steps[i]
-			break
-		}
-	}
+	waiting := waitingRelease(steps)
 	if waiting == nil {
-		return Run{}, fmt.Errorf("run %s has no hold waiting", runID)
+		return Run{}, fmt.Errorf("run %s has nothing waiting", runID)
 	}
-	ok, err := rt.allowed(ctx, run, waiting.Spec.Assignees, userID)
+	ok, err := rt.allowed(ctx, run, releaseAudience(*waiting), userID)
 	if err != nil {
 		return Run{}, err
 	}
 	if !ok {
 		return Run{}, fmt.Errorf("you are not an assignee for this approval")
+	}
+	if waiting.Spec.Kind() == appspec.StepJob {
+		if jr := rt.jobsRuntime(); jr != nil {
+			_ = jr.Disarm(ctx, run.ID, waiting.Key)
+		}
 	}
 	switch strings.ToLower(strings.TrimSpace(decision)) {
 	case "approved", "resumed":
@@ -468,11 +581,33 @@ func (rt *Runtime) MarkAllRead(ctx context.Context, orgID, userID, kind string) 
 
 // CanApprove reports whether userID may decide the run's waiting approval.
 func (rt *Runtime) CanApprove(ctx context.Context, userID string, run Run, steps []Step) bool {
-	for i := range steps {
-		if steps[i].Status == StepWaiting && steps[i].Spec.Kind() == appspec.StepHold {
-			ok, err := rt.allowed(ctx, run, steps[i].Spec.Assignees, userID)
-			return err == nil && ok
-		}
+	if waiting := waitingRelease(steps); waiting != nil {
+		ok, err := rt.allowed(ctx, run, releaseAudience(*waiting), userID)
+		return err == nil && ok
 	}
 	return false
+}
+
+func waitingRelease(steps []Step) *Step {
+	for i := range steps {
+		if steps[i].Status != StepWaiting {
+			continue
+		}
+		switch steps[i].Spec.Kind() {
+		case appspec.StepHold:
+			return &steps[i]
+		case appspec.StepJob:
+			if steps[i].Spec.HoldSignal() != "" {
+				return &steps[i]
+			}
+		}
+	}
+	return nil
+}
+
+func releaseAudience(step Step) string {
+	if step.Spec.Kind() == appspec.StepJob {
+		return step.Spec.ReleaseAudience()
+	}
+	return step.Spec.Assignees
 }

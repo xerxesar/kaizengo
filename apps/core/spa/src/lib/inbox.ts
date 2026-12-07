@@ -58,7 +58,7 @@ export function inboxItemHref(kind: InboxKind, id: string): string {
   return withRecordParam(menuPagePath('core', page), model, id)
 }
 
-/** Open the Core notifications or mail screen with this row in the form. */
+/** Open the Core notifications or mail screen with this row in a dialog. */
 export function openInboxForm(kind: InboxKind, id: string, event?: NavClick) {
   void markInboxRead(kind, id)
   if (wantsNewTab(event)) {

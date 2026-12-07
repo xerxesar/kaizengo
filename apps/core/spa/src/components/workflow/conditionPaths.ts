@@ -66,7 +66,7 @@ export function buildConditionFieldOptions(
     }
   }
 
-  const trigger = workflow.trigger.command.trim()
+  const trigger = workflow.trigger.command?.trim() ?? ''
   const triggerOp = findOp(catalog, trigger, ownerApp, 'command')
   add(pathOptions('$.input', fieldNames(triggerOp)))
 

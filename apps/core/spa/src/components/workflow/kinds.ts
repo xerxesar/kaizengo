@@ -1,9 +1,9 @@
 import type { WfStep } from './spec'
 
 /** Canvas palette kinds (YAML runner types differ — see defaultStep / actionMode). */
-export type PaletteKind = 'action' | 'hold' | 'condition' | 'trigger'
+export type PaletteKind = 'action' | 'hold' | 'condition' | 'job' | 'trigger'
 
-export const PALETTE_KINDS: PaletteKind[] = ['action', 'hold', 'condition']
+export const PALETTE_KINDS: PaletteKind[] = ['action', 'hold', 'condition', 'job']
 
 /** Action invokes command, query, or a notification (`type: notify` in YAML). */
 export type ActionMode = 'command' | 'query' | 'notify'
@@ -14,6 +14,8 @@ export function paletteKind(step: WfStep | { type: string }): PaletteKind {
       return 'hold'
     case 'condition':
       return 'condition'
+    case 'job':
+      return 'job'
     default:
       return 'action'
   }
@@ -23,6 +25,7 @@ export function paletteKind(step: WfStep | { type: string }): PaletteKind {
 export function runnerStepType(step: Partial<WfStep> & { type?: string }): string {
   const t = String(step.type ?? '').trim().toLowerCase()
   if (t === 'event') return 'notify'
+  if (t === 'job') return 'job'
   if (t === 'notify' || t === 'hold' || t === 'command' || t === 'query' || t === 'condition') {
     return t
   }
@@ -51,12 +54,27 @@ export function isWaitStep(step: WfStep): boolean {
   return step.type === 'hold'
 }
 
+export function isJobStep(step: WfStep): boolean {
+  return step.type === 'job' || paletteKind(step) === 'job'
+}
+
 export function defaultStep(palette: PaletteKind, id: string): WfStep {
   switch (palette) {
     case 'condition':
       return { id, type: 'condition', field: '$.input.', op: 'gte', value: '' }
     case 'hold':
       return { id, type: 'hold', signal: 'approval', assignees: 'role:manager' }
+    case 'job':
+      return {
+        id,
+        type: 'job',
+        schedule: '0 9 * * 1-5',
+        persist: true,
+        signal: 'approval',
+        assignees: 'role:manager',
+        to: 'role:manager',
+        message: '',
+      }
     case 'action':
     default:
       return { id, type: 'command', command: '' }

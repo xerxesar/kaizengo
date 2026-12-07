@@ -88,6 +88,9 @@ func Merge(base, layer AppSpec) (AppSpec, error) {
 	if out.Commands, err = mergeNamed("command", base.Commands, layer.Commands, func(c CommandSpec) string { return c.Name }); err != nil {
 		return AppSpec{}, err
 	}
+	if out.Jobs, err = mergeNamed("job", base.Jobs, layer.Jobs, func(j JobSpec) string { return j.Name }); err != nil {
+		return AppSpec{}, err
+	}
 	if out.Workflows, err = mergeNamed("workflow", base.Workflows, layer.Workflows, func(w WorkflowSpec) string { return w.Name }); err != nil {
 		return AppSpec{}, err
 	}
@@ -216,6 +219,9 @@ func Subtract(full, base AppSpec) (AppSpec, error) {
 	if layer.Commands, err = subtractNamed("command", full.Commands, base.Commands, func(c CommandSpec) string { return c.Name }); err != nil {
 		return AppSpec{}, err
 	}
+	if layer.Jobs, err = subtractNamed("job", full.Jobs, base.Jobs, func(j JobSpec) string { return j.Name }); err != nil {
+		return AppSpec{}, err
+	}
 	if layer.Workflows, err = subtractNamed("workflow", full.Workflows, base.Workflows, func(w WorkflowSpec) string { return w.Name }); err != nil {
 		return AppSpec{}, err
 	}
@@ -256,7 +262,7 @@ func Subtract(full, base AppSpec) (AppSpec, error) {
 func (s AppSpec) EmptyLayer() bool {
 	return s.Title == "" && s.Summary == "" && s.Nav.IsZero() &&
 		len(s.Depends)+len(s.Provides)+len(s.Uses) == 0 &&
-		len(s.Models)+len(s.Queries)+len(s.Commands)+len(s.Workflows)+len(s.Menus)+len(s.Locales)+len(declaredViews(s.Views)) == 0 &&
+		len(s.Models)+len(s.Queries)+len(s.Commands)+len(s.Jobs)+len(s.Workflows)+len(s.Menus)+len(s.Locales)+len(declaredViews(s.Views)) == 0 &&
 		len(s.Security.Roles)+len(s.Security.Entries)+len(s.Security.Disable)+len(s.Security.Users) == 0 &&
 		s.Keymap.Empty() && len(s.Exports.Menus) == 0
 }

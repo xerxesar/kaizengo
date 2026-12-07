@@ -124,6 +124,8 @@ query { platformDomainConflicts(app: "hellospec") { path ancestor ours theirs } 
 mutation { platformApplyDomain(spec: "…yaml…", dryRun: true) { changes } }
 mutation { platformRebaseDomain(app: "hellospec", resolutions: [{ path: "title", side: "ours" }], force: false, dryRun: false) { changes domain { revision rebaseStatus conflictCount } } }
 mutation { platformSetWorkflows(app: "procure", workflows: "- name: purchaseApproval\n  …") { changes migrateRequired } }
+mutation { platformSetJobs(app: "procure", jobs: "- name: nudgePending\n  …") { changes migrateRequired } }
+mutation { jobRun(app: "procure", name: "nudgePending") { id status error } }
 ```
 
 External **notes**-style apps ship as [gRPC plugins](grpc-plugins.md) (`plugins/notes`); their GraphQL fields appear after the plugin applies its domain.

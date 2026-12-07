@@ -57,6 +57,15 @@ export function queueOpenRecord(modelRef: string, id: string) {
   window.dispatchEvent(new CustomEvent('kaizengo:open-record', { detail: { modelRef: model, id: recordId } }))
 }
 
+/** Drop a queued record after this page has opened it. */
+export function clearQueuedRecord() {
+  try {
+    sessionStorage.removeItem(KEY)
+  } catch {
+    /* ignore private-mode storage failures */
+  }
+}
+
 /** Read and clear a record queued by queueOpenRecord. */
 export function takeQueuedRecord(): Record<string, string> {
   try {

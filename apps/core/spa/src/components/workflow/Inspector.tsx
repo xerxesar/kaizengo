@@ -14,6 +14,7 @@ import {
   applyActionMode,
   defaultStep,
   isActionStep,
+  isJobStep,
   isWaitStep,
   PALETTE_KINDS,
   paletteKind,
@@ -37,7 +38,7 @@ function SelectionBadge({ kind }: { kind: 'trigger' | PaletteKind }) {
   const tone =
     kind === 'trigger'
       ? 'text-[var(--kg-primary)] border-[var(--kg-primary)]/30 bg-[var(--kg-primary)]/10'
-      : kind === 'hold'
+      : kind === 'hold' || kind === 'job'
         ? 'text-[var(--kg-warning)] border-[var(--kg-warning)]/30 bg-[var(--kg-warning)]/10'
         : kind === 'condition'
           ? 'text-[var(--kg-primary)] border-[var(--kg-primary)]/30 bg-[var(--kg-primary)]/10'
@@ -147,8 +148,9 @@ export function WorkflowInspector({
   )
   const isTrigger = selected === TRIGGER_ID
   const badgeKind = isTrigger ? 'trigger' : step ? paletteKind(step) : null
+  const triggerMode = workflow.trigger.schedule ? 'schedule' : 'command'
   const headline = isTrigger
-    ? workflow.trigger.command || t('workflow.editor.trigger_pick')
+    ? workflow.trigger.schedule || workflow.trigger.command || t('workflow.editor.trigger_pick')
     : step?.title || step?.id || t('workflow.editor.inspector_empty')
 
   return (
@@ -168,15 +170,56 @@ export function WorkflowInspector({
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
           {isTrigger ? (
             <>
-              <p className="text-xs leading-relaxed text-[var(--kg-text-muted)]">{t('workflow.editor.trigger_explainer')}</p>
-              <Field label={t('workflow.editor.trigger_command')} hint={t('workflow.editor.hint_trigger_command')}>
-                <SearchableCombobox
-                  options={commands}
-                  value={workflow.trigger.command}
-                  onChange={(command) => patch({ ...workflow, trigger: { command } })}
-                  placeholder={t('workflow.editor.trigger_command_ph')}
-                />
-              </Field>
+              <p className="text-xs leading-relaxed text-[var(--kg-text-muted)]">
+                {triggerMode === 'schedule' ? t('workflow.editor.trigger_schedule_explainer') : t('workflow.editor.trigger_explainer')}
+              </p>
+              <SelectField
+                label={t('workflow.editor.trigger_mode')}
+                hint={t('workflow.editor.hint_trigger_mode')}
+                value={triggerMode}
+                onChange={(mode) =>
+                  patch({
+                    ...workflow,
+                    trigger:
+                      mode === 'schedule'
+                        ? { schedule: workflow.trigger.schedule || '0 9 * * 1', as: workflow.trigger.as || 'role:manager' }
+                        : { command: workflow.trigger.command || '' },
+                  })
+                }
+                options={[
+                  { value: 'command', label: t('workflow.editor.trigger_mode_command') },
+                  { value: 'schedule', label: t('workflow.editor.trigger_mode_schedule') },
+                ]}
+              />
+              {triggerMode === 'schedule' ? (
+                <>
+                  <Field label={t('workflow.jobs.schedule')} hint={t('workflow.editor.hint_trigger_schedule')}>
+                    <Input
+                      value={workflow.trigger.schedule ?? ''}
+                      onChange={(e) => patch({ ...workflow, trigger: { ...workflow.trigger, schedule: e.target.value } })}
+                    />
+                  </Field>
+                  <div className="col-span-full">
+                    <AudiencePicker
+                      label={t('workflow.jobs.as')}
+                      hint={t('workflow.editor.hint_trigger_as')}
+                      value={workflow.trigger.as ?? ''}
+                      onChange={(as) => patch({ ...workflow, trigger: { schedule: workflow.trigger.schedule, as } })}
+                      roles={roles}
+                      users={users}
+                    />
+                  </div>
+                </>
+              ) : (
+                <Field label={t('workflow.editor.trigger_command')} hint={t('workflow.editor.hint_trigger_command')}>
+                  <SearchableCombobox
+                    options={commands}
+                    value={workflow.trigger.command ?? ''}
+                    onChange={(command) => patch({ ...workflow, trigger: { command } })}
+                    placeholder={t('workflow.editor.trigger_command_ph')}
+                  />
+                </Field>
+              )}
             </>
           ) : step ? (
             <>
@@ -270,6 +313,117 @@ export function WorkflowInspector({
                   </Field>
                 </div>
               </details>
+            </InspectorSection>
+          ) : null}
+          {isJobStep(step) ? (
+            <InspectorSection title={t('workflow.editor.section_job')} hint={t('workflow.editor.hint_job')}>
+              <Field label={t('workflow.jobs.schedule')} hint={t('workflow.editor.hint_job_schedule')}>
+                <Input
+                  value={step.schedule ?? ''}
+                  placeholder="0 9 * * 1-5"
+                  onChange={(e) => patchStep(step.id, { ...step, schedule: e.target.value || undefined })}
+                />
+              </Field>
+              <Field label={t('workflow.jobs.named')} hint={t('workflow.editor.hint_job_name')}>
+                <Input
+                  value={step.job ?? ''}
+                  onChange={(e) => patchStep(step.id, { ...step, job: e.target.value || undefined })}
+                />
+              </Field>
+              <label className="flex items-center gap-2 text-sm text-[var(--kg-text)]">
+                <input
+                  type="checkbox"
+                  checked={Boolean(step.persist)}
+                  onChange={(e) => patchStep(step.id, { ...step, persist: e.target.checked || undefined })}
+                />
+                {t('workflow.editor.job_persist')}
+              </label>
+              <SelectField
+                label={t('workflow.editor.signal')}
+                hint={t('workflow.editor.hint_job_signal')}
+                value={step.signal || 'none'}
+                onChange={(signal) =>
+                  patchStep(step.id, { ...step, signal: signal === 'none' ? undefined : signal })
+                }
+                options={[
+                  { value: 'none', label: t('workflow.editor.job_signal_none') },
+                  { value: 'approval', label: 'approval' },
+                  { value: 'resume', label: 'resume' },
+                ]}
+              />
+              {step.job ? null : (
+                <>
+                  <SelectField
+                    label={t('workflow.editor.action_mode')}
+                    value={step.workflow ? 'workflow' : step.query ? 'query' : step.command ? 'command' : 'notify'}
+                    onChange={(mode) => {
+                      const cleared = {
+                        ...step,
+                        command: undefined,
+                        query: undefined,
+                        workflow: undefined,
+                        to: undefined,
+                        message: undefined,
+                      }
+                      if (mode === 'notify') patchStep(step.id, { ...cleared, to: 'role:manager', message: '' })
+                      else if (mode === 'query') patchStep(step.id, { ...cleared, query: '' })
+                      else if (mode === 'workflow') patchStep(step.id, { ...cleared, workflow: '' })
+                      else patchStep(step.id, { ...cleared, command: '' })
+                    }}
+                    options={['notify', 'command', 'query', 'workflow'].map((mode) => ({
+                      value: mode,
+                      label: t(`workflow.jobs.action_${mode}`),
+                    }))}
+                  />
+                  {step.command != null || step.query != null || step.workflow != null ? (
+                    <Field
+                      label={t('workflow.editor.command')}
+                      className="sm:col-span-2"
+                    >
+                      <Input
+                        value={step.command ?? step.query ?? step.workflow ?? ''}
+                        onChange={(e) =>
+                          patchStep(step.id, {
+                            ...step,
+                            command: step.command != null ? e.target.value : undefined,
+                            query: step.query != null ? e.target.value : undefined,
+                            workflow: step.workflow != null ? e.target.value : undefined,
+                          })
+                        }
+                      />
+                    </Field>
+                  ) : (
+                    <>
+                      <div className="col-span-full">
+                        <AudiencePicker
+                          label={t('workflow.editor.to')}
+                          value={step.to ?? ''}
+                          onChange={(to) => patchStep(step.id, { ...step, to })}
+                          roles={roles}
+                          users={users}
+                        />
+                      </div>
+                      <Field label={t('workflow.editor.message')} className="sm:col-span-2">
+                        <Input
+                          value={step.message ?? ''}
+                          onChange={(e) => patchStep(step.id, { ...step, message: e.target.value })}
+                        />
+                      </Field>
+                    </>
+                  )}
+                </>
+              )}
+              {step.signal ? (
+                <div className="col-span-full">
+                  <AudiencePicker
+                    label={t('workflow.editor.assignees')}
+                    value={step.assignees ?? ''}
+                    onChange={(assignees) => patchStep(step.id, { ...step, assignees })}
+                    roles={roles}
+                    users={users}
+                  />
+                </div>
+              ) : null}
             </InspectorSection>
           ) : null}
           {isWaitStep(step) ? (

@@ -11,6 +11,7 @@ depends:
   - billing
 uses:
   - workflow.engine
+  - jobs.engine
 autoInstall: true
 
 nav:
@@ -39,6 +40,11 @@ queries:
 
 commands:
   - { name: submitRequest, create: purchase_request }
+jobs:
+  - name: nudgePending
+    schedule: "0 9 * * 1-5"
+    to: role:manager
+    message: Purchase requests are still waiting
 workflows:
   - name: purchaseApproval
     trigger:
@@ -111,6 +117,19 @@ workflows:
         type: notify
         to: role:manager
         message: Receipt and invoice drafted
+  - name: approvalReminder
+    trigger:
+      schedule: "0 9 * * 1"
+      as: role:manager
+    steps:
+      - id: remind
+        type: job
+        schedule: "0 9 * * 1-5"
+        persist: true
+        signal: approval
+        assignees: role:manager
+        to: role:manager
+        message: Approval still waiting
 
 views:
   - name: Requests

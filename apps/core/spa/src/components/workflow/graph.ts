@@ -24,6 +24,8 @@ export function kindColor(kind: string): string {
       return 'var(--kg-success)'
     case 'condition':
       return 'var(--kg-primary)'
+    case 'job':
+      return 'var(--kg-warning)'
     default:
       return 'var(--kg-border-strong)'
   }
@@ -63,6 +65,10 @@ export function stepDetail(step: WfStep): string {
   }
   if (step.type === 'query') return step.query || 'query'
   if (step.type === 'command') return step.command || 'command'
+  if (step.type === 'job') {
+    const when = step.schedule?.trim() || step.job?.trim() || 'job'
+    return step.persist ? `${when} · persist` : when
+  }
   return step.type
 }
 
@@ -115,7 +121,7 @@ export function buildCanvas(workflow: Wf | null, selected: string): { nodes: Flo
       position: nodePosition(workflow, TRIGGER_ID, 0),
       data: {
         kind: 'trigger',
-        title: workflow.trigger.command?.trim() || workflow.name || '…',
+        title: workflow.trigger.schedule?.trim() || workflow.trigger.command?.trim() || workflow.name || '…',
         detail: '',
         active: selected === TRIGGER_ID,
       },
@@ -195,7 +201,7 @@ export function structureKey(workflow: Wf | null): string {
   if (!workflow) return ''
   return JSON.stringify({
     name: workflow.name,
-    trigger: workflow.trigger.command,
+    trigger: workflow.trigger,
     steps: workflow.steps,
     edges: resolvedEdges(workflow),
     layout: workflow.flow?.layout,

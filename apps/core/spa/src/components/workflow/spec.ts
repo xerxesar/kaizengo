@@ -43,11 +43,22 @@ export type WfStep = {
   /** JSON-encoded polish domain (Custom criteria). */
   criteria?: string
   join?: 'all' | 'any'
+  job?: string
+  schedule?: string
+  workflow?: string
+  as?: string
+  persist?: boolean
+}
+
+export type WfTrigger = {
+  command?: string
+  schedule?: string
+  as?: string
 }
 
 export type Wf = {
   name: string
-  trigger: { command: string }
+  trigger: WfTrigger
   record?: WfRecord
   flow?: WfFlow
   steps: WfStep[]
@@ -74,12 +85,16 @@ export function workflowsYAML(workflows: Wf[]): string {
 }
 
 export function normalizeWorkflow(raw: unknown): Wf {
-  const w = (raw ?? {}) as Partial<Wf> & { trigger?: { command?: string }; steps?: unknown[] }
+  const w = (raw ?? {}) as Partial<Wf> & { trigger?: WfTrigger; steps?: unknown[] }
   const record = normalizeRecord((w as { record?: unknown }).record)
   const flow = normalizeFlow((w as { flow?: unknown }).flow)
   return {
     name: String(w.name ?? ''),
-    trigger: { command: String(w.trigger?.command ?? '') },
+    trigger: {
+      command: text(w.trigger?.command),
+      schedule: text(w.trigger?.schedule),
+      as: text(w.trigger?.as),
+    },
     record,
     flow,
     steps: Array.isArray(w.steps) ? w.steps.map(normalizeStep) : [],
@@ -156,6 +171,7 @@ function criteriaForYaml(raw: string | undefined): unknown | undefined {
 function canonicalStep(type: string, signal?: string): { type: string; signal?: string } {
   const name = type.trim()
   if (name === 'hold') return { type: 'hold', signal: signal?.trim() || 'resume' }
+  if (name === 'job') return { type: 'job', signal: signal?.trim() || undefined }
   return { type: name }
 }
 
@@ -183,6 +199,11 @@ function normalizeStep(raw: unknown): WfStep {
     value: s.value != null ? String(s.value) : undefined,
     criteria: normalizeCriteriaRaw(s.criteria),
     join: join === 'any' ? 'any' : join === 'all' ? 'all' : undefined,
+    job: text(s.job),
+    schedule: text(s.schedule),
+    workflow: text(s.workflow),
+    as: text(s.as),
+    persist: s.persist ? true : undefined,
   }
 }
 
@@ -199,9 +220,13 @@ function compact(w: Wf): Wf {
       }
     : undefined
   const flow = compactFlow(w)
+  const schedule = w.trigger.schedule?.trim()
+  const trigger: WfTrigger = schedule
+    ? { schedule, as: w.trigger.as?.trim() || undefined }
+    : { command: w.trigger.command?.trim() || '' }
   return {
     name: w.name.trim(),
-    trigger: { command: w.trigger.command.trim() },
+    trigger,
     record,
     flow,
     steps: w.steps.map((s) => {
@@ -209,11 +234,15 @@ function compact(w: Wf): Wf {
       const step: WfStep = { id: s.id.trim(), type: kind.type }
       if (s.title?.trim()) step.title = s.title.trim()
       if (kind.signal) step.signal = kind.signal
-      if (s.to?.trim()) step.to = s.to.trim()
+      const namedJob = s.job?.trim()
+      if (!namedJob) {
+        if (s.to?.trim()) step.to = s.to.trim()
+        if (s.command?.trim()) step.command = s.command.trim()
+        if (s.query?.trim()) step.query = s.query.trim()
+        if (s.message?.trim()) step.message = s.message.trim()
+        if (s.workflow?.trim()) step.workflow = s.workflow.trim()
+      }
       if (s.assignees?.trim()) step.assignees = s.assignees.trim()
-      if (s.command?.trim()) step.command = s.command.trim()
-      if (s.query?.trim()) step.query = s.query.trim()
-      if (s.message?.trim()) step.message = s.message.trim()
       if (s.status?.trim()) step.status = s.status.trim()
       if (s.args && Object.keys(s.args).length > 0) step.args = s.args
       if (s.field?.trim()) step.field = s.field.trim()
@@ -222,6 +251,10 @@ function compact(w: Wf): Wf {
       const criteria = criteriaForYaml(s.criteria)
       if (criteria !== undefined) step.criteria = criteria
       if (s.join === 'any') step.join = 'any'
+      if (namedJob) step.job = namedJob
+      if (s.schedule?.trim()) step.schedule = s.schedule.trim()
+      if (s.as?.trim()) step.as = s.as.trim()
+      if (s.persist) step.persist = true
       return step
     }),
   }

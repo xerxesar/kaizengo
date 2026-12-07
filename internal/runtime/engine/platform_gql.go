@@ -273,6 +273,28 @@ func RegisterPlatformAPI(host *module.Host, doms *Domains) {
 		},
 	})
 
+	host.GQL.RegisterMutation("platformSetJobs", &graphql.Field{
+		Type:        graphql.NewNonNull(resultType),
+		Description: "Replace jobs on the current domain tip and apply that document. Other sections stay as stored.",
+		Args: graphql.FieldConfigArgument{
+			"app":    &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+			"jobs":   &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String), Description: "YAML sequence of job documents"},
+			"dryRun": &graphql.ArgumentConfig{Type: graphql.Boolean},
+		},
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			dryRun, _ := p.Args["dryRun"].(bool)
+			if err := require(p, writeAction(dryRun, acl.ActUpdate)); err != nil {
+				return nil, err
+			}
+			body, _ := p.Args["jobs"].(string)
+			res, err := doms.SetJobs(p.Context, appArg(p), body, ApplyOptions{DryRun: dryRun})
+			if err != nil {
+				return nil, err
+			}
+			return resultMap(*res), nil
+		},
+	})
+
 	host.GQL.RegisterMutation("platformSetWorkflows", &graphql.Field{
 		Type:        graphql.NewNonNull(resultType),
 		Description: "Replace workflows on the current domain tip and apply that document. Other sections stay as stored.",

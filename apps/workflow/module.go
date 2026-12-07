@@ -2,10 +2,12 @@ package workflow
 
 import (
 	"context"
+	"time"
 
 	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/host/auth"
 	"kaizengo/internal/host/module"
+	"kaizengo/internal/platform/job"
 	wf "kaizengo/internal/platform/workflow"
 	"kaizengo/internal/runtime/engine"
 
@@ -15,14 +17,17 @@ import (
 func init() {
 	module.Register(engine.New(engine.Options{
 		AppName: "workflow",
-		Version: "0.1.3",
+		Version: "0.2.0",
 		Setup: func(host *module.Host, _ *engine.EventsSetup) error {
 			registerAPI(host)
 			spec, err := appspec.LoadApp("workflow")
 			if err != nil {
 				return err
 			}
-			return registerRunModels(host, spec)
+			if err := registerRunModels(host, spec); err != nil {
+				return err
+			}
+			return registerJobModels(host, spec)
 		},
 	}))
 }
@@ -187,6 +192,41 @@ func registerAPI(host *module.Host) {
 			return true, nil
 		},
 	})
+	jobRunType := graphql.NewObject(graphql.ObjectConfig{
+		Name: "JobRun",
+		Fields: graphql.Fields{
+			"id":        mapField("id", graphql.NewNonNull(graphql.ID)),
+			"app":       mapField("app", graphql.NewNonNull(graphql.String)),
+			"job":       mapField("job", graphql.NewNonNull(graphql.String)),
+			"status":    mapField("status", graphql.NewNonNull(graphql.String)),
+			"error":     mapField("error", graphql.String),
+			"manual":    mapField("manual", graphql.Boolean),
+			"createdAt": mapField("createdAt", graphql.String),
+		},
+	})
+	host.GQL.RegisterMutation("jobRun", &graphql.Field{
+		Type:        graphql.NewNonNull(jobRunType),
+		Description: "Run a job now as the signed-in user. Does not move its schedule.",
+		Args: graphql.FieldConfigArgument{
+			"app":  &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+			"name": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+		},
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return resolveJobRun(p, host, true)
+		},
+	})
+	host.GQL.RegisterMutation("jobEnqueue", &graphql.Field{
+		Type:        graphql.NewNonNull(jobRunType),
+		Description: "Enqueue a background run as the signed-in user. Does not move a schedule.",
+		Args: graphql.FieldConfigArgument{
+			"app":  &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+			"name": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+		},
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return resolveJobRun(p, host, false)
+		},
+	})
+
 	host.GQL.RegisterMutation("workflowMarkAllRead", &graphql.Field{
 		Type: graphql.NewNonNull(graphql.Boolean),
 		Args: graphql.FieldConfigArgument{
@@ -204,6 +244,33 @@ func registerAPI(host *module.Host) {
 			return true, nil
 		},
 	})
+}
+
+func resolveJobRun(p graphql.ResolveParams, host *module.Host, manual bool) (any, error) {
+	pr, err := auth.MustPrincipal(p.Context)
+	if err != nil {
+		return nil, err
+	}
+	rt, err := job.FromHost(host)
+	if err != nil {
+		return nil, err
+	}
+	appName, _ := p.Args["app"].(string)
+	name, _ := p.Args["name"].(string)
+	var run job.Run
+	if manual {
+		run, err = rt.RunNow(p.Context, pr.OrgID, pr.UserID, appName, name)
+	} else {
+		run, err = rt.Enqueue(p.Context, pr.OrgID, pr.UserID, appName, name)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{
+		"id": run.ID, "app": run.App, "job": run.Job, "status": run.Status,
+		"error": run.Error, "manual": run.Manual,
+		"createdAt": run.CreatedAt.UTC().Format(time.RFC3339),
+	}, nil
 }
 
 func runtimeFor(ctx context.Context, host *module.Host) (*wf.Runtime, *auth.Principal, error) {

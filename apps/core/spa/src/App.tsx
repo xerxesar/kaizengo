@@ -313,7 +313,7 @@ function Shell() {
                 onClick={() => openTerminal({ toggleFullscreen: true })}
               />
               <span className="user-name">{user.name}</span>
-              {user.roles.includes('admin') ? (
+              {user.roles?.includes('admin') ? (
                 <span className="admin-badge">{t('shell.admin')}</span>
               ) : null}
               <Button

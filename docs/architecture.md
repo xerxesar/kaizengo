@@ -156,6 +156,7 @@ The command grammar is implemented once, on the server (`internal/runtime/shell`
 | `domain export [app …]` / `import <<EOF … EOF` | Back up / restore tips |
 | `plugins` | Loaded gRPC plugins |
 | `workflow runs` / `show` / `notifications` / `approve` | Durable runs and approval ack |
+| `job runs` / `show` / `run <app.name>` | Job occurrences and a manual run |
 | `gql <document>` | Raw GraphQL (power users) |
 
 Values are coerced by the argument's GraphQL type (`count=3`, `done=true`, `tags=a,b` or `tags=["a","b"]`, input objects as JSON); quote values with spaces (`message="hello world"`).
@@ -212,4 +213,5 @@ Plugins a customer installed are pinned on that database (path and version) and 
 - The UI is React; there is no event store (direct SQL writes through the engine).
 - A platform release is one binary (plus the plugin binaries it loads) and the databases that have accepted it. Per-app versions label code and record install membership; they do not select which binary serves a database.
 - Customers accept a release per database. Until they do, that database stays on the previous process. Rollback restores that database's snapshot and routes it back.
-- Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/workflow` is the run and approval surface. Sample processes are compiled apps (`procure`, `inventory`, `billing`), not dynamic domains.
+- Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/workflow` is the Automation surface (workflow runs and job definitions). Sample processes are compiled apps (`procure`, `inventory`, `billing`), not dynamic domains.
+- Jobs live in `kaizengo.job_schedule` and `kaizengo.job_run`. Definitions are `jobs:` on the owning app. A schedule that passes while the process is down is a failed run (`job failed to start on time, you can run it manually now`) and is not executed late.

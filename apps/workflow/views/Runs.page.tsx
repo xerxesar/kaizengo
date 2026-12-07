@@ -3,21 +3,26 @@ import { Button } from '@/components/ui/button'
 import { KAppStatus, SpecLayout, useScreenRecordOptional } from '@/k'
 import { gqlFetch, t } from '@/lib'
 
-/** Approve, reject, or resume the selected run when this user is an assignee. */
+/** Approve, reject, or resume the open run when this user is an assignee. */
 export default function Runs() {
+  const screen = useScreenRecordOptional()
+  useEffect(() => {
+    if (!screen) return
+    return screen.registerDialogFooter('workflow.run', (dialog) => <RunDecision id={dialog.id} />)
+  }, [screen])
+
   return (
     <>
       <p className="mb-2 px-4 pt-4 text-sm text-[var(--kg-text-muted)]">{t('workflow.runs.subtitle')}</p>
-      <RunDecision />
       <SpecLayout />
       <KAppStatus />
     </>
   )
 }
 
-function RunDecision() {
+function RunDecision({ id }: { id: string }) {
   const screen = useScreenRecordOptional()
-  const selected = screen?.selectedId('workflow.run') ?? ''
+  const selected = id.trim()
   const [canApprove, setCanApprove] = useState(false)
   const [signal, setSignal] = useState('approval')
   const [busy, setBusy] = useState(false)
@@ -70,7 +75,7 @@ function RunDecision() {
   }
 
   return (
-    <div className="mx-4 my-[var(--kg-space-04)] flex flex-wrap items-center justify-between gap-3 rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-[var(--kg-text)]">{t('workflow.runs.waiting')}</p>
       <div className="flex gap-2">
         <Button size="sm" disabled={busy} onClick={() => void decide('approved')}>

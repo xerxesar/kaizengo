@@ -103,6 +103,7 @@ func MergeThreeWayOpts(ancestor, ours, theirs AppSpec, opts MergeOpts) (MergeRes
 	out.Menus, conflicts = mergeKeyed3("menus", ancestor.Menus, ours.Menus, theirs.Menus, opts, anc, conflicts, func(m MenuSpec) string { return m.ID })
 	out.Queries, conflicts = mergeKeyed3("queries", ancestor.Queries, ours.Queries, theirs.Queries, opts, anc, conflicts, func(q QuerySpec) string { return q.Name })
 	out.Commands, conflicts = mergeKeyed3("commands", ancestor.Commands, ours.Commands, theirs.Commands, opts, anc, conflicts, func(c CommandSpec) string { return c.Name })
+	out.Jobs, conflicts = mergeKeyed3("jobs", ancestor.Jobs, ours.Jobs, theirs.Jobs, opts, anc, conflicts, func(j JobSpec) string { return j.Name })
 	out.Workflows, conflicts = mergeKeyed3("workflows", ancestor.Workflows, ours.Workflows, theirs.Workflows, opts, anc, conflicts, func(w WorkflowSpec) string { return w.Name })
 	out.Locales, conflicts = mergeKeyed3("locales", ancestor.Locales, ours.Locales, theirs.Locales, opts, anc, conflicts, func(l LocaleSpec) string { return l.ID })
 	out.Exports.Menus, conflicts = mergeKeyed3("exports.menus", ancestor.Exports.Menus, ours.Exports.Menus, theirs.Exports.Menus, opts, anc, conflicts, func(m MenuExtendSpec) string { return m.App + "/" + m.ID })
@@ -157,7 +158,7 @@ func firstNonEmpty(vals ...string) string {
 func hasAncestorDoc(a AppSpec) bool {
 	return a.Name != "" || a.Title != "" || a.Summary != "" ||
 		len(a.Models) > 0 || len(a.Views) > 0 || len(a.Menus) > 0 ||
-		len(a.Queries) > 0 || len(a.Commands) > 0 || len(a.Workflows) > 0
+		len(a.Queries) > 0 || len(a.Commands) > 0 || len(a.Jobs) > 0 || len(a.Workflows) > 0
 }
 
 func pick3(path, ancestor, ours, theirs string, opts MergeOpts, anc bool, conflicts []Conflict) (string, []Conflict) {
