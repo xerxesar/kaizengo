@@ -8,7 +8,7 @@ export default function JobRuns() {
   const screen = useScreenRecordOptional()
   useEffect(() => {
     if (!screen) return
-    return screen.registerDialogFooter('workflow.job_run', (dialog) => <JobRunNow id={dialog.id} />)
+    return screen.registerDialogFooter('automation.job_run', (dialog) => <JobRunNow id={dialog.id} />)
   }, [screen])
 
   return (
@@ -33,12 +33,12 @@ function JobRunNow({ id }: { id: string }) {
       return
     }
     let cancel = false
-    gqlFetch<{ workflowJobRun: { app: string; job: string; status: string; error?: string | null } | null }>(
-      `query ($id: ID!) { workflowJobRun(id: $id) { app job status error } }`,
+    gqlFetch<{ automationJobRun: { app: string; job: string; status: string; error?: string | null } | null }>(
+      `query ($id: ID!) { automationJobRun(id: $id) { app job status error } }`,
       { id: selected },
     )
       .then((data) => {
-        if (!cancel) setRow(data.workflowJobRun)
+        if (!cancel) setRow(data.automationJobRun)
       })
       .catch((e: unknown) => {
         if (!cancel) setError(e instanceof Error ? e.message : String(e))

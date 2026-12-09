@@ -80,7 +80,15 @@ async function invokeCommand(field: string, args: Record<string, unknown>) {
   )
 }
 
-export function useKViewActions(ownerApp: string, actions: ModelViewAction[] | null | undefined) {
+type UseKViewActionsOptions = {
+  onError?: (message: string) => void
+}
+
+export function useKViewActions(
+  ownerApp: string,
+  actions: ModelViewAction[] | null | undefined,
+  options?: UseKViewActionsOptions,
+) {
   const screen = useScreenRecordOptional()
   const i18n = getI18n()
   const [busyId, setBusyId] = useState('')
@@ -94,10 +102,17 @@ export function useKViewActions(ownerApp: string, actions: ModelViewAction[] | n
     const id = action.id?.trim() || action.command
     setBusyId(id)
     try {
-      const ref = resolveCommand(ownerApp, action.command)
+      const app = ownerApp.trim()
+      if (!app) {
+        throw new Error('action owner app is missing')
+      }
+      const ref = resolveCommand(app, action.command)
       const args = buildActionArgs(record, action)
       await invokeCommand(ref.field, args)
       screen?.notifyDataChanged()
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      options?.onError?.(message)
     } finally {
       setBusyId('')
     }

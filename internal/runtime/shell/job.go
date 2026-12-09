@@ -8,22 +8,22 @@ func cmdJob(s *session, args []string) (string, any, error) {
 	}
 	switch args[0] {
 	case "runs":
-		data, err := s.ex.Exec(s.ctx, `query { workflowJobRuns { id app job status error manual } }`, nil)
+		data, err := s.ex.Exec(s.ctx, `query { automationJobRuns { id app job status error manual } }`, nil)
 		if err != nil {
 			return "", nil, err
 		}
-		return formatValue(data["workflowJobRuns"], nil), data["workflowJobRuns"], nil
+		return formatValue(data["automationJobRuns"], nil), data["automationJobRuns"], nil
 	case "show":
 		if len(args) < 2 {
 			return "", nil, fmt.Errorf("usage: job show <id>")
 		}
 		data, err := s.ex.Exec(s.ctx, `query ($id: ID!) {
-			workflowJobRun(id: $id) { id app job status error manual scheduledFor createdAt }
+			automationJobRun(id: $id) { id app job status error manual scheduledFor createdAt }
 		}`, map[string]any{"id": args[1]})
 		if err != nil {
 			return "", nil, err
 		}
-		return formatValue(data["workflowJobRun"], nil), data["workflowJobRun"], nil
+		return formatValue(data["automationJobRun"], nil), data["automationJobRun"], nil
 	case "run":
 		if len(args) < 2 {
 			return "", nil, fmt.Errorf("usage: job run <app.name>")

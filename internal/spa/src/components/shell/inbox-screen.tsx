@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { KAppStatus, SpecLayout, SpecScreenOverridesProvider, useScreenRecordOptional } from '@/k'
-import { markInboxAllRead, t, type InboxKind } from '@/lib'
+import { markInboxAllRead, t, useInboxSelection, type InboxKind } from '@/lib'
 
 function MarkAllReadButton({ kind }: { kind: InboxKind }) {
   const screenRecord = useScreenRecordOptional()
@@ -27,6 +27,16 @@ function MarkAllReadButton({ kind }: { kind: InboxKind }) {
 
 /** Mail or notifications menu screen with a mark-all-read control on the list. */
 export function InboxMenuScreen({ kind }: { kind: InboxKind }) {
+  const screenRecord = useScreenRecordOptional()
+  const modelRef = kind === 'mail' ? 'home.mail' : 'home.notification'
+  const formView = kind === 'mail' ? 'Mail.form' : 'Notifications.form'
+  const [selected] = useInboxSelection(kind)
+
+  useEffect(() => {
+    if (!selected || !screenRecord) return
+    screenRecord.openRecord(modelRef, selected, { view: formView, open: 'inline' })
+  }, [selected, screenRecord, modelRef, formView])
+
   const overrides = useMemo(
     () => ({ list: { headerExtra: <MarkAllReadButton kind={kind} /> } }),
     [kind],

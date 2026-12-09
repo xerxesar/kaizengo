@@ -163,6 +163,15 @@ func (s *PGStore) DeleteWorkflowRun(ctx context.Context, workflowRunID string) e
 	return err
 }
 
+func (s *PGStore) DismissWorkflowRuns(ctx context.Context, workflowRunID, errText string) error {
+	_, err := s.pool.Exec(ctx, `
+		UPDATE kaizengo.job_run
+		SET status = $1, error = $2, finished_at = NOW()
+		WHERE workflow_run_id = $3 AND status = $4`,
+		RunDismissed, errText, workflowRunID, RunRunning)
+	return err
+}
+
 func (s *PGStore) CreateRun(ctx context.Context, run Run) error {
 	if run.ID == "" {
 		run.ID = uuid.NewString()

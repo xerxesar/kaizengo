@@ -54,6 +54,7 @@ export type KTableViewProps<T extends Record<string, unknown> = ModelRecord> = {
   keyOf?: (row: T) => string
   onRowClick?: (row: T, event?: NavClick) => void
   selectedRowKey?: string
+  rowClassName?: (row: T) => string | undefined
   className?: string
   type?: 'full' | 'compact' | 'simple'
   rowContextMenuItems?: (row: T) => KContextMenuItem[]
@@ -165,6 +166,7 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
             <SimpleListItemButton
               selected={selected}
               interactive={Boolean(props.onRowClick)}
+              className={props.rowClassName?.(row)}
               onClick={(e) => props.onRowClick?.(row, e)}
               onAuxClick={(e) => props.onRowClick?.(row, e)}
             >
@@ -236,6 +238,7 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
               const dataRow = (
                 <TableRow
                   selected={selected}
+                  className={props.rowClassName?.(row)}
                   {...(props.onRowClick
                     ? tableInteractiveRowProps((e) => props.onRowClick?.(row, e))
                     : {})}

@@ -107,7 +107,7 @@ func linksForNotify(run Run) []RecordLink {
 	return LinksForRun(run)
 }
 
-func (rt *Runtime) deliver(ctx context.Context, run Run, stepKey, kind, status, audience, message string) error {
+func (rt *Runtime) deliver(ctx context.Context, run Run, stepKey, kind, status, audience, message string, sendMail bool) error {
 	status = NoteStatusFor(kind, status)
 	env := bindEnv{input: run.Input, context: run.Context, outputs: nil}
 	users, err := rt.resolveAudience(ctx, run.OrgID, audience, env)
@@ -133,11 +133,13 @@ func (rt *Runtime) deliver(ctx context.Context, run Run, stepKey, kind, status, 
 		}); err != nil {
 			return err
 		}
-		if err := rt.store.SaveMail(ctx, Mail{
-			OrgID: run.OrgID, UserID: uid, RunID: run.ID,
-			Subject: subject, Body: message,
-		}); err != nil {
-			return err
+		if sendMail {
+			if err := rt.store.SaveMail(ctx, Mail{
+				OrgID: run.OrgID, UserID: uid, RunID: run.ID,
+				Subject: subject, Body: message,
+			}); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

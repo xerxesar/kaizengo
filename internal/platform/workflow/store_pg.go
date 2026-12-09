@@ -399,6 +399,23 @@ func (s *PGStore) MarkRead(ctx context.Context, orgID, userID, kind, id string) 
 	return err
 }
 
+func (s *PGStore) UpdateStepOutput(ctx context.Context, runID, stepID string, output map[string]any) error {
+	raw, err := json.Marshal(output)
+	if err != nil {
+		return err
+	}
+	tag, err := s.pool.Exec(ctx, `
+		UPDATE kaizengo.workflow_step SET output = $1 WHERE id = $2 AND run_id = $3`,
+		raw, stepID, runID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("workflow step %s not found", stepID)
+	}
+	return nil
+}
+
 func (s *PGStore) CancelActiveSteps(ctx context.Context, runID, runStatus, errText string) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {

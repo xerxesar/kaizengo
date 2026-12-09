@@ -11,12 +11,13 @@ const (
 	JobRunStatusRunning   JobRunStatus = "running"
 	JobRunStatusSucceeded JobRunStatus = "succeeded"
 	JobRunStatusFailed    JobRunStatus = "failed"
+	JobRunStatusDismissed JobRunStatus = "dismissed"
 )
 
 // Valid reports whether v is a known JobRunStatus value.
 func (v JobRunStatus) Valid() bool {
 	switch v {
-	case JobRunStatusRunning, JobRunStatusSucceeded, JobRunStatusFailed:
+	case JobRunStatusRunning, JobRunStatusSucceeded, JobRunStatusFailed, JobRunStatusDismissed:
 		return true
 	default:
 		return false

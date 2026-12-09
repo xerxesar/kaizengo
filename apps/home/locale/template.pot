@@ -191,10 +191,6 @@ msgid "shell.home"
 msgstr ""
 
 #: app.yaml
-msgid "shell.inbox.approve_request"
-msgstr ""
-
-#: app.yaml
 msgid "shell.inbox.context"
 msgstr ""
 
@@ -204,10 +200,6 @@ msgstr ""
 
 #: app.yaml views/Home.page.tsx
 msgid "shell.inbox.notifications"
-msgstr ""
-
-#: app.yaml
-msgid "shell.inbox.reject_request"
 msgstr ""
 
 #: views/Home.page.tsx

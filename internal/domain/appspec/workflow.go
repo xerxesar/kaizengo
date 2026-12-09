@@ -76,6 +76,8 @@ type WorkflowStepSpec struct {
 	Workflow string `yaml:"workflow,omitempty"`
 	As       string `yaml:"as,omitempty"`
 	Persist  bool   `yaml:"persist,omitempty"`
+	// SendMail also writes a Home mail row for notify steps and inline job notify (default false).
+	SendMail bool `yaml:"sendMail,omitempty"`
 }
 
 // Kind returns the step type: notify, hold, command, query, condition, or job.
@@ -257,7 +259,7 @@ func jobFromStep(step WorkflowStepSpec) JobSpec {
 	return JobSpec{
 		Name: step.ID, Schedule: step.Schedule, As: step.As,
 		Command: step.Command, Query: step.Query, Workflow: step.Workflow,
-		To: step.To, Message: step.Message, Level: step.Level,
+		To: step.To, Message: step.Message, Level: step.Level, SendMail: step.SendMail,
 	}
 }
 

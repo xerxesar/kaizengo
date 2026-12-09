@@ -166,6 +166,8 @@ func (a *App) mountCQRS(host *module.Host, spec appspec.AppSpec) error {
 	if !spec.HasCQRS() {
 		return nil
 	}
+	// Package init() may register handlers after engine.New (file order); refresh before mount.
+	applyRegisteredHandlers(a)
 	if err := registerCQRS(host, spec, a.models, a.handlersFor(host, spec), a.base); err != nil {
 		return fmt.Errorf("%s cqrs: %w", a.opts.AppName, err)
 	}

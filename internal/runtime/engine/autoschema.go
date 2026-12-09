@@ -79,6 +79,9 @@ func ensureSchema(ctx context.Context, pool *pgxpool.Pool, schema string, spec a
 			}
 		}
 	}
+	if err := backfillUniqueCodeFields(ctx, pool, schema, spec); err != nil {
+		return fmt.Errorf("code backfill: %w", err)
+	}
 	for _, stmt := range relationDDL(schema, spec, created) {
 		if _, err := pool.Exec(ctx, stmt); err != nil {
 			return fmt.Errorf("relations: %w", err)

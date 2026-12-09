@@ -133,18 +133,6 @@ workflows:
         - from: waitApprove
           to: gateApproved
         - from: notifyHighx
-          to: gateApproved
-          offsets:
-            - 185.53614874504785
-            - 0
-            - 114.80939089228013
-        - from: notifyRoutine
-          to: gateApproved
-          offsets:
-            - 0
-            - 0
-            - 115.85590819824466
-        - from: notifyHighx
           to: waitApprove
         - from: notifyRoutine
           to: waitApprove

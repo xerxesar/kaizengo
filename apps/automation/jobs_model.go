@@ -2,6 +2,7 @@ package automation
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"kaizengo/internal/domain/appspec"
@@ -11,6 +12,26 @@ import (
 
 	"github.com/graphql-go/graphql"
 )
+
+func init() {
+	engine.RegisterCommandHandler("automation", "dismissJobRun", handleDismissJobRun)
+}
+
+func handleDismissJobRun(ctx engine.HandlerCtx, args map[string]any) (any, error) {
+	id := strings.TrimSpace(fmt.Sprint(args["id"]))
+	if id == "" || id == "<nil>" {
+		return nil, fmt.Errorf("id is required")
+	}
+	rt, err := job.FromHost(ctx.Host)
+	if err != nil {
+		return nil, err
+	}
+	run, err := rt.DismissRun(ctx.Context, ctx.OrgID, id)
+	if err != nil {
+		return nil, err
+	}
+	return jobRunRecord(run), nil
+}
 
 func registerJobModels(host *module.Host, spec appspec.AppSpec) error {
 	return engine.RegisterModel(host, spec, engine.RegisteredModel{

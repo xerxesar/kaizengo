@@ -603,6 +603,7 @@ export function KForm(props: Props) {
   const { renderForRecord: renderViewActions, hasForRecord } = useKViewActions(
     ownerApp,
     resolvedViewActions,
+    { onError: reportError },
   )
   const actionRecord =
     boundId && editing ? ({ ...draft, id: boundId } as Record<string, unknown>) : null

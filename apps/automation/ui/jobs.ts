@@ -10,6 +10,7 @@ export type JobDef = {
   to?: string
   message?: string
   level?: string
+  sendMail?: boolean
 }
 
 export type JobAction = 'command' | 'query' | 'workflow' | 'notify'
@@ -53,6 +54,7 @@ export function applyJobAction(job: JobDef, action: JobAction): JobDef {
         to: job.to || 'role:admin',
         message: job.message ?? '',
         level: job.level?.trim() || 'normal',
+        sendMail: job.sendMail,
       }
   }
 }
@@ -69,6 +71,7 @@ function normalizeJob(raw: unknown): JobDef {
     to: text(j.to),
     message: text(j.message),
     level: text(j.level),
+    sendMail: Boolean((j as { sendMail?: boolean }).sendMail),
   }
 }
 
@@ -82,6 +85,7 @@ function compactJob(job: JobDef): JobDef {
   if (job.to?.trim()) out.to = job.to.trim()
   if (job.message?.trim()) out.message = job.message.trim()
   if (job.level?.trim() && job.level.trim() !== 'normal') out.level = job.level.trim()
+  if (job.sendMail) out.sendMail = true
   return out
 }
 

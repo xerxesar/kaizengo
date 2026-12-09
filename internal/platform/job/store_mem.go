@@ -91,6 +91,21 @@ func (s *MemoryStore) DeleteStep(_ context.Context, workflowRunID, stepKey strin
 	return nil
 }
 
+func (s *MemoryStore) DismissWorkflowRuns(_ context.Context, workflowRunID, errText string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now()
+	for i := range s.runs {
+		if s.runs[i].WorkflowRunID != workflowRunID || s.runs[i].Status != RunRunning {
+			continue
+		}
+		s.runs[i].Status = RunDismissed
+		s.runs[i].Error = errText
+		s.runs[i].FinishedAt = now
+	}
+	return nil
+}
+
 func (s *MemoryStore) DeleteWorkflowRun(_ context.Context, workflowRunID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -395,6 +395,16 @@ export function WorkflowInspector({
                           onChange={(e) => patchStep(step.id, { ...step, message: e.target.value })}
                         />
                       </Field>
+                      <label className="col-span-full flex items-center gap-2 text-sm text-[var(--kg-text)]">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(step.sendMail)}
+                          onChange={(e) =>
+                            patchStep(step.id, { ...step, sendMail: e.target.checked || undefined })
+                          }
+                        />
+                        {t('workflow.jobs.send_mail')}
+                      </label>
                     </>
                   )}
                 </>
@@ -437,6 +447,16 @@ export function WorkflowInspector({
                   <Field label={t('workflow.editor.message')} hint={t('workflow.editor.hint_message')} className="sm:col-span-2">
                     <Input value={step.message ?? ''} onChange={(e) => patchStep(step.id, { ...step, message: e.target.value })} />
                   </Field>
+                  <label className="col-span-full flex items-center gap-2 text-sm text-[var(--kg-text)]">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(step.sendMail)}
+                      onChange={(e) =>
+                        patchStep(step.id, { ...step, sendMail: e.target.checked || undefined })
+                      }
+                    />
+                    {t('workflow.jobs.send_mail')}
+                  </label>
                 </>
               ) : (
                 <>

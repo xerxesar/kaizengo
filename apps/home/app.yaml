@@ -90,47 +90,28 @@ views:
   - name: Notifications
     path: views/Notifications.page.tsx
     layout:
-      direction: column
+      direction: row
+      resizable: true
       items:
-        - { component: list }
+        - { component: list, span: 2, size: 22rem }
+        - { component: form, span: 3 }
     components:
       - id: list
         kind: collection
         model: notification
         labelKey: shell.inbox.notifications
-        defaultView: table
-        views: [table]
+        defaultView: simple
+        views: [simple, table]
         itemForm: form
-        itemOpen: dialog
+        itemOpen: inline
         columns:
           - { field: message, order: 1 }
           - { field: status, widget: badge, order: 2 }
           - { field: kind, order: 3 }
-          - { field: read, order: 4 }
-          - { field: createdAt, order: 5 }
+          - { field: createdAt, order: 4 }
       - id: form
         kind: form
         model: notification
-        actions:
-          - id: approve
-            labelKey: shell.inbox.approve_request
-            command: procure.approveRequest
-            args:
-              id: $.record.contextRecordId
-              status: approved
-            domain:
-              - [contextRecordId, "!=", ""]
-              - [contextModel, "=", purchase_request]
-          - id: reject
-            labelKey: shell.inbox.reject_request
-            command: procure.approveRequest
-            variant: danger
-            args:
-              id: $.record.contextRecordId
-              status: rejected
-            domain:
-              - [contextRecordId, "!=", ""]
-              - [contextModel, "=", purchase_request]
         groups:
           - labelKey: shell.inbox.notifications
             columns: 2
@@ -149,23 +130,24 @@ views:
   - name: Mail
     path: views/Mail.page.tsx
     layout:
-      direction: column
+      direction: row
+      resizable: true
       items:
-        - { component: list }
+        - { component: list, span: 2, size: 22rem }
+        - { component: form, span: 3 }
     components:
       - id: list
         kind: collection
         model: mail
         labelKey: shell.inbox.mail
-        defaultView: table
-        views: [table]
+        defaultView: simple
+        views: [simple, table]
         itemForm: form
-        itemOpen: dialog
+        itemOpen: inline
         columns:
           - { field: subject, order: 1 }
           - { field: body, order: 2 }
-          - { field: read, order: 3 }
-          - { field: createdAt, order: 4 }
+          - { field: createdAt, order: 3 }
       - id: form
         kind: form
         model: mail

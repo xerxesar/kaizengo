@@ -26,6 +26,8 @@ type JobSpec struct {
 	To       string `yaml:"to,omitempty"`
 	Message  string `yaml:"message,omitempty"`
 	Level    string `yaml:"level,omitempty"`
+	// SendMail also writes a mail row (default false for jobs; workflow notify steps still mail).
+	SendMail bool `yaml:"sendMail,omitempty"`
 }
 
 // Kind is command, query, workflow, or notify.

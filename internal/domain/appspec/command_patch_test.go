@@ -22,6 +22,14 @@ func TestCommandPatchModel(t *testing.T) {
 	}).PatchModel(map[string]struct{}{"app": {}}); ok {
 		t.Fatalf("installApp should not patch, got %q", m)
 	}
+	dismiss := CommandSpec{
+		Name:    "dismissRun",
+		Args:    []FieldSpec{{Name: "id", Type: "string", Required: true}},
+		Returns: "run",
+	}
+	if m, ok := dismiss.PatchModel(map[string]struct{}{"run": {}}); ok {
+		t.Fatalf("id-only dismissRun should not patch, got %q", m)
+	}
 }
 
 func TestValidateCommandPatchArgs(t *testing.T) {

@@ -17,8 +17,8 @@ func wireJobs(wf *Runtime, store *job.MemoryStore, now *time.Time) *job.Runtime 
 	jr.SetUsers(func(context.Context, string, string) ([]string, error) { return []string{"m1"}, nil })
 	jr.SetHooks(job.Hooks{
 		StartWorkflow: wf.StartNamed,
-		Notify: func(ctx context.Context, orgID, audience, message, workflowRunID, stepKey, level string) error {
-			return wf.Deliver(ctx, orgID, audience, message, workflowRunID, stepKey, level)
+		Notify: func(ctx context.Context, orgID, audience, message, workflowRunID, stepKey, level string, sendMail bool) error {
+			return wf.Deliver(ctx, orgID, audience, message, workflowRunID, stepKey, level, sendMail)
 		},
 		PulseOut: wf.PulseJobOut,
 		StepDone: wf.FinishJobStep,

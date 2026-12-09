@@ -62,6 +62,7 @@ export type WfStep = {
   workflow?: string
   as?: string
   persist?: boolean
+  sendMail?: boolean
 }
 
 export type WfTrigger = {
@@ -266,6 +267,7 @@ function normalizeStep(raw: unknown): WfStep {
     workflow: text(s.workflow),
     as: text(s.as),
     persist: s.persist ? true : undefined,
+    sendMail: s.sendMail ? true : undefined,
   }
 }
 
@@ -315,6 +317,7 @@ function compact(w: Wf): Wf {
       if (s.schedule?.trim()) step.schedule = s.schedule.trim()
       if (s.as?.trim()) step.as = s.as.trim()
       if (s.persist) step.persist = true
+      if (s.sendMail) step.sendMail = true
       return step
     }),
   }

@@ -51,6 +51,12 @@ msgstr "Dismissed"
 msgid "workflow.runs.dismiss"
 msgstr "Dismiss run"
 
+msgid "workflow.jobs.filter.dismissed"
+msgstr "Dismissed"
+
+msgid "workflow.jobs.dismiss"
+msgstr "Dismiss"
+
 msgid "workflow.editor.title"
 msgstr "Workflow editor"
 
@@ -575,3 +581,6 @@ msgstr "Query"
 
 msgid "workflow.jobs.action_workflow"
 msgstr "Workflow"
+
+msgid "workflow.jobs.send_mail"
+msgstr "Send mail too"

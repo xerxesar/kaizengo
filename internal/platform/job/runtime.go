@@ -26,7 +26,7 @@ type Invoker interface {
 // Hooks connect the scheduler to the workflow runner without an import cycle.
 type Hooks struct {
 	StartWorkflow func(ctx context.Context, orgID, userID, app, name string, input map[string]any) (string, error)
-	Notify        func(ctx context.Context, orgID, audience, message, workflowRunID, stepKey, level string) error
+	Notify        func(ctx context.Context, orgID, audience, message, workflowRunID, stepKey, level string, sendMail bool) error
 	PulseOut      func(ctx context.Context, workflowRunID, stepKey string) error
 	StepDone      func(ctx context.Context, workflowRunID, stepKey string, ok bool, errText string) error
 }
@@ -428,7 +428,7 @@ func (rt *Runtime) exec(ctx context.Context, action Action, row Schedule, user s
 		if h.Notify == nil {
 			return fmt.Errorf("job %s: notify is not ready", action.Name)
 		}
-		return h.Notify(ctx, row.OrgID, action.To, action.Message, row.WorkflowRunID, row.StepKey, action.Level)
+		return h.Notify(ctx, row.OrgID, action.To, action.Message, row.WorkflowRunID, row.StepKey, action.Level, action.SendMail)
 	case "":
 		if !action.FromStep || row.WorkflowRunID == "" {
 			return fmt.Errorf("job %s: no action", action.Name)
@@ -511,6 +511,33 @@ func (rt *Runtime) DeleteWorkflowRun(ctx context.Context, workflowRunID string) 
 	return rt.store.DeleteWorkflowRun(ctx, workflowRunID)
 }
 
+// DismissWorkflowRuns marks in-flight job occurrences for one workflow run dismissed.
+func (rt *Runtime) DismissWorkflowRuns(ctx context.Context, workflowRunID string) error {
+	return rt.store.DismissWorkflowRuns(ctx, workflowRunID, "dismissed")
+}
+
+// DismissRun marks one job occurrence dismissed and disarms its workflow step schedule when linked.
+func (rt *Runtime) DismissRun(ctx context.Context, orgID, id string) (Run, error) {
+	run, err := rt.store.GetRun(ctx, id)
+	if err != nil {
+		return Run{}, err
+	}
+	if orgID != "" && run.OrgID != orgID {
+		return Run{}, fmt.Errorf("job run %s not found", id)
+	}
+	switch run.Status {
+	case RunSucceeded, RunDismissed:
+		return run, nil
+	}
+	if strings.TrimSpace(run.WorkflowRunID) != "" && strings.TrimSpace(run.StepKey) != "" {
+		_ = rt.store.DeleteStep(ctx, run.WorkflowRunID, run.StepKey)
+	}
+	if err := rt.store.FinishRun(ctx, id, RunDismissed, "dismissed"); err != nil {
+		return Run{}, err
+	}
+	return rt.store.GetRun(ctx, id)
+}
+
 func (rt *Runtime) resolveStep(app string, step appspec.WorkflowStepSpec) (Action, string, error) {
 	if name := strings.TrimSpace(step.Job); name != "" {
 		b, ok := rt.lookup(app, name)
@@ -547,7 +574,7 @@ func (rt *Runtime) Run(ctx context.Context, id string) (Run, error) {
 func actionFromSpec(app string, j appspec.JobSpec) Action {
 	return Action{
 		Kind: j.Kind(), Ref: j.ActionRef(app), To: j.To, Message: j.Message, Level: j.Level, As: j.As,
-		App: app, Name: j.Name,
+		SendMail: j.SendMail, App: app, Name: j.Name,
 	}
 }
 
@@ -555,7 +582,7 @@ func jobFromStep(step appspec.WorkflowStepSpec) appspec.JobSpec {
 	return appspec.JobSpec{
 		Name: step.ID, Schedule: step.Schedule, As: step.As,
 		Command: step.Command, Query: step.Query, Workflow: step.Workflow,
-		To: step.To, Message: step.Message, Level: step.Level,
+		To: step.To, Message: step.Message, Level: step.Level, SendMail: step.SendMail,
 	}
 }
 

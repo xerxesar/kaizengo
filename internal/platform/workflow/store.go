@@ -103,6 +103,8 @@ type Store interface {
 	MarkRead(ctx context.Context, orgID, userID, kind, id string) error
 	// MarkAllRead marks every unread notification or mail row read for that user.
 	MarkAllRead(ctx context.Context, orgID, userID, kind string) error
+	// UpdateStepOutput replaces one step's output without changing status.
+	UpdateStepOutput(ctx context.Context, runID, stepID string, output map[string]any) error
 	// CancelActiveSteps skips pending, leased, and waiting steps and sets the run status.
 	CancelActiveSteps(ctx context.Context, runID, runStatus, errText string) error
 	// MarkRunInboxRead marks every notification and mail row for one run read in the org.

@@ -65,7 +65,7 @@ models:
       - name: status
         type: enum
         readonly: true
-        values: [running, succeeded, failed]
+        values: [running, succeeded, failed, dismissed]
       - { name: error, type: text, readonly: true }
       - { name: scheduledFor, type: datetime, readonly: true }
       - { name: manual, type: bool, readonly: true }
@@ -83,6 +83,10 @@ models:
         labelKey: workflow.jobs.filter.succeeded
         domain:
           - [status, "=", succeeded]
+      - id: dismissed
+        labelKey: workflow.jobs.filter.dismissed
+        domain:
+          - [status, "=", dismissed]
 
 queries:
   - name: runs
@@ -99,6 +103,10 @@ commands:
     args:
       - { name: id, type: string, required: true }
     returns: run
+  - name: dismissJobRun
+    args:
+      - { name: id, type: string, required: true }
+    returns: job_run
 
 views:
   - name: Runs
@@ -181,6 +189,15 @@ views:
       - id: form
         kind: form
         model: job_run
+        actions:
+          - id: dismiss
+            labelKey: workflow.jobs.dismiss
+            command: dismissJobRun
+            variant: danger
+            args:
+              id: $.record.id
+            domain:
+              - [status, in, [running, failed]]
         groups:
           - labelKey: workflow.jobs.runs
             columns: 2

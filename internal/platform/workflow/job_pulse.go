@@ -95,7 +95,7 @@ func (rt *Runtime) fireNotifyStep(ctx context.Context, run Run, step *Step) erro
 	if msg == "" {
 		msg = "workflow " + run.Workflow
 	}
-	if err := rt.deliver(ctx, run, step.Key, NoteNotify, step.Spec.Level, step.Spec.To, msg); err != nil {
+	if err := rt.deliver(ctx, run, step.Key, NoteNotify, step.Spec.Level, step.Spec.To, msg, step.Spec.SendMail); err != nil {
 		return err
 	}
 	if step.Status == StepPending {

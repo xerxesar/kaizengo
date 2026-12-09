@@ -377,6 +377,14 @@ export default function JobDefinitions() {
                     <Field label={t('workflow.editor.message')} className="sm:col-span-2">
                       <Input value={job.message ?? ''} onChange={(e) => patch({ ...job, message: e.target.value })} />
                     </Field>
+                    <label className="col-span-full flex items-center gap-2 text-sm text-[var(--kg-text)]">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(job.sendMail)}
+                        onChange={(e) => patch({ ...job, sendMail: e.target.checked || undefined })}
+                      />
+                      {t('workflow.jobs.send_mail')}
+                    </label>
                   </>
                 ) : (
                   <Field label={t(`workflow.jobs.action_${action}`)} className="sm:col-span-2">

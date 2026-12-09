@@ -32,6 +32,10 @@ func (c CommandSpec) PatchModel(models map[string]struct{}) (string, bool) {
 	if !commandPatchHasID(c.Args) {
 		return "", false
 	}
+	// id-only commands (dismissRun, cancel, …) are custom handlers, not model patches.
+	if commandPatchFieldCount(c.Args) == 0 {
+		return "", false
+	}
 	r := strings.TrimSpace(c.Returns)
 	if r == "" || commandReturnIsScalar(r) {
 		return "", false
@@ -81,6 +85,16 @@ func commandPatchHasID(args []FieldSpec) bool {
 		}
 	}
 	return false
+}
+
+func commandPatchFieldCount(args []FieldSpec) int {
+	n := 0
+	for _, a := range args {
+		if a.Name != "id" {
+			n++
+		}
+	}
+	return n
 }
 
 func validateCommandCriteria(name string, criteria WorkflowCriteria) error {

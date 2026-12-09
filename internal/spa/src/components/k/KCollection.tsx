@@ -49,6 +49,19 @@ import {
 import { recordIdOf, useScreenRecordOptional } from './k-screen-record'
 import { useCollectionViewParam } from './url-state'
 
+function inboxUnreadRowClass(row: Record<string, unknown>): string | undefined {
+  if (row.read === false) {
+    return 'bg-[var(--kg-surface-muted)] [&_span:first-child]:font-semibold'
+  }
+  return undefined
+}
+
+function inboxRowClassName(modelRef: string) {
+  const name = modelRef.trim()
+  if (!name.endsWith('.notification') && !name.endsWith('.mail')) return undefined
+  return inboxUnreadRowClass
+}
+
 export type KCollectionView = 'table' | 'kanban' | 'chart' | 'pivot' | 'simple'
 
 export type KCollectionChartConfig = {
@@ -453,6 +466,7 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
   const { view: screenView } = usePageView()
   const screenRecord = useScreenRecordOptional()
   const modelRef = kq.modelRef
+  const rowClassName = useMemo(() => inboxRowClassName(modelRef), [modelRef])
   const [catalogViews, setCatalogViews] = useState<ModelView[]>([])
   useEffect(() => {
     if (!kq.app) return
@@ -660,6 +674,7 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
           keyOf={props.keyOf ?? ((row) => itemKey(row as T, 0))}
           onRowClick={openHandlers.onRowClick}
           selectedRowKey={openHandlers.selectedRowKey}
+          rowClassName={rowClassName}
           rowContextMenuItems={isQueryMode(props) ? rowContextMenuItems : undefined}
           actions={
             props.actions ??

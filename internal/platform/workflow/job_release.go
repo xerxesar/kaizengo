@@ -40,6 +40,7 @@ func (rt *Runtime) releaseJobsForRun(ctx context.Context, run Run) error {
 		}
 		if jr := rt.jobsRuntime(); jr != nil {
 			_ = jr.Disarm(ctx, run.ID, st.Key)
+			_ = jr.DismissWorkflowRuns(ctx, run.ID)
 		}
 		if err := rt.succeed(ctx, run, st, map[string]any{"released": "connector"}); err != nil {
 			return err

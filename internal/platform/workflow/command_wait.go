@@ -114,6 +114,13 @@ func (rt *Runtime) finishCommandWait(ctx context.Context, w commandWait, overlay
 	if err := rt.succeed(ctx, run, &wait, map[string]any{"command": w.command}); err != nil {
 		return err
 	}
+	run, _, err = rt.store.GetRun(ctx, run.ID)
+	if err != nil {
+		return err
+	}
+	if err := rt.syncInputConditions(ctx, run); err != nil {
+		return err
+	}
 	rt.kick()
 	return nil
 }

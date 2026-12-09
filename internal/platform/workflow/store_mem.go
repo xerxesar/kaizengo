@@ -256,6 +256,18 @@ func (s *MemoryStore) FinishStep(_ context.Context, runID, stepID, stepStatus, r
 	return nil
 }
 
+func (s *MemoryStore) UpdateStepOutput(_ context.Context, runID, stepID string, output map[string]any) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st := s.steps[stepID]
+	if st == nil || st.RunID != runID {
+		return fmt.Errorf("workflow step %s not found", stepID)
+	}
+	st.Output = output
+	s.steps[stepID] = st
+	return nil
+}
+
 func (s *MemoryStore) CancelActiveSteps(_ context.Context, runID, runStatus, errText string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

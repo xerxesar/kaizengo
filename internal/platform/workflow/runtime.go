@@ -90,8 +90,8 @@ func Open(ctx context.Context, host *module.Host) (*Runtime, error) {
 			rt.jobRT = jr
 			jr.SetHooks(job.Hooks{
 				StartWorkflow: rt.StartNamed,
-				Notify: func(ctx context.Context, orgID, audience, message, workflowRunID, stepKey, level string) error {
-					return rt.Deliver(ctx, orgID, audience, message, workflowRunID, stepKey, level)
+				Notify: func(ctx context.Context, orgID, audience, message, workflowRunID, stepKey, level string, sendMail bool) error {
+					return rt.Deliver(ctx, orgID, audience, message, workflowRunID, stepKey, level, sendMail)
 				},
 				PulseOut: rt.PulseJobOut,
 				StepDone: rt.FinishJobStep,
@@ -187,9 +187,9 @@ func (rt *Runtime) StartNamed(ctx context.Context, orgID, userID, app, name stri
 	return rt.start(ctx, orgID, userID, b, input)
 }
 
-// Deliver writes a notification and mail for a job or a workflow step.
-func (rt *Runtime) Deliver(ctx context.Context, orgID, audience, message, workflowRunID, stepKey, level string) error {
-	return rt.deliver(ctx, Run{ID: workflowRunID, OrgID: orgID, Input: map[string]any{}}, stepKey, NoteNotify, level, audience, message)
+// Deliver writes an inbox notification; optional mail when sendMail is true.
+func (rt *Runtime) Deliver(ctx context.Context, orgID, audience, message, workflowRunID, stepKey, level string, sendMail bool) error {
+	return rt.deliver(ctx, Run{ID: workflowRunID, OrgID: orgID, Input: map[string]any{}}, stepKey, NoteNotify, level, audience, message, sendMail)
 }
 
 // FinishJobStep completes a one-shot job step after its run finishes.
@@ -368,7 +368,7 @@ func (rt *Runtime) execute(ctx context.Context, step *Step) error {
 		if msg == "" {
 			msg = "workflow " + run.Workflow
 		}
-		if err := rt.deliver(ctx, run, step.Key, NoteNotify, step.Spec.Level, step.Spec.To, msg); err != nil {
+		if err := rt.deliver(ctx, run, step.Key, NoteNotify, step.Spec.Level, step.Spec.To, msg, step.Spec.SendMail); err != nil {
 			return err
 		}
 		return rt.succeed(ctx, run, step, map[string]any{"message": msg})
@@ -466,17 +466,27 @@ func (rt *Runtime) succeed(ctx context.Context, run Run, step *Step, output map[
 			rt.setRecordStatus(ctx, run, run.Definition.Record.Done, false)
 		}
 	}
-	return rt.store.FinishStep(ctx, run.ID, step.ID, StepSucceeded, status, "", output)
+	if err := rt.store.FinishStep(ctx, run.ID, step.ID, StepSucceeded, status, "", output); err != nil {
+		return err
+	}
+	if step.Spec.Kind() == appspec.StepCondition {
+		if result, ok := output["result"].(bool); ok && result {
+			if fresh, _, err := rt.store.GetRun(ctx, run.ID); err == nil {
+				_ = rt.releaseJobsForRun(ctx, fresh)
+			}
+		}
+	}
+	return nil
 }
 
 func (rt *Runtime) fail(ctx context.Context, run Run, step *Step, cause error) error {
 	rt.disarmRunJobs(ctx, run.ID)
 	msg := cause.Error()
 	_ = rt.deliver(ctx, run, step.Key, NoteFailure, "", "role:admin",
-		fmt.Sprintf("%s step %s failed: %s", run.Workflow, step.Key, msg))
+		fmt.Sprintf("%s step %s failed: %s", run.Workflow, step.Key, msg), true)
 	if run.UserID != "" {
 		_ = rt.deliver(ctx, run, step.Key, NoteFailure, "", "user:"+run.UserID,
-			fmt.Sprintf("%s step %s failed: %s", run.Workflow, step.Key, msg))
+			fmt.Sprintf("%s step %s failed: %s", run.Workflow, step.Key, msg), true)
 	}
 	value := run.Definition.Record.Fail
 	if strings.Contains(msg, "approval rejected") && run.Definition.Record.Reject != "" {
@@ -497,6 +507,7 @@ func (rt *Runtime) disarmRunJobs(ctx context.Context, runID string) {
 		return
 	}
 	_ = jr.DeleteWorkflowRun(ctx, runID)
+	_ = jr.DismissWorkflowRuns(ctx, runID)
 }
 
 func (rt *Runtime) setRecordStatus(ctx context.Context, run Run, value string, writeRun bool) {
