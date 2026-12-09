@@ -46,7 +46,7 @@ Build and serve:
 cd internal/spa && npm install && cd -
 make cli build
 ./bin/server
-# http://localhost:8080/ → Core Home (/app/home/home)
+# http://localhost:8080/ → Home (/app/home/home)
 ```
 Or run with hot-reload during development:
 
@@ -55,7 +55,7 @@ cd internal/spa && npm install && cd -
 make dev   # Go :8080 + Vite :5173/app/ — shell and every app view hot-reload together
 ```
 
-Open **http://localhost:5173/app/home/home** (or `http://localhost:8080/` — both land on Core Home). Sign in with `admin@kaizengo.local` / `changeme`. See [Development](docs/development/index.md) and [Auth](docs/auth.md).
+Open **http://localhost:5173/app/home/home** (or `http://localhost:8080/` — both land on Home). Sign in with `admin@kaizengo.local` / `changeme`. See [Development](docs/development/index.md) and [Auth](docs/auth.md).
 
 
 ## Documentation
@@ -83,7 +83,7 @@ Details: [CLI](docs/cli.md) · [Apps system](docs/apps.md) · [React SPA](docs/i
 ## Project layout
 
 ```text
-apps/           # Registered apps (core, identity, hellospec, settings, …)
+apps/           # Registered apps (home, automation, identity, hellospec, settings, …)
 packages/
   sdk-go/       # Go app SDK contracts (appspec, acl, i18n, views, plugin)
 cmd/            # server, kaizen runtime CLI, kaizengo scaffolding CLI

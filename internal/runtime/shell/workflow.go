@@ -11,22 +11,22 @@ func cmdWorkflow(s *session, args []string) (string, any, error) {
 	}
 	switch args[0] {
 	case "runs":
-		data, err := s.ex.Exec(s.ctx, `query { workflowRuns { id app workflow status error } }`, nil)
+		data, err := s.ex.Exec(s.ctx, `query { automationRuns { id app workflow status error } }`, nil)
 		if err != nil {
 			return "", nil, err
 		}
-		return formatValue(data["workflowRuns"], nil), data["workflowRuns"], nil
+		return formatValue(data["automationRuns"], nil), data["automationRuns"], nil
 	case "show":
 		if len(args) < 2 {
 			return "", nil, fmt.Errorf("usage: workflow show <id>")
 		}
 		data, err := s.ex.Exec(s.ctx, `query ($id: ID!) {
-			workflowRun(id: $id) { id app workflow status error stepsSummary waitingSignal canApprove }
+			automationRun(id: $id) { id app workflow status error stepsSummary waitingSignal canApprove }
 		}`, map[string]any{"id": args[1]})
 		if err != nil {
 			return "", nil, err
 		}
-		return formatValue(data["workflowRun"], nil), data["workflowRun"], nil
+		return formatValue(data["automationRun"], nil), data["automationRun"], nil
 	case "notifications":
 		data, err := s.ex.Exec(s.ctx, `query { workflowNotifications { id runId stepKey kind audience message } }`, nil)
 		if err != nil {

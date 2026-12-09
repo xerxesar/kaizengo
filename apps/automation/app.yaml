@@ -89,16 +89,16 @@ queries:
     list: run
   - name: run
     get: run
+  - name: jobRuns
+    list: job_run
+  - name: jobRun
+    get: job_run
 
 commands:
   - name: dismissRun
     args:
       - { name: id, type: string, required: true }
     returns: run
-  - name: jobRuns
-    list: job_run
-  - name: jobRun
-    get: job_run
 
 views:
   - name: Runs

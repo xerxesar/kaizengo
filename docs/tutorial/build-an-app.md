@@ -11,7 +11,7 @@ name: todo
 title: Todo
 summary: Spec-driven task list
 depends:
-  - core
+  - home
   - identity
   - auth
   - permissions

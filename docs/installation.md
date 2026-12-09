@@ -76,7 +76,7 @@ curl -b cookies.txt -s http://localhost:8080/api/apps
 
 ```bash
 KaizenGo_APPS=home,identity,auth,permissions,appman ./bin/server
-# empty = installed apps + autoInstall (core, identity, auth, permissions, appman, settings)
+# empty = installed apps + autoInstall (home, identity, auth, permissions, appman, settings, automation, …)
 ```
 
 For a usable shell with login, always include at least `home`, `identity`, and `auth` (add `permissions` for RBAC-gated fields).

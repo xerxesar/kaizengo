@@ -47,7 +47,7 @@ curl -b cookies.txt -s http://localhost:8080/graphql \
 
 ### Built-in fields (when apps are loaded)
 
-**Platform** (registered by core)
+**Platform** (i18n and search drivers; shell meta when loaded)
 
 ```graphql
 query { i18n(prefix: "shell.") { locale dir entries { key value } } }
@@ -103,6 +103,25 @@ mutation { hellospecDiscardGreeting(id: "…") }
 ```graphql
 query { settings { locale defaultCalendar shellTitle locales { id name dir } } }
 mutation { updateSettings(locale: "fa", defaultCalendar: "persian", shellTitle: "KaizenGo") { locale } }
+```
+
+**Home** (`apps/home` — CQRS inbox screens)
+
+```graphql
+query { homeNotifications { id message status kind read createdAt } }
+query { homeMails { id subject body read createdAt } }
+```
+
+**Automation** (`apps/automation` — workflows and jobs)
+
+```graphql
+query { automationRuns { id app workflow status error createdAt } }
+query { automationRun(id: "…") { id status stepsSummary contextLinks canApprove } }
+mutation { automationDismissRun(id: "…") { id status } }
+query { automationJobRuns { id app job status error scheduledFor manual } }
+query { workflowInbox { notifications { id message read } mail { id subject read } } }
+mutation { workflowMarkRead(kind: "notification", id: "…") }
+mutation { jobRun(app: "procure", name: "nudgePending") { id status error } }
 ```
 
 **App Manager** (`apps/appman`)

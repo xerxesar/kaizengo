@@ -25,7 +25,7 @@ uses:
 
 # apps/notes/app.yaml
 depends:
-  - core
+  - home
   - identity
   - permissions
 uses:
@@ -62,7 +62,8 @@ Always available without an app provider:
 | `permissions.rbac` | `permissions` | Unified `acl_entry` RBAC (`Can` / `MustAllow` / `ListDomain`) |
 | `appman.apps` | `appman` | GraphQL `apps`, `installApp`, `upgradeApp` |
 | `platform.search.backend` | `typesense` | GraphQL `search`, index sync on CRUD |
-| `workflow.engine` | `workflow` | Durable runs, approvals, and notifications. Steps call commands and queries |
+| `workflow.engine` | `automation` | Durable runs, notifications, and inbox GraphQL. Steps call commands and queries |
+| `jobs.engine` | `automation` | `jobs:` definitions, scheduled ticks, and `kaizengo.job_run` |
 
 Naming: lowercase segments separated by dots (`identity.users`). Version suffixes (e.g. `/v2`) are deferred until a breaking change.
 

@@ -29,7 +29,7 @@ Start with **Tutorial → Develop a Kaizen app**.
 cd internal/spa && npm install && cd -
 make build
 ./bin/server
-# open http://localhost:8080/ (Core Home) — sign in with admin@kaizengo.local / changeme
+# open http://localhost:8080/ (Home) — sign in with admin@kaizengo.local / changeme
 ```
 
 Or for hot UI reload:

@@ -132,7 +132,7 @@ func registerAPI(host *module.Host) {
 		},
 	})
 
-	// workflowRuns / workflowRun come from app.yaml CQRS (virtual run model).
+	// automationRuns / automationRun come from app.yaml CQRS (virtual run model).
 	host.GQL.RegisterQuery("workflowNotifications", &graphql.Field{
 		Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(noteType))),
 		Resolve: func(p graphql.ResolveParams) (any, error) {
