@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"kaizengo/internal/runtime/engine"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/runtime/engine"
 )
 
 type fakeInvoke struct {
@@ -37,9 +37,15 @@ func purchaseWorkflow() appspec.WorkflowSpec {
 	return appspec.WorkflowSpec{
 		Name:    "purchaseApproval",
 		Trigger: appspec.WorkflowTriggerSpec{Command: "submitRequest"},
+		Record: appspec.WorkflowRecordSpec{
+			Model:       "purchase_request",
+			StatusField: "status",
+			RunField:    "workflowRunId",
+			Start:       "approval",
+		},
 		Steps: []appspec.WorkflowStepSpec{
-			{ID: "notifyManagers", Type: appspec.StepNotify, To: "role:manager", Message: "Purchase request submitted"},
-			{ID: "waitApproval", Type: appspec.StepHold, Signal: appspec.SignalApproval, Assignees: "role:manager"},
+			{ID: "notifyManagers", Type: appspec.StepNotify, To: "role:admin", Message: "Purchase request submitted"},
+			{ID: "waitApproval", Type: appspec.StepHold, Command: "approveRequest"},
 			{ID: "draftReceipt", Type: appspec.StepCommand, Command: "inventory.createReceiptDraft", Args: map[string]any{
 				"requestId": "$.input.id", "title": "$.input.title", "fail": "$.input.failReceipt",
 			}},
@@ -65,13 +71,18 @@ func TestPurchaseApprovalSucceeds(t *testing.T) {
 	if len(runs) != 1 || runs[0].Status != RunWaiting {
 		t.Fatalf("status %v", runs)
 	}
+	links := LinksForRun(runs[0])
+	if len(links) != 1 || links[0].ID != "pr-1" || links[0].Model != "purchase_request" {
+		t.Fatalf("links %v", links)
+	}
 	notes, _ := rt.Notifications(context.Background(), "org")
-	if len(notes) < 2 {
+	if len(notes) < 1 {
 		t.Fatalf("notifications %+v", notes)
 	}
-	if _, err := rt.Approve(context.Background(), "org", "user", runs[0].ID, "approved"); err != nil {
-		t.Fatal(err)
-	}
+	rt.onCommand(context.Background(), engine.CommandDone{
+		OrgID: "org", UserID: "user", App: "procure", Name: "approveRequest",
+		Result: map[string]any{"id": "pr-1", "approved": true},
+	})
 	if err := rt.Tick(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -102,9 +113,10 @@ func TestPurchaseStopsWhenReceiptFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	runs, _ := rt.Runs(context.Background(), "org")
-	if _, err := rt.Approve(context.Background(), "org", "user", runs[0].ID, "approved"); err != nil {
-		t.Fatal(err)
-	}
+	rt.onCommand(context.Background(), engine.CommandDone{
+		OrgID: "org", UserID: "user", App: "procure", Name: "approveRequest",
+		Result: map[string]any{"id": "pr-2", "approved": true},
+	})
 	if err := rt.Tick(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +148,7 @@ func TestPurchaseStopsWhenReceiptFails(t *testing.T) {
 func TestAudienceFansOutToUsers(t *testing.T) {
 	rt := New(NewMemoryStore(), &fakeInvoke{})
 	rt.usersFor = func(_ context.Context, _, role string) ([]string, error) {
-		if role != "manager" {
+		if role != "admin" {
 			t.Fatalf("role %s", role)
 		}
 		return []string{"m1", "m2"}, nil
@@ -144,7 +156,7 @@ func TestAudienceFansOutToUsers(t *testing.T) {
 	rt.Bind(appspec.AppSpec{Name: "procure", Workflows: []appspec.WorkflowSpec{purchaseWorkflow()}})
 	rt.onCommand(context.Background(), engine.CommandDone{
 		OrgID: "org", UserID: "buyer", App: "procure", Name: "submitRequest",
-		Result: map[string]any{"id": "pr-3", "title": "paper"},
+		Result: map[string]any{"id": "pr-3", "title": "paper", "amount": 10, "failReceipt": false},
 	})
 	if err := rt.Tick(context.Background()); err != nil {
 		t.Fatal(err)
@@ -154,22 +166,32 @@ func TestAudienceFansOutToUsers(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(notes) != 2 {
+		if len(notes) != 1 {
 			t.Fatalf("%s notes %+v", uid, notes)
 		}
 		mail, err := rt.store.ListMail(context.Background(), "org", uid)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(mail) != 2 {
+		if len(mail) != 1 {
 			t.Fatalf("%s mail %+v", uid, mail)
 		}
 	}
 	runs, _ := rt.Runs(context.Background(), "org")
-	if _, err := rt.Approve(context.Background(), "org", "buyer", runs[0].ID, "approved"); err == nil {
-		t.Fatal("buyer approved a manager step")
+	rt.onCommand(context.Background(), engine.CommandDone{
+		OrgID: "org", UserID: "buyer", App: "procure", Name: "approveRequest",
+		Result: map[string]any{"id": "pr-3", "approved": true},
+	})
+	for i := 0; i < 6; i++ {
+		if err := rt.Tick(context.Background()); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if _, err := rt.Approve(context.Background(), "org", "m1", runs[0].ID, "rejected"); err != nil {
+	run, _, err := rt.Run(context.Background(), runs[0].ID)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if run.Status != RunSucceeded {
+		t.Fatalf("status %s", run.Status)
 	}
 }

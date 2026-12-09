@@ -32,15 +32,13 @@ Put `jobs:` on the owning app and `uses: [jobs.engine]`. One of `command`, `quer
 |-------------|---------------|----------|
 | **Action** → notification | `type: notify` | Tell an audience, then continue. |
 | **Action** → command / query | `type: command` / `query` | Call CQRS by name. |
-| **Hold** | `type: hold` | Pause until assignees release (`signal: approval` can reject, `signal: resume` only continues). |
-| **Condition** | `type: condition` | Branch on `field` / `op` / `value` and `when: yes\|no` edges. |
-| **Job** | `type: job` | Run a `jobs:` entry (`job:`) or an inline action. `persist: true` repeats on `schedule` until `signal` releases it. |
+| **Hold** | `type: hold` | Pause until a CQRS `command:` succeeds (same linkage as workflow trigger; merges result into run input). |
+| **Condition** | `type: condition` | Evaluate immediately; branch on `field` / `op` / `value` with `when: yes\|no` edges. |
+| **Job** | `type: job` | Arm on `input: run` (default). Schedule-only steps (no inline action) pulse **out** edges each tick; optional inline `to`/`message` or `command` runs in the job engine instead. `persist: true` repeats until `input: release` disarms it. |
 
-`flow.edges` connect `trigger` or step ids. A target with multiple incoming edges uses `join: all` (default) or `join: any`. Omit `flow.edges` to keep a linear chain in step order.
+`flow.edges` connect `trigger` or step ids. Job targets need `input: run` or `input: release`. A target with multiple incoming edges uses `join: all` (default) or `join: any`. Omit `flow.edges` to keep a linear chain in step order.
 
-`signal: approval` continues on approved and fails the run on rejected. `signal: resume` only continues.
-
-An audience is `role:<permissions role>`, `user:<id>`, or a `$.input` / `$.steps` path. `role:` is a permissions role, not an identity membership. Each match gets a notification and a mail. Show approve and reject only when `workflowRun.canApprove` is true.
+An audience is `role:<permissions role>`, `user:<id>`, or a `$.input` / `$.steps` path. `role:` is a permissions role, not an identity membership. Each match gets a notification and a mail. Human gates use a **hold** on a CQRS command (e.g. `approveRequest`), not inbox approve on the run.
 
 `record:` writes the status and the run id onto the model. A step `status:` is written when that step starts. Args use `$.input.field` and `$.steps.stepId.field`.
 
@@ -56,6 +54,6 @@ workflows:
         - { from: byAmount, to: notifyRoutine, when: no }
     steps:
       - { id: byAmount, type: condition, field: $.input.amount, op: gte, value: "100" }
-      - { id: notifyHigh, type: notify, to: role:manager, message: High-value request }
-      - { id: notifyRoutine, type: notify, to: role:manager, message: Routine request }
+      - { id: notifyHigh, type: notify, to: role:admin, message: High-value request }
+      - { id: notifyRoutine, type: notify, to: role:admin, message: Routine request }
 ```

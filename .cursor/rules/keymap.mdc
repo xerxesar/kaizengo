@@ -1,6 +1,6 @@
 ---
 description: Keyboard shortcuts — data-keymap-id, keymap.yaml, locale labels
-globs: apps/**/keymap.yaml,apps/core/spa/src/lib/keymap/**/*,apps/core/spa/src/components/k/**/*.{ts,tsx},apps/core/spa/src/App.tsx,apps/settings/views/Keymap.page.tsx
+globs: apps/**/keymap.yaml,internal/spa/src/lib/keymap/**/*,internal/spa/src/components/k/**/*.{ts,tsx},internal/spa/src/App.tsx,apps/settings/views/Keymap.page.tsx
 alwaysApply: false
 ---
 
@@ -11,11 +11,11 @@ Platform shortcuts are **declarative**. Do not add ad-hoc `keydown` listeners fo
 ## Wire a control
 
 1. Put `data-keymap-id="<id>"` on the focusable/clickable element (`KEYMAP_ID_ATTR` from `@/lib/keymap`).
-2. Add a binding in the app’s `keymap.yaml` (core: `apps/core/keymap.yaml`).
+2. Add a binding in the app’s `keymap.yaml` (core: `apps/home/keymap.yaml`).
 3. Add `labelKey` strings to `locale/en.po` + `fa.po`; run `kaizengo gen-types <app>` for `template.pot`.
 
 ```yaml
-# apps/core/keymap.yaml
+# apps/home/keymap.yaml
 - id: search_focus
   action: element:k-search   # clicks/focuses [data-keymap-id="k-search"]
   keys: alt+f

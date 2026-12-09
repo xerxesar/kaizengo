@@ -26,6 +26,16 @@ export type ModelField = {
   align?: string | null
 }
 
+export type ModelViewAction = {
+  id?: string | null
+  label?: string | null
+  labelKey?: string | null
+  command: string
+  domain?: string | null
+  variant?: string | null
+  args?: Record<string, unknown> | null
+}
+
 export type ModelViewGroup = {
   id: string
   label?: string | null
@@ -89,6 +99,7 @@ export type ModelView = {
   createCommand?: string | null
   updateCommand?: string | null
   deleteCommand?: string | null
+  actions?: ModelViewAction[] | null
 }
 
 export type ModelRecord = Record<string, unknown> & { id: string }
@@ -192,6 +203,21 @@ export async function fetchACLActions(): Promise<string[]> {
   return data.aclActions ?? []
 }
 
+function parseViewActionArgs(raw: unknown): Record<string, unknown> | null {
+  if (raw == null || raw === '') return null
+  if (typeof raw === 'object' && !Array.isArray(raw)) return raw as Record<string, unknown>
+  if (typeof raw !== 'string') return null
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>
+    }
+  } catch {
+    /* ignore */
+  }
+  return null
+}
+
 const viewsCache = new Map<string, Promise<ModelView[]>>()
 
 export async function fetchModelViews(app: string): Promise<ModelView[]> {
@@ -218,9 +244,18 @@ export async function fetchModelViews(app: string): Promise<ModelView[]> {
             }
           }
           listQuery getQuery createCommand updateCommand deleteCommand
+          actions { id label labelKey command domain variant args }
         }
       }`)
-      return data[field] ?? []
+      const views = data[field] ?? []
+      for (const view of views) {
+        if (!view.actions?.length) continue
+        view.actions = view.actions.map((action) => ({
+          ...action,
+          args: parseViewActionArgs(action.args),
+        }))
+      }
+      return views
     })()
     viewsCache.set(app, pending)
   }
@@ -236,8 +271,21 @@ export function listViewForModel(views: ModelView[], model: string): ModelView |
   return views.find((v) => v.kind === 'list' && v.model === model) ?? null
 }
 
+/** Prefer a screen catalog form (`Requests.form`) over the auto `{model}` view. */
 export function formViewForModel(views: ModelView[], model: string): ModelView | null {
-  return views.find((v) => v.kind === 'form' && v.model === model) ?? null
+  const forms = views.filter((v) => v.kind === 'form' && v.model === model)
+  if (!forms.length) return null
+  const score = (name: string, view: ModelView) => {
+    let s = 0
+    if (name.includes('.')) s += 10
+    if (name.endsWith('.form')) s += 5
+    if ((view.groups?.length ?? 0) > 0) s += 3
+    if ((view.actions?.length ?? 0) > 0) s += 2
+    return s
+  }
+  return forms
+    .slice()
+  .sort((a, b) => score(b.name, b) - score(a.name, a))[0]
 }
 
 /** Find list view bound to a GraphQL list query field (`hellospecGreetings`). */

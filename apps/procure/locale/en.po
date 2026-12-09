@@ -6,6 +6,9 @@ msgstr ""
 msgid "procure.approval.waiting"
 msgstr "This request is waiting for your approval."
 
+msgid "procure.approval.request"
+msgstr "Request approval"
+
 msgid "procure.approval.approve"
 msgstr "Approve"
 
@@ -14,3 +17,30 @@ msgstr "Reject"
 
 msgid "procure.approval.resume"
 msgstr "Continue"
+
+msgid "procure.purchasing.start"
+msgstr "Start purchasing"
+
+msgid "procure.menu.requests"
+msgstr "Purchase requests"
+
+msgid "procure.menu.list"
+msgstr "All requests"
+
+msgid "procure.menu.board"
+msgstr "Board"
+
+msgid "procure.menu.new"
+msgstr "New request"
+
+msgid "procure.collection.recent"
+msgstr "Recent"
+
+msgid "procure.form.request"
+msgstr "Request"
+
+msgid "procure.filter.approval"
+msgstr "Awaiting approval"
+
+msgid "procure.filter.draft"
+msgstr "Draft"

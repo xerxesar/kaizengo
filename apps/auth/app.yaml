@@ -2,7 +2,7 @@ name: auth
 title: Auth
 summary: Login, sessions, and credentials
 depends:
-  - core
+  - home
   - identity
 provides:
   - auth.sessions

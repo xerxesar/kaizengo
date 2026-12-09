@@ -59,7 +59,7 @@ Core wraps these with `auth.RequireAuth` (401 without a valid principal):
 
 ### Shell
 
-`apps/core/spa` gates the UI on `/auth/me`. Login lives in `src/Login.tsx`. SPA fetches use `credentials: 'include'` so the session cookie is sent.
+`internal/spa` gates the UI on `/auth/me`. Login lives in `src/Login.tsx`. SPA fetches use `credentials: 'include'` so the session cookie is sent.
 
 ```bash
 # After login in the browser, or with curl:
@@ -83,7 +83,7 @@ curl -b cookies.txt -s http://localhost:8080/graphql \
 | Host name | `auth` |
 | Capability | `auth.sessions` |
 | Postgres | schema `auth` (`KaizenGo_AUTH_SCHEMA`) |
-| Depends | `core`, `identity` |
+| Depends | `home`, `identity` |
 
 ## Identity app
 
@@ -104,7 +104,7 @@ Demo seed includes **Acme Mining Corp** and a small org tree for UI exploration.
 
 ## Permissions app
 
-`apps/permissions` — unified RBAC/ACL (no standalone SPA nav). Depends on `core` and `identity`.
+`apps/permissions` — unified RBAC/ACL (no standalone SPA nav). Depends on `home` and `identity`.
 
 **Full ACL guide:** [ACL system](acl.md) — resource ids, evaluation, `security.yaml`, menu/query enforcement, and custom resolvers.
 
@@ -134,7 +134,7 @@ Identity supplies subjects and org context; auth proves identity; permissions ev
 Minimal auth stack:
 
 ```bash
-KaizenGo_APPS=core,identity,auth,permissions ./bin/server
+KaizenGo_APPS=home,identity,auth,permissions ./bin/server
 ```
 
 ## Note on i18n before login

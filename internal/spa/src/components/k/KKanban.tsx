@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react'
 import type { NavClick } from '@/lib/nav-click'
 import type { ModelRecord } from '@/lib/model-client'
-import { cn } from '@/lib/utils'
+import {
+  KanbanBoard,
+  KanbanCard,
+  KanbanCardGrid,
+  KanbanColumn,
+  KanbanSubGroup,
+} from '@/components/ui/kanban-board'
 import { nestedGroupsInColumn } from './group-by'
 import { KQueryShell } from './KQueryShell'
 import {
@@ -22,7 +28,6 @@ export type KKanbanBoardProps<T> = {
   items: T[]
   columns: KKanbanColumn[]
   columnOf: (item: T) => string
-  /** Second-level group field — subdivides cards inside each column. */
   nestedGroupField?: string
   nestedGroupLabel?: (value: string) => string
   card: (item: T) => ReactNode
@@ -33,77 +38,48 @@ export type KKanbanBoardProps<T> = {
   className?: string
 }
 
-/** Presentational kanban board — no fetching / pagination. */
-export function KKanbanBoard<T>(props: KKanbanBoardProps<T>) {
-  function keyOf(item: T, index: number): string {
-    if (props.keyOf) return props.keyOf(item)
-    const rec = item as Record<string, unknown>
-    if (rec.id != null) return String(rec.id)
-    if (rec.name != null) return String(rec.name)
-    return String(index)
-  }
+function itemKey<T>(item: T, index: number, keyOf?: (item: T) => string): string {
+  if (keyOf) return keyOf(item)
+  const rec = item as Record<string, unknown>
+  if (rec.id != null) return String(rec.id)
+  if (rec.name != null) return String(rec.name)
+  return String(index)
+}
 
+/** Presentational kanban — uses `@/components/ui/kanban-board`. */
+export function KKanbanBoard<T>(props: KKanbanBoardProps<T>) {
   function renderCards(items: T[]) {
     if (!items.length) {
       return (
-        <p className="col-span-full px-1 py-6 text-center text-xs text-[var(--kg-text-muted)]">
-          No items
-        </p>
+        <p className="col-span-full px-1 py-6 text-center text-xs text-[var(--kg-text-muted)]">No items</p>
       )
     }
     return items.map((item, i) => {
-      const cardKey = keyOf(item, i)
-      const clickable = Boolean(props.onCardClick)
+      const cardKey = itemKey(item, i, props.keyOf)
+      const interactive = Boolean(props.onCardClick)
       const selected = Boolean(props.selectedCardKey && props.selectedCardKey === cardKey)
       return (
-      <div
-        key={cardKey}
-        role={clickable ? 'button' : undefined}
-        tabIndex={clickable ? 0 : undefined}
-        className={cn(
-          'h-full min-h-0 min-w-0 overflow-hidden rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] p-2.5 shadow-sm [&_:is(h1,h2,h3,h4,h5,h6)]:truncate [&_p]:line-clamp-2',
-          clickable &&
-            'cursor-pointer transition-colors hover:border-[var(--kg-border-strong)] hover:bg-[var(--kg-surface-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kg-primary)]',
-          selected && 'border-[var(--kg-primary)] bg-[var(--kg-primary-subtle)]',
-        )}
-        data-kanban-card={cardKey}
-        onClick={clickable ? (e) => props.onCardClick?.(item, e) : undefined}
-        onAuxClick={clickable ? (e) => props.onCardClick?.(item, e) : undefined}
-        onKeyDown={
-          clickable
-            ? (e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  props.onCardClick?.(item, e)
-                }
-              }
-            : undefined
-        }
-      >
-        <div className="h-full min-h-0 overflow-hidden">{props.card(item)}</div>
-      </div>
+        <KanbanCard
+          key={cardKey}
+          data-kanban-card={cardKey}
+          interactive={interactive}
+          selected={selected}
+          onClick={interactive ? (e) => props.onCardClick?.(item, e) : undefined}
+          onAuxClick={interactive ? (e) => props.onCardClick?.(item, e) : undefined}
+        >
+          {props.card(item)}
+        </KanbanCard>
       )
     })
   }
 
-  if (props.items.length === 0) {
-    return (
-      <div className="rounded-[var(--kg-radius)] border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-10 text-center">
-        <p className="text-base font-medium text-[var(--kg-text)]">
-          {props.emptyMessage ?? 'No records found'}
-        </p>
-      </div>
-    )
-  }
-
   return (
-    <div
-      className={cn(
-        'grid auto-cols-[minmax(16rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2 max-w-[fit-content] min-w-0',
-        props.className,
-      )}
-    >
-      {props.columns.map((col) => {
+    <KanbanBoard
+      columns={props.columns}
+      isEmpty={props.items.length === 0}
+      emptyMessage={props.emptyMessage}
+      className={props.className}
+      renderColumn={(col) => {
         const columnItems = props.items.filter((item) => props.columnOf(item) === col.id)
         const nestedField = props.nestedGroupField?.trim()
         const subGroups = nestedField
@@ -111,44 +87,26 @@ export function KKanbanBoard<T>(props: KKanbanBoardProps<T>) {
           : null
 
         return (
-          <section
-            key={col.id}
-            className="flex min-h-[12rem] w-full flex-col overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))]"
-          >
-            <header className="flex items-center justify-between gap-2 border-b border-[var(--kg-border)] px-4 py-3">
-              <h3 className="text-sm font-semibold text-[var(--kg-text)]">{col.label}</h3>
-              <span className="text-xs tabular-nums text-[var(--kg-text-muted)]">{columnItems.length}</span>
-            </header>
+          <KanbanColumn title={col.label} count={columnItems.length}>
             {subGroups ? (
               <div className="flex flex-1 flex-col gap-3 p-3">
                 {subGroups.map((sub) => (
-                  <div
+                  <KanbanSubGroup
                     key={sub.id}
-                    className="rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)]/60 p-2"
+                    title={props.nestedGroupLabel?.(sub.label) ?? sub.label}
+                    count={sub.items.length}
                   >
-                    <div className="mb-2 flex items-center justify-between gap-2 px-1">
-                      <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--kg-text-muted)]">
-                        {props.nestedGroupLabel?.(sub.label) ?? sub.label}
-                      </h4>
-                      <span className="text-xxs tabular-nums text-[var(--kg-text-muted)]">
-                        {sub.items.length}
-                      </span>
-                    </div>
-                    <div className="grid auto-rows-auto grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] content-start gap-3">
-                      {renderCards(sub.items as T[])}
-                    </div>
-                  </div>
+                    {renderCards(sub.items as T[])}
+                  </KanbanSubGroup>
                 ))}
               </div>
             ) : (
-              <div className="grid flex-1 auto-rows-auto grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] content-start gap-3 p-3">
-                {renderCards(columnItems)}
-              </div>
+              <KanbanCardGrid>{renderCards(columnItems)}</KanbanCardGrid>
             )}
-          </section>
+          </KanbanColumn>
         )
-      })}
-    </div>
+      }}
+    />
   )
 }
 
@@ -156,9 +114,7 @@ type QueryProps = {
   query?: string
   model?: string
   card: (item: ModelRecord) => ReactNode
-  /** Field used to place cards into columns (also used when KSearch has no groupBy). */
   groupByField?: string
-  /** Explicit columns; defaults to useKQuery groupColumns. */
   columns?: KKanbanColumn[]
   keyOf?: (item: ModelRecord) => string
   paginated?: boolean | KKanbanPaginationConfig
@@ -166,7 +122,6 @@ type QueryProps = {
   emptyMessage?: string
   onerror?: (message: string) => void
   className?: string
-  /** @deprecated use className */
   class?: string
   refreshToken?: number
 }
@@ -179,9 +134,7 @@ type ItemsProps<T> = {
   keyOf?: (item: T) => string
   emptyMessage?: string
   className?: string
-  /** @deprecated use className */
   class?: string
-  // Disallow query props on items mode
   query?: undefined
   model?: undefined
 }
@@ -192,10 +145,6 @@ function isQueryMode(props: { query?: string; model?: string }): props is QueryP
   return Boolean(props.query?.trim() || props.model?.trim())
 }
 
-/**
- * Kanban board. Prefer `query`/`model` (fetches via useKQuery).
- * Pass `items` + `columnOf` for a presentational escape hatch.
- */
 export function KKanban<T = ModelRecord>(props: KKanbanProps<T>) {
   if (isQueryMode(props)) {
     return <KKanbanQuery {...(props as QueryProps)} />
@@ -237,9 +186,7 @@ function KKanbanQuery(props: QueryProps) {
       <KKanbanBoard
         items={kq.items}
         columns={columns}
-        columnOf={(item) =>
-          columnField ? String(item[columnField] ?? '') : 'all'
-        }
+        columnOf={(item) => (columnField ? String(item[columnField] ?? '') : 'all')}
         nestedGroupField={kq.nestedGroupField || undefined}
         nestedGroupLabel={(value) => {
           const field = kq.searchFields.find((f) => f.key === kq.nestedGroupField)

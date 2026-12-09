@@ -42,9 +42,13 @@ func (s *PGStore) ensure(ctx context.Context) error {
 			status TEXT NOT NULL,
 			error TEXT NOT NULL DEFAULT '',
 			input JSONB NOT NULL DEFAULT '{}',
+			context JSONB NOT NULL DEFAULT '{}',
 			definition JSONB NOT NULL,
+			definition_revision BIGINT NOT NULL DEFAULT 0,
 			created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 		)`,
+		`ALTER TABLE kaizengo.workflow_run ADD COLUMN IF NOT EXISTS context JSONB NOT NULL DEFAULT '{}'`,
+		`ALTER TABLE kaizengo.workflow_run ADD COLUMN IF NOT EXISTS definition_revision BIGINT NOT NULL DEFAULT 0`,
 		`CREATE TABLE IF NOT EXISTS kaizengo.workflow_step (
 			id TEXT PRIMARY KEY,
 			run_id TEXT NOT NULL REFERENCES kaizengo.workflow_run(id),
@@ -73,6 +77,8 @@ func (s *PGStore) ensure(ctx context.Context) error {
 		)`,
 		`ALTER TABLE kaizengo.workflow_notification ADD COLUMN IF NOT EXISTS user_id TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE kaizengo.workflow_notification ADD COLUMN IF NOT EXISTS read BOOLEAN NOT NULL DEFAULT false`,
+		`ALTER TABLE kaizengo.workflow_notification ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'normal'`,
+		`ALTER TABLE kaizengo.workflow_notification ADD COLUMN IF NOT EXISTS links JSONB NOT NULL DEFAULT '[]'`,
 		`CREATE INDEX IF NOT EXISTS workflow_note_user ON kaizengo.workflow_notification (org_id, user_id, created_at DESC)`,
 		`CREATE TABLE IF NOT EXISTS kaizengo.workflow_mail (
 			id TEXT PRIMARY KEY,
@@ -102,6 +108,10 @@ func (s *PGStore) CreateRun(ctx context.Context, run Run, steps []Step) error {
 	if err != nil {
 		return err
 	}
+	wctx, err := json.Marshal(run.Context)
+	if err != nil {
+		return err
+	}
 	def, err := json.Marshal(run.Definition)
 	if err != nil {
 		return err
@@ -113,9 +123,9 @@ func (s *PGStore) CreateRun(ctx context.Context, run Run, steps []Step) error {
 	defer tx.Rollback(ctx)
 	_, err = tx.Exec(ctx, `
 		INSERT INTO kaizengo.workflow_run
-			(id, org_id, user_id, app, workflow, status, error, input, definition)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-		run.ID, run.OrgID, run.UserID, run.App, run.Workflow, run.Status, run.Error, input, def)
+			(id, org_id, user_id, app, workflow, status, error, input, context, definition, definition_revision)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+		run.ID, run.OrgID, run.UserID, run.App, run.Workflow, run.Status, run.Error, input, wctx, def, run.DefinitionRevision)
 	if err != nil {
 		return err
 	}
@@ -151,9 +161,9 @@ func (s *PGStore) Claim(ctx context.Context, worker string) (*Step, error) {
 		       r.definition
 		FROM kaizengo.workflow_step s
 		JOIN kaizengo.workflow_run r ON r.id = s.run_id
-		WHERE s.status = $1 AND r.status = $2
+		WHERE s.status = $1 AND r.status IN ($2, $3)
 		ORDER BY s.position, s.id
-		FOR UPDATE OF s SKIP LOCKED`, StepPending, RunRunning)
+		FOR UPDATE OF s SKIP LOCKED`, StepPending, RunRunning, RunWaiting)
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +261,7 @@ func (s *PGStore) stepsOfTx(ctx context.Context, tx pgx.Tx, runID string) ([]*St
 
 func (s *PGStore) GetRun(ctx context.Context, id string) (Run, []Step, error) {
 	row := s.pool.QueryRow(ctx, `
-		SELECT id, org_id, user_id, app, workflow, status, error, input, definition, created_at
+		SELECT id, org_id, user_id, app, workflow, status, error, input, context, definition, definition_revision, created_at
 		FROM kaizengo.workflow_run WHERE id = $1`, id)
 	run, err := scanRun(row)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -280,7 +290,7 @@ func (s *PGStore) GetRun(ctx context.Context, id string) (Run, []Step, error) {
 
 func (s *PGStore) ListRuns(ctx context.Context, orgID string) ([]Run, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, org_id, user_id, app, workflow, status, error, input, definition, created_at
+		SELECT id, org_id, user_id, app, workflow, status, error, input, context, definition, definition_revision, created_at
 		FROM kaizengo.workflow_run
 		WHERE ($1 = '' OR org_id = $1)
 		ORDER BY created_at DESC
@@ -302,7 +312,7 @@ func (s *PGStore) ListRuns(ctx context.Context, orgID string) ([]Run, error) {
 
 func (s *PGStore) ListNotifications(ctx context.Context, orgID string) ([]Notification, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, org_id, user_id, run_id, step_key, kind, audience, message, read, created_at
+		SELECT id, org_id, user_id, run_id, step_key, kind, status, audience, message, links, read, created_at
 		FROM kaizengo.workflow_notification
 		WHERE ($1 = '' OR org_id = $1)
 		ORDER BY created_at DESC
@@ -313,8 +323,8 @@ func (s *PGStore) ListNotifications(ctx context.Context, orgID string) ([]Notifi
 	defer rows.Close()
 	var out []Notification
 	for rows.Next() {
-		var n Notification
-		if err := rows.Scan(&n.ID, &n.OrgID, &n.UserID, &n.RunID, &n.StepKey, &n.Kind, &n.Audience, &n.Message, &n.Read, &n.CreatedAt); err != nil {
+		n, err := scanNotification(rows)
+		if err != nil {
 			return nil, err
 		}
 		out = append(out, n)
@@ -324,7 +334,7 @@ func (s *PGStore) ListNotifications(ctx context.Context, orgID string) ([]Notifi
 
 func (s *PGStore) ListForUser(ctx context.Context, orgID, userID string) ([]Notification, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, org_id, user_id, run_id, step_key, kind, audience, message, read, created_at
+		SELECT id, org_id, user_id, run_id, step_key, kind, status, audience, message, links, read, created_at
 		FROM kaizengo.workflow_notification
 		WHERE org_id = $1 AND user_id = $2
 		ORDER BY created_at DESC
@@ -335,8 +345,8 @@ func (s *PGStore) ListForUser(ctx context.Context, orgID, userID string) ([]Noti
 	defer rows.Close()
 	var out []Notification
 	for rows.Next() {
-		var n Notification
-		if err := rows.Scan(&n.ID, &n.OrgID, &n.UserID, &n.RunID, &n.StepKey, &n.Kind, &n.Audience, &n.Message, &n.Read, &n.CreatedAt); err != nil {
+		n, err := scanNotification(rows)
+		if err != nil {
 			return nil, err
 		}
 		out = append(out, n)
@@ -389,6 +399,41 @@ func (s *PGStore) MarkRead(ctx context.Context, orgID, userID, kind, id string) 
 	return err
 }
 
+func (s *PGStore) CancelActiveSteps(ctx context.Context, runID, runStatus, errText string) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `
+		UPDATE kaizengo.workflow_step
+		SET status = $1, error = $2, lease_until = NULL
+		WHERE run_id = $3 AND status IN ($4, $5, $6)`,
+		StepSkipped, errText, runID, StepPending, StepLeased, StepWaiting); err != nil {
+		return err
+	}
+	runErr := ""
+	if runStatus == RunFailed || runStatus == RunDismissed {
+		runErr = errText
+	}
+	if _, err := tx.Exec(ctx, `UPDATE kaizengo.workflow_run SET status = $1, error = $2 WHERE id = $3`, runStatus, runErr, runID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (s *PGStore) MarkRunInboxRead(ctx context.Context, orgID, runID string) error {
+	if _, err := s.pool.Exec(ctx, `
+		UPDATE kaizengo.workflow_notification SET read = true
+		WHERE org_id = $1 AND run_id = $2 AND read = false`, orgID, runID); err != nil {
+		return err
+	}
+	_, err := s.pool.Exec(ctx, `
+		UPDATE kaizengo.workflow_mail SET read = true
+		WHERE org_id = $1 AND run_id = $2 AND read = false`, orgID, runID)
+	return err
+}
+
 func (s *PGStore) MarkAllRead(ctx context.Context, orgID, userID, kind string) error {
 	table := "kaizengo.workflow_notification"
 	if kind == "mail" {
@@ -397,6 +442,38 @@ func (s *PGStore) MarkAllRead(ctx context.Context, orgID, userID, kind string) e
 	_, err := s.pool.Exec(ctx, `
 		UPDATE `+table+` SET read = true
 		WHERE org_id = $1 AND user_id = $2 AND read = false`, orgID, userID)
+	return err
+}
+
+func (s *PGStore) MergeRunContext(ctx context.Context, runID string, overlay map[string]any) error {
+	if len(overlay) == 0 {
+		return nil
+	}
+	raw, err := json.Marshal(overlay)
+	if err != nil {
+		return err
+	}
+	_, err = s.pool.Exec(ctx, `UPDATE kaizengo.workflow_run SET context = context || $1::jsonb WHERE id = $2`, raw, runID)
+	return err
+}
+
+func (s *PGStore) MergeRunInput(ctx context.Context, runID string, overlay map[string]any) error {
+	if len(overlay) == 0 {
+		return nil
+	}
+	run, _, err := s.GetRun(ctx, runID)
+	if err != nil {
+		return err
+	}
+	input := asMap(run.Input)
+	for k, v := range overlay {
+		input[k] = v
+	}
+	raw, err := json.Marshal(input)
+	if err != nil {
+		return err
+	}
+	_, err = s.pool.Exec(ctx, `UPDATE kaizengo.workflow_run SET input = $1 WHERE id = $2`, raw, runID)
 	return err
 }
 
@@ -421,7 +498,7 @@ func (s *PGStore) FinishStep(ctx context.Context, runID, stepID, stepStatus, run
 		return fmt.Errorf("workflow step %s not found", stepID)
 	}
 	runErr := ""
-	if runStatus == RunFailed {
+	if runStatus == RunFailed || runStatus == RunDismissed {
 		runErr = errText
 	}
 	if _, err := tx.Exec(ctx, `UPDATE kaizengo.workflow_run SET status = $1, error = $2 WHERE id = $3`, runStatus, runErr, runID); err != nil {
@@ -434,11 +511,18 @@ func (s *PGStore) Notify(ctx context.Context, n Notification) error {
 	if n.ID == "" {
 		n.ID = uuid.NewString()
 	}
-	_, err := s.pool.Exec(ctx, `
+	if n.Status == "" {
+		n.Status = NoteStatusFor(n.Kind, "")
+	}
+	links, err := json.Marshal(n.Links)
+	if err != nil {
+		return err
+	}
+	_, err = s.pool.Exec(ctx, `
 		INSERT INTO kaizengo.workflow_notification
-			(id, org_id, user_id, run_id, step_key, kind, audience, message, read)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-		n.ID, n.OrgID, n.UserID, n.RunID, n.StepKey, n.Kind, n.Audience, n.Message, n.Read)
+			(id, org_id, user_id, run_id, step_key, kind, status, audience, message, links, read)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+		n.ID, n.OrgID, n.UserID, n.RunID, n.StepKey, n.Kind, n.Status, n.Audience, n.Message, links, n.Read)
 	return err
 }
 
@@ -446,16 +530,32 @@ type scanner interface {
 	Scan(dest ...any) error
 }
 
+func scanNotification(row scanner) (Notification, error) {
+	var n Notification
+	var links []byte
+	if err := row.Scan(&n.ID, &n.OrgID, &n.UserID, &n.RunID, &n.StepKey, &n.Kind, &n.Status, &n.Audience, &n.Message, &links, &n.Read, &n.CreatedAt); err != nil {
+		return Notification{}, err
+	}
+	if n.Status == "" {
+		n.Status = NoteStatusFor(n.Kind, "")
+	}
+	if len(links) > 0 {
+		_ = json.Unmarshal(links, &n.Links)
+	}
+	return n, nil
+}
+
 func scanRun(row scanner) (Run, error) {
 	var run Run
-	var input, def []byte
+	var input, wctx, def []byte
 	var created time.Time
-	err := row.Scan(&run.ID, &run.OrgID, &run.UserID, &run.App, &run.Workflow, &run.Status, &run.Error, &input, &def, &created)
+	err := row.Scan(&run.ID, &run.OrgID, &run.UserID, &run.App, &run.Workflow, &run.Status, &run.Error, &input, &wctx, &def, &run.DefinitionRevision, &created)
 	if err != nil {
 		return Run{}, err
 	}
 	run.CreatedAt = created
 	_ = json.Unmarshal(input, &run.Input)
+	_ = json.Unmarshal(wctx, &run.Context)
 	_ = json.Unmarshal(def, &run.Definition)
 	return run, nil
 }

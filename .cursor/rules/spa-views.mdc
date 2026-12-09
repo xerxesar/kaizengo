@@ -1,6 +1,6 @@
 ---
 description: React SPA app views — imports, pages, styling conventions
-globs: apps/*/views/**/*.{tsx,ts},apps/core/spa/src/**/*.{tsx,ts}
+globs: apps/*/views/**/*.{tsx,ts},apps/*/ui/**/*.{tsx,ts},internal/spa/src/**/*.{tsx,ts}
 alwaysApply: false
 ---
 
@@ -41,5 +41,5 @@ Place one component yourself only when the page has other chrome around it: `<Sp
 
 - Import from deleted `packages/sdk-solid` or Solid JSX.
 - Duplicate shadcn primitives under an app — use `@/components/ui`.
-- Bypass Vite aliases (`@/`) with deep relative paths into `apps/core/spa`.
+- Bypass Vite aliases (`@/`) with deep relative paths into `internal/spa`.
 - Add page-local keyboard shortcuts for search/pagination/save — use keymap + `data-keymap-id` (see `keymap.mdc`).

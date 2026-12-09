@@ -9,15 +9,22 @@ export type JobDef = {
   workflow?: string
   to?: string
   message?: string
+  level?: string
 }
 
 export type JobAction = 'command' | 'query' | 'workflow' | 'notify'
 
 export function readJobs(spec: string): JobDef[] {
-  const doc = parseDocument(spec)
-  const raw = doc.toJS() as { jobs?: unknown } | null
-  if (!raw || !Array.isArray(raw.jobs)) return []
-  return raw.jobs.map(normalizeJob)
+  const text = spec.trim()
+  if (!text) return []
+  try {
+    const doc = parseDocument(text)
+    const raw = doc.toJS() as { jobs?: unknown } | null
+    if (!raw || !Array.isArray(raw.jobs)) return []
+    return raw.jobs.map(normalizeJob)
+  } catch {
+    return []
+  }
 }
 
 export function jobsYAML(jobs: JobDef[]): string {
@@ -39,9 +46,14 @@ export function applyJobAction(job: JobDef, action: JobAction): JobDef {
     case 'query':
       return { ...base, query: job.query ?? '' }
     case 'workflow':
-      return { ...base, workflow: job.workflow ?? '', as: job.as || 'role:manager' }
+      return { ...base, workflow: job.workflow ?? '', as: job.as || 'role:admin' }
     default:
-      return { ...base, to: job.to || 'role:manager', message: job.message ?? '' }
+      return {
+        ...base,
+        to: job.to || 'role:admin',
+        message: job.message ?? '',
+        level: job.level?.trim() || 'normal',
+      }
   }
 }
 
@@ -56,6 +68,7 @@ function normalizeJob(raw: unknown): JobDef {
     workflow: text(j.workflow),
     to: text(j.to),
     message: text(j.message),
+    level: text(j.level),
   }
 }
 
@@ -68,6 +81,7 @@ function compactJob(job: JobDef): JobDef {
   if (job.workflow?.trim()) out.workflow = job.workflow.trim()
   if (job.to?.trim()) out.to = job.to.trim()
   if (job.message?.trim()) out.message = job.message.trim()
+  if (job.level?.trim() && job.level.trim() !== 'normal') out.level = job.level.trim()
   return out
 }
 

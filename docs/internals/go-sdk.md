@@ -90,7 +90,7 @@ func init() {
 name: hello
 title: Hello
 summary: Spec-driven greetings
-depends: [core, identity, auth, permissions]
+depends: [home, identity, auth, permissions]
 uses:
   - identity.users
   - permissions.rbac
@@ -175,7 +175,23 @@ commands:
     delete: greeting
 ```
 
-Shorthand delegates to `ModelRegistry` (writes use `WithInternalWrite` so model field ACL still applies). Custom logic:
+Shorthand delegates to `ModelRegistry` (writes use `WithInternalWrite` so model field ACL still applies). **Partial patch commands** declare explicit `args` (must include required `id`) and either `update: <model>` or `returns: <model>`; they may update `readonly` fields that generic `update: model` shorthands omit. Arg defaults from the spec apply when the client omits optional fields.
+
+```yaml
+commands:
+  - name: approveRequest
+    args:
+      - { name: id, type: string, required: true }
+      - name: status
+        type: enum
+        required: true
+        values: [approved, rejected]
+    returns: purchase_request
+    criteria:
+      - [status, "=", approval]   # enforced server-side before the patch
+```
+
+Custom logic in Go (when patch rules are not enough):
 
 ```go
 module.Register(engine.New(engine.Options{
@@ -257,10 +273,10 @@ It also writes `apps/<app>/locale/template.pot` (and `internal/platform/i18n/loc
 
 | Attribute | Meaning |
 |-----------|---------|
-| `type` | `string`, `text`, `int`, `number`, `bool`, `enum`, `date`, `datetime`, `json`, `many2one`, `one2many`, `many2many` (aliases: `float`, `integer`, `fk`, `relation`, …) |
+| `type` | `string`, `text`, `int`, `number`, `bool`, `enum`, `date`, `datetime`, `json`, `code`, `many2one`, `one2many`, `many2many` (aliases: `float`, `integer`, `fk`, `relation`, …). `code` is a stored string assigned on create via org-scoped sequences (`prefix`, `padding`, optional `sequence` key; default `app.model`) |
 | `required` | Must be present on create (unless `default` is set) |
 | `default` | Applied on create when the field is omitted |
-| `readonly` | Omitted from GraphQL create/update args; ignored on update |
+| `readonly` | Omitted from GraphQL generic create/update args; ignored on generic update; writable via named patch commands (`args` + `update` / `returns`) |
 | `compute` | Expression (`len(message)`, `message + " · " + mood`, `lower(message)`) or `hook` |
 | `related` | Copy a column through many2one hops (`topicId.name`) |
 | `depends` | Fields that feed `compute` / `related` (inferred when omitted) |
@@ -692,7 +708,7 @@ Full catalog: [capabilities.md](../capabilities.md).
 
 ### Frontend
 
-App views are React pages compiled into `apps/core/spa`. Import `@/k` for `KTable` / `KForm`, `@/lib` for `t()` and the model client, and `@/components/ui` for primitives. See [React SPA](react-spa.md).
+App views are React pages compiled into `internal/spa`. Import `@/k` for `KTable` / `KForm`, `@/lib` for `t()` and the model client, and `@/components/ui` for primitives. See [React SPA](react-spa.md).
 
 Search in list views is the shell search bar. `apps/typesense` exports it into other apps’ toolbars when that app is loaded (`exports.components` in `apps/typesense/app.yaml`).
 
@@ -723,7 +739,7 @@ Addon apps export components and inject them into product app views:
 exports:
   components:
     - id: platform.SearchBar
-      module: "@apps/core/spa/src/components/shell/SearchBar.tsx"
+      module: "@/components/shell/SearchBar.tsx"
     - id: typesense.SearchSettings
       module: "@apps/typesense/views/SearchSettings.page.tsx"
   views:

@@ -15,15 +15,20 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
-      "@apps/*": ["../../../*"]
+      "@apps/*": ["../../../*"],
+      "@automation/*": ["../../../apps/automation/ui/*"],
+      "@xyflow/react": ["./vendor/xyflow/react-types.ts"]
     }
   },
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
     "src/**/*.d.ts",
+    "vendor/xyflow/react-types.ts",
     "vite/**/*.d.ts",
     "../../../apps/**/views/**/*.tsx",
+    "../../../apps/**/ui/**/*.ts",
+    "../../../apps/**/ui/**/*.tsx",
     "../../../apps/**/lib/**/*.ts",
     "../../../apps/**/lib/**/*.tsx"
   ]

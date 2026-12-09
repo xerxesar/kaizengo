@@ -42,13 +42,14 @@ type Runtime struct {
 	log      *slog.Logger
 	usersFor func(ctx context.Context, orgID, role string) ([]string, error)
 
-	mu        sync.Mutex
-	byCommand map[string][]bound
-	byName    map[string]bound
-	jobRT     *job.Runtime
-	wake      chan struct{}
-	cancel    context.CancelFunc
-	tickMu    sync.Mutex
+	mu           sync.Mutex
+	byCommand    map[string][]bound
+	byName       map[string]bound
+	commandWaits map[string][]commandWait
+	jobRT        *job.Runtime
+	wake         chan struct{}
+	cancel       context.CancelFunc
+	tickMu       sync.Mutex
 }
 
 type bound struct {
@@ -89,9 +90,10 @@ func Open(ctx context.Context, host *module.Host) (*Runtime, error) {
 			rt.jobRT = jr
 			jr.SetHooks(job.Hooks{
 				StartWorkflow: rt.StartNamed,
-				Notify: func(ctx context.Context, orgID, audience, message, workflowRunID, stepKey string) error {
-					return rt.Deliver(ctx, orgID, audience, message, workflowRunID, stepKey)
+				Notify: func(ctx context.Context, orgID, audience, message, workflowRunID, stepKey, level string) error {
+					return rt.Deliver(ctx, orgID, audience, message, workflowRunID, stepKey, level)
 				},
+				PulseOut: rt.PulseJobOut,
 				StepDone: rt.FinishJobStep,
 			})
 		}
@@ -108,10 +110,11 @@ func Open(ctx context.Context, host *module.Host) (*Runtime, error) {
 func New(store Store, invoke Invoker) *Runtime {
 	return &Runtime{
 		store: store, invoke: invoke, worker: uuid.NewString(),
-		byCommand: map[string][]bound{},
-		byName:    map[string]bound{},
-		wake:      make(chan struct{}, 1),
-		log:       slog.Default(),
+		byCommand:    map[string][]bound{},
+		byName:       map[string]bound{},
+		commandWaits: map[string][]commandWait{},
+		wake:         make(chan struct{}, 1),
+		log:          slog.Default(),
 	}
 }
 
@@ -157,12 +160,16 @@ func (rt *Runtime) Bind(spec appspec.AppSpec) {
 		}
 	}
 	for _, w := range spec.Workflows {
-		rt.byName[spec.Name+"."+w.Name] = bound{app: spec.Name, spec: w}
+		snap := w
+		if cloned, err := cloneWorkflowSpec(w); err == nil {
+			snap = cloned
+		}
+		rt.byName[spec.Name+"."+w.Name] = bound{app: spec.Name, spec: snap}
 		if strings.TrimSpace(w.Trigger.Command) == "" {
 			continue
 		}
 		ref := w.TriggerRef(spec.Name)
-		rt.byCommand[ref] = append(rt.byCommand[ref], bound{app: spec.Name, spec: w})
+		rt.byCommand[ref] = append(rt.byCommand[ref], bound{app: spec.Name, spec: snap})
 	}
 }
 
@@ -181,8 +188,8 @@ func (rt *Runtime) StartNamed(ctx context.Context, orgID, userID, app, name stri
 }
 
 // Deliver writes a notification and mail for a job or a workflow step.
-func (rt *Runtime) Deliver(ctx context.Context, orgID, audience, message, workflowRunID, stepKey string) error {
-	return rt.deliver(ctx, Run{ID: workflowRunID, OrgID: orgID, Input: map[string]any{}}, stepKey, NoteNotify, audience, message)
+func (rt *Runtime) Deliver(ctx context.Context, orgID, audience, message, workflowRunID, stepKey, level string) error {
+	return rt.deliver(ctx, Run{ID: workflowRunID, OrgID: orgID, Input: map[string]any{}}, stepKey, NoteNotify, level, audience, message)
 }
 
 // FinishJobStep completes a one-shot job step after its run finishes.
@@ -235,6 +242,7 @@ func (rt *Runtime) onCommand(ctx context.Context, ev engine.CommandDone) {
 	if ev.Host != rt.host {
 		return
 	}
+	rt.resumeCommandWaits(ctx, ev)
 	rt.mu.Lock()
 	matched := append([]bound(nil), rt.byCommand[ev.App+"."+ev.Name]...)
 	rt.mu.Unlock()
@@ -252,9 +260,13 @@ func (rt *Runtime) onCommand(ctx context.Context, ev engine.CommandDone) {
 }
 
 func (rt *Runtime) start(ctx context.Context, orgID, userID string, b bound, input map[string]any) (string, error) {
+	def, err := cloneWorkflowSpec(b.spec)
+	if err != nil {
+		return "", fmt.Errorf("snapshot workflow %s.%s: %w", b.app, b.spec.Name, err)
+	}
 	runID := uuid.NewString()
-	steps := make([]Step, len(b.spec.Steps))
-	for i, spec := range b.spec.Steps {
+	steps := make([]Step, len(def.Steps))
+	for i, spec := range def.Steps {
 		steps[i] = Step{
 			ID: uuid.NewString(), RunID: runID, Key: spec.ID, Type: spec.Type,
 			Position: i, Status: StepPending, Spec: spec,
@@ -262,13 +274,15 @@ func (rt *Runtime) start(ctx context.Context, orgID, userID string, b bound, inp
 	}
 	run := Run{
 		ID: runID, OrgID: orgID, UserID: userID,
-		App: b.app, Workflow: b.spec.Name, Status: RunRunning,
-		Input: input, Definition: b.spec, CreatedAt: time.Now(),
+		App: b.app, Workflow: def.Name, Status: RunRunning,
+		Input: input, Context: initialRunContext(b.app, def.Record, input),
+		Definition: def, DefinitionRevision: rt.domainRevision(ctx, b.app),
+		CreatedAt: time.Now(),
 	}
 	if err := rt.store.CreateRun(ctx, run, steps); err != nil {
 		return "", err
 	}
-	rt.setRecordStatus(ctx, run, b.spec.Record.Start, true)
+	rt.setRecordStatus(ctx, run, def.Record.Start, true)
 	rt.kick()
 	return runID, nil
 }
@@ -319,6 +333,9 @@ func (rt *Runtime) kick() {
 func (rt *Runtime) Tick(ctx context.Context) error {
 	rt.tickMu.Lock()
 	defer rt.tickMu.Unlock()
+	if err := rt.tryReleaseJobs(ctx); err != nil {
+		return err
+	}
 	for {
 		step, err := rt.store.Claim(ctx, rt.worker)
 		if err != nil || step == nil {
@@ -341,31 +358,28 @@ func (rt *Runtime) execute(ctx context.Context, step *Step) error {
 			outputs[st.Key] = st.Output
 		}
 	}
+	benv := bindEnv{input: run.Input, context: run.Context, outputs: outputs}
 	if step.Spec.Status != "" {
 		rt.setRecordStatus(ctx, run, step.Spec.Status, false)
 	}
 	switch step.Spec.Kind() {
 	case appspec.StepNotify:
-		msg := bindString(step.Spec.Message, run.Input, outputs)
+		msg := bindStringEnv(benv, step.Spec.Message)
 		if msg == "" {
 			msg = "workflow " + run.Workflow
 		}
-		if err := rt.deliver(ctx, run, step.Key, NoteNotify, step.Spec.To, msg); err != nil {
+		if err := rt.deliver(ctx, run, step.Key, NoteNotify, step.Spec.Level, step.Spec.To, msg); err != nil {
 			return err
 		}
 		return rt.succeed(ctx, run, step, map[string]any{"message": msg})
 	case appspec.StepHold:
-		msg := bindString(step.Spec.Message, run.Input, outputs)
-		if msg == "" {
-			if step.Spec.HoldSignal() == appspec.SignalApproval {
-				msg = fmt.Sprintf("%s is waiting for approval", run.Workflow)
-			} else {
-				msg = fmt.Sprintf("%s is waiting", run.Workflow)
-			}
+		cmd := step.Spec.HoldCommandRef(run.App)
+		if cmd == "" {
+			return rt.fail(ctx, run, step, fmt.Errorf("hold %s: command is required", step.Key))
 		}
-		if err := rt.deliver(ctx, run, step.Key, NoteNotify, step.Spec.Assignees, msg); err != nil {
-			return err
-		}
+		rt.registerCommandWait(commandWait{
+			orgID: run.OrgID, runID: run.ID, stepID: step.ID, command: cmd,
+		})
 		return rt.store.FinishStep(ctx, run.ID, step.ID, StepWaiting, RunWaiting, "", nil)
 	case appspec.StepCondition:
 		ok, err := evalConditionStep(step.Spec, run.Input, outputs)
@@ -379,10 +393,10 @@ func (rt *Runtime) execute(ctx context.Context, step *Step) error {
 			return rt.fail(ctx, run, step, fmt.Errorf("jobs are not available"))
 		}
 		spec := step.Spec
-		spec.Message = bindString(spec.Message, run.Input, outputs)
-		spec.To = bindString(spec.To, run.Input, outputs)
+		spec.Message = bindStringEnv(benv, spec.Message)
+		spec.To = bindStringEnv(benv, spec.To)
 		if len(spec.Args) > 0 {
-			args, err := bindArgs(spec.Args, run.Input, outputs)
+			args, err := bindArgsEnv(benv, spec.Args)
 			if err != nil {
 				return rt.fail(ctx, run, step, err)
 			}
@@ -398,7 +412,7 @@ func (rt *Runtime) execute(ctx context.Context, step *Step) error {
 		return rt.store.FinishStep(ctx, run.ID, step.ID, StepWaiting, RunWaiting, "", nil)
 	case appspec.StepCommand, appspec.StepQuery:
 		ref := step.Spec.OpRef(run.App)
-		args, err := bindArgs(step.Spec.Args, run.Input, outputs)
+		args, err := bindArgsEnv(benv, step.Spec.Args)
 		if err != nil {
 			return rt.fail(ctx, run, step, err)
 		}
@@ -406,7 +420,18 @@ func (rt *Runtime) execute(ctx context.Context, step *Step) error {
 		if err != nil {
 			return rt.fail(ctx, run, step, err)
 		}
-		return rt.succeed(ctx, run, step, asMap(out))
+		output := asMap(out)
+		if step.Spec.Kind() == appspec.StepCommand {
+			if link := rt.recordLinkFromCommand(ref, output); link.ID != "" {
+				ctxOverlay := mergeContextRecords(cloneMap(run.Context), step.Key, link)
+				if model := strings.TrimSpace(link.Model); model != "" {
+					ctxOverlay = mergeContextRecords(ctxOverlay, link.App+"."+model, link)
+				}
+				_ = rt.store.MergeRunContext(ctx, run.ID, ctxOverlay)
+				run.Context = ctxOverlay
+			}
+		}
+		return rt.succeed(ctx, run, step, output)
 	default:
 		return rt.fail(ctx, run, step, fmt.Errorf("unknown step type %q", step.Spec.Type))
 	}
@@ -445,11 +470,12 @@ func (rt *Runtime) succeed(ctx context.Context, run Run, step *Step, output map[
 }
 
 func (rt *Runtime) fail(ctx context.Context, run Run, step *Step, cause error) error {
+	rt.disarmRunJobs(ctx, run.ID)
 	msg := cause.Error()
-	_ = rt.deliver(ctx, run, step.Key, NoteFailure, "role:manager",
+	_ = rt.deliver(ctx, run, step.Key, NoteFailure, "", "role:admin",
 		fmt.Sprintf("%s step %s failed: %s", run.Workflow, step.Key, msg))
 	if run.UserID != "" {
-		_ = rt.deliver(ctx, run, step.Key, NoteFailure, "user:"+run.UserID,
+		_ = rt.deliver(ctx, run, step.Key, NoteFailure, "", "user:"+run.UserID,
 			fmt.Sprintf("%s step %s failed: %s", run.Workflow, step.Key, msg))
 	}
 	value := run.Definition.Record.Fail
@@ -465,13 +491,21 @@ func (rt *Runtime) fail(ctx context.Context, run Run, step *Step, cause error) e
 	return nil
 }
 
+func (rt *Runtime) disarmRunJobs(ctx context.Context, runID string) {
+	jr := rt.jobsRuntime()
+	if jr == nil {
+		return
+	}
+	_ = jr.DeleteWorkflowRun(ctx, runID)
+}
+
 func (rt *Runtime) setRecordStatus(ctx context.Context, run Run, value string, writeRun bool) {
 	rec := run.Definition.Record
 	if rt.host == nil || strings.TrimSpace(rec.Model) == "" {
 		return
 	}
-	id := strings.TrimSpace(fmt.Sprint(run.Input["id"]))
-	if id == "" || id == "<nil>" {
+	id := primaryRecordID(run.Context, run.Input)
+	if id == "" {
 		return
 	}
 	raw, ok := rt.host.Lookup(engine.ModelsKey(run.App))
@@ -497,51 +531,16 @@ func (rt *Runtime) setRecordStatus(ctx context.Context, run Run, value string, w
 	}
 }
 
-// Approve acks the waiting approval step on a run.
-// decision is "approved" or "rejected". Rejection fails the run and does not continue.
-// userID must be one of the step's assignees when a directory is configured.
+// Approve is deprecated: job steps release via input: release edges; hold steps use CQRS commands.
 func (rt *Runtime) Approve(ctx context.Context, orgID, userID, runID, decision string) (Run, error) {
-	run, steps, err := rt.store.GetRun(ctx, runID)
+	run, _, err := rt.store.GetRun(ctx, runID)
 	if err != nil {
 		return Run{}, err
 	}
 	if orgID != "" && run.OrgID != orgID {
 		return Run{}, fmt.Errorf("workflow run %s not found", runID)
 	}
-	waiting := waitingRelease(steps)
-	if waiting == nil {
-		return Run{}, fmt.Errorf("run %s has nothing waiting", runID)
-	}
-	ok, err := rt.allowed(ctx, run, releaseAudience(*waiting), userID)
-	if err != nil {
-		return Run{}, err
-	}
-	if !ok {
-		return Run{}, fmt.Errorf("you are not an assignee for this approval")
-	}
-	if waiting.Spec.Kind() == appspec.StepJob {
-		if jr := rt.jobsRuntime(); jr != nil {
-			_ = jr.Disarm(ctx, run.ID, waiting.Key)
-		}
-	}
-	switch strings.ToLower(strings.TrimSpace(decision)) {
-	case "approved", "resumed":
-		if err := rt.succeed(ctx, run, waiting, map[string]any{"decision": strings.ToLower(strings.TrimSpace(decision))}); err != nil {
-			return Run{}, err
-		}
-	case "rejected":
-		if waiting.Spec.HoldSignal() != appspec.SignalApproval {
-			return Run{}, fmt.Errorf("this hold resumes; it does not reject")
-		}
-		if err := rt.fail(ctx, run, waiting, fmt.Errorf("approval rejected")); err != nil {
-			return Run{}, err
-		}
-	default:
-		return Run{}, fmt.Errorf("decision must be approved or rejected")
-	}
-	rt.kick()
-	updated, _, err := rt.store.GetRun(ctx, runID)
-	return updated, err
+	return Run{}, fmt.Errorf("run %s has nothing waiting", runID)
 }
 
 // Runs lists recent runs for an org.
@@ -579,35 +578,41 @@ func (rt *Runtime) MarkAllRead(ctx context.Context, orgID, userID, kind string) 
 	return rt.store.MarkAllRead(ctx, orgID, userID, kind)
 }
 
-// CanApprove reports whether userID may decide the run's waiting approval.
-func (rt *Runtime) CanApprove(ctx context.Context, userID string, run Run, steps []Step) bool {
-	if waiting := waitingRelease(steps); waiting != nil {
-		ok, err := rt.allowed(ctx, run, releaseAudience(*waiting), userID)
-		return err == nil && ok
-	}
+// CanApprove is always false; releases go through hold commands or job release edges.
+func (rt *Runtime) CanApprove(context.Context, string, Run, []Step) bool {
 	return false
 }
 
-func waitingRelease(steps []Step) *Step {
-	for i := range steps {
-		if steps[i].Status != StepWaiting {
+func (rt *Runtime) recordLinkFromCommand(ref string, output map[string]any) RecordLink {
+	id := strings.TrimSpace(fmt.Sprint(output["id"]))
+	if id == "" || id == "<nil>" {
+		return RecordLink{}
+	}
+	app, name, ok := strings.Cut(strings.TrimSpace(ref), ".")
+	label := LabelFromFields(output)
+	if !ok {
+		return RecordLink{ID: id, Label: label}
+	}
+	spec, err := appspec.LoadApp(app)
+	if err != nil {
+		return RecordLink{App: app, ID: id, Label: label}
+	}
+	model := ""
+	for _, c := range spec.Commands {
+		if c.Name != name {
 			continue
 		}
-		switch steps[i].Spec.Kind() {
-		case appspec.StepHold:
-			return &steps[i]
-		case appspec.StepJob:
-			if steps[i].Spec.HoldSignal() != "" {
-				return &steps[i]
-			}
+		model = strings.TrimSpace(c.Returns)
+		if model == "" {
+			model = strings.TrimSpace(c.Create)
 		}
+		if model == "" {
+			model = strings.TrimSpace(c.Update)
+		}
+		break
 	}
-	return nil
-}
-
-func releaseAudience(step Step) string {
-	if step.Spec.Kind() == appspec.StepJob {
-		return step.Spec.ReleaseAudience()
+	return RecordLink{
+		App: app, Model: model, ID: id,
+		Label: LabelFromFields(output),
 	}
-	return step.Spec.Assignees
 }

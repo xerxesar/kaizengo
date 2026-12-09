@@ -2,7 +2,7 @@
 
 **Status:** living roadmap. **Shipped today:** capability validation (`provides` / `uses`), global extension registry + `app.yaml` `extends`, view/menu `exports` for addons (`apps/typesense` injects `platform.SearchBar`), audit/typesense addon apps, external Go apps over gRPC ([grpc-plugins.md](grpc-plugins.md)). **Still open:** packaged cross-app React widgets (e.g. `UserPicker`) and a dedicated platform search GraphQL field beyond list `KSearch`.
 
-The UI is one React shell: `apps/core/spa` (`@/k`, `@/lib`, `@/components/ui`). Product and addon views compile into that bundle — see [React SPA](internals/react-spa.md).
+The UI is one React shell: `internal/spa` (`@/k`, `@/lib`, `@/components/ui`). Product and addon views compile into that bundle — see [React SPA](internals/react-spa.md).
 
 **Goal:** Odoo-like composability (install an addon → behavior changes across apps) **without** Odoo-style `_inherit` (no app patches another app’s code or generated artifacts).
 
@@ -56,7 +56,7 @@ We cannot install `typesense` and have every list view upgrade automatically. We
         └──────────────────┴──────────────────┘
                            │
 ┌──────────────────────────▼──────────────────────────────────┐
-│  apps/core/spa — ViewHost, registry, K*, exports.components   │
+│  internal/spa — ViewHost, registry, K*, exports.components   │
 └──────────────────────────┬──────────────────────────────────┘
                            │
 ┌──────────────────────────▼──────────────────────────────────┐
@@ -115,7 +115,7 @@ Handlers receive a context struct (same shape as today’s `engine.HookContext`,
 | Need | Today | Planned |
 |------|-------|---------|
 | List/search chrome | `KSearch`, `SearchBar` (`apps/typesense` exports into list toolbars) | Backend-aware `SearchInput` for global GraphQL `search` |
-| Identity pickers | Call GraphQL from your `views/*.page.tsx` via `@/lib` | Extract `UserPicker` / `OrgUnitTree` under `apps/core/spa` or a small shared package |
+| Identity pickers | Call GraphQL from your `views/*.page.tsx` via `@/lib` | Extract `UserPicker` / `OrgUnitTree` under `internal/spa` or a small shared package |
 | Cross-app injection | `exports.components` + `exports.views` in addon `app.yaml` | Component catalog GraphQL for discovery |
 
 Apps import platform code from `@/k` and `@/lib`, not from a removed `packages/sdk-solid` tree.

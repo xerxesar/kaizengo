@@ -25,6 +25,7 @@ type JobSpec struct {
 	Workflow string `yaml:"workflow,omitempty"`
 	To       string `yaml:"to,omitempty"`
 	Message  string `yaml:"message,omitempty"`
+	Level    string `yaml:"level,omitempty"`
 }
 
 // Kind is command, query, workflow, or notify.
@@ -121,6 +122,9 @@ func validateJobAction(name string, j JobSpec, requireAs bool) error {
 		if err := validateAudience(j.To, true); err != nil {
 			return fmt.Errorf("job %q: to: %w", name, err)
 		}
+		if err := validateNoteLevel(j.Level); err != nil {
+			return fmt.Errorf("job %q: %w", name, err)
+		}
 	}
 	if requireAs && j.Kind() != JobNotify {
 		if err := validateAudience(j.As, false); err != nil {
@@ -132,6 +136,15 @@ func validateJobAction(name string, j JobSpec, requireAs bool) error {
 		}
 	}
 	return nil
+}
+
+func validateNoteLevel(level string) error {
+	switch strings.ToLower(strings.TrimSpace(level)) {
+	case "", "critical", "warning", "normal", "info":
+		return nil
+	default:
+		return fmt.Errorf("invalid notification level %q (critical, warning, normal, info)", level)
+	}
 }
 
 func validateAudience(ref string, allowPath bool) error {

@@ -26,7 +26,8 @@ type Invoker interface {
 // Hooks connect the scheduler to the workflow runner without an import cycle.
 type Hooks struct {
 	StartWorkflow func(ctx context.Context, orgID, userID, app, name string, input map[string]any) (string, error)
-	Notify        func(ctx context.Context, orgID, audience, message, workflowRunID, stepKey string) error
+	Notify        func(ctx context.Context, orgID, audience, message, workflowRunID, stepKey, level string) error
+	PulseOut      func(ctx context.Context, workflowRunID, stepKey string) error
 	StepDone      func(ctx context.Context, workflowRunID, stepKey string, ok bool, errText string) error
 }
 
@@ -427,7 +428,16 @@ func (rt *Runtime) exec(ctx context.Context, action Action, row Schedule, user s
 		if h.Notify == nil {
 			return fmt.Errorf("job %s: notify is not ready", action.Name)
 		}
-		return h.Notify(ctx, row.OrgID, action.To, action.Message, row.WorkflowRunID, row.StepKey)
+		return h.Notify(ctx, row.OrgID, action.To, action.Message, row.WorkflowRunID, row.StepKey, action.Level)
+	case "":
+		if !action.FromStep || row.WorkflowRunID == "" {
+			return fmt.Errorf("job %s: no action", action.Name)
+		}
+		h := rt.currentHooks()
+		if h.PulseOut == nil {
+			return fmt.Errorf("job %s: workflow out pulse is not ready", action.Name)
+		}
+		return h.PulseOut(ctx, row.WorkflowRunID, row.StepKey)
 	default:
 		return fmt.Errorf("job %s: no action", action.Name)
 	}
@@ -496,6 +506,11 @@ func (rt *Runtime) Disarm(ctx context.Context, workflowRunID, stepKey string) er
 	return rt.store.DeleteStep(ctx, workflowRunID, stepKey)
 }
 
+// DeleteWorkflowRun removes every scheduled workflow job step for one run.
+func (rt *Runtime) DeleteWorkflowRun(ctx context.Context, workflowRunID string) error {
+	return rt.store.DeleteWorkflowRun(ctx, workflowRunID)
+}
+
 func (rt *Runtime) resolveStep(app string, step appspec.WorkflowStepSpec) (Action, string, error) {
 	if name := strings.TrimSpace(step.Job); name != "" {
 		b, ok := rt.lookup(app, name)
@@ -531,7 +546,7 @@ func (rt *Runtime) Run(ctx context.Context, id string) (Run, error) {
 
 func actionFromSpec(app string, j appspec.JobSpec) Action {
 	return Action{
-		Kind: j.Kind(), Ref: j.ActionRef(app), To: j.To, Message: j.Message, As: j.As,
+		Kind: j.Kind(), Ref: j.ActionRef(app), To: j.To, Message: j.Message, Level: j.Level, As: j.As,
 		App: app, Name: j.Name,
 	}
 }
@@ -540,7 +555,7 @@ func jobFromStep(step appspec.WorkflowStepSpec) appspec.JobSpec {
 	return appspec.JobSpec{
 		Name: step.ID, Schedule: step.Schedule, As: step.As,
 		Command: step.Command, Query: step.Query, Workflow: step.Workflow,
-		To: step.To, Message: step.Message,
+		To: step.To, Message: step.Message, Level: step.Level,
 	}
 }
 

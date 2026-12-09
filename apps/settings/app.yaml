@@ -2,7 +2,7 @@ name: settings
 title: Settings
 summary: Configure platform locale, calendar, and shell title
 depends:
-  - core
+  - home
 uses:
   - platform.i18n
   - platform.config

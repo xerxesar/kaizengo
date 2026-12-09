@@ -44,17 +44,27 @@ export function takeRecordFromUrl(): Record<string, string> {
   }
 }
 
+export type QueuedOpenRecord = {
+  modelRef: string
+  id: string
+  formView?: string
+}
+
 /** Remember a record so the next screen's form opens it after navigation. */
-export function queueOpenRecord(modelRef: string, id: string) {
+export function queueOpenRecord(modelRef: string, id: string, formView?: string) {
   const model = modelRef.trim()
   const recordId = id.trim()
   if (!model || !recordId) return
+  const view = formView?.trim() || undefined
+  const payload: QueuedOpenRecord = { modelRef: model, id: recordId, formView: view }
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ modelRef: model, id: recordId }))
+    sessionStorage.setItem(KEY, JSON.stringify(payload))
   } catch {
     /* ignore private-mode storage failures */
   }
-  window.dispatchEvent(new CustomEvent('kaizengo:open-record', { detail: { modelRef: model, id: recordId } }))
+  window.dispatchEvent(
+    new CustomEvent('kaizengo:open-record', { detail: payload }),
+  )
 }
 
 /** Drop a queued record after this page has opened it. */
@@ -66,16 +76,31 @@ export function clearQueuedRecord() {
   }
 }
 
-/** Read and clear a record queued by queueOpenRecord. */
-export function takeQueuedRecord(): Record<string, string> {
+function readQueuedOpen(): QueuedOpenRecord | null {
   try {
     const raw = sessionStorage.getItem(KEY)
-    if (!raw) return {}
+    if (!raw) return null
     sessionStorage.removeItem(KEY)
-    const parsed = JSON.parse(raw) as { modelRef?: string; id?: string }
-    if (!parsed.modelRef || !parsed.id) return {}
-    return { [parsed.modelRef]: parsed.id }
+    const parsed = JSON.parse(raw) as QueuedOpenRecord
+    if (!parsed.modelRef?.trim() || !parsed.id?.trim()) return null
+    return {
+      modelRef: parsed.modelRef.trim(),
+      id: parsed.id.trim(),
+      formView: parsed.formView?.trim() || undefined,
+    }
   } catch {
-    return {}
+    return null
   }
+}
+
+/** Read and clear a record queued by queueOpenRecord. */
+export function takeQueuedRecord(): Record<string, string> {
+  const queued = readQueuedOpen()
+  if (!queued) return {}
+  return { [queued.modelRef]: queued.id }
+}
+
+/** Full queued open payload (ids + optional catalog form view). */
+export function takeQueuedOpen(): QueuedOpenRecord | null {
+  return readQueuedOpen()
 }

@@ -14,6 +14,7 @@ import {
 import { Progress } from '@/components/ui/progress'
 import { KCollection, type KCollectionView } from '@/components/k/KCollection'
 import { KForm } from '@/components/k/KForm'
+import { useKViewActions } from '@/components/k/KViewActions'
 import type { KCollectionItemClick, KCollectionItemOpen } from '@/components/k/k-collection-click'
 import { fetchModelViews, type ModelLayoutNode, type ModelView } from '@/lib/model-client'
 
@@ -358,7 +359,7 @@ export function SpecScreen({ id }: { id: string }) {
   }
   const modelRef = `${app}.${spec.model}`
   if (spec.kind === 'form') {
-    return <KForm model={modelRef} view={spec.name} />
+    return <KForm model={modelRef} view={spec.name} viewActions={spec.actions ?? undefined} />
   }
   const modes = (spec.views ?? []).filter((item): item is KCollectionView =>
     collectionViews.has(item as KCollectionView),
@@ -369,6 +370,43 @@ export function SpecScreen({ id }: { id: string }) {
   const groupBy = spec.groupBy?.[0]
   const itemClick = buildItemClickFromSpec(spec)
   return (
+    <SpecCollection
+      app={app}
+      spec={spec}
+      modelRef={modelRef}
+      preferred={preferred}
+      modes={modes}
+      groupBy={groupBy}
+      itemClick={itemClick.click}
+      itemOpen={itemClick.open}
+      headerExtra={screenOverrides[id]?.headerExtra}
+    />
+  )
+}
+
+function SpecCollection({
+  app,
+  spec,
+  modelRef,
+  preferred,
+  modes,
+  groupBy,
+  itemClick,
+  itemOpen,
+  headerExtra,
+}: {
+  app: string
+  spec: ModelView
+  modelRef: string
+  preferred: KCollectionView | undefined
+  modes: KCollectionView[]
+  groupBy?: string
+  itemClick?: import('@/components/k/k-collection-click').KCollectionItemClick
+  itemOpen?: import('@/components/k/k-collection-click').KCollectionItemOpen
+  headerExtra?: ReactNode
+}) {
+  const { renderForRecord } = useKViewActions(app, spec.actions)
+  return (
     <KCollection
       model={modelRef}
       screen={spec.name}
@@ -377,9 +415,10 @@ export function SpecScreen({ id }: { id: string }) {
       views={modes.length ? modes : undefined}
       defaultView={preferred}
       groupByField={groupBy}
-      itemClick={itemClick.click}
-      itemOpen={itemClick.open}
-      headerExtra={screenOverrides[id]?.headerExtra}
+      itemClick={itemClick}
+      itemOpen={itemOpen}
+      headerExtra={headerExtra}
+      actions={(row) => renderForRecord(row as Record<string, unknown>, 'row')}
     />
   )
 }

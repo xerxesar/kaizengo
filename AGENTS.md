@@ -1,6 +1,6 @@
 # KaizenGo — agent guide
 
-Enterprise Operations Platform (EOP). Spec-driven apps under `apps/`, React SPA shell in `apps/core/spa`, Go host under `internal/`.
+Enterprise Operations Platform (EOP). Spec-driven apps under `apps/`, React SPA shell in `internal/spa`, Go host under `internal/`.
 
 ## Architecture (3+1)
 
@@ -21,6 +21,7 @@ Canonical map: [`docs/architecture.md`](docs/architecture.md).
 
 ```text
 internal/
+  spa/              React Vite shell (@/k, @/lib, shell chrome)
   domain/           appspec, acl, views, revision (placeholder)
   runtime/          engine, extension, gql, install, shell (platformShell)
   host/             module, auth, dbmanager
@@ -44,10 +45,12 @@ See [`docs/internals/go-sdk.md`](docs/internals/go-sdk.md).
 ## Stack map (frontend)
 
 ```text
-apps/core/spa/src/
-  components/k/     →  CQRS UI (@/k)
+internal/spa/src/
+  components/ui/    →  generic primitives (TreeView, DataTable, shadcn) — no backend
+  components/k/     →  CQRS UI (@/k) composes ui/ + model-client, i18n, keymap
   components/shell/ →  layout, menus (product SPA — not platformShell)
-  lib/              →  model-client, i18n, auth, keymap
+  lib/              →  model-client, i18n, auth, keymap, xyflow (vendor: internal/spa/vendor/xyflow)
+apps/<name>/ui/     →  app-only React (import platform via @/…); views/*.page.tsx are entrypoints
 ```
 
 Do **not** reintroduce Solid or `packages/sdk-solid`.
@@ -55,7 +58,7 @@ Do **not** reintroduce Solid or `packages/sdk-solid`.
 ## Before changing code
 
 1. Read matching docs under `docs/` (especially `docs/internals/`).
-2. Prefer `apps/hellospec` and `apps/core/spa/src/components/k`.
+2. Prefer `apps/hellospec` and `internal/spa/src/components/k`.
 3. Keep docs in sync when you change `internal/` layout or public K APIs.
 
 ## Cursor rules
@@ -75,4 +78,4 @@ Do **not** reintroduce Solid or `packages/sdk-solid`.
 <KTable query="hellospec.greetings" paginated searchable />
 ```
 
-List chrome hotkeys: `apps/core/keymap.yaml` — see `.cursor/rules/keymap.mdc`.
+List chrome hotkeys: `apps/home/keymap.yaml` — see `.cursor/rules/keymap.mdc`.

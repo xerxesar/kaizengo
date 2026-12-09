@@ -8,8 +8,9 @@ export type KStatusProps = {
   value?: unknown
   /** Ordered states. The value names the active one. */
   steps?: string[]
-  /** `form` draws every step. `collection` draws the current value as a badge. */
+  /** `form` draws every step (badge when `readOnly`). `collection` draws a badge. */
   surface?: 'form' | 'collection'
+  readOnly?: boolean
   label?: string
   className?: string
 }
@@ -26,16 +27,20 @@ function stepsOf(steps: string[] | undefined, current: string): string[] {
   return [...list, current]
 }
 
-/** Status of one record: a stepper on a form, a badge in a collection. */
+function statusBadge(current: string, className?: string) {
+  if (!current) return null
+  return (
+    <Badge variant={enumBadgeVariant(current)} className={className}>
+      {titleCase(current)}
+    </Badge>
+  )
+}
+
+/** Status of one record: a stepper on an editable form, a badge in lists and read-only forms. */
 export function KStatus(props: KStatusProps) {
   const current = text(props.value)
-  if (props.surface === 'collection') {
-    if (!current) return null
-    return (
-      <Badge variant={enumBadgeVariant(current)} className={props.className}>
-        {titleCase(current)}
-      </Badge>
-    )
+  if (props.surface === 'collection' || (props.surface === 'form' && props.readOnly)) {
+    return statusBadge(current, props.className)
   }
 
   const steps = stepsOf(props.steps, current)
@@ -105,9 +110,15 @@ function StatusWidget(props: FieldWidgetProps) {
       value={props.value}
       steps={props.field.values}
       surface={props.surface ?? 'form'}
+      readOnly={props.readOnly}
       label={props.field.label}
     />
   )
 }
 
+function BadgeWidget(props: FieldWidgetProps) {
+  return statusBadge(text(props.value), undefined)
+}
+
 registerFieldWidget('status', StatusWidget)
+registerFieldWidget('badge', BadgeWidget)

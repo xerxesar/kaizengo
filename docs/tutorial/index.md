@@ -25,7 +25,7 @@ You should be comfortable editing Go, YAML, and a little React. You do not need 
 
 ## What you will not do (on the spec path)
 
-- Fork `apps/core` or patch the kernel
+- Fork `internal/spa` or `apps/home`, or patch the kernel
 - Hand-write GraphQL resolvers for ordinary CRUD
 - Stand up a private database pool
 

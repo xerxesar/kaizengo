@@ -2,7 +2,7 @@ name: appman
 title: App Manager
 summary: Install and upgrade bundled apps
 depends:
-  - core
+  - home
   - identity
   - auth
   - permissions

@@ -2,7 +2,7 @@ name: status
 title: Status
 summary: Example SPA app in the core shell
 depends:
-  - core
+  - home
 uses:
   - platform.i18n
 nav:

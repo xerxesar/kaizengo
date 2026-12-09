@@ -68,7 +68,7 @@ describe("parse permissions specs", () => {
     const text = fs.readFileSync(path.join(repoRoot, "apps/permissions/app.yaml"), "utf8");
     const symbols = collectSymbols(text);
     assert.equal(symbols.find((s) => s.path === "name")?.value, "permissions");
-    assert.ok(symbols.some((s) => s.path === "depends[0]" && s.value === "core"));
+    assert.ok(symbols.some((s) => s.path === "depends[0]" && s.value === "home"));
     assert.ok(symbols.some((s) => classify(s.path) === "model-name" && s.value === "role"));
     const rel = symbols.find((s) => classify(s.path) === "relation" && s.value === "role");
     assert.ok(rel);
@@ -94,8 +94,8 @@ describe("parseRelation", () => {
 describe("resolveDefinition", () => {
   it("jumps depends to the target app.yaml", () => {
     const ctx = ctxFor("permissions");
-    const files = filesOf(ctx, "depends[0]", "core");
-    assert.ok(files.some((f) => f.endsWith(path.join("apps", "core", "app.yaml"))));
+    const files = filesOf(ctx, "depends[0]", "home");
+    assert.ok(files.some((f) => f.endsWith(path.join("apps", "home", "app.yaml"))));
   });
 
   it("jumps uses to provides and platform sources", () => {
@@ -103,8 +103,8 @@ describe("resolveDefinition", () => {
     const rbac = filesOf(ctx, "uses[1]", "permissions.rbac");
     assert.ok(rbac.some((f) => f.endsWith(path.join("apps", "permissions", "app.yaml"))));
 
-    const core = ctxFor("core");
-    const i18n = filesOf(core, "uses[0]", "platform.i18n");
+    const home = ctxFor("home");
+    const i18n = filesOf(home, "uses[0]", "platform.i18n");
     assert.ok(i18n.some((f) => f.endsWith(path.join("internal", "platform", "i18n", "i18n.go"))));
   });
 
@@ -146,7 +146,7 @@ describe("resolveDefinition", () => {
     assert.ok(handler.some((f) => f.endsWith(path.join("apps", "typesense", "module.go"))));
 
     const mod = filesOf(ctx, "exports.components[0].module");
-    assert.ok(mod.some((f) => f.endsWith(path.join("apps", "core", "spa", "src", "components", "shell", "SearchBar.tsx"))));
+    assert.ok(mod.some((f) => f.endsWith(path.join("internal", "spa", "src", "components", "shell", "SearchBar.tsx"))));
 
     const settings = filesOf(ctx, "exports.components[1].module");
     assert.ok(settings.some((f) => f.endsWith(path.join("apps", "typesense", "views", "SearchSettings.page.tsx"))));

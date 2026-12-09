@@ -1,6 +1,7 @@
-package workflow
+package automation
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -12,6 +13,33 @@ import (
 
 	"github.com/graphql-go/graphql"
 )
+
+func init() {
+	engine.RegisterCommandHandler("automation", "dismissRun", handleDismissRun)
+}
+
+func handleDismissRun(ctx engine.HandlerCtx, args map[string]any) (any, error) {
+	id := strings.TrimSpace(fmt.Sprint(args["id"]))
+	if id == "" || id == "<nil>" {
+		return nil, fmt.Errorf("id is required")
+	}
+	rt, err := wf.FromHost(ctx.Host)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := rt.Dismiss(ctx.Context, ctx.OrgID, id); err != nil {
+		return nil, err
+	}
+	run, steps, err := rt.Run(ctx.Context, id)
+	if err != nil {
+		return nil, err
+	}
+	notes, err := rt.Notifications(ctx.Context, ctx.OrgID)
+	if err != nil {
+		return nil, err
+	}
+	return runDetailRecord(run, steps, notes, false), nil
+}
 
 func registerRunModels(host *module.Host, spec appspec.AppSpec) error {
 	return engine.RegisterModel(host, spec, engine.RegisteredModel{
@@ -56,12 +84,14 @@ func registerRunModels(host *module.Host, spec appspec.AppSpec) error {
 
 func runListRecord(run wf.Run) engine.Record {
 	return engine.Record{
-		"id":        run.ID,
-		"app":       run.App,
-		"workflow":  run.Workflow,
-		"status":    run.Status,
-		"error":     nullIfEmpty(run.Error),
-		"createdAt": run.CreatedAt.UTC().Format(time.RFC3339),
+		"id":                 run.ID,
+		"app":                run.App,
+		"workflow":           run.Workflow,
+		"definitionRevision": run.DefinitionRevision,
+		"status":             run.Status,
+		"error":              nullIfEmpty(run.Error),
+		"createdAt":          run.CreatedAt.UTC().Format(time.RFC3339),
+		"contextLinks":       formatContextLinks(wf.LinksForRun(run)),
 	}
 }
 
@@ -69,21 +99,35 @@ func runDetailRecord(run wf.Run, steps []wf.Step, notes []wf.Notification, canAp
 	rec := runListRecord(run)
 	rec["stepsSummary"] = formatSteps(steps)
 	rec["notificationsSummary"] = formatRunNotifications(notes, run.ID)
+	rec["contextLinks"] = formatContextLinks(wf.LinksForRun(run))
 	rec["canApprove"] = canApprove
 	rec["waitingSignal"] = waitingSignal(steps)
 	return rec
 }
 
-func waitingSignal(steps []wf.Step) string {
-	for _, st := range steps {
-		if st.Status == wf.StepWaiting {
-			if sig := st.Spec.HoldSignal(); sig != "" {
-				return sig
-			}
-			return "resume"
+func formatContextLinks(links []wf.RecordLink) string {
+	if len(links) == 0 {
+		return ""
+	}
+	var out []map[string]string
+	for _, link := range links {
+		m := link.Map()
+		if m != nil {
+			out = append(out, m)
 		}
 	}
-	return "resume"
+	if len(out) == 0 {
+		return ""
+	}
+	raw, err := json.Marshal(out)
+	if err != nil {
+		return ""
+	}
+	return string(raw)
+}
+
+func waitingSignal([]wf.Step) string {
+	return ""
 }
 
 func formatSteps(steps []wf.Step) string {
@@ -127,6 +171,7 @@ func runRecordType() *graphql.Object {
 		"id":                   graphql.NewNonNull(graphql.ID),
 		"app":                  graphql.NewNonNull(graphql.String),
 		"workflow":             graphql.NewNonNull(graphql.String),
+		"definitionRevision":   graphql.Int,
 		"status":               graphql.NewNonNull(graphql.String),
 		"error":                graphql.String,
 		"createdAt":            graphql.String,
@@ -134,6 +179,7 @@ func runRecordType() *graphql.Object {
 		"notificationsSummary": graphql.String,
 		"canApprove":           graphql.Boolean,
 		"waitingSignal":        graphql.String,
+		"contextLinks":         graphql.String,
 	})
 }
 

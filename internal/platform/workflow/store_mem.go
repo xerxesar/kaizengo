@@ -34,6 +34,9 @@ func (s *MemoryStore) CreateRun(_ context.Context, run Run, steps []Step) error 
 	if run.CreatedAt.IsZero() {
 		run.CreatedAt = time.Now()
 	}
+	if def, err := cloneWorkflowSpec(run.Definition); err == nil {
+		run.Definition = def
+	}
 	cp := run
 	s.runs[run.ID] = &cp
 	for i := range steps {
@@ -56,7 +59,7 @@ func (s *MemoryStore) Claim(_ context.Context, _ string) (*Step, error) {
 			continue
 		}
 		run := s.runs[st.RunID]
-		if run == nil || run.Status != RunRunning {
+		if run == nil || (run.Status != RunRunning && run.Status != RunWaiting) {
 			continue
 		}
 		if !s.ready(st) {
@@ -203,6 +206,38 @@ func (s *MemoryStore) MarkAllRead(_ context.Context, orgID, userID, kind string)
 	return nil
 }
 
+func (s *MemoryStore) MergeRunContext(_ context.Context, runID string, overlay map[string]any) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	run := s.runs[runID]
+	if run == nil {
+		return fmt.Errorf("workflow run %s not found", runID)
+	}
+	if run.Context == nil {
+		run.Context = map[string]any{}
+	}
+	for k, v := range overlay {
+		run.Context[k] = v
+	}
+	return nil
+}
+
+func (s *MemoryStore) MergeRunInput(_ context.Context, runID string, overlay map[string]any) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	run := s.runs[runID]
+	if run == nil {
+		return fmt.Errorf("workflow run %s not found", runID)
+	}
+	if run.Input == nil {
+		run.Input = map[string]any{}
+	}
+	for k, v := range overlay {
+		run.Input[k] = v
+	}
+	return nil
+}
+
 func (s *MemoryStore) FinishStep(_ context.Context, runID, stepID, stepStatus, runStatus, errText string, output map[string]any) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -215,8 +250,49 @@ func (s *MemoryStore) FinishStep(_ context.Context, runID, stepID, stepStatus, r
 	st.Error = errText
 	st.Output = output
 	run.Status = runStatus
-	if runStatus == RunFailed {
+	if runStatus == RunFailed || runStatus == RunDismissed {
 		run.Error = errText
+	}
+	return nil
+}
+
+func (s *MemoryStore) CancelActiveSteps(_ context.Context, runID, runStatus, errText string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	run := s.runs[runID]
+	if run == nil {
+		return fmt.Errorf("workflow run %s not found", runID)
+	}
+	for id, st := range s.steps {
+		if st.RunID != runID {
+			continue
+		}
+		switch st.Status {
+		case StepPending, StepLeased, StepWaiting:
+			st.Status = StepSkipped
+			st.Error = errText
+			s.steps[id] = st
+		}
+	}
+	run.Status = runStatus
+	if runStatus == RunFailed || runStatus == RunDismissed {
+		run.Error = errText
+	}
+	return nil
+}
+
+func (s *MemoryStore) MarkRunInboxRead(_ context.Context, orgID, runID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.notes {
+		if s.notes[i].RunID == runID && (orgID == "" || s.notes[i].OrgID == orgID) {
+			s.notes[i].Read = true
+		}
+	}
+	for i := range s.mail {
+		if s.mail[i].RunID == runID && (orgID == "" || s.mail[i].OrgID == orgID) {
+			s.mail[i].Read = true
+		}
 	}
 	return nil
 }

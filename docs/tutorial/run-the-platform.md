@@ -7,7 +7,7 @@ You need a running host before you can see an app in the shell.
 From the repository root:
 
 ```bash
-cd apps/core/spa && npm install && cd -
+cd internal/spa && npm install && cd -
 ```
 
 ## Start Postgres
@@ -45,7 +45,7 @@ make dev
 
 | URL | Role |
 |-----|------|
-| http://localhost:5173/app/core/home | Shell Home (hot reload; bare `/app/` redirects here) |
+| http://localhost:5173/app/home/home | Shell Home (hot reload; bare `/app/` redirects here) |
 | http://localhost:8080/ | Same screen via Go redirect |
 | http://localhost:8080 | API, GraphQL, production SPA |
 

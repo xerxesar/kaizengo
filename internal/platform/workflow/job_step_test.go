@@ -17,9 +17,10 @@ func wireJobs(wf *Runtime, store *job.MemoryStore, now *time.Time) *job.Runtime 
 	jr.SetUsers(func(context.Context, string, string) ([]string, error) { return []string{"m1"}, nil })
 	jr.SetHooks(job.Hooks{
 		StartWorkflow: wf.StartNamed,
-		Notify: func(ctx context.Context, orgID, audience, message, workflowRunID, stepKey string) error {
-			return wf.Deliver(ctx, orgID, audience, message, workflowRunID, stepKey)
+		Notify: func(ctx context.Context, orgID, audience, message, workflowRunID, stepKey, level string) error {
+			return wf.Deliver(ctx, orgID, audience, message, workflowRunID, stepKey, level)
 		},
+		PulseOut: wf.PulseJobOut,
 		StepDone: wf.FinishJobStep,
 	})
 	wf.jobRT = jr
@@ -32,8 +33,8 @@ func TestScheduleTriggerStartsWorkflow(t *testing.T) {
 	wf.usersFor = func(context.Context, string, string) ([]string, error) { return []string{"m1"}, nil }
 	spec := appspec.AppSpec{Name: "app", Workflows: []appspec.WorkflowSpec{{
 		Name:    "weekly",
-		Trigger: appspec.WorkflowTriggerSpec{Schedule: "0 9 * * 1", As: "role:manager"},
-		Steps:   []appspec.WorkflowStepSpec{{ID: "note", Type: appspec.StepNotify, To: "role:manager", Message: "hello"}},
+		Trigger: appspec.WorkflowTriggerSpec{Schedule: "0 9 * * 1", As: "role:admin"},
+		Steps:   []appspec.WorkflowStepSpec{{ID: "note", Type: appspec.StepNotify, To: "role:admin", Message: "hello"}},
 	}}}
 	wf.Bind(spec)
 	store := job.NewMemory()
@@ -67,18 +68,24 @@ func TestScheduleTriggerStartsWorkflow(t *testing.T) {
 	}
 }
 
-func TestPersistentJobStepWaitsUntilApproval(t *testing.T) {
+func TestPersistentJobStepWaitsUntilReleaseEdge(t *testing.T) {
 	now := time.Date(2026, 12, 7, 8, 0, 0, 0, time.UTC)
 	wf := New(NewMemoryStore(), &fakeInvoke{})
 	wf.usersFor = func(context.Context, string, string) ([]string, error) { return []string{"m1"}, nil }
 	spec := appspec.AppSpec{Name: "procure", Workflows: []appspec.WorkflowSpec{{
-		Name:    "approvalReminder",
+		Name:    "reminder",
 		Trigger: appspec.WorkflowTriggerSpec{Command: "submitRequest"},
-		Steps: []appspec.WorkflowStepSpec{{
-			ID: "remind", Type: appspec.StepJob, Schedule: "0 9 * * 1-5", Persist: true,
-			Signal: appspec.SignalApproval, Assignees: "role:manager",
-			To: "role:manager", Message: "Still waiting",
+		Flow: appspec.WorkflowFlowSpec{Edges: []appspec.WorkflowEdgeSpec{
+			{From: appspec.TriggerNode, To: "remind", Input: appspec.EdgeJobRun},
+			{From: appspec.TriggerNode, To: "wait"},
+			{From: "wait", To: "remind", Input: appspec.EdgeJobRelease},
+			{From: "wait", To: "done"},
 		}},
+		Steps: []appspec.WorkflowStepSpec{
+			{ID: "remind", Type: appspec.StepJob, Schedule: "0 9 * * 1-5", Persist: true, To: "role:admin", Message: "Still waiting"},
+			{ID: "wait", Type: appspec.StepHold, Command: "approveRequest"},
+			{ID: "done", Type: appspec.StepNotify, To: "role:admin", Message: "ok"},
+		},
 	}}}
 	wf.Bind(spec)
 	store := job.NewMemory()
@@ -88,48 +95,37 @@ func TestPersistentJobStepWaitsUntilApproval(t *testing.T) {
 		OrgID: "org", UserID: "buyer", App: "procure", Name: "submitRequest",
 		Result: map[string]any{"id": "pr-1"},
 	})
-	if err := wf.Tick(context.Background()); err != nil {
-		t.Fatal(err)
+	for i := 0; i < 6; i++ {
+		if err := wf.Tick(context.Background()); err != nil {
+			t.Fatal(err)
+		}
 	}
 	runs, _ := wf.Runs(context.Background(), "org")
 	if len(runs) != 1 || runs[0].Status != RunWaiting {
-		t.Fatalf("before fire %+v", runs)
+		t.Fatalf("before release %+v", runs)
 	}
-	if err := jr.Tick(context.Background()); err != nil {
-		t.Fatal(err)
+	wf.onCommand(context.Background(), engine.CommandDone{
+		OrgID: "org", UserID: "buyer", App: "procure", Name: "approveRequest",
+		Result: map[string]any{"id": "pr-1", "status": "approved"},
+	})
+	for i := 0; i < 8; i++ {
+		if err := wf.Tick(context.Background()); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if n, _ := jr.Runs(context.Background(), "org"); len(n) != 0 {
-		t.Fatalf("fired early %+v", n)
-	}
-	now = time.Date(2026, 12, 7, 9, 0, 30, 0, time.UTC)
-	if err := jr.Tick(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	jobRuns, err := jr.Runs(context.Background(), "org")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(jobRuns) != 1 || jobRuns[0].Status != job.RunSucceeded || jobRuns[0].StepKey != "remind" {
-		t.Fatalf("job runs %+v", jobRuns)
-	}
-	run, _, err := wf.Run(context.Background(), runs[0].ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if run.Status != RunWaiting {
-		t.Fatalf("status %s", run.Status)
-	}
-	if _, err := wf.Approve(context.Background(), "org", "m1", run.ID, "approved"); err != nil {
-		t.Fatal(err)
-	}
-	updated, _, err := wf.Run(context.Background(), run.ID)
+	updated, steps, err := wf.Run(context.Background(), runs[0].ID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if updated.Status != RunSucceeded {
-		t.Fatalf("after approve %s %s", updated.Status, updated.Error)
+		t.Fatalf("after release %s %s", updated.Status, updated.Error)
 	}
-	if _, ok, err := store.GetSchedule(context.Background(), "procure", "remind", "org", run.ID, "remind"); err != nil || ok {
+	for _, st := range steps {
+		if st.Key == "remind" && st.Status != StepSucceeded {
+			t.Fatalf("remind %s", st.Status)
+		}
+	}
+	if _, ok, err := store.GetSchedule(context.Background(), "procure", "remind", "org", runs[0].ID, "remind"); err != nil || ok {
 		t.Fatalf("schedule still armed ok=%v err=%v", ok, err)
 	}
 }

@@ -288,36 +288,48 @@ func (d *Domains) resolveCompiled(base appspec.AppSpec) appspec.AppSpec {
 		d.setError(name, "")
 		return base
 	}
-	tipSpec, err := d.specFromTip(&base, tip)
-	if err != nil {
-		msg := fmt.Sprintf("revision %d not applied: %v", tip.Revision, err)
+	tipSpec, validateErr := d.specFromTip(&base, tip)
+	ours, parseErr := d.parseTipSpec(&base, tip)
+	if parseErr != nil {
+		msg := fmt.Sprintf("revision %d not applied: %v", tip.Revision, parseErr)
 		d.setError(name, msg)
 		d.host.Log.Warn("domain revision not applied", "app", name, "err", msg)
 		return base
 	}
+	mount := base
+	if validateErr == nil {
+		mount = tipSpec
+	} else {
+		msg := fmt.Sprintf("revision %d not applied: %v", tip.Revision, validateErr)
+		d.setError(name, msg)
+		d.host.Log.Warn("domain revision not applied", "app", name, "err", msg)
+	}
 	if snapshotEqualsCode(tip.Spec, string(codeDoc)) {
 		d.noteCodeBaseline(ctx, name, string(codeDoc))
 		d.clearPending(name)
-		d.setError(name, "")
-		return tipSpec
+		if validateErr == nil {
+			d.setError(name, "")
+		}
+		return mount
 	}
 	// Runtime tip vs new code, relative to last compiled tip (three-way).
-	// Do not append incoming until clean/forced.
+	// Do not append incoming until clean/forced. Merge uses a lenient tip parse so
+	// validation errors on the stored snapshot still surface conflicts.
 	ancestor := d.ancestorCompiled(ctx, name)
-	merged, merr := appspec.MergeThreeWay(ancestor, tipSpec, base, false)
+	merged, merr := appspec.MergeThreeWay(ancestor, ours, base, false)
 	if merr != nil {
 		d.setPending(name, string(codeDoc), nil)
 		d.setError(name, fmt.Sprintf("rebase blocked: %v", merr))
-		return tipSpec
+		return mount
 	}
 	if len(merged.Conflicts) == 0 {
 		full, ferr := appspec.MarshalDomain(merged.Spec)
 		if ferr != nil {
 			d.setError(name, ferr.Error())
-			return tipSpec
+			return mount
 		}
 		if !snapshotEqualsCode(tip.Spec, string(full)) {
-			changes, _ := diffSpecs(&tipSpec, merged.Spec)
+			changes, _ := diffSpecs(&ours, merged.Spec)
 			rec, aerr := d.store.Append(ctx, app.DomainRevision{
 				App: name, Layer: app.LayerRevision, Spec: string(full), Source: SourceRebase, Changes: changes,
 			})
@@ -325,7 +337,7 @@ func (d *Domains) resolveCompiled(base appspec.AppSpec) appspec.AppSpec {
 				d.host.Log.Warn("domain rebase not stored", "app", name, "err", aerr)
 				d.setPending(name, string(codeDoc), nil)
 				d.setError(name, aerr.Error())
-				return tipSpec
+				return mount
 			}
 			d.host.Log.Info("domain rebased", "app", name, "revision", rec.Revision)
 		}
@@ -334,13 +346,22 @@ func (d *Domains) resolveCompiled(base appspec.AppSpec) appspec.AppSpec {
 		// when a later seed edits it.
 		d.noteCodeBaseline(ctx, name, string(codeDoc))
 		d.clearPending(name)
-		d.setError(name, "")
-		return merged.Spec
+		if validateErr == nil {
+			if err := merged.Spec.Validate(); err == nil {
+				d.setError(name, "")
+				return merged.Spec
+			}
+		}
+		return mount
 	}
 	d.setPending(name, string(codeDoc), merged.Conflicts)
-	d.setError(name, fmt.Sprintf("conflict: %d path(s); tip kept — resolve in App Manager or domain rebase %s [--force]", len(merged.Conflicts), name))
+	confMsg := fmt.Sprintf("conflict: %d path(s); tip kept — resolve in App Manager or domain rebase %s [--force]", len(merged.Conflicts), name)
+	if validateErr != nil {
+		confMsg = fmt.Sprintf("revision %d not applied: %v; %s", tip.Revision, validateErr, confMsg)
+	}
+	d.setError(name, confMsg)
 	d.host.Log.Warn("domain rebase conflicts", "app", name, "conflicts", len(merged.Conflicts))
-	return tipSpec
+	return mount
 }
 
 func (d *Domains) setPending(name, incoming string, conflicts []appspec.Conflict) {
@@ -535,10 +556,11 @@ func (d *Domains) RebaseWith(ctx context.Context, name string, opts RebaseOption
 	if tip == nil {
 		return nil, fmt.Errorf("app %q has no tip", name)
 	}
-	ours, err := d.specFromTip(base, tip)
+	ours, err := d.parseTipSpec(base, tip)
 	if err != nil {
 		return nil, err
 	}
+	validateErr := d.validateParsedTip(base, ours)
 	incoming := d.IncomingSpec(name)
 	var theirs appspec.AppSpec
 	if incoming != "" {
@@ -558,7 +580,11 @@ func (d *Domains) RebaseWith(ctx context.Context, name string, opts RebaseOption
 	}
 	if len(merged.Conflicts) > 0 && !opts.Force {
 		d.setPending(name, mustMarshal(theirs), merged.Conflicts)
-		d.setError(name, fmt.Sprintf("conflict: %d path(s); tip kept — resolve in App Manager, or domain rebase %s --force", len(merged.Conflicts), name))
+		confMsg := fmt.Sprintf("conflict: %d path(s); tip kept — resolve in App Manager, or domain rebase %s --force", len(merged.Conflicts), name)
+		if validateErr != nil {
+			confMsg = fmt.Sprintf("revision %d not applied: %v; %s", tip.Revision, validateErr, confMsg)
+		}
+		d.setError(name, confMsg)
 		info, _ := d.Get(ctx, name)
 		if info == nil {
 			info = &DomainInfo{App: name}
@@ -567,6 +593,10 @@ func (d *Domains) RebaseWith(ctx context.Context, name string, opts RebaseOption
 		info.Incoming = mustMarshal(theirs)
 		info.Conflicts = merged.Conflicts
 		return &ApplyResult{Domain: *info, Changes: conflictChanges(merged.Conflicts), DryRun: opts.DryRun}, nil
+	}
+	// Stored tip may be invalid; merge + resolutions produce the next tip. Validate that.
+	if err := merged.Spec.Validate(); err != nil {
+		return nil, err
 	}
 	full, err := appspec.MarshalDomain(merged.Spec)
 	if err != nil {
@@ -822,32 +852,77 @@ func (d *Domains) SetWorkflows(ctx context.Context, name, workflowsYAML string, 
 	if info == nil || strings.TrimSpace(info.Spec) == "" {
 		return nil, fmt.Errorf("app %q has no domain", name)
 	}
-	doc, err := mergeWorkflowsDocument(info.Spec, workflowsYAML)
+	var codeBase *appspec.AppSpec
+	if b, berr := d.baseOf(name); berr == nil && b != nil {
+		codeBase = b
+	}
+	doc, err := mergeWorkflowsDocument(info.Spec, workflowsYAML, codeBase)
 	if err != nil {
 		return nil, err
 	}
 	return d.ApplyWith(ctx, doc, SourceGraphQL, opts)
 }
 
-// mergeWorkflowsDocument keeps every section of doc except workflows.
-func mergeWorkflowsDocument(doc, workflowsYAML string) (string, error) {
-	spec, err := appspec.DecodeDocument([]byte(doc))
-	if err != nil {
-		return "", err
-	}
+// mergeWorkflowsDocument replaces workflows on doc. When the tip document does not
+// validate (stale Automation snapshot), workflows are reconciled against codeBase
+// so unrelated edits (e.g. deleting another workflow) are not blocked.
+func mergeWorkflowsDocument(doc, workflowsYAML string, codeBase *appspec.AppSpec) (string, error) {
 	flows, err := parseWorkflowsYAML(workflowsYAML)
 	if err != nil {
 		return "", err
 	}
-	spec.Workflows = flows
-	if err := spec.Validate(); err != nil {
+	spec, err := appspec.DecodeDocument([]byte(doc))
+	if err != nil {
 		return "", err
 	}
-	out, err := appspec.MarshalDomain(spec)
+	spec.Workflows = flows
+	if err := spec.Validate(); err == nil {
+		out, err := appspec.MarshalDomain(spec)
+		if err != nil {
+			return "", err
+		}
+		return string(out), nil
+	} else if codeBase == nil {
+		return "", err
+	}
+	merged := *codeBase
+	merged.Workflows = reconcileWorkflowsWithCode(flows, *codeBase)
+	if err := merged.Validate(); err != nil {
+		return "", err
+	}
+	out, err := appspec.MarshalDomain(merged)
 	if err != nil {
 		return "", err
 	}
 	return string(out), nil
+}
+
+func validateWorkflowSpec(w appspec.WorkflowSpec) error {
+	stub := appspec.AppSpec{
+		Name: "stub", Title: "stub", Summary: "stub",
+		Workflows: []appspec.WorkflowSpec{w},
+	}
+	return stub.Validate()
+}
+
+func reconcileWorkflowsWithCode(flows []appspec.WorkflowSpec, code appspec.AppSpec) []appspec.WorkflowSpec {
+	byName := map[string]appspec.WorkflowSpec{}
+	for _, w := range code.Workflows {
+		byName[w.Name] = w
+	}
+	out := make([]appspec.WorkflowSpec, len(flows))
+	for i, w := range flows {
+		if validateWorkflowSpec(w) == nil {
+			out[i] = w
+			continue
+		}
+		if bw, ok := byName[w.Name]; ok && validateWorkflowSpec(bw) == nil {
+			out[i] = bw
+			continue
+		}
+		out[i] = w
+	}
+	return out
 }
 
 func parseWorkflowsYAML(raw string) ([]appspec.WorkflowSpec, error) {
@@ -1091,6 +1166,12 @@ func (d *Domains) describe(name string, tip app.DomainRevision) DomainInfo {
 			eff = &s
 		} else {
 			err = e
+			if a := d.compiledApp(name); a != nil {
+				s := a.Spec()
+				eff = &s
+			} else if base != nil {
+				eff = base
+			}
 		}
 	case base != nil:
 		if a := d.compiledApp(name); a != nil {
@@ -1100,14 +1181,15 @@ func (d *Domains) describe(name string, tip app.DomainRevision) DomainInfo {
 			eff = base
 		}
 	}
-	info := d.info(name, base, tip, eff)
+	tipInvalid := err != nil
+	info := d.info(name, base, tip, eff, tipInvalid)
 	if err != nil {
 		info.Error = err.Error()
 	}
 	return info
 }
 
-func (d *Domains) info(name string, base *appspec.AppSpec, tip app.DomainRevision, eff *appspec.AppSpec) DomainInfo {
+func (d *Domains) info(name string, base *appspec.AppSpec, tip app.DomainRevision, eff *appspec.AppSpec, tipInvalid bool) DomainInfo {
 	info := DomainInfo{
 		App: name, Kind: DomainDynamic,
 		Models: []string{}, Queries: []string{}, Commands: []string{},
@@ -1140,7 +1222,15 @@ func (d *Domains) info(name string, base *appspec.AppSpec, tip app.DomainRevisio
 			}
 		}
 	} else if tip.Spec != "" {
-		info.Spec = tip.Spec
+		if tipInvalid && eff != nil {
+			if b, merr := appspec.MarshalDomain(*eff); merr == nil {
+				info.Spec = string(b)
+			} else {
+				info.Spec = tip.Spec
+			}
+		} else {
+			info.Spec = tip.Spec
+		}
 	} else if eff != nil {
 		if b, err := appspec.MarshalDomain(*eff); err == nil {
 			info.Spec = string(b)
@@ -1202,7 +1292,7 @@ func (d *Domains) commitTip(ctx context.Context, name string, base *appspec.AppS
 	hasMigrate := hasPre || hasPost
 	if needsMigrate && !opts.NoMigrate && !hasMigrate {
 		d.setPendingMigrate(name, doc, hints)
-		info := d.info(name, base, tipOr(tip, doc, source), next)
+		info := d.info(name, base, tipOr(tip, doc, source), next, false)
 		if next != nil && doc != "" {
 			info.Spec = doc
 			info.Layer = doc
@@ -1224,7 +1314,7 @@ func (d *Domains) commitTip(ctx context.Context, name string, base *appspec.AppS
 	}
 	res := &ApplyResult{Changes: changes, DryRun: opts.DryRun}
 	if opts.DryRun {
-		res.Domain = d.info(name, base, tipOr(tip, doc, source), next)
+		res.Domain = d.info(name, base, tipOr(tip, doc, source), next, false)
 		if next != nil && doc != "" {
 			res.Domain.Spec = doc
 			res.Domain.Layer = doc
@@ -1269,7 +1359,7 @@ func (d *Domains) commitTip(ctx context.Context, name string, base *appspec.AppS
 	}
 	d.clearPendingMigrate(name)
 	d.setError(name, "")
-	res.Domain = d.info(name, base, tipOr(tip, doc, source), next)
+	res.Domain = d.info(name, base, tipOr(tip, doc, source), next, false)
 	d.stampIfClean(ctx, name)
 	return res, nil
 }
@@ -1297,8 +1387,9 @@ func schemaOf(base, next *appspec.AppSpec) string {
 	return ""
 }
 
-// specFromTip builds the effective AppSpec from a stored tip (full snapshot or legacy overlay).
-func (d *Domains) specFromTip(base *appspec.AppSpec, tip *app.DomainRevision) (appspec.AppSpec, error) {
+// parseTipSpec reads a stored tip into AppSpec without Validate or depends checks.
+// Used for three-way rebase so an invalid tip can still produce conflict paths.
+func (d *Domains) parseTipSpec(base *appspec.AppSpec, tip *app.DomainRevision) (appspec.AppSpec, error) {
 	if tip == nil || strings.TrimSpace(tip.Spec) == "" {
 		if base != nil {
 			return *base, nil
@@ -1311,23 +1402,43 @@ func (d *Domains) specFromTip(base *appspec.AppSpec, tip *app.DomainRevision) (a
 	if base == nil {
 		return d.parseDynamic(tip.Spec)
 	}
-	spec, err := appspec.Parse([]byte(tip.Spec))
+	spec, err := appspec.DecodeDocument([]byte(tip.Spec))
+	if err != nil {
+		return appspec.AppSpec{}, err
+	}
+	return spec, nil
+}
+
+func (d *Domains) validateParsedTip(base *appspec.AppSpec, spec appspec.AppSpec) error {
+	if err := spec.Validate(); err != nil {
+		return err
+	}
+	for _, dep := range spec.Depends {
+		if !d.loaded(dep) {
+			return fmt.Errorf("depends: app %q is not loaded", dep)
+		}
+	}
+	return nil
+}
+
+// specFromTip builds the effective AppSpec from a stored tip (full snapshot or legacy overlay).
+func (d *Domains) specFromTip(base *appspec.AppSpec, tip *app.DomainRevision) (appspec.AppSpec, error) {
+	spec, err := d.parseTipSpec(base, tip)
 	if err != nil {
 		return appspec.AppSpec{}, err
 	}
 	if err := spec.Validate(); err != nil {
 		// Legacy mislabeled overlay stored as revision: try merge.
-		if merged, merr := d.effective(base, tip.Spec); merr == nil {
-			return merged, nil
+		if base != nil && tip != nil && tip.Layer != app.LayerOverlay {
+			if merged, merr := d.effective(base, tip.Spec); merr == nil {
+				if err2 := d.validateParsedTip(base, merged); err2 == nil {
+					return merged, nil
+				}
+			}
 		}
 		return appspec.AppSpec{}, err
 	}
-	for _, dep := range spec.Depends {
-		if !d.loaded(dep) {
-			return appspec.AppSpec{}, fmt.Errorf("depends: app %q is not loaded", dep)
-		}
-	}
-	return spec, nil
+	return spec, d.validateParsedTip(base, spec)
 }
 
 func (d *Domains) forceDrop(ctx context.Context, schema string, prev, next appspec.AppSpec) error {

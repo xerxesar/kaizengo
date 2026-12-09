@@ -76,10 +76,13 @@ export function enumBadgeVariant(
     case 'warning':
     case 'pending':
     case 'neutral':
-    case 'submitted':
     case 'approval':
     case 'purchasing':
       return 'warning'
+    case 'critical':
+      return 'danger'
+    case 'normal':
+      return 'muted'
     case 'danger':
     case 'error':
     case 'blocked':

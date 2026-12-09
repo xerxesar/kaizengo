@@ -2,7 +2,7 @@ name: typesense
 title: Typesense
 summary: Platform search driver and list-view search bar addon
 depends:
-  - core
+  - home
 provides:
   - platform.search.backend
 spa: false
@@ -27,7 +27,7 @@ views:
 exports:
   components:
     - id: platform.SearchBar
-      module: "@apps/core/spa/src/components/shell/SearchBar.tsx"
+      module: "@/components/shell/SearchBar.tsx"
     - id: typesense.SearchSettings
       module: "@apps/typesense/views/SearchSettings.page.tsx"
   views:

@@ -2,14 +2,14 @@
 
 ## Design
 
-GraphQL is a **runtime registry** on `host.GQL`. Apps register fields in `Setup`. Core mounts a single `/graphql` handler after all apps have set up — **core does not import other apps**.
+GraphQL is a **runtime registry** on `host.GQL`. Apps register fields in `Setup`. The platform mounts a single `/graphql` handler (`internal/runtime/shell`) after every app has set up — the server does not import app packages for routing.
 
 This is the **north–south** API (React SPA, in-web CLI, native CLI). Cross-app calls inside the process use `host.Provide` / `Lookup`. Out-of-process Go apps use gRPC via go-plugin; see [grpc-plugins.md](grpc-plugins.md). Keep GraphQL as the client API.
 
 **CQRS apps** (`queries:` / `commands:` in `app.yaml`) expose only named fields (e.g. `hellospecGreetings`, `hellospecPostGreeting`). Generic `createX` / `listX` model CRUD is omitted. See [Go SDK → CQRS](internals/go-sdk.md).
 
 ```go
-// in your app Setup — do not edit apps/core for this
+// in your app Setup
 host.GQL.RegisterQuery("myField", &graphql.Field{
 	Type: graphql.NewNonNull(graphql.String),
 	Resolve: func(graphql.ResolveParams) (any, error) {
@@ -157,7 +157,7 @@ Keep mutable state in your app package, `Provide` it on the host if other apps n
 ## Without an app
 
 ```bash
-KaizenGo_APPS=core,identity ./bin/server
+KaizenGo_APPS=home,identity ./bin/server
 # { hellospecGreetings } → Cannot query field "hellospecGreetings"
 ```
 

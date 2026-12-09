@@ -1,11 +1,28 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { NavClick } from '@/lib/nav-click'
-import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { SimpleList, SimpleListItemButton } from '@/components/ui/simple-list'
+import {
+  Table,
+  TableActionsCell,
+  TableActionsHead,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableEmptyState,
+  TableGroupHeaderRow,
+  TableHead,
+  TableHeader,
+  TableHeadRow,
+  TableRow,
+  TableScrollArea,
+  tableInteractiveRowProps,
+} from '@/components/ui/table'
 import type { ModelRecord } from '@/lib/model-client'
 import { resolveFieldWidget } from '@/lib/field-widgets'
 import './KStatus'
+import './KContextRecords'
 import { enumBadgeVariant, titleCase } from '@/lib/labels'
 import type { Column } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -16,6 +33,12 @@ import {
   type KQueryPaginationConfig,
   type KQuerySearchConfig,
 } from './useKQuery'
+import {
+  type KContextMenuItem,
+  type KContextMenuOptions,
+} from './context-menu'
+import { KContextMenu } from './KContextMenu'
+import { useKModelRowContextMenu } from './useKModelRowContextMenu'
 
 export type KTablePaginationConfig = KQueryPaginationConfig
 export type KTableSearchConfig = KQuerySearchConfig
@@ -23,7 +46,6 @@ export type KTableSearchConfig = KQuerySearchConfig
 export type KTableViewProps<T extends Record<string, unknown> = ModelRecord> = {
   columns: Column<T>[]
   rows: T[]
-  /** Nested group fields (from KSearch groupBy order). */
   groupBy?: string[]
   fieldLabel?: (field: string) => string
   emptyMessage?: string
@@ -33,9 +55,11 @@ export type KTableViewProps<T extends Record<string, unknown> = ModelRecord> = {
   onRowClick?: (row: T, event?: NavClick) => void
   selectedRowKey?: string
   className?: string
-  /** full is the grid. compact tightens rows. simple is a title-and-meta list. */
   type?: 'full' | 'compact' | 'simple'
+  rowContextMenuItems?: (row: T) => KContextMenuItem[]
 }
+
+export type { KContextMenuOptions, KContextMenuItem }
 
 function compactColumn(col: { type?: string; key: string }): boolean {
   const kind = (col.type ?? '').toLowerCase()
@@ -50,15 +74,11 @@ function compactColumn(col: { type?: string; key: string }): boolean {
   return key.endsWith('_at') || key.endsWith('_date') || key === 'kind'
 }
 
-const GROUP_HEADER_TONES = [
-  'bg-[var(--kg-surface-muted,var(--kg-field-hover))]',
-  'bg-[var(--kg-surface)]',
-] as const
-
-/** Presentational table — no fetching. */
+/** Kaizen table: field widgets, grouping, context menus — uses `@/components/ui/table`. */
 export function KTableView<T extends Record<string, unknown>>(props: KTableViewProps<T>) {
   const groupBy = props.groupBy?.filter(Boolean) ?? []
   const labelOf = props.fieldLabel ?? ((field: string) => field)
+  const density = props.type === 'compact' ? 'compact' : 'default'
 
   function rowKey(row: T, index: number): string {
     return props.keyOf?.(row) ?? String(row[props.keyField ?? 'id'] ?? index)
@@ -93,12 +113,11 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
 
   if (!props.rows.length) {
     return (
-      <div className="overflow-hidden rounded-[var(--kg-radius-lg)] border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-6 py-12 text-center">
-        <p className="text-sm font-medium text-[var(--kg-text)]">
-          {props.emptyMessage ?? 'No records found'}
-        </p>
-        <p className="mt-1 text-sm text-[var(--kg-text-muted)]">Try another search or clear filters.</p>
-      </div>
+      <TableEmptyState
+        className={props.className}
+        title={props.emptyMessage ?? 'No records found'}
+        hint="Try another search or clear filters."
+      />
     )
   }
 
@@ -133,189 +152,136 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
   }
 
   const colSpan = props.columns.length + (props.actions ? 1 : 0)
-  const density = props.type ?? 'full'
 
-  if (density === 'simple') {
+  if (props.type === 'simple') {
     const [title, ...meta] = props.columns
     return (
-      <ul className={cn('divide-y divide-[var(--kg-border)]', props.className)}>
+      <SimpleList className={props.className}>
         {props.rows.map((row, index) => {
           const key = rowKey(row, index)
           const selected = props.selectedRowKey === key
+          const menuItems = props.rowContextMenuItems?.(row) ?? []
+          const rowButton = (
+            <SimpleListItemButton
+              selected={selected}
+              interactive={Boolean(props.onRowClick)}
+              onClick={(e) => props.onRowClick?.(row, e)}
+              onAuxClick={(e) => props.onRowClick?.(row, e)}
+            >
+              {title ? (
+                <span className="truncate text-sm font-medium text-[var(--kg-text)]">
+                  {renderTableCell(row, title)}
+                </span>
+              ) : null}
+              {meta.length ? (
+                <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--kg-text-muted)]">
+                  {meta.map((col) => (
+                    <span key={col.key} className="truncate">
+                      {renderTableCell(row, col)}
+                    </span>
+                  ))}
+                </span>
+              ) : null}
+            </SimpleListItemButton>
+          )
           return (
             <li key={key}>
-              <button
-                type="button"
-                className={cn(
-                  'flex w-full flex-col gap-0.5 px-1 py-2.5 text-left',
-                  props.onRowClick && 'hover:bg-[var(--kg-surface-hover)]',
-                  selected && 'bg-[var(--kg-primary-subtle)]',
-                )}
-                onClick={(e) => props.onRowClick?.(row, e)}
-                onAuxClick={(e) => props.onRowClick?.(row, e)}
-              >
-                {title ? (
-                  <span className="truncate text-sm font-medium text-[var(--kg-text)]">
-                    {renderTableCell(row, title)}
-                  </span>
-                ) : null}
-                {meta.length ? (
-                  <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--kg-text-muted)]">
-                    {meta.map((col) => (
-                      <span key={col.key} className="truncate">
-                        {renderTableCell(row, col)}
-                      </span>
-                    ))}
-                  </span>
-                ) : null}
-              </button>
+              <KContextMenu items={menuItems}>{rowButton}</KContextMenu>
             </li>
           )
         })}
-      </ul>
+      </SimpleList>
     )
   }
 
-  const cellY = density === 'compact' ? 'py-1.5' : 'py-2.5'
-  const headY = density === 'compact' ? 'py-1.5' : 'py-2'
-
   return (
-    <div
-      className={cn(
-        'overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface)]',
-        props.className,
-      )}
-    >
-      <div className="overflow-x-auto">
-      <table className="kg-table w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))]">
-            {props.columns.map((col) => (
-              <th
-                key={col.key}
-                className={cn(
-                  'sticky top-0 bg-[var(--kg-surface-muted)] px-3 text-left text-xs font-medium text-[var(--kg-text-muted)]',
-                  headY,
-                )}
-                style={{ width: col.width, textAlign: col.align ?? 'left' }}
-              >
-                {col.label}
-              </th>
-            ))}
-            {props.actions ? (
-              <th
-                className={cn(
-                  'kg-table-actions-col sticky top-0 bg-[var(--kg-surface-muted)] px-3 text-left text-xs font-medium text-[var(--kg-text-muted)]',
-                  headY,
-                )}
-              >
-                Actions
-              </th>
-            ) : null}
-          </tr>
-        </thead>
-        <tbody>
-          {visibleRows.map((entry) => {
-            if (entry.kind === 'header') {
-              const tone = GROUP_HEADER_TONES[entry.level % GROUP_HEADER_TONES.length]
-              const indent = 8 + entry.level * 28
-              const open = !collapsed.has(entry.key)
-              return (
-                <tr key={entry.key} className={cn('border-b border-[var(--kg-border)] last:border-b-0', tone)}>
-                  <td colSpan={colSpan} className="p-0">
-                    <button
-                      type="button"
-                      className="flex w-full items-center gap-2 py-2 pr-4 text-left hover:bg-[var(--kg-surface-hover)]"
-                      style={{ paddingLeft: indent }}
-                      aria-expanded={open}
-                      onClick={() => toggleGroup(entry.key)}
+    <TableContainer className={props.className}>
+      <TableScrollArea>
+        <Table>
+          <TableHeader>
+            <TableHeadRow>
+              {props.columns.map((col) => (
+                <TableHead
+                  key={col.key}
+                  sticky
+                  density={density}
+                  style={{ width: col.width, textAlign: col.align ?? 'left' }}
+                >
+                  {col.label}
+                </TableHead>
+              ))}
+              {props.actions ? <TableActionsHead density={density} /> : null}
+            </TableHeadRow>
+          </TableHeader>
+          <TableBody>
+            {visibleRows.map((entry) => {
+              if (entry.kind === 'header') {
+                return (
+                  <TableGroupHeaderRow
+                    key={entry.key}
+                    colSpan={colSpan}
+                    level={entry.level}
+                    fieldLabel={entry.fieldLabel}
+                    value={entry.value}
+                    count={entry.count}
+                    open={!collapsed.has(entry.key)}
+                    onToggle={() => toggleGroup(entry.key)}
+                  />
+                )
+              }
+              const row = entry.data
+              const key = entry.key
+              const selected = Boolean(props.selectedRowKey && props.selectedRowKey === key)
+              const menuItems = props.rowContextMenuItems?.(row) ?? []
+              const dataRow = (
+                <TableRow
+                  selected={selected}
+                  {...(props.onRowClick
+                    ? tableInteractiveRowProps((e) => props.onRowClick?.(row, e))
+                    : {})}
+                >
+                  {props.columns.map((col, colIndex) => (
+                    <TableCell
+                      key={col.key}
+                      density={density}
+                      emphasize={colIndex === 0}
+                      mono={col.mono}
+                      truncate={false}
+                      className={cn(
+                        !compactColumn(col) && 'max-w-[20rem]',
+                        compactColumn(col) && 'whitespace-nowrap tabular-nums',
+                      )}
+                      style={{
+                        textAlign: col.align ?? 'left',
+                        paddingLeft: colIndex === 0 ? 12 + entry.level * 28 : undefined,
+                      }}
                     >
-                      <ChevronRight
-                        className={cn('h-4 w-4 shrink-0 text-[var(--kg-text-muted)] transition-transform', open && 'rotate-90')}
-                        aria-hidden
-                      />
-                      <span className="text-xs font-medium text-[var(--kg-text-muted)]">{entry.fieldLabel}</span>
-                      <span className="font-medium text-[var(--kg-text)]">{entry.value}</span>
-                      <span className="text-xs tabular-nums text-[var(--kg-text-muted)]">{entry.count}</span>
-                    </button>
-                  </td>
-                </tr>
+                      {compactColumn(col) ? (
+                        renderTableCell(row, col)
+                      ) : (
+                        <span className="block truncate" title={cellText(row, col)}>
+                          {renderTableCell(row, col)}
+                        </span>
+                      )}
+                    </TableCell>
+                  ))}
+                  {props.actions ? (
+                    <TableActionsCell onClick={(e) => e.stopPropagation()}>
+                      {props.actions(row)}
+                    </TableActionsCell>
+                  ) : null}
+                </TableRow>
               )
-            }
-            const row = entry.data
-            const key = entry.key
-            const clickable = Boolean(props.onRowClick)
-            const selected = Boolean(props.selectedRowKey && props.selectedRowKey === key)
-            return (
-              <tr
-                key={entry.key}
-                className={cn(
-                  'border-b border-[var(--kg-border)] last:border-b-0',
-                  clickable && 'cursor-pointer hover:bg-[var(--kg-surface-hover)]',
-                  selected && 'bg-[var(--kg-primary-subtle)]',
-                )}
-                onClick={
-                  clickable
-                    ? (e) => {
-                        const target = e.target as HTMLElement
-                        if (target.closest('button, a, input, select, textarea, [role="button"]')) {
-                          return
-                        }
-                        props.onRowClick?.(row, e)
-                      }
-                    : undefined
-                }
-                onAuxClick={
-                  clickable
-                    ? (e) => {
-                        const target = e.target as HTMLElement
-                        if (target.closest('button, a, input, select, textarea, [role="button"]')) {
-                          return
-                        }
-                        props.onRowClick?.(row, e)
-                      }
-                    : undefined
-                }
-              >
-                {props.columns.map((col, colIndex) => (
-                  <td
-                    key={col.key}
-                    className={cn(
-                      'px-3 text-[var(--kg-text)]',
-                      cellY,
-                      colIndex === 0 && 'font-medium',
-                      col.mono && 'font-mono text-xs font-normal',
-                      compactColumn(col) ? 'whitespace-nowrap tabular-nums' : 'max-w-[20rem]',
-                    )}
-                    style={{
-                      textAlign: col.align ?? 'left',
-                      paddingLeft: colIndex === 0 ? 12 + entry.level * 28 : undefined,
-                    }}
-                  >
-                    {compactColumn(col) ? (
-                      renderTableCell(row, col)
-                    ) : (
-                      <span className="block truncate" title={cellText(row, col)}>
-                        {renderTableCell(row, col)}
-                      </span>
-                    )}
-                  </td>
-                ))}
-                {props.actions ? (
-                  <td
-                    className="kg-table-actions px-4 py-3"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {props.actions(row)}
-                  </td>
-                ) : null}
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-      </div>
-    </div>
+              return (
+                <KContextMenu key={entry.key} items={menuItems}>
+                  {dataRow}
+                </KContextMenu>
+              )
+            })}
+          </TableBody>
+        </Table>
+      </TableScrollArea>
+    </TableContainer>
   )
 }
 
@@ -324,21 +290,16 @@ type Props = {
   model?: string
   emptyMessage?: string
   deletable?: boolean
-  /** Server-side pagination via useKQuery. */
   paginated?: boolean | KTablePaginationConfig
-  /** Server-side KSearch via useKQuery. */
   searchable?: boolean | KTableSearchConfig
   onerror?: (message: string) => void
   className?: string
-  /** @deprecated use className */
   class?: string
   refreshToken?: number
   type?: 'full' | 'compact' | 'simple'
+  contextMenu?: boolean | KContextMenuOptions<ModelRecord>
 }
 
-/**
- * Query-backed table. Fetches via useKQuery; owns KSearch / KPagination when enabled.
- */
 export function KTable(props: Props) {
   const kq = useKQuery({
     query: props.query,
@@ -349,6 +310,7 @@ export function KTable(props: Props) {
     onerror: props.onerror,
   })
 
+  const rowContextMenuItems = useKModelRowContextMenu(kq, { contextMenu: props.contextMenu })
   const deletable = props.deletable ?? true
   const className = props.className ?? props.class
 
@@ -362,6 +324,7 @@ export function KTable(props: Props) {
         fieldLabel={(field) =>
           kq.searchFields.find((f) => f.key === field)?.label ?? field
         }
+        rowContextMenuItems={rowContextMenuItems}
         actions={
           deletable
             ? (row) => (

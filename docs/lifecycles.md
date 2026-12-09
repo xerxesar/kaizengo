@@ -13,7 +13,7 @@ KaizenGo runs as a server with a platform engine, a spec-driven app layer, runti
 
 ### Start
 
-- Select which apps load via `KaizenGo_APPS=core,identity,auth,permissions,appman ./bin/server`. An empty value selects the installed apps plus `autoInstall` (`core`, `identity`, `auth`, `permissions`, `appman`, `settings`). Always include at least `core`, `identity`, and `auth` for a usable shell with login (add `permissions` for RBAC-gated fields).
+- Select which apps load via `KaizenGo_APPS=home,identity,auth,permissions,appman ./bin/server`. An empty value selects the installed apps plus `autoInstall` (`home`, `identity`, `auth`, `permissions`, `appman`, `settings`). Always include at least `home`, `identity`, and `auth` for a usable shell with login (add `permissions` for RBAC-gated fields).
 - The engine creates its domain store before loading apps (`engine.NewDomains`), then for each app runs `Setup` (seed a tip from code where needed, mount the tip document) and mounts the spec-driven surface. On mount failure the previous surface is restored; Go code (`Options.Setup`/`Mount`, hooks, handlers) is not re-run.
 - Loaded apps register their GraphQL resolvers, ACLs, menus, and per-model hooks/handlers, and the shell becomes available to the clients.
 - Launch external Go plugins listed in `KaizenGo_PLUGINS`. A plugin that fails to start or apply its domains is recorded (via `platformPlugins`) and does not stop the platform.
@@ -131,7 +131,7 @@ The shell grammar lives on the server (`internal/runtime/shell`) and is exposed 
 
 ## Workflow lifecycle
 
-Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL, on the host that owns that database. The flow itself is declared as `workflows:` on the owning app; `apps/workflow` is the Automation surface for runs and approvals. Sample processes compiled into apps are `procure`, `inventory`, and `billing` (not dynamic domains). The platform exposes `workflow runs` / `show` / `notifications` / `approve` both through GraphQL and the shell.
+Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL, on the host that owns that database. The flow itself is declared as `workflows:` on the owning app; `apps/automation` is the Automation surface for runs and approvals. Sample processes compiled into apps are `procure`, `inventory`, and `billing` (not dynamic domains). The platform exposes `workflow runs` / `show` / `notifications` / `approve` both through GraphQL and the shell.
 
 Jobs are `jobs:` on the owning app and occurrences in `kaizengo.job_run`. The scheduler is per database. A due time more than a minute late is stored as failed with `job failed to start on time, you can run it manually now` and is not executed. `job run <app.name>` starts a new run as the signed-in user. A workflow `trigger.schedule` starts that workflow from the scheduler. A `job` step with `persist: true` repeats until an assignee releases it.
 
@@ -139,7 +139,7 @@ Jobs are `jobs:` on the owning app and occurrences in `kaizengo.job_run`. The sc
 flowchart LR
   Flow[Flow declared via workflows:<br/>on owning app]
   Step[Step calls command/query by app.name<br/>in-process path like GraphQL]
-  Run[Run surface: apps/workflow]
+  Run[Run surface: apps/automation]
   Show[show / notifications / approve]
   Flow --> Step --> Run
   Run --> Show

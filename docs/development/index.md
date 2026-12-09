@@ -25,6 +25,6 @@ apps/<name>/
 |----------------|--------|
 | Spec contracts | `kaizengo/internal/domain/appspec`, `…/acl`, `…/i18n` |
 | Host APIs (in-tree) | `kaizengo/internal/runtime/engine`, `…/extension`, `…/module` |
-| UI | `@/k`, `@/lib`, `@/components/ui` in `apps/core/spa` |
+| UI | `@/k`, `@/lib`, `@/components/ui` in `internal/spa` |
 
 → [Go SDK](../internals/go-sdk.md) · [React SPA](../internals/react-spa.md) · [Internals](../internals/index.md)

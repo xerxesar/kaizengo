@@ -26,7 +26,7 @@ func testRuntime(t *testing.T, now time.Time) (*Runtime, *MemoryStore, *fakeInvo
 	rt.Bind(appspec.AppSpec{
 		Name: "procure",
 		Jobs: []appspec.JobSpec{{
-			Name: "nudge", Schedule: "0 * * * *", As: "role:manager", Command: "sendDigest",
+			Name: "nudge", Schedule: "0 * * * *", As: "role:admin", Command: "sendDigest",
 		}},
 	})
 	return rt, store, inv
@@ -140,7 +140,7 @@ func TestTickCapsMissedRuns(t *testing.T) {
 	rt.Bind(appspec.AppSpec{
 		Name: "procure",
 		Jobs: []appspec.JobSpec{{
-			Name: "pulse", Schedule: "* * * * *", As: "role:manager", Command: "ping",
+			Name: "pulse", Schedule: "* * * * *", As: "role:admin", Command: "ping",
 		}},
 	})
 	if err := store.UpsertSchedule(context.Background(), Schedule{

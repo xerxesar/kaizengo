@@ -40,13 +40,7 @@ export type MenuItem = {
 export type ContainerSize = 'sm' | 'md' | 'lg' | 'xl' | 'fluid'
 export type ContainerAlign = 'start' | 'center'
 
-export type TreeNode<T = unknown> = {
-  id: string
-  label: string
-  meta?: string
-  data?: T
-  children?: TreeNode<T>[]
-}
+export type { TreeNode } from '@/components/ui/tree-view'
 
 export type FormFieldProps = {
   label: string

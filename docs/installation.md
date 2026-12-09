@@ -18,7 +18,7 @@ cd kaizengo
 ## Install JS deps (core shell)
 
 ```bash
-cd apps/core/spa
+cd internal/spa
 npm install
 cd -
 ```
@@ -34,7 +34,7 @@ make build
 This:
 
 1. Runs `kaizengo gen-types` (`make generate`) for `apps/*/__types__` and `locale/template.pot`
-2. Builds `apps/core/spa` → `apps/core/spa/dist` (shell + every `apps/*/views/*.page.tsx`)
+2. Builds `internal/spa` → `internal/spa/dist` (shell + every `apps/*/views/*.page.tsx`)
 3. Compiles `./cmd/server` → `bin/server`
 
 ## Install the CLI
@@ -55,7 +55,7 @@ go build -o bin/kaizengo ./cmd/kaizengo
 
 ```bash
 ./bin/server
-# open http://localhost:8080/  (redirects to /app/core/home)
+# open http://localhost:8080/  (redirects to /app/home/home)
 # sign in: admin@kaizengo.local / changeme
 ```
 
@@ -75,8 +75,8 @@ curl -b cookies.txt -s http://localhost:8080/api/apps
 ## Select which apps load
 
 ```bash
-KaizenGo_APPS=core,identity,auth,permissions,appman ./bin/server
+KaizenGo_APPS=home,identity,auth,permissions,appman ./bin/server
 # empty = installed apps + autoInstall (core, identity, auth, permissions, appman, settings)
 ```
 
-For a usable shell with login, always include at least `core`, `identity`, and `auth` (add `permissions` for RBAC-gated fields).
+For a usable shell with login, always include at least `home`, `identity`, and `auth` (add `permissions` for RBAC-gated fields).

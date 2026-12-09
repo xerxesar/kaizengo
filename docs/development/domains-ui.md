@@ -6,7 +6,7 @@ Hands-on checklist for an app's page in **App Manager** (tip-vs-code conflicts +
 
 1. `make dev` (or restart after pulling these changes).
 2. Sign in: `admin@kaizengo.local` / `changeme`.
-3. Open the SPA (`http://localhost:5173/app/core/home` or `http://localhost:8080/`).
+3. Open the SPA (`http://localhost:5173/app/home/home` or `http://localhost:8080/`).
 4. Open **App Manager** (`/app/appman/apps`) and click an app. Conflicts, version history, and data migration are on that page (`/app/appman/apps/<name>`).
 
 Native CLI (optional):

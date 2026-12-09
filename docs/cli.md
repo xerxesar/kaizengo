@@ -197,7 +197,7 @@ kaizen -f domains.yaml domain import --dry-run
 
 ### Web terminal and command palette
 
-Both are part of the core shell (`apps/core/spa/src/components/shell/`) and use `@/lib/platform-shell`.
+Both are part of the core shell (`internal/spa/src/components/shell/`) and use `@/lib/platform-shell`.
 
 | Key | Binding id | Opens |
 |-----|------------|-------|
@@ -205,7 +205,7 @@ Both are part of the core shell (`apps/core/spa/src/components/shell/`) and use 
 | `Alt+T` | `toggle_terminal` | Bottom terminal panel |
 | `Alt+Shift+T` | `terminal_fullscreen` | Toggle terminal fullscreen (also a maximize button in the panel) |
 
-Both bindings are declared in `apps/core/keymap.yaml` and can be remapped in Settings → Keymap.
+Both bindings are declared in `apps/home/keymap.yaml` and can be remapped in Settings → Keymap.
 
 - In the palette, Enter on a query without required arguments runs it in the terminal. Any other operation opens the terminal prefilled (`run crm.addLead `). Enter on an unmatched filter runs the text as a shell line.
 - Terminal UI state (open, height, fullscreen, scrollback, draft input) persists in `localStorage` (`kaizengo:terminal.state`) across refresh. Drag the top edge to resize.
@@ -286,7 +286,7 @@ apps/<name>/
   views/*.page.tsx       # list/form pages for the core shell
 ```
 
-Views compile into the central SPA (`apps/core/spa`); there is no per-app Vite bundle.
+Views compile into the central SPA (`internal/spa`); there is no per-app Vite bundle.
 
 Follow-ups:
 
@@ -296,7 +296,7 @@ Follow-ups:
 
 To try a domain without scaffolding or restarting, use `domain apply` from the runtime CLI instead.
 
-Name rules: `^[a-z][a-z0-9_]*$`; `core` and `apps` are reserved.
+Name rules: `^[a-z][a-z0-9_]*$`; `home` and `apps` are reserved.
 
 ### `kaizengo gen-types [app]`
 

@@ -30,7 +30,6 @@ export function runnerStepType(step: Partial<WfStep> & { type?: string }): strin
     return t
   }
   if (step.field?.trim() || step.op?.trim() || step.criteria?.trim()) return 'condition'
-  if (step.assignees?.trim()) return 'hold'
   if (step.query?.trim() && !step.command?.trim()) return 'query'
   if (step.to?.trim()) return 'notify'
   if (step.message?.trim() && !step.command?.trim()) return 'notify'
@@ -63,16 +62,14 @@ export function defaultStep(palette: PaletteKind, id: string): WfStep {
     case 'condition':
       return { id, type: 'condition', field: '$.input.', op: 'gte', value: '' }
     case 'hold':
-      return { id, type: 'hold', signal: 'approval', assignees: 'role:manager' }
+      return { id, type: 'hold', command: '' }
     case 'job':
       return {
         id,
         type: 'job',
         schedule: '0 9 * * 1-5',
         persist: true,
-        signal: 'approval',
-        assignees: 'role:manager',
-        to: 'role:manager',
+        to: 'role:admin',
         message: '',
       }
     case 'action':
@@ -82,13 +79,13 @@ export function defaultStep(palette: PaletteKind, id: string): WfStep {
 }
 
 export function applyActionMode(step: WfStep, mode: ActionMode): WfStep {
-  const base = { ...step, assignees: undefined, signal: undefined }
+  const base = { ...step }
   switch (mode) {
     case 'notify':
       return {
         ...base,
         type: 'notify',
-        to: step.to ?? 'role:manager',
+        to: step.to ?? 'role:admin',
         message: step.message ?? '',
         command: undefined,
         query: undefined,

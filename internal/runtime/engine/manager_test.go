@@ -8,9 +8,9 @@ import (
 )
 
 func TestSplitInstalledDropsMissingDirs(t *testing.T) {
-	present := toSet([]string{"appman", "core", "inventory"})
-	keep, drop := splitInstalled([]string{"catalog", "core", "inventory"}, present)
-	if !reflect.DeepEqual(keep, []string{"core", "inventory"}) {
+	present := toSet([]string{"appman", "home", "inventory"})
+	keep, drop := splitInstalled([]string{"catalog", "home", "inventory"}, present)
+	if !reflect.DeepEqual(keep, []string{"home", "inventory"}) {
 		t.Fatalf("keep = %v, want [core inventory]", keep)
 	}
 	if !reflect.DeepEqual(drop, []string{"catalog"}) {
@@ -19,7 +19,7 @@ func TestSplitInstalledDropsMissingDirs(t *testing.T) {
 }
 
 func TestAppLaneUpgradeBeatsSystem(t *testing.T) {
-	info := AppInfo{Name: "core", Installed: true, AutoInstall: true, InstalledVersion: "0.1.0"}
+	info := AppInfo{Name: "home", Installed: true, AutoInstall: true, InstalledVersion: "0.1.0"}
 	info.markUpgrade("0.2.0")
 	if info.Lane() != "upgrade" {
 		t.Fatalf("lane = %s, want upgrade", info.Lane())

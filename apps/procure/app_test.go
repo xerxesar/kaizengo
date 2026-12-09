@@ -11,11 +11,11 @@ func TestPurchaseWorkflowSpec(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(spec.Workflows) != 2 || spec.Workflows[0].Name != "purchaseApproval" || spec.Workflows[0].TriggerRef("procure") != "procure.submitRequest" {
+	if len(spec.Workflows) != 1 || spec.Workflows[0].Name != "purchaseApproval" || spec.Workflows[0].TriggerRef("procure") != "procure.requestApproval" {
 		t.Fatalf("workflow %+v", spec.Workflows)
 	}
-	if len(spec.Jobs) != 1 || spec.Jobs[0].Name != "nudgePending" {
-		t.Fatalf("jobs %+v", spec.Jobs)
+	if spec.Workflows[0].Record.Start != "approval" {
+		t.Fatalf("record start %q", spec.Workflows[0].Record.Start)
 	}
 	var receipt, invoice string
 	for _, step := range spec.Workflows[0].Steps {

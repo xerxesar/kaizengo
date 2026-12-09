@@ -237,6 +237,30 @@ msgstr "در حال ذخیره…"
 msgid "k.form.refresh"
 msgstr "نوسازی"
 
+msgid "k.context.edit"
+msgstr "ویرایش"
+
+msgid "k.context.delete"
+msgstr "حذف"
+
+msgid "k.context.new"
+msgstr "جدید"
+
+msgid "k.context.duplicate"
+msgstr "تکثیر"
+
+msgid "k.confirm.delete_title"
+msgstr "رکورد حذف شود؟"
+
+msgid "k.confirm.delete_message"
+msgstr "این عمل قابل بازگشت نیست."
+
+msgid "k.confirm.delete_named"
+msgstr "«{name}» حذف شود؟ این عمل قابل بازگشت نیست."
+
+msgid "k.confirm.delete_confirm"
+msgstr "حذف"
+
 msgid "k.relation.placeholder"
 msgstr "انتخاب…"
 

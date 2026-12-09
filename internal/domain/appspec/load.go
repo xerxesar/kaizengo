@@ -54,14 +54,15 @@ type fileModel struct {
 }
 
 type fileCQRS struct {
-	Name    string      `yaml:"name"`
-	List    string      `yaml:"list"`
-	Get     string      `yaml:"get"`
-	Create  string      `yaml:"create"`
-	Update  string      `yaml:"update"`
-	Delete  string      `yaml:"delete"`
-	Args    []FieldSpec `yaml:"args"`
-	Returns string      `yaml:"returns"`
+	Name     string             `yaml:"name"`
+	List     string             `yaml:"list"`
+	Get      string             `yaml:"get"`
+	Create   string             `yaml:"create"`
+	Update   string             `yaml:"update"`
+	Delete   string             `yaml:"delete"`
+	Args     []FieldSpec        `yaml:"args"`
+	Returns  string             `yaml:"returns"`
+	Criteria WorkflowCriteria   `yaml:"criteria,omitempty"`
 }
 
 type fileLocale struct {
@@ -215,7 +216,7 @@ func decode(b []byte, appRoot, source string) (AppSpec, error) {
 	for _, c := range raw.Commands {
 		spec.Commands = append(spec.Commands, CommandSpec{
 			Name: c.Name, Create: c.Create, Update: c.Update, Delete: c.Delete,
-			Args: c.Args, Returns: c.Returns,
+			Args: c.Args, Returns: c.Returns, Criteria: c.Criteria,
 		})
 	}
 	spec.Jobs = append([]JobSpec(nil), raw.Jobs...)

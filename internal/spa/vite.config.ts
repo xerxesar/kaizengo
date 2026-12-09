@@ -4,9 +4,25 @@ import tailwindcss from '@tailwindcss/vite'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { poCatalogPlugin } from './vite/po-plugin.ts'
+import { xyflowSourcePlugin } from './vite/xyflow-source.ts'
 
 const spaRoot = dirname(fileURLToPath(import.meta.url))
-const repoRoot = resolve(spaRoot, '../../..')
+const repoRoot = resolve(spaRoot, '../..')
+const spaResolveFrom = resolve(spaRoot, 'src/main.tsx')
+
+/** Code under apps/…/ui lives outside the Vite root; npm deps still come from internal/spa. */
+function appUiDependencies(): Plugin {
+  return {
+    name: 'app-ui-dependencies',
+    enforce: 'pre',
+    async resolveId(id, importer) {
+      if (!importer?.includes('/apps/')) return null
+      if (id.startsWith('.') || id.startsWith('\0')) return null
+      if (id.startsWith('@/') || id.startsWith('@apps') || id.startsWith('@automation')) return null
+      return this.resolve(id, spaResolveFrom, { skipSelf: true })
+    },
+  }
+}
 
 /** POST/GET from `kaizengo dev` (R) — full browser reload. */
 function kaizengoDevReload(): Plugin {
@@ -29,12 +45,23 @@ function kaizengoDevReload(): Plugin {
 
 export default defineConfig({
   base: '/app/',
-  plugins: [react(), tailwindcss(), poCatalogPlugin(repoRoot), kaizengoDevReload()],
+  plugins: [
+    xyflowSourcePlugin(spaRoot),
+    appUiDependencies(),
+    react(),
+    tailwindcss(),
+    poCatalogPlugin(repoRoot),
+    kaizengoDevReload(),
+  ],
   resolve: {
-    dedupe: ['react', 'react-dom'],
+    dedupe: ['react', 'react-dom', 'yaml'],
+    // App code under apps/*/ui resolves packages from the shell's node_modules.
+    modules: [resolve(spaRoot, 'node_modules'), 'node_modules'],
     alias: {
       '@': resolve(spaRoot, 'src'),
       '@apps': resolve(repoRoot, 'apps'),
+      '@automation': resolve(repoRoot, 'apps/automation/ui'),
+      '@xyflow/react/dist/style.css': resolve(spaRoot, 'vendor/xyflow/react/dist/style.css'),
     },
   },
   server: {

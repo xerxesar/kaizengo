@@ -68,7 +68,7 @@ Layer map (package ownership):
 - `internal/host/auth` → session middleware / principal
 - `internal/domain` → appspec, acl, views
 - `internal/host/dbmanager` → DB bootstrap
-- `apps/core/spa` → React Vite SPA shell + shared UI (`@/lib`, `@/k`, `@/components`)
+- `internal/spa` → React Vite SPA shell + shared UI (`@/lib`, `@/k`, `@/components`)
 - `apps/<name>` → app.yaml + module.go + views + migrations
 
 Rule: `internal/` owns the kernel/lifecycle/middleware; per-app business rules live in `apps/`.
@@ -111,7 +111,7 @@ Dynamic apps run the same Setup with an empty tip until the first apply, then ge
   → /graphql CRUD fields
 ```
 
-There is **one** shell SPA (`apps/core/spa`). Pages under `apps/<name>/views/*.page.tsx` are discovered at build time and keyed as `{app}.{ViewName}`.
+There is **one** shell SPA (`internal/spa`). Pages under `apps/<name>/views/*.page.tsx` are discovered at build time and keyed as `{app}.{ViewName}`.
 
 ## 8. Domain tip revisions (the +1 layer)
 
@@ -156,7 +156,7 @@ Commands: `help`, `whoami`, `apps`, `ls`, `describe`, `query`, `run`, `domain li
 
 ## 11. Workflow runs
 
-Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/workflow` is the Automation surface for runs, approvals, and jobs. Jobs are `jobs:` on the owning app; a schedule that passes while the process is down is a failed run and is not executed late. Sample processes (`procure`, `inventory`, `billing`) are compiled apps, not dynamic domains.
+Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/automation` is the Automation surface for runs, approvals, and jobs. Jobs are `jobs:` on the owning app; a schedule that passes while the process is down is a failed run and is not executed late. Sample processes (`procure`, `inventory`, `billing`) are compiled apps, not dynamic domains.
 
 ---
 

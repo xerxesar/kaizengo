@@ -24,7 +24,6 @@ import {
 import { TRIGGER_ID, incomingCount, parseArgs, argsText, type Wf, type WfStep } from './spec'
 import { useEditorCatalog } from './useEditorCatalog'
 
-const HOLD_SIGNALS = ['approval', 'resume'] as const
 const CONDITION_OPS = ['gte', 'gt', 'lte', 'lt', 'eq', 'neq'] as const
 const ACTION_MODES: ActionMode[] = ['command', 'query', 'notify']
 
@@ -139,7 +138,7 @@ export function WorkflowInspector({
   patch: (next: Wf) => void
   patchStep: (id: string, step: WfStep) => void
   setSelected: (id: string) => void
-  onDeleteStep: () => void
+  onDeleteStep: () => void | Promise<void>
 }) {
   const { roles, users, commands, queries, conditionFields, conditionSearchFields, loading } = useEditorCatalog(
     ownerApp,
@@ -182,7 +181,7 @@ export function WorkflowInspector({
                     ...workflow,
                     trigger:
                       mode === 'schedule'
-                        ? { schedule: workflow.trigger.schedule || '0 9 * * 1', as: workflow.trigger.as || 'role:manager' }
+                        ? { schedule: workflow.trigger.schedule || '0 9 * * 1', as: workflow.trigger.as || 'role:admin' }
                         : { command: workflow.trigger.command || '' },
                   })
                 }
@@ -338,19 +337,6 @@ export function WorkflowInspector({
                 />
                 {t('workflow.editor.job_persist')}
               </label>
-              <SelectField
-                label={t('workflow.editor.signal')}
-                hint={t('workflow.editor.hint_job_signal')}
-                value={step.signal || 'none'}
-                onChange={(signal) =>
-                  patchStep(step.id, { ...step, signal: signal === 'none' ? undefined : signal })
-                }
-                options={[
-                  { value: 'none', label: t('workflow.editor.job_signal_none') },
-                  { value: 'approval', label: 'approval' },
-                  { value: 'resume', label: 'resume' },
-                ]}
-              />
               {step.job ? null : (
                 <>
                   <SelectField
@@ -365,7 +351,7 @@ export function WorkflowInspector({
                         to: undefined,
                         message: undefined,
                       }
-                      if (mode === 'notify') patchStep(step.id, { ...cleared, to: 'role:manager', message: '' })
+                      if (mode === 'notify') patchStep(step.id, { ...cleared, to: 'role:admin', message: '' })
                       else if (mode === 'query') patchStep(step.id, { ...cleared, query: '' })
                       else if (mode === 'workflow') patchStep(step.id, { ...cleared, workflow: '' })
                       else patchStep(step.id, { ...cleared, command: '' })
@@ -413,40 +399,17 @@ export function WorkflowInspector({
                   )}
                 </>
               )}
-              {step.signal ? (
-                <div className="col-span-full">
-                  <AudiencePicker
-                    label={t('workflow.editor.assignees')}
-                    value={step.assignees ?? ''}
-                    onChange={(assignees) => patchStep(step.id, { ...step, assignees })}
-                    roles={roles}
-                    users={users}
-                  />
-                </div>
-              ) : null}
             </InspectorSection>
           ) : null}
           {isWaitStep(step) ? (
             <InspectorSection title={t('workflow.editor.section_event')} hint={t('workflow.editor.hint_wait')}>
-              <SelectField
-                label={t('workflow.editor.signal')}
-                hint={t('workflow.editor.hint_signal')}
-                value={step.signal === 'approval' ? 'approval' : 'resume'}
-                onChange={(signal) => patchStep(step.id, { ...step, type: 'hold', signal })}
-                options={HOLD_SIGNALS.map((signal) => ({ value: signal, label: signal }))}
-              />
-              <div className="col-span-full">
-                <AudiencePicker
-                  label={t('workflow.editor.assignees')}
-                  hint={t('workflow.editor.hint_assignees')}
-                  value={step.assignees ?? ''}
-                  onChange={(assignees) => patchStep(step.id, { ...step, assignees })}
-                  roles={roles}
-                  users={users}
+              <Field label={t('workflow.editor.trigger_command')} hint={t('workflow.editor.hint_trigger_command')}>
+                <SearchableCombobox
+                  options={commands}
+                  value={step.command ?? ''}
+                  onChange={(command) => patchStep(step.id, { ...step, type: 'hold', command })}
+                  placeholder={t('workflow.editor.trigger_command_ph')}
                 />
-              </div>
-              <Field label={t('workflow.editor.message')} hint={t('workflow.editor.hint_message')} className="sm:col-span-2">
-                <Input value={step.message ?? ''} onChange={(e) => patchStep(step.id, { ...step, message: e.target.value })} />
               </Field>
             </InspectorSection>
           ) : null}
@@ -515,8 +478,10 @@ export function WorkflowInspector({
                 variant="danger"
                 size="sm"
                 onClick={() => {
-                  onDeleteStep()
-                  onOpenChange(false)
+                  void (async () => {
+                    await onDeleteStep()
+                    onOpenChange(false)
+                  })()
                 }}
               >
                 {t('workflow.editor.delete_step')}

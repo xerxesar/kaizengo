@@ -6,7 +6,19 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { cn, inboxItemHref, isPlainLeftClick, markInboxRead, openInboxForm, t, useWorkflowInbox } from '@/lib'
+import { Badge } from '@/components/ui/badge'
+import {
+  cn,
+  enumBadgeVariant,
+  inboxItemHref,
+  isPlainLeftClick,
+  markInboxRead,
+  openInboxForm,
+  t,
+  titleCase,
+  useWorkflowInbox,
+} from '@/lib'
+import { contextLinkLabel, openContextRecord } from '@/lib/open-context-record'
 
 /** Shell notification center and mailbox for the signed-in user. */
 export function Inbox() {
@@ -87,7 +99,29 @@ export function Inbox() {
                 }}
               >
                 <div className="text-sm text-[var(--kg-text)]">{item.message}</div>
-                <div className="text-[10px] uppercase tracking-wide text-[var(--kg-text-muted)]">{item.kind}</div>
+                {item.links?.length ? (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {item.links.map((link) => (
+                      <Button
+                        key={`${link.app}.${link.model}:${link.id}`}
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 px-2 text-xs"
+                        onClick={(event) => {
+                          event.preventDefault()
+                          event.stopPropagation()
+                          openContextRecord(link)
+                        }}
+                      >
+                        {contextLinkLabel(link)}
+                      </Button>
+                    ))}
+                  </div>
+                ) : null}
+                <Badge variant={enumBadgeVariant(item.status || 'normal')} className="mt-1">
+                  {titleCase(item.status || 'normal')}
+                </Badge>
               </a>
             ))
           )}

@@ -18,6 +18,7 @@ const (
 	TypeMany2One  = "many2one"
 	TypeOne2Many  = "one2many"
 	TypeMany2Many = "many2many"
+	TypeCode      = "code"
 )
 
 var fieldTypeAliases = map[string]string{
@@ -46,6 +47,7 @@ var fieldTypeAliases = map[string]string{
 	"relation":  TypeMany2One,
 	"one2many":  TypeOne2Many,
 	"many2many": TypeMany2Many,
+	"code":      TypeCode,
 }
 
 // CanonicalFieldType maps aliases (float, integer, fk, …) to a canonical type.

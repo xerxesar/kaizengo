@@ -6,8 +6,18 @@ alwaysApply: true
 # Project core
 
 - **EOP**, Odoo-like: apps are easy to add; prefer **spec-driven** (`app.yaml`) over bespoke stacks. A process is `workflows:` on the owning app (`.cursor/rules/app-workflows.mdc`).
-- Apps live under `apps/`; platform SPA is React in `apps/core/spa` (not Solid).
+- Apps live under `apps/`; the platform SPA shell is React in `internal/spa` (not Solid). Bespoke UI for an app belongs in `apps/<name>/ui/`, not under `internal/spa`.
 - Spec CQRS UI goes through `@/k` (`SpecLayout`, `SpecScreen`, `KTable`, `KForm`, `useKQuery`, …). A screen's collections and forms are `components` plus a `layout` tree in `app.yaml`, not columns hardcoded in a page. Primitives: `@/components/ui`.
+
+## SPA component folders
+
+| Path | Role |
+|------|------|
+| `internal/spa/src/components/k/` (`@/k`) | CQRS/spec widgets — may be **directly coupled** with the KaizenGo backend (GraphQL, models, screen keymap, etc.). |
+| `internal/spa/src/components/ui/` | **Generic** primitives — `Table*`/`DataTable`, `TreeView`, `KanbanBoard`, `StatCard`, `Panel`, shadcn controls — no backend coupling. |
+| `internal/spa/src/lib/xyflow/` (`@/lib/xyflow`) | App-facing React Flow (`XyFlow`, `SegmentEdge`). The library source is `internal/spa/vendor/xyflow`. |
+
+App-specific UI stays in `apps/<name>/ui/`; import platform pieces via `@/k` and `@/components/ui`, not by copying backend logic into `ui/`.
 
 ## Workflow
 

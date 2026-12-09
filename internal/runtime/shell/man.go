@@ -55,6 +55,7 @@ EXAMPLES
   workflow show <id>
   workflow notifications
   workflow approve <runId> <approved|rejected>
+  workflow dismiss <runId>
 
 DESCRIPTION
   Inspects durable workflow runs and acks a waiting approval.

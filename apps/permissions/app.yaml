@@ -2,7 +2,7 @@ name: permissions
 title: Permissions
 summary: Unified RBAC / ACL policies (roles, assignments, acl_entry)
 depends:
-  - core
+  - home
   - identity
 provides:
   - permissions.rbac

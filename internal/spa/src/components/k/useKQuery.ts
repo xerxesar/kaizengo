@@ -15,6 +15,7 @@ import {
   type ModelView,
 } from '@/lib/model-client'
 import type { Column } from '@/lib/types'
+import { confirmDelete } from '@/lib/confirm'
 import { formatFieldValue, humanizeLabel } from '@/lib/labels'
 import {
   DEFAULT_PAGE_SIZE,
@@ -28,6 +29,7 @@ import type { SearchField, SearchTemplate } from './search/types'
 import type { KPaginationProps } from './KPagination'
 import type { KSearchProps } from './KSearch'
 import { topLevelGroupColumns } from './group-by'
+import { domainFieldsFromActions } from '@/lib/record-domain'
 import { useScreenRecordOptional } from './k-screen-record'
 
 export type KQueryPaginationConfig = {
@@ -158,6 +160,20 @@ function toSearchFields(
   return columns.map((c) => ({ key: c.key, label: humanizeLabel(c.label || c.key), type: 'string' }))
 }
 
+function deleteConfirmSubject(
+  row: ModelRecord | undefined,
+  view: ModelView | null,
+  columns: Column<ModelRecord>[],
+): string | undefined {
+  if (!row) return undefined
+  const key = columns[0]?.key ?? view?.fields?.find((f) => f.key !== 'id')?.key
+  if (!key) return String(row.id ?? '')
+  const field = view?.fields?.find((f) => f.key === key)
+  const text = formatFieldValue(key, row[key], field?.type)
+  const s = text != null ? String(text).trim() : ''
+  return s || String(row.id ?? '')
+}
+
 function buildColumns(
   keys: { key: string; label: string; width?: string; align?: string; widget?: string | null }[],
   fields?: ModelField[],
@@ -259,6 +275,12 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
   const [groups, setGroups] = useState<GroupBucket[]>([])
   const [savedTemplates, setSavedTemplates] = useState<SearchTemplate[]>([])
   const defaultAppliedRef = useRef(false)
+  const itemsRef = useRef(items)
+  const columnsRef = useRef(columns)
+  const viewRef = useRef(view)
+  itemsRef.current = items
+  columnsRef.current = columns
+  viewRef.current = view
 
   const groupByFields = searching ? search.groupBy.map((f) => f.trim()).filter(Boolean) : []
   const columnField = groupByFields[0] || options.groupByField?.trim() || ''
@@ -372,6 +394,7 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
       )
       const fieldKeySet = new Set([
         ...(nextView.columns ?? []).map((c) => c.key),
+        ...domainFieldsFromActions(nextView.actions),
         ...(options.fields ?? []),
         ...activeGroupBy,
         ...(options.groupByField ? [options.groupByField] : []),
@@ -439,6 +462,13 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
 
   const remove = useCallback(
     async (id: string) => {
+      if (!deleteCommand?.trim()) {
+        reportError('Delete is not available for this view.')
+        return
+      }
+      const row = itemsRef.current.find((r) => String(r.id) === id)
+      const subject = deleteConfirmSubject(row, viewRef.current, columnsRef.current)
+      if (!(await confirmDelete(subject))) return
       setError('')
       try {
         await deleteModelRecord(app, model, id, deleteCommand)

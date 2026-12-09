@@ -62,6 +62,13 @@ views:
         itemForm: GreetingForm     # screen name → that screen’s form (→ GreetingForm.form)
         itemForm: GreetingForm.form  # explicit catalog view name
         itemOpen: auto             # auto | inline | dialog | navigate (default auto)
+        actions:                   # optional CQRS command buttons (row / form header)
+          - id: approve
+            labelKey: myapp.approve
+            command: approveThing
+            args: { id: $.record.id, status: approved }
+            domain:
+              - [status, "=", submitted]
   - name: GreetingForm
     layout:                    # nested regions; span = track weight, size = track (1fr, 18rem, 40%, auto)
       direction: column

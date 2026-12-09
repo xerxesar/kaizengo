@@ -32,9 +32,10 @@ import { fetchModelViews, formViewForModel } from '@/lib/model-client'
 import {
   clearQueuedRecord,
   queueOpenRecord,
-  takeQueuedRecord,
+  takeQueuedOpen,
   takeRecordFromUrl,
   withRecordParam,
+  type QueuedOpenRecord,
 } from '@/lib/open-record'
 import type { KCollectionItemOpen } from './k-collection-click'
 import { KForm } from './KForm'
@@ -110,8 +111,19 @@ export function useScreenRecordOptional(): ScreenRecordContextValue | null {
   return useContext(ScreenRecordContext)
 }
 
+function consumeQueuedOpen(): QueuedOpenRecord | null {
+  return takeQueuedOpen()
+}
+
 export function ScreenRecordProvider({ children }: { children: ReactNode }) {
-  const [selected, setSelected] = useState<Record<string, string>>(takeQueuedRecord)
+  const bootQueued = useRef<QueuedOpenRecord | null | undefined>(undefined)
+  if (bootQueued.current === undefined) {
+    bootQueued.current = consumeQueuedOpen()
+  }
+  const [selected, setSelected] = useState<Record<string, string>>(() => {
+    const q = bootQueued.current
+    return q ? { [q.modelRef]: q.id } : {}
+  })
   const [dialog, setDialog] = useState<ScreenRecordDialog | null>(null)
   const [dataRevision, setDataRevision] = useState(0)
   const [footers, setFooters] = useState<Record<string, RecordDialogFooter>>({})
@@ -263,11 +275,13 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true
     const onOpen = (event: Event) => {
-      const detail = (event as CustomEvent<{ modelRef?: string; id?: string }>).detail
+      const detail = (
+        event as CustomEvent<{ modelRef?: string; id?: string; formView?: string }>
+      ).detail
       const modelRef = detail?.modelRef?.trim() ?? ''
       const recordId = detail?.id?.trim() ?? ''
       if (!modelRef || !recordId) return
-      openRecord(modelRef, recordId)
+      openRecord(modelRef, recordId, { view: detail?.formView?.trim() || undefined })
       // This page stays mounted for a same-screen open. A navigation unmounts
       // first, and the next screen still has the queued record.
       requestAnimationFrame(() => {
@@ -286,6 +300,15 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
     for (const [modelRef, id] of Object.entries(pending)) {
       openRecord(modelRef, id)
     }
+  }, [openRecord])
+
+  useEffect(() => {
+    const q = bootQueued.current
+    if (!q) return
+    bootQueued.current = null
+    requestAnimationFrame(() => {
+      openRecord(q.modelRef, q.id, { view: q.formView, open: 'auto' })
+    })
   }, [openRecord])
 
   const value = useMemo(

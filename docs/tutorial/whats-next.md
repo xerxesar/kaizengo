@@ -41,12 +41,12 @@ Addons that listen to *other* apps use `extension.Register` / `extends:` in `app
 | `apps/identity` | Several models, menus, and views |
 | `apps/auth` | Setup/Mount for login |
 | `internal/runtime/engine` | What `engine.New` actually wires |
-| `apps/core/spa` | React shell: `@/k`, `@/lib`, `@/components/ui` |
+| `internal/spa` | React shell: `@/k`, `@/lib`, `@/components/ui` |
 
 ## Load a subset
 
 ```bash
-KaizenGo_APPS=core,identity,auth,permissions,appman,todo ./bin/server
+KaizenGo_APPS=home,identity,auth,permissions,appman,todo ./bin/server
 ```
 
 Without `KaizenGo_APPS`, the process loads **installed** apps plus `autoInstall` (the shell). Install Inventory from **Apps** so its migrations run.

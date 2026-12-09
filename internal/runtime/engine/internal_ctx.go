@@ -4,6 +4,7 @@ import "context"
 
 type internalCtxKey struct{}
 type internalWriteCtxKey struct{}
+type commandPatchCtxKey struct{}
 
 // WithInternal marks ctx as a trusted in-process call (seeds, system jobs).
 // It allows writes to internal models and skips model ACL.
@@ -41,5 +42,26 @@ func AllowsInternalWrite(ctx context.Context) bool {
 		return false
 	}
 	v, _ := ctx.Value(internalWriteCtxKey{}).(bool)
+	return v
+}
+
+// WithCommandPatch marks ctx as a named CQRS command with explicit args that may
+// update readonly model fields. ACL and field validation still apply.
+func WithCommandPatch(ctx context.Context) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, commandPatchCtxKey{}, true)
+}
+
+// AllowsCommandPatch reports whether readonly fields may be written on update.
+func AllowsCommandPatch(ctx context.Context) bool {
+	if IsInternal(ctx) {
+		return true
+	}
+	if ctx == nil {
+		return false
+	}
+	v, _ := ctx.Value(commandPatchCtxKey{}).(bool)
 	return v
 }

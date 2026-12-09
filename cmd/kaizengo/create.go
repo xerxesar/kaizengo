@@ -39,7 +39,7 @@ func createApp(opts AppOptions) error {
 	if !nameRe.MatchString(name) {
 		return fmt.Errorf("invalid name %q (use lowercase letters, digits, underscore; start with a letter)", name)
 	}
-	if name == "core" || name == "apps" {
+	if name == "home" || name == "core" || name == "apps" {
 		return fmt.Errorf("%q is reserved", name)
 	}
 

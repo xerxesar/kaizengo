@@ -285,7 +285,7 @@ function resolveModule(root: string, module: string): NavTarget | undefined {
 function moduleFile(root: string, module: string): string | undefined {
   if (module.startsWith("@/") || module.startsWith("@kaizengo/spa/")) {
     const rest = module.startsWith("@/") ? module.slice(2) : module.slice("@kaizengo/spa/".length);
-    return existing(path.join(root, "apps/core/spa/src", rest));
+    return existing(path.join(root, "internal/spa/src", rest));
   }
   if (module.startsWith("@apps/")) return existing(path.join(root, "apps", module.slice("@apps/".length)));
   return existing(path.join(root, module));

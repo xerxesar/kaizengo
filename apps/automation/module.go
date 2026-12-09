@@ -1,7 +1,8 @@
-package workflow
+package automation
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"kaizengo/internal/domain/appspec"
@@ -16,11 +17,11 @@ import (
 
 func init() {
 	module.Register(engine.New(engine.Options{
-		AppName: "workflow",
+		AppName: "automation",
 		Version: "0.2.0",
 		Setup: func(host *module.Host, _ *engine.EventsSetup) error {
 			registerAPI(host)
-			spec, err := appspec.LoadApp("workflow")
+			spec, err := appspec.LoadApp("automation")
 			if err != nil {
 				return err
 			}
@@ -39,9 +40,17 @@ func registerAPI(host *module.Host) {
 			"id":     mapField("id", graphql.NewNonNull(graphql.ID)),
 			"key":    mapField("key", graphql.NewNonNull(graphql.String)),
 			"type":   mapField("type", graphql.NewNonNull(graphql.String)),
-			"signal": mapField("signal", graphql.String),
 			"status": mapField("status", graphql.NewNonNull(graphql.String)),
 			"error":  mapField("error", graphql.String),
+		},
+	})
+	recordLinkType := graphql.NewObject(graphql.ObjectConfig{
+		Name: "WorkflowRecordLink",
+		Fields: graphql.Fields{
+			"app":   &graphql.Field{Type: graphql.String},
+			"model": &graphql.Field{Type: graphql.String},
+			"id":    &graphql.Field{Type: graphql.NewNonNull(graphql.ID)},
+			"label": &graphql.Field{Type: graphql.String},
 		},
 	})
 	runType := graphql.NewObject(graphql.ObjectConfig{
@@ -49,8 +58,9 @@ func registerAPI(host *module.Host) {
 		Fields: graphql.Fields{
 			"id":         mapField("id", graphql.NewNonNull(graphql.ID)),
 			"app":        mapField("app", graphql.NewNonNull(graphql.String)),
-			"workflow":   mapField("workflow", graphql.NewNonNull(graphql.String)),
-			"status":     mapField("status", graphql.NewNonNull(graphql.String)),
+			"workflow":         mapField("workflow", graphql.NewNonNull(graphql.String)),
+			"definitionRevision": mapField("definitionRevision", graphql.Int),
+			"status":             mapField("status", graphql.NewNonNull(graphql.String)),
 			"error":      mapField("error", graphql.String),
 			"canApprove": mapField("canApprove", graphql.Boolean),
 			"steps": &graphql.Field{
@@ -58,6 +68,13 @@ func registerAPI(host *module.Host) {
 				Resolve: func(p graphql.ResolveParams) (any, error) {
 					m, _ := p.Source.(map[string]any)
 					return m["steps"], nil
+				},
+			},
+			"contextLinks": &graphql.Field{
+				Type: graphql.NewList(graphql.NewNonNull(recordLinkType)),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					m, _ := p.Source.(map[string]any)
+					return m["contextLinks"], nil
 				},
 			},
 		},
@@ -69,11 +86,19 @@ func registerAPI(host *module.Host) {
 			"runId":     mapField("runId", graphql.NewNonNull(graphql.ID)),
 			"stepKey":   mapField("stepKey", graphql.String),
 			"kind":      mapField("kind", graphql.NewNonNull(graphql.String)),
+			"status":    mapField("status", graphql.NewNonNull(graphql.String)),
 			"audience":  mapField("audience", graphql.String),
 			"userId":    mapField("userId", graphql.String),
 			"message":   mapField("message", graphql.NewNonNull(graphql.String)),
 			"read":      mapField("read", graphql.NewNonNull(graphql.Boolean)),
 			"createdAt": mapField("createdAt", graphql.String),
+			"links": &graphql.Field{
+				Type: graphql.NewList(graphql.NewNonNull(recordLinkType)),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					m, _ := p.Source.(map[string]any)
+					return m["links"], nil
+				},
+			},
 		},
 	})
 	mailType := graphql.NewObject(graphql.ObjectConfig{
@@ -121,7 +146,7 @@ func registerAPI(host *module.Host) {
 			}
 			out := make([]any, len(notes))
 			for i, n := range notes {
-				out[i] = noteMap(n)
+				out[i] = noteMap(n, notificationLinks(p.Context, rt, n))
 			}
 			return out, nil
 		},
@@ -164,7 +189,7 @@ func registerAPI(host *module.Host) {
 			}
 			nlist := make([]any, len(notes))
 			for i, n := range notes {
-				nlist[i] = noteMap(n)
+				nlist[i] = noteMap(n, notificationLinks(p.Context, rt, n))
 			}
 			mlist := make([]any, len(mail))
 			for i, m := range mail {
@@ -289,20 +314,58 @@ func runMap(run wf.Run, steps []wf.Step, canApprove bool) map[string]any {
 	var list []any
 	for _, st := range steps {
 		list = append(list, map[string]any{
-			"id": st.ID, "key": st.Key, "type": st.Spec.Kind(), "signal": st.Spec.HoldSignal(), "status": st.Status, "error": st.Error,
+			"id": st.ID, "key": st.Key, "type": st.Spec.Kind(), "status": st.Status, "error": st.Error,
+		})
+	}
+	var links []any
+	for _, link := range wf.LinksForRun(run) {
+		links = append(links, map[string]any{
+			"app": link.App, "model": link.Model, "id": link.ID, "label": link.DisplayLabel(),
 		})
 	}
 	return map[string]any{
 		"id": run.ID, "app": run.App, "workflow": run.Workflow,
+		"definitionRevision": run.DefinitionRevision,
 		"status": run.Status, "error": run.Error, "canApprove": canApprove, "steps": list,
+		"contextLinks": links,
 	}
 }
 
-func noteMap(n wf.Notification) map[string]any {
+func notificationLinks(ctx context.Context, rt *wf.Runtime, n wf.Notification) []wf.RecordLink {
+	if len(n.Links) > 0 {
+		out := make([]wf.RecordLink, len(n.Links))
+		for i, link := range n.Links {
+			out[i] = link
+			out[i].Label = wf.CleanLinkLabel(link.Label)
+		}
+		return out
+	}
+	runID := strings.TrimSpace(n.RunID)
+	if runID == "" {
+		return nil
+	}
+	run, _, err := rt.Run(ctx, runID)
+	if err != nil {
+		return nil
+	}
+	return wf.LinksForRun(run)
+}
+
+func noteMap(n wf.Notification, links []wf.RecordLink) map[string]any {
+	status := n.Status
+	if status == "" {
+		status = wf.NoteStatusFor(n.Kind, "")
+	}
+	var gqlLinks []any
+	for _, link := range links {
+		gqlLinks = append(gqlLinks, map[string]any{
+			"app": link.App, "model": link.Model, "id": link.ID, "label": link.DisplayLabel(),
+		})
+	}
 	return map[string]any{
 		"id": n.ID, "runId": n.RunID, "stepKey": n.StepKey, "userId": n.UserID,
-		"kind": n.Kind, "audience": n.Audience, "message": n.Message,
-		"read": n.Read, "createdAt": n.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		"kind": n.Kind, "status": status, "audience": n.Audience, "message": n.Message,
+		"links": gqlLinks, "read": n.Read, "createdAt": n.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	}
 }
 

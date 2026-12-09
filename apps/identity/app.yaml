@@ -2,7 +2,7 @@ name: identity
 title: Identity
 summary: Identity and organization — users, org structure, memberships
 depends:
-  - core
+  - home
 provides:
   - identity.users
   - identity.organizations

@@ -1,9 +1,7 @@
-name: core
-title: Core
-summary: Core SPA shell that hosts other apps
+name: home
+title: Home
+summary: Home screen, notifications, and mail inbox
 depends: []
-provides:
-  - core.shell
 uses:
   - platform.i18n
   - platform.time
@@ -11,7 +9,7 @@ uses:
 
 nav:
   labelKey: shell.home
-  route: core
+  route: home
   order: 0
 
 models:
@@ -20,10 +18,19 @@ models:
     virtual: true
     fields:
       - { name: message, type: text, readonly: true }
+      - name: status
+        type: enum
+        readonly: true
+        default: normal
+        values: [critical, warning, normal, info]
       - { name: kind, type: string, readonly: true }
       - { name: audience, type: string, readonly: true }
       - { name: stepKey, type: string, readonly: true }
       - { name: runId, type: string, readonly: true }
+      - { name: links, type: text, readonly: true }
+      - { name: contextApp, type: string, readonly: true }
+      - { name: contextModel, type: string, readonly: true }
+      - { name: contextRecordId, type: string, readonly: true }
       - { name: createdAt, type: datetime, readonly: true }
       - { name: read, type: bool, readonly: true }
   - name: mail
@@ -97,23 +104,48 @@ views:
         itemOpen: dialog
         columns:
           - { field: message, order: 1 }
-          - { field: kind, order: 2 }
-          - { field: read, order: 3 }
-          - { field: createdAt, order: 4 }
+          - { field: status, widget: badge, order: 2 }
+          - { field: kind, order: 3 }
+          - { field: read, order: 4 }
+          - { field: createdAt, order: 5 }
       - id: form
         kind: form
         model: notification
+        actions:
+          - id: approve
+            labelKey: shell.inbox.approve_request
+            command: procure.approveRequest
+            args:
+              id: $.record.contextRecordId
+              status: approved
+            domain:
+              - [contextRecordId, "!=", ""]
+              - [contextModel, "=", purchase_request]
+          - id: reject
+            labelKey: shell.inbox.reject_request
+            command: procure.approveRequest
+            variant: danger
+            args:
+              id: $.record.contextRecordId
+              status: rejected
+            domain:
+              - [contextRecordId, "!=", ""]
+              - [contextModel, "=", purchase_request]
         groups:
           - labelKey: shell.inbox.notifications
             columns: 2
             fields:
               - { field: message, span: 2, order: 1 }
-              - { field: kind, order: 2 }
-              - { field: read, order: 3 }
-              - { field: audience, order: 4 }
-              - { field: stepKey, order: 5 }
-              - { field: runId, order: 6 }
-              - { field: createdAt, order: 7 }
+              - { field: status, widget: badge, order: 2 }
+              - { field: kind, order: 3 }
+              - { field: read, order: 4 }
+              - { field: audience, order: 5 }
+              - { field: stepKey, order: 6 }
+              - { field: runId, order: 7 }
+              - { field: createdAt, order: 8 }
+          - labelKey: shell.inbox.context
+            fields:
+              - { field: links, span: 2, widget: contextRecords, order: 1 }
   - name: Mail
     path: views/Mail.page.tsx
     layout:

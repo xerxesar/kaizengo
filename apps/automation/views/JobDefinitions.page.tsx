@@ -1,1 +1,1 @@
-export { default } from '@/components/workflow/JobDefinitions'
+export { default } from '@automation/JobDefinitions'

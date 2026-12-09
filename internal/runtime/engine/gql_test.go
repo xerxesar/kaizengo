@@ -8,6 +8,34 @@ import (
 	"kaizengo/internal/host/module"
 )
 
+func TestHandlerCommandGraphQLArgsUseCodeSpec(t *testing.T) {
+	code := appspec.AppSpec{
+		Commands: []appspec.CommandSpec{{
+			Name: "approveRequest",
+			Args: []appspec.FieldSpec{
+				{Name: "id", Type: "string", Required: true},
+				{Name: "status", Type: "enum", Required: true, Values: []string{"approved", "rejected"}},
+			},
+			Returns: "purchase_request",
+		}},
+	}
+	mounted := code
+	mounted.Commands = []appspec.CommandSpec{{Name: "approveRequest", Update: "purchase_request"}}
+
+	handlers := newHandlerRegistry()
+	handlers.registerCommand("approveRequest", func(HandlerCtx, map[string]any) (any, error) {
+		return nil, nil
+	})
+	cmd := mounted.Commands[0]
+	if bc, ok := commandByName(code, cmd.Name); ok && handlers.command(cmd.Name) != nil {
+		cmd = bc
+	}
+	args := fieldSpecsArgs(cmd.Args, true)
+	if args["status"] == nil || args["id"] == nil {
+		t.Fatalf("expected id and status args, got %+v", args)
+	}
+}
+
 func TestViewCatalogIncludesFilterPresets(t *testing.T) {
 	spec := appspec.AppSpec{
 		Name: "appman",
@@ -222,6 +250,36 @@ func TestViewCatalogDynamicScreen(t *testing.T) {
 	}
 	if row[0].Items[0].Component != "form" || row[0].Items[0].Span != 2 || row[0].Items[1].Size != "18rem" {
 		t.Fatalf("regions = %+v", row[0].Items)
+	}
+}
+
+func TestAutomationRunsFormIncludesContextLinks(t *testing.T) {
+	spec, err := appspec.LoadFile("../../../apps/automation/app.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog := viewCatalog(nil, spec)
+	var form *views.View
+	for i := range catalog {
+		if catalog[i].Name == "Runs.form" {
+			form = &catalog[i]
+			break
+		}
+	}
+	if form == nil {
+		t.Fatal("Runs.form missing from catalog")
+	}
+	found := false
+	for _, f := range form.Fields {
+		if f.Key == "contextLinks" {
+			found = true
+			if f.Widget != "contextRecords" {
+				t.Fatalf("contextLinks widget=%q", f.Widget)
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("contextLinks missing, fields=%v", form.Fields)
 	}
 }
 

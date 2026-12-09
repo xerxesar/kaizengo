@@ -1,6 +1,7 @@
 /** Platform barrel for app views. */
 
 export { cn } from './cn'
+export { confirmDelete, requestConfirm, type ConfirmRequest } from './confirm'
 export {
   enumBadgeVariant,
   formatFieldValue,

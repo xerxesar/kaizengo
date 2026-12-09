@@ -21,7 +21,7 @@ export function Badge({
   variant,
   ...props
 }: React.HTMLAttributes<HTMLSpanElement> & VariantProps<typeof badgeVariants>) {
-  return <span className={cn(badgeVariants({ variant }), className)} {...props} />
+  return <span className={cn('w-fit', badgeVariants({ variant }), className)} {...props} />
 }
 
 export { badgeVariants }

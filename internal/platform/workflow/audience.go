@@ -11,9 +11,9 @@ import (
 // usersFor, when set, replaces the permissions lookup. Tests use it.
 // A nil func with a nil host leaves role audiences unresolved.
 
-func (rt *Runtime) resolveAudience(ctx context.Context, orgID, audience string, input map[string]any) ([]string, error) {
+func (rt *Runtime) resolveAudience(ctx context.Context, orgID, audience string, env bindEnv) ([]string, error) {
 	raw := strings.TrimSpace(audience)
-	resolved := strings.TrimSpace(bindString(raw, input, nil))
+	resolved := strings.TrimSpace(bindStringEnv(env, raw))
 	switch {
 	case resolved == "":
 		return nil, nil
@@ -89,15 +89,37 @@ func (rt *Runtime) usersInRole(ctx context.Context, orgID, roleName string) ([]s
 	return users, nil
 }
 
-func (rt *Runtime) deliver(ctx context.Context, run Run, stepKey, kind, audience, message string) error {
-	users, err := rt.resolveAudience(ctx, run.OrgID, audience, run.Input)
+func (rt *Runtime) runForLinks(ctx context.Context, run Run) Run {
+	if run.ID == "" || rt.store == nil {
+		return run
+	}
+	if len(LinksForRun(run)) > 0 {
+		return run
+	}
+	full, _, err := rt.store.GetRun(ctx, run.ID)
+	if err != nil {
+		return run
+	}
+	return full
+}
+
+func linksForNotify(run Run) []RecordLink {
+	return LinksForRun(run)
+}
+
+func (rt *Runtime) deliver(ctx context.Context, run Run, stepKey, kind, status, audience, message string) error {
+	status = NoteStatusFor(kind, status)
+	env := bindEnv{input: run.Input, context: run.Context, outputs: nil}
+	users, err := rt.resolveAudience(ctx, run.OrgID, audience, env)
 	if err != nil {
 		return err
 	}
+	run = rt.runForLinks(ctx, run)
+	links := linksForNotify(run)
 	if len(users) == 0 {
 		return rt.store.Notify(ctx, Notification{
 			OrgID: run.OrgID, RunID: run.ID, StepKey: stepKey,
-			Kind: kind, Audience: audience, Message: message,
+			Kind: kind, Status: status, Audience: audience, Message: message, Links: links,
 		})
 	}
 	subject := message
@@ -107,7 +129,7 @@ func (rt *Runtime) deliver(ctx context.Context, run Run, stepKey, kind, audience
 	for _, uid := range users {
 		if err := rt.store.Notify(ctx, Notification{
 			OrgID: run.OrgID, UserID: uid, RunID: run.ID, StepKey: stepKey,
-			Kind: kind, Audience: audience, Message: message,
+			Kind: kind, Status: status, Audience: audience, Message: message, Links: links,
 		}); err != nil {
 			return err
 		}
@@ -125,7 +147,8 @@ func (rt *Runtime) deliver(ctx context.Context, run Run, stepKey, kind, audience
 // An unresolved audience (no directory, or a role with nobody in it) is closed
 // once a directory is configured. Tests without a directory stay open.
 func (rt *Runtime) allowed(ctx context.Context, run Run, audience, userID string) (bool, error) {
-	users, err := rt.resolveAudience(ctx, run.OrgID, audience, run.Input)
+	env := bindEnv{input: run.Input, context: run.Context, outputs: nil}
+	users, err := rt.resolveAudience(ctx, run.OrgID, audience, env)
 	if err != nil {
 		return false, err
 	}

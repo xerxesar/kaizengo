@@ -21,13 +21,13 @@ export default function Home() {
           label={t('shell.inbox.notifications')}
           value={unreadNotes}
           hint={t('shell.inbox.unread')}
-          href={menuPagePath('core', 'notifications')}
+          href={menuPagePath('home', 'notifications')}
         />
         <KStat
           label={t('shell.inbox.mail')}
           value={unreadMail}
           hint={t('shell.inbox.unread')}
-          href={menuPagePath('core', 'mail')}
+          href={menuPagePath('home', 'mail')}
         />
       </div>
       <div className="mb-4 flex flex-col gap-3">

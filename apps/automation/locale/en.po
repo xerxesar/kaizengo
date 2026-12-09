@@ -27,6 +27,9 @@ msgstr "Notifications"
 msgid "workflow.runs.steps"
 msgstr "Steps"
 
+msgid "workflow.runs.context"
+msgstr "Related records"
+
 msgid "workflow.runs.waiting"
 msgstr "This run is waiting for your decision."
 
@@ -41,6 +44,12 @@ msgstr "Failed"
 
 msgid "workflow.runs.filter.succeeded"
 msgstr "Succeeded"
+
+msgid "workflow.runs.filter.dismissed"
+msgstr "Dismissed"
+
+msgid "workflow.runs.dismiss"
+msgstr "Dismiss run"
 
 msgid "workflow.editor.title"
 msgstr "Workflow editor"
@@ -84,6 +93,48 @@ msgstr "Add step"
 msgid "workflow.editor.delete_step"
 msgstr "Delete step"
 
+msgid "workflow.editor.delete_edge"
+msgstr "Delete"
+
+msgid "workflow.editor.rotate_ports"
+msgstr "Rotate connections"
+
+msgid "workflow.editor.flip_ports"
+msgstr "Swap yes and no"
+
+msgid "workflow.editor.edge_bend"
+msgstr "Drag to adjust connection path"
+
+msgid "workflow.editor.edge_yes"
+msgstr "Yes"
+
+msgid "workflow.editor.edge_no"
+msgstr "No"
+
+msgid "workflow.editor.edge_run"
+msgstr "Run"
+
+msgid "workflow.editor.edge_release"
+msgstr "Release"
+
+msgid "workflow.editor.port_out"
+msgstr "Out"
+
+msgid "workflow.editor.undo"
+msgstr "Undo"
+
+msgid "workflow.editor.redo"
+msgstr "Redo"
+
+msgid "workflow.editor.auto_layout"
+msgstr "Auto layout"
+
+msgid "workflow.editor.fullscreen"
+msgstr "Full screen"
+
+msgid "workflow.editor.fullscreen_exit"
+msgstr "Exit full screen"
+
 msgid "workflow.editor.save"
 msgstr "Save"
 
@@ -98,6 +149,15 @@ msgstr "Save failed."
 
 msgid "workflow.editor.empty"
 msgstr "This app has no workflows yet."
+
+msgid "workflow.editor.tree"
+msgstr "Workflows"
+
+msgid "workflow.editor.tree_empty"
+msgstr "No workflows in any app yet."
+
+msgid "workflow.editor.pick_from_tree"
+msgstr "Pick a workflow in the tree to open it in a tab."
 
 msgid "workflow.editor.trigger"
 msgstr "Trigger command"
@@ -169,7 +229,7 @@ msgid "workflow.editor.palette"
 msgstr "Steps"
 
 msgid "workflow.editor.palette_hint"
-msgstr "Drag onto the canvas. Connect left→right to wire the flow."
+msgstr "Drag onto the canvas. Connect top→bottom to wire the flow."
 
 msgid "workflow.editor.context_add"
 msgstr "Add step"
@@ -223,7 +283,7 @@ msgid "workflow.editor.action_notify"
 msgstr "Notification"
 
 msgid "workflow.editor.event_wait_hint"
-msgstr "Pauses until assignees release the step. Approval can reject the run."
+msgstr "Pauses until the linked CQRS command succeeds."
 
 msgid "workflow.editor.join"
 msgstr "Join"
@@ -361,7 +421,7 @@ msgid "workflow.editor.hint_condition_value"
 msgstr "Literal, or another path starting with $. for the right-hand side."
 
 msgid "workflow.editor.hint_wait"
-msgstr "Hold steps pause the run until assignees act."
+msgstr "Hold steps pause until this command succeeds on the linked record."
 
 msgid "workflow.editor.hint_signal"
 msgstr "Approval allows reject; resume only continues."
@@ -371,6 +431,12 @@ msgstr "Who can release this wait step."
 
 msgid "workflow.editor.hint_message"
 msgstr "Shown in inbox / notification body when relevant."
+
+msgid "workflow.editor.level"
+msgstr "Type"
+
+msgid "workflow.editor.hint_level"
+msgstr "How prominently the notification appears in the inbox (critical, warning, normal, or info)."
 
 msgid "workflow.editor.hint_action"
 msgstr "Command and query steps call platform CQRS with mapped arguments."
@@ -391,7 +457,7 @@ msgid "workflow.editor.section_job"
 msgstr "Job"
 
 msgid "workflow.editor.hint_job"
-msgstr "Runs on a schedule. Persist keeps the step waiting and repeats until it is released."
+msgstr "Runs on a schedule. Persist repeats until the run ends or a release connector disarms it."
 
 msgid "workflow.editor.hint_job_schedule"
 msgstr "5-field cron in UTC. Example: 0 9 * * 1-5."
@@ -470,6 +536,18 @@ msgstr "Delete"
 
 msgid "workflow.jobs.empty"
 msgstr "This app has no jobs yet."
+
+msgid "workflow.jobs.tree"
+msgstr "Jobs"
+
+msgid "workflow.jobs.tree_empty"
+msgstr "No jobs in any app yet."
+
+msgid "workflow.jobs.pick_from_tree"
+msgstr "Pick a job in the tree to open it in a tab."
+
+msgid "workflow.jobs.unnamed"
+msgstr "Unnamed job"
 
 msgid "workflow.jobs.saved"
 msgstr "Jobs saved."

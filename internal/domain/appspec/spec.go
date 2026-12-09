@@ -63,12 +63,13 @@ type QuerySpec struct {
 // CommandSpec declares a named write/intent on the public GraphQL surface.
 // Use create/update/delete shorthand for ModelRegistry writes, or omit them and register a Go handler.
 type CommandSpec struct {
-	Name    string
-	Create  string // model name → Create
-	Update  string // model name → Update
-	Delete  string // model name → Delete
-	Args    []FieldSpec
-	Returns string
+	Name     string
+	Create   string // model name → Create
+	Update   string // model name → Update
+	Delete   string // model name → Delete
+	Args     []FieldSpec
+	Returns  string
+	Criteria WorkflowCriteria // current row must match before patch commands apply
 }
 
 // HasCQRS reports whether the app declares a command/query public API
@@ -100,6 +101,9 @@ type FieldSpec struct {
 	Depends  []string     `yaml:"depends,omitempty"`  // fields that feed compute / related
 	Store    *bool        `yaml:"store,omitempty"`    // computed fields default to stored
 	Validate ValidateSpec `yaml:"validate"`
+	Prefix   string       `yaml:"prefix,omitempty"`   // code: literal prefix before the number
+	Padding  int          `yaml:"padding,omitempty"`  // code: zero-pad width (default 5)
+	Sequence string       `yaml:"sequence,omitempty"` // code: counter key (default app.model[.field])
 }
 
 // IsEnum reports whether the field is an enumeration.
@@ -121,6 +125,18 @@ type ValidateSpec struct {
 	Max       *int   `yaml:"max"`
 }
 
+// ViewActionSpec is a CQRS command shortcut on a collection row or open form.
+// Args values are literals or field names on the current record. Domain gates visibility.
+type ViewActionSpec struct {
+	ID       string         `yaml:"id,omitempty"`
+	Label    string         `yaml:"label,omitempty"`
+	LabelKey string         `yaml:"labelKey,omitempty"`
+	Command  string         `yaml:"command"`
+	Args     map[string]any `yaml:"args,omitempty"`
+	Domain   any            `yaml:"domain,omitempty"`
+	Variant  string         `yaml:"variant,omitempty"` // danger
+}
+
 // ViewComponentSpec is one collection or form placed on a screen.
 // SpecScreen id matches ID. Span and size apply when layout is only a direction.
 type ViewComponentSpec struct {
@@ -138,6 +154,7 @@ type ViewComponentSpec struct {
 	ItemClick   string             `yaml:"itemClick,omitempty"` // openForm | none (default openForm)
 	ItemForm    string             `yaml:"itemForm,omitempty"`  // form component id or catalog view name
 	ItemOpen    string             `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
+	Actions     []ViewActionSpec   `yaml:"actions,omitempty"`
 	Span        int                `yaml:"span,omitempty"`
 	Size        string             `yaml:"size,omitempty"`
 }
@@ -150,6 +167,7 @@ func (c ViewComponentSpec) Layout(page string) ViewSpec {
 		DefaultView: c.DefaultView, Views: c.Views, GroupBy: c.GroupBy,
 		Columns: c.Columns, Groups: c.Groups, Filters: c.Filters,
 		ItemClick: c.ItemClick, ItemForm: c.ItemForm, ItemOpen: c.ItemOpen,
+		Actions: append([]ViewActionSpec(nil), c.Actions...),
 	}
 }
 
@@ -173,6 +191,7 @@ type ViewSpec struct {
 	ItemClick   string              `yaml:"itemClick,omitempty"` // openForm | none (collections)
 	ItemForm    string              `yaml:"itemForm,omitempty"`  // target form component or catalog view
 	ItemOpen    string              `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
+	Actions     []ViewActionSpec    `yaml:"actions,omitempty"`
 	Layout      ViewLayoutSpec      `yaml:"layout,omitempty"`    // direction, or a nested tree of regions
 	Components  []ViewComponentSpec `yaml:"components,omitempty"`
 }
@@ -251,6 +270,9 @@ func (s AppSpec) validate(appRoot string) error {
 			if _, ok := fieldTypeAliases[canon]; !ok && canon != TypeEnum {
 				return fmt.Errorf("model %q field %q has unsupported type %q", m.Name, f.Name, f.Type)
 			}
+			if canon == TypeCode && f.Computed() {
+				return fmt.Errorf("model %q field %q (code) cannot be computed", m.Name, f.Name)
+			}
 			if canon == TypeEnum && len(f.Values) == 0 {
 				return fmt.Errorf("model %q field %q (enum) requires values:", m.Name, f.Name)
 			}
@@ -306,14 +328,18 @@ func (s AppSpec) validate(appRoot string) error {
 	if err := validateInverses(s); err != nil {
 		return err
 	}
+	viewModelSpecs := map[string]ModelSpec{}
+	for _, m := range s.Models {
+		viewModelSpecs[m.Name] = m
+	}
+	if err := validateViews(s.Views, viewModelSpecs, appRoot); err != nil {
+		return err
+	}
 	modelSpecs := map[string]ModelSpec{}
 	for _, m := range s.Models {
 		modelSpecs[m.Name] = m
 	}
-	if err := validateViews(s.Views, modelSpecs, appRoot); err != nil {
-		return err
-	}
-	if err := validateQueriesCommands(s, models); err != nil {
+	if err := validateQueriesCommands(s, models, modelSpecs); err != nil {
 		return err
 	}
 	if err := validateJobs(s); err != nil {
@@ -354,7 +380,7 @@ func (s AppSpec) validate(appRoot string) error {
 	return nil
 }
 
-func validateQueriesCommands(s AppSpec, models map[string]struct{}) error {
+func validateQueriesCommands(s AppSpec, models map[string]struct{}, modelSpecs map[string]ModelSpec) error {
 	seen := map[string]struct{}{}
 	checkName := func(kind, name string) error {
 		name = strings.TrimSpace(name)
@@ -426,6 +452,14 @@ func validateQueriesCommands(s AppSpec, models map[string]struct{}) error {
 		for _, f := range c.Args {
 			if !fieldNameRe.MatchString(f.Name) {
 				return fmt.Errorf("command %q has invalid arg %q", c.Name, f.Name)
+			}
+		}
+		if err := validateCommandCriteria(c.Name, c.Criteria); err != nil {
+			return err
+		}
+		if patchModel, ok := c.PatchModel(models); ok {
+			if err := validateCommandPatchArgs(c, modelSpecs[patchModel]); err != nil {
+				return err
 			}
 		}
 	}

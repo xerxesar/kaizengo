@@ -7,30 +7,57 @@ import (
 )
 
 type edgeIn struct {
-	from string
-	when string
+	from  string
+	when  string
+	input string
 }
 
 func incoming(flow appspec.WorkflowFlowSpec) map[string][]edgeIn {
 	out := map[string][]edgeIn{}
 	for _, e := range flow.Edges {
 		when := strings.ToLower(strings.TrimSpace(e.When))
-		out[e.To] = append(out[e.To], edgeIn{from: e.From, when: when})
+		out[e.To] = append(out[e.To], edgeIn{
+			from:  e.From,
+			when:  when,
+			input: appspec.NormalizeJobEdgeInput(e.Input),
+		})
 	}
 	return out
 }
 
-func joinMode(spec appspec.WorkflowStepSpec) string {
-	j := strings.ToLower(strings.TrimSpace(spec.Join))
-	if j == appspec.JoinAny {
-		return appspec.JoinAny
+func jobArmIncoming(flow appspec.WorkflowFlowSpec, key string) []edgeIn {
+	var run []edgeIn
+	for _, in := range incoming(flow)[key] {
+		if in.input == appspec.EdgeJobRelease {
+			continue
+		}
+		run = append(run, in)
 	}
-	return appspec.JoinAll
+	return run
 }
 
-// stepReady reports whether a pending step can run given current step states.
-func stepReady(key string, spec appspec.WorkflowStepSpec, flow appspec.WorkflowFlowSpec, byKey map[string]*Step) bool {
-	ins := incoming(flow)[key]
+func jobReleaseIncoming(flow appspec.WorkflowFlowSpec, key string) []edgeIn {
+	var release []edgeIn
+	for _, in := range incoming(flow)[key] {
+		if in.input == appspec.EdgeJobRelease {
+			release = append(release, in)
+		}
+	}
+	return release
+}
+
+// releaseEdgesReady is true when a job release connector actually fired.
+// Dead branches must not disarm a persist job (unlike merge joins, which use edgeSettled).
+func releaseEdgesReady(ins []edgeIn, byKey map[string]*Step) bool {
+	for _, in := range ins {
+		if edgeTaken(in, byKey) {
+			return true
+		}
+	}
+	return false
+}
+
+func edgesReady(ins []edgeIn, spec appspec.WorkflowStepSpec, byKey map[string]*Step) bool {
 	if len(ins) == 0 {
 		return false
 	}
@@ -46,7 +73,6 @@ func stepReady(key string, spec appspec.WorkflowStepSpec, flow appspec.WorkflowF
 	}
 	mode := joinMode(spec)
 	if mode == appspec.JoinAny {
-		// A skipped branch is not a reason to start. One edge must actually complete.
 		for _, in := range ins {
 			if in.from == appspec.TriggerNode {
 				continue
@@ -68,6 +94,22 @@ func stepReady(key string, spec appspec.WorkflowStepSpec, flow appspec.WorkflowF
 	return true
 }
 
+func joinMode(spec appspec.WorkflowStepSpec) string {
+	j := strings.ToLower(strings.TrimSpace(spec.Join))
+	if j == appspec.JoinAny {
+		return appspec.JoinAny
+	}
+	return appspec.JoinAll
+}
+
+// stepReady reports whether a pending step can run given current step states.
+func stepReady(key string, spec appspec.WorkflowStepSpec, flow appspec.WorkflowFlowSpec, byKey map[string]*Step) bool {
+	if spec.Kind() == appspec.StepJob {
+		return edgesReady(jobArmIncoming(flow, key), spec, byKey)
+	}
+	return edgesReady(incoming(flow)[key], spec, byKey)
+}
+
 // edgeTaken is a predecessor that ran and whose condition label matches.
 func edgeTaken(in edgeIn, byKey map[string]*Step) bool {
 	if in.from == appspec.TriggerNode {
@@ -84,6 +126,9 @@ func edgeTaken(in edgeIn, byKey map[string]*Step) bool {
 // join: all uses this so a merge still runs after an exclusive branch is skipped.
 func edgeSettled(in edgeIn, byKey map[string]*Step) bool {
 	if in.from == appspec.TriggerNode {
+		return true
+	}
+	if edgeDead(in, byKey) {
 		return true
 	}
 	st := byKey[in.from]
@@ -118,7 +163,7 @@ func whenMatches(in edgeIn, st *Step) bool {
 
 // skipInactiveBranches marks pending steps that can no longer be reached.
 // A condition only drops its untaken edge. Every later step on that path is
-// skipped too, so a hold on the dead branch cannot park the run.
+// skipped too, so a wait on the dead branch cannot park the run.
 func skipInactiveBranches(def appspec.WorkflowSpec, byKey map[string]*Step) {
 	flow := appspec.ResolvedFlow(def)
 	ins := incoming(flow)

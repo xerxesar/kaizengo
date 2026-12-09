@@ -25,15 +25,15 @@ workflows:
   - name: old
     trigger: { command: submitRequest }
     steps:
-      - { id: note, type: notify, to: role:manager, message: old }
+      - { id: note, type: notify, to: role:admin, message: old }
 `
 	next := `
 - name: purchaseApproval
   trigger: { command: submitRequest }
   steps:
-    - { id: note, type: notify, to: role:manager, message: hello }
+    - { id: note, type: notify, to: role:admin, message: hello }
 `
-	out, err := mergeWorkflowsDocument(doc, next)
+	out, err := mergeWorkflowsDocument(doc, next, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,16 +61,65 @@ workflows:
   - name: purchaseApproval
     trigger: { command: submitRequest }
     steps:
-      - { id: notifyRoutine, type: event, to: role:manager, message: old schema }
+      - { id: notifyRoutine, type: event, to: role:admin, message: old schema }
 `
 	next := `
 - name: purchaseApproval
   trigger: { command: submitRequest }
   steps:
-    - { id: notifyRoutine, type: notify, to: role:manager, message: fixed }
+    - { id: notifyRoutine, type: notify, to: role:admin, message: fixed }
 `
-	if _, err := mergeWorkflowsDocument(doc, next); err != nil {
+	if _, err := mergeWorkflowsDocument(doc, next, nil); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestMergeWorkflowsDeleteIgnoresInvalidUnrelatedTipWorkflow(t *testing.T) {
+	code, err := os.ReadFile("../../../apps/procure/app.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	codeSpec, err := appspec.Parse(code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := `
+name: procure
+title: Purchasing
+summary: Purchase requests
+depends: [core, identity, auth, permissions, workflow, inventory, billing]
+models:
+  - name: purchase_request
+    fields:
+      - { name: title, type: string, required: true }
+commands:
+  - { name: submitRequest, create: purchase_request }
+workflows:
+  - name: purchaseApproval
+    trigger: { command: submitRequest }
+    steps:
+      - { id: notifyHigh, type: hold, signal: approval }
+  - name: approvalReminder
+    trigger: { schedule: "0 9 * * 1", as: role:admin }
+    steps:
+      - { id: remind, type: notify, to: role:admin, message: reminder }
+`
+	// Editor save after deleting approvalReminder but purchaseApproval still broken in draft.
+	next := `
+- name: purchaseApproval
+  trigger: { command: submitRequest }
+  steps:
+    - { id: notifyHigh, type: hold, signal: approval }
+`
+	out, err := mergeWorkflowsDocument(doc, next, &codeSpec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "approvalReminder") {
+		t.Fatalf("deleted workflow still present:\n%s", out)
+	}
+	if !strings.Contains(out, "waitApprove") || strings.Contains(out, "signal: approval") {
+		t.Fatalf("expected code purchaseApproval, got:\n%s", out)
 	}
 }
 
@@ -87,14 +136,14 @@ workflows:
   - name: purchaseApproval
     trigger: { command: submitRequest }
     steps:
-      - { id: note, type: notify, to: role:manager, message: keep }
+      - { id: note, type: notify, to: role:admin, message: keep }
 commands:
   - { name: submitRequest, create: purchase_request }
 `
 	next := `
 - name: nudgePending
   schedule: "0 9 * * 1-5"
-  to: role:manager
+  to: role:admin
   message: Still waiting
 `
 	out, err := mergeJobsDocument(doc, next)
@@ -121,10 +170,7 @@ func TestProcureWorkflowParses(t *testing.T) {
 	if err := spec.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	if len(spec.Workflows) != 2 || spec.Workflows[0].Name != "purchaseApproval" || spec.Workflows[0].Steps[0].Type != "condition" {
+	if len(spec.Workflows) != 1 || spec.Workflows[0].Name != "purchaseApproval" || spec.Workflows[0].Steps[0].Type != "condition" {
 		t.Fatalf("workflow %+v", spec.Workflows)
-	}
-	if len(spec.Jobs) != 1 || spec.Jobs[0].Kind() != "notify" {
-		t.Fatalf("jobs %+v", spec.Jobs)
 	}
 }

@@ -1,17 +1,20 @@
 ---
 description: K* CQRS list/form UI — useKQuery, search, pagination, hotkeys
-globs: apps/core/spa/src/components/k/**/*.{ts,tsx},apps/*/views/**/*.tsx
+globs: internal/spa/src/components/k/**/*.{ts,tsx},apps/*/views/**/*.tsx
 alwaysApply: false
 ---
 
 # K components
+
+`internal/spa/src/components/k/` is for KaizenGo CQRS/spec UI that may talk to the backend. Generic building blocks live in `internal/spa/src/components/ui/` — use those from `@/k`; do not pull backend/domain logic into `ui/`.
 
 ## Layers (do not collapse)
 
 ```text
 useKQuery          → resolve list view + server fetch (page, q, domain, groupBy)
 KQueryShell        → KSearch + KPagination + loading/empty
-KTableView / KKanbanBoard / KChartView / KPivotView  → presentational only
+@/components/ui/*  → generic TreeView, DataTable, TableFrame, … (no backend)
+KTableView / KKanbanBoard / KChartView / KPivotView / KTreeView  → Kaizen field widgets, i18n, grouping
 KTable / KKanban / KChart / KPivot / KCollection  → conveniences on top
 ```
 
@@ -46,6 +49,7 @@ Model lists and forms on a page come from `app.yaml` `components` + `layout`. Re
 ## Forms
 
 - `KForm` + `KFormField` with `command` or `model` — same CQRS resolve pattern.
+- Declarative **`actions:`** on a form or collection component (see `spec-apps.mdc`) render command buttons in the form footer action bar or table actions column (`KViewActions`). The footer still appears when the form is read-only but a matching action exists (e.g. approve).
 - Forms and collections show a header with refresh (`k-data-refresh`, Alt+Shift+R) in front of the title. Collection titles come from component `label` / `labelKey` (else the model name). After a successful save (or delete), `KForm` / `useKQuery` bump the screen `dataRevision` so visible collections and sibling forms refetch. `refreshToken` remains for pages outside `ScreenRecordProvider`.
 - `chrome="plain"` for dialogs: no card header, no group banners, Cancel+Save in the form footer. Default `panel` is the page card. Never show raw i18n keys as labels.
 - many2one / many2many render a searchable relation picker; submit labels fall back to `k.form.save` / `k.form.create` when the app has no key.
@@ -61,9 +65,25 @@ Default `openForm` uses the same catalog form view as a full-page `KForm`. `item
 | `dialog` | Always modal |
 | `navigate` | Menu navigation to the target screen + load record in the form |
 
+## Context menus
+
+`KTable`, `KCollection`, and `KTreeView` support right-click menus via `contextMenu` (`true` = platform defaults when handlers exist: edit, new, duplicate, delete). Extend with `items` or override handlers:
+
+```tsx
+<KTreeView
+  nodes={nodes}
+  contextMenu={{
+    onEdit: (node) => open(node),
+    items: [{ label: 'Rename', onSelect: () => … }],
+  }}
+/>
+```
+
+Model rows use `useKModelRowContextMenu` (wired automatically on `KTable` / query `KCollection`). Labels: `k.context.*` in `apps/home/locale`.
+
 ## Hotkeys
 
-`KSearch` / `KPagination` / `KForm` expose stable `data-keymap-id`s; bindings live in `apps/core/keymap.yaml`. Extend via keymap (see `.cursor/rules/keymap.mdc`) — do not add local `keydown` handlers for list chrome.
+`KSearch` / `KPagination` / `KForm` expose stable `data-keymap-id`s; bindings live in `apps/home/keymap.yaml`. Extend via keymap (see `.cursor/rules/keymap.mdc`) — do not add local `keydown` handlers for list chrome.
 
 ## Imports
 

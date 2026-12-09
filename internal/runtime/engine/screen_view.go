@@ -90,9 +90,29 @@ func overlayView(v views.View, sc appspec.ViewSpec, m appspec.ModelSpec) views.V
 	v.ItemClick = sc.ItemClick
 	v.ItemForm = sc.ItemForm
 	v.ItemOpen = sc.ItemOpen
+	v.Actions = actionsFromView(sc.Actions)
 	v.Label = sc.Label
 	v.LabelKey = sc.LabelKey
 	return v
+}
+
+func actionsFromView(actions []appspec.ViewActionSpec) []views.ViewAction {
+	if len(actions) == 0 {
+		return nil
+	}
+	out := make([]views.ViewAction, 0, len(actions))
+	for _, a := range actions {
+		domain, _ := appspec.EncodeFilterDomain(a.Domain)
+		args := map[string]any{}
+		for k, v := range a.Args {
+			args[k] = v
+		}
+		out = append(out, views.ViewAction{
+			ID: a.ID, Label: a.Label, LabelKey: a.LabelKey, Command: a.Command,
+			Args: args, Domain: domain, Variant: a.Variant,
+		})
+	}
+	return out
 }
 
 func columnsFromView(m appspec.ModelSpec, cols []appspec.ViewColumnSpec) []views.Column {

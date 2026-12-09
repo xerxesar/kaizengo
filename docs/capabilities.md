@@ -50,12 +50,12 @@ Always available without an app provider:
 | `platform.i18n` | `internal/platform/i18n` |
 | `platform.time` | `internal/platform/time` |
 | `platform.config` | `internal/platform/config` |
+| `platform.shell` | `internal/runtime/shell` (SPA, `/graphql`, nav/keymap catalogs) |
 
 ## Current catalog
 
 | Capability | Provider app | Contract |
 |------------|--------------|----------|
-| `core.shell` | `core` | Shell SPA, nav catalog, `/graphql` host |
 | `identity.users` | `identity` | GraphQL `identityUsers`, `identityUser` |
 | `identity.organizations` | `identity` | Orgs, org units, memberships |
 | `auth.sessions` | `auth` | `/auth/login`, sessions, `me` query |

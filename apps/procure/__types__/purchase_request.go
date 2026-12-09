@@ -9,8 +9,8 @@ type PurchaseRequestStatus string
 
 const (
 	PurchaseRequestStatusDraft      PurchaseRequestStatus = "draft"
-	PurchaseRequestStatusSubmitted  PurchaseRequestStatus = "submitted"
 	PurchaseRequestStatusApproval   PurchaseRequestStatus = "approval"
+	PurchaseRequestStatusApproved   PurchaseRequestStatus = "approved"
 	PurchaseRequestStatusPurchasing PurchaseRequestStatus = "purchasing"
 	PurchaseRequestStatusDone       PurchaseRequestStatus = "done"
 	PurchaseRequestStatusRejected   PurchaseRequestStatus = "rejected"
@@ -20,7 +20,7 @@ const (
 // Valid reports whether v is a known PurchaseRequestStatus value.
 func (v PurchaseRequestStatus) Valid() bool {
 	switch v {
-	case PurchaseRequestStatusDraft, PurchaseRequestStatusSubmitted, PurchaseRequestStatusApproval, PurchaseRequestStatusPurchasing, PurchaseRequestStatusDone, PurchaseRequestStatusRejected, PurchaseRequestStatusFailed:
+	case PurchaseRequestStatusDraft, PurchaseRequestStatusApproval, PurchaseRequestStatusApproved, PurchaseRequestStatusPurchasing, PurchaseRequestStatusDone, PurchaseRequestStatusRejected, PurchaseRequestStatusFailed:
 		return true
 	default:
 		return false
@@ -35,6 +35,7 @@ type PurchaseRequest struct {
 	Deleted       bool                  `json:"deleted"`
 	CreatedAt     time.Time             `json:"createdAt"`
 	UpdatedAt     time.Time             `json:"updatedAt"`
+	Code          string                `json:"code"`   // readonly
 	Title         string                `json:"title"`  // required
 	Amount        int                   `json:"amount"` // required
 	FailReceipt   bool                  `json:"failReceipt"`

@@ -7,7 +7,7 @@ import (
 
 func cmdWorkflow(s *session, args []string) (string, any, error) {
 	if len(args) == 0 {
-		return "", nil, fmt.Errorf("usage: workflow runs | show <id> | notifications | approve <runId> <approved|rejected>")
+		return "", nil, fmt.Errorf("usage: workflow runs | show <id> | notifications | approve <runId> <approved|rejected> | dismiss <runId>")
 	}
 	switch args[0] {
 	case "runs":
@@ -33,6 +33,17 @@ func cmdWorkflow(s *session, args []string) (string, any, error) {
 			return "", nil, err
 		}
 		return formatValue(data["workflowNotifications"], nil), data["workflowNotifications"], nil
+	case "dismiss":
+		if len(args) < 2 {
+			return "", nil, fmt.Errorf("usage: workflow dismiss <runId>")
+		}
+		data, err := s.ex.Exec(s.ctx, `mutation ($id: ID!) {
+			automationDismissRun(id: $id) { id status error }
+		}`, map[string]any{"id": args[1]})
+		if err != nil {
+			return "", nil, err
+		}
+		return formatValue(data["automationDismissRun"], nil), data["automationDismissRun"], nil
 	case "approve":
 		if len(args) < 3 {
 			return "", nil, fmt.Errorf("usage: workflow approve <runId> <approved|rejected>")

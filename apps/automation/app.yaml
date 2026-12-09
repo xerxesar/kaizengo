@@ -1,8 +1,8 @@
-name: workflow
+name: automation
 title: Automation
 summary: Workflows, background jobs, and scheduled jobs
 depends:
-  - core
+  - home
   - identity
   - auth
   - permissions
@@ -13,7 +13,7 @@ autoInstall: true
 
 nav:
   label: Automation
-  route: workflow
+  route: automation
   order: 55
 
 models:
@@ -23,14 +23,16 @@ models:
     fields:
       - { name: app, type: string, readonly: true }
       - { name: workflow, type: string, readonly: true }
+      - { name: definitionRevision, type: int, readonly: true }
       - name: status
         type: enum
         readonly: true
-        values: [running, waiting, failed, succeeded]
+        values: [running, waiting, failed, succeeded, dismissed]
       - { name: error, type: text, readonly: true }
       - { name: createdAt, type: datetime, readonly: true }
       - { name: stepsSummary, type: text, readonly: true }
       - { name: notificationsSummary, type: text, readonly: true }
+      - { name: contextLinks, type: text, readonly: true }
       - { name: canApprove, type: bool, readonly: true }
       - { name: waitingSignal, type: string, readonly: true }
     filters:
@@ -50,6 +52,10 @@ models:
         labelKey: workflow.runs.filter.succeeded
         domain:
           - [status, "=", succeeded]
+      - id: dismissed
+        labelKey: workflow.runs.filter.dismissed
+        domain:
+          - [status, "=", dismissed]
   - name: job_run
     internal: true
     virtual: true
@@ -83,6 +89,12 @@ queries:
     list: run
   - name: run
     get: run
+
+commands:
+  - name: dismissRun
+    args:
+      - { name: id, type: string, required: true }
+    returns: run
   - name: jobRuns
     list: job_run
   - name: jobRun
@@ -109,19 +121,28 @@ views:
           - { field: workflow, width: 2fr, order: 1 }
           - { field: app, order: 2 }
           - { field: status, width: 9rem, widget: status, order: 3 }
-          - { field: error, order: 4 }
-          - { field: createdAt, width: 11rem, order: 5 }
+          - { field: contextLinks, width: 12rem, widget: contextRecords, order: 4 }
+          - { field: error, order: 5 }
+          - { field: createdAt, width: 11rem, order: 6 }
       - id: form
         kind: form
         model: run
+        actions:
+          - id: dismiss
+            labelKey: workflow.runs.dismiss
+            command: dismissRun
+            variant: danger
+            args:
+              id: $.record.id
         groups:
           - labelKey: workflow.runs.title
             columns: 2
             fields:
               - { field: workflow, order: 1 }
               - { field: app, order: 2 }
-              - { field: status, span: 2, widget: status, order: 3 }
-              - { field: createdAt, order: 4 }
+              - { field: definitionRevision, order: 3 }
+              - { field: status, span: 2, widget: status, order: 4 }
+              - { field: createdAt, order: 5 }
               - { field: error, span: 2, widget: textarea, order: 5 }
           - labelKey: workflow.runs.steps
             fields:
@@ -129,8 +150,11 @@ views:
           - labelKey: workflow.runs.notifications
             fields:
               - { field: notificationsSummary, span: 2, widget: textarea, order: 1 }
-  - name: Editor
-    path: views/Editor.page.tsx
+          - labelKey: workflow.runs.context
+            fields:
+              - { field: contextLinks, span: 2, widget: contextRecords, order: 1 }
+  - name: Definitions
+    path: views/Definitions.page.tsx
   - name: JobRuns
     path: views/JobRuns.page.tsx
     layout:
@@ -176,13 +200,13 @@ menus:
     label: Workflows
     order: 1
     children:
-      - id: runs
+      - id: workflow_definitions
+        label: Definitions
+        view: Definitions
+        order: 1
+      - id: workflow_runs
         label: Runs
         view: Runs
-        order: 1
-      - id: editor
-        label: Editor
-        view: Editor
         order: 2
   - id: jobs
     label: Jobs

@@ -91,6 +91,20 @@ func (s *MemoryStore) DeleteStep(_ context.Context, workflowRunID, stepKey strin
 	return nil
 }
 
+func (s *MemoryStore) DeleteWorkflowRun(_ context.Context, workflowRunID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	kept := make([]Schedule, 0, len(s.schedules))
+	for _, row := range s.schedules {
+		if row.WorkflowRunID == workflowRunID {
+			continue
+		}
+		kept = append(kept, row)
+	}
+	s.schedules = kept
+	return nil
+}
+
 func (s *MemoryStore) CreateRun(_ context.Context, run Run) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

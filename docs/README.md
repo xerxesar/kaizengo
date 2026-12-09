@@ -26,7 +26,7 @@ Start with **Tutorial → Develop a Kaizen app**.
 ## Quick start
 
 ```bash
-cd apps/core/spa && npm install && cd -
+cd internal/spa && npm install && cd -
 make build
 ./bin/server
 # open http://localhost:8080/ (Core Home) — sign in with admin@kaizengo.local / changeme

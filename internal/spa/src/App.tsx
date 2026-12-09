@@ -10,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { ConfirmHost } from '@/components/shell/ConfirmHost'
 import { CommandPalette } from '@/components/shell/CommandPalette'
 import { Inbox } from '@/components/shell/Inbox'
 import { Layout } from '@/components/shell/Layout'
@@ -359,6 +360,7 @@ function Shell() {
             )}
           </div>
           <Terminal />
+          <ConfirmHost />
           <CommandPalette
             open={paletteOpen}
             onOpenChange={setPaletteOpen}

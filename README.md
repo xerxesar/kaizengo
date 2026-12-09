@@ -24,7 +24,7 @@ KaizenGo is a platform for building integrated operational software: a single ho
 | HTTP routing | [chi](https://github.com/go-chi/chi) |
 | App lifecycle | Registry, manifests, dependency injection |
 | Auth | Session cookies (`kg_session`), identity + auth apps, RBAC permissions |
-| Frontend shell | React SPA in `apps/core/spa` (`@/k`, `@/lib`, `@/components/ui`) |
+| Frontend shell | React SPA in `internal/spa` (`@/k`, `@/lib`, `@/components/ui`) |
 | Localization | gettext `.po` catalogs, GraphQL `i18n`, RTL (`fa`) |
 | API | Composable GraphQL field registry (auth-protected) |
 | Tooling | `kaizengo` CLI for scaffolding new apps; VS Code extension for `app.yaml` navigation |
@@ -43,19 +43,19 @@ See [Installation](docs/installation.md) for full setup.
 
 Build and serve:
 ```bash
-cd apps/core/spa && npm install && cd -
+cd internal/spa && npm install && cd -
 make cli build
 ./bin/server
-# http://localhost:8080/ → Core Home (/app/core/home)
+# http://localhost:8080/ → Core Home (/app/home/home)
 ```
 Or run with hot-reload during development:
 
 ```bash
-cd apps/core/spa && npm install && cd -
+cd internal/spa && npm install && cd -
 make dev   # Go :8080 + Vite :5173/app/ — shell and every app view hot-reload together
 ```
 
-Open **http://localhost:5173/app/core/home** (or `http://localhost:8080/` — both land on Core Home). Sign in with `admin@kaizengo.local` / `changeme`. See [Development](docs/development/index.md) and [Auth](docs/auth.md).
+Open **http://localhost:5173/app/home/home** (or `http://localhost:8080/` — both land on Core Home). Sign in with `admin@kaizengo.local` / `changeme`. See [Development](docs/development/index.md) and [Auth](docs/auth.md).
 
 
 ## Documentation

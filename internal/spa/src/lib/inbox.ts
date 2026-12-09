@@ -5,15 +5,24 @@ import { gqlFetch } from './auth'
 
 export type InboxKind = 'notification' | 'mail'
 
+export type InboxRecordLink = {
+  app?: string | null
+  model?: string | null
+  id: string
+  label?: string | null
+}
+
 export type InboxNote = {
   id: string
   message: string
+  status: string
   kind: string
   read: boolean
   createdAt?: string | null
   runId?: string | null
   stepKey?: string | null
   audience?: string | null
+  links?: InboxRecordLink[] | null
 }
 
 export type InboxMail = {
@@ -54,8 +63,8 @@ function consumeInboxOpen(kind: InboxKind): string {
 
 export function inboxItemHref(kind: InboxKind, id: string): string {
   const page = kind === 'mail' ? 'mail' : 'notifications'
-  const model = kind === 'mail' ? 'core.mail' : 'core.notification'
-  return withRecordParam(menuPagePath('core', page), model, id)
+  const model = kind === 'mail' ? 'home.mail' : 'home.notification'
+  return withRecordParam(menuPagePath('home', page), model, id)
 }
 
 /** Open the Core notifications or mail screen with this row in a dialog. */
@@ -67,8 +76,8 @@ export function openInboxForm(kind: InboxKind, id: string, event?: NavClick) {
   }
   pendingOpen = { kind, id }
   window.dispatchEvent(new CustomEvent<OpenRequest>('kaizengo:inbox-open', { detail: pendingOpen }))
-  queueOpenRecord(kind === 'mail' ? 'core.mail' : 'core.notification', id)
-  activateAppPath(menuPagePath('core', kind === 'mail' ? 'mail' : 'notifications'), event)
+  queueOpenRecord(kind === 'mail' ? 'home.mail' : 'home.notification', id)
+  activateAppPath(menuPagePath('home', kind === 'mail' ? 'mail' : 'notifications'), event)
 }
 
 if (typeof window !== 'undefined') {
@@ -78,7 +87,7 @@ if (typeof window !== 'undefined') {
 export async function fetchInbox(): Promise<{ notes: InboxNote[]; mail: InboxMail[] }> {
   const data = await gqlFetch<InboxData>(`query {
     workflowInbox {
-      notifications { id message kind read createdAt runId stepKey audience }
+      notifications { id message status kind read createdAt runId stepKey audience links { app model id label } }
       mail { id subject body read createdAt runId }
     }
   }`)

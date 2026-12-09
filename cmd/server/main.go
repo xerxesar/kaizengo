@@ -121,8 +121,13 @@ func buildPlatform(ctx context.Context, dsn string) (*dbmanager.Platform, error)
 		return nil, err
 	}
 
+	shell.RegisterPlatformGraphQL(host)
 	engine.RegisterPlatformAPI(host, doms)
 	shell.Register(host)
+	if err := shell.MountHTTP(host); err != nil {
+		_ = module.Shutdown(ctx, host)
+		return nil, err
+	}
 	if err := doms.LoadAll(ctx); err != nil {
 		_ = module.Shutdown(ctx, host)
 		return nil, err

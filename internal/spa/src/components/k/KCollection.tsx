@@ -15,6 +15,7 @@ import {
 import { Progress } from '@/components/ui/progress'
 import type { ModelRecord } from '@/lib/model-client'
 import { resolveFieldWidget } from '@/lib/field-widgets'
+import './KContextRecords'
 import type { Column } from '@/lib/types'
 import { getI18n } from '@/lib/i18n-context'
 import { humanizeLabel, looksLikeMessageKey, translateOr } from '@/lib/labels'
@@ -26,7 +27,8 @@ import { KPagination } from './KPagination'
 import { KPivotView, type KPivotMeasure } from './KPivot'
 import { KDataRefreshButton } from './KDataRefreshButton'
 import { KQueryShell } from './KQueryShell'
-import { KTableView } from './KTable'
+import { KTableView, type KContextMenuOptions } from './KTable'
+import { useKModelRowContextMenu } from './useKModelRowContextMenu'
 import {
   DEFAULT_PAGE_SIZE,
   sliceItems,
@@ -155,6 +157,8 @@ type QueryProps<T extends Record<string, unknown> = ModelRecord> = SharedProps &
   keyOf?: (item: T) => string
   actions?: (item: T) => ReactNode
   deletable?: boolean
+  /** Right-click table rows. Default `true` when query-backed. */
+  contextMenu?: boolean | KContextMenuOptions<ModelRecord>
   chart?: KCollectionChartConfig
   pivot?: KCollectionPivotConfig
   onerror?: (message: string) => void
@@ -484,6 +488,12 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     screenView,
     catalogViews,
   ])
+  const rowContextMenuItems = useKModelRowContextMenu(kq, {
+    contextMenu: isQueryMode(props) ? (props.contextMenu ?? true) : false,
+    catalogViews,
+    itemClick: itemClickConfig,
+  })
+
   const openFormEnabled =
     itemClickConfig.action === 'openForm' && Boolean(modelRef && screenRecord) && !props.onItemClick
   const selectedRecordId =
@@ -650,6 +660,7 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
           keyOf={props.keyOf ?? ((row) => itemKey(row as T, 0))}
           onRowClick={openHandlers.onRowClick}
           selectedRowKey={openHandlers.selectedRowKey}
+          rowContextMenuItems={isQueryMode(props) ? rowContextMenuItems : undefined}
           actions={
             props.actions ??
             (props.deletable

@@ -2,11 +2,11 @@ name: procure
 title: Purchasing
 summary: Purchase requests that start the approval workflow
 depends:
-  - core
+  - home
   - identity
   - auth
   - permissions
-  - workflow
+  - automation
   - inventory
   - billing
 uses:
@@ -23,6 +23,12 @@ models:
   - name: purchase_request
     internal: true
     fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: PR/
+        padding: 5
       - { name: title, type: string, required: true }
       - { name: amount, type: int, required: true }
       - { name: failReceipt, type: bool }
@@ -31,7 +37,7 @@ models:
         required: true
         readonly: true
         default: draft
-        values: [draft, submitted, approval, purchasing, done, rejected, failed]
+        values: [draft, approval, approved, purchasing, done, rejected, failed]
       - { name: workflowRunId, type: string, readonly: true }
 
 queries:
@@ -40,49 +46,174 @@ queries:
 
 commands:
   - { name: submitRequest, create: purchase_request }
-jobs:
-  - name: nudgePending
-    schedule: "0 9 * * 1-5"
-    to: role:manager
-    message: Purchase requests are still waiting
+  - name: approveRequest
+    args:
+      - { name: id, type: string, required: true }
+      - name: status
+        type: enum
+        required: true
+        values: [approved, rejected]
+    returns: purchase_request
+    criteria:
+      - [status, "=", approval]
+  - name: startPurchasing
+    args:
+      - { name: id, type: string, required: true }
+      - name: status
+        type: enum
+        default: purchasing
+        values: [purchasing]
+    returns: purchase_request
+  - name: requestApproval
+    args:
+      - { name: id, type: string, required: true }
+      - name: status
+        type: enum
+        default: approval
+        values: [approval]
+    returns: purchase_request
+
 workflows:
   - name: purchaseApproval
     trigger:
-      command: submitRequest
+      command: requestApproval
     record:
       model: purchase_request
       statusField: status
       runField: workflowRunId
-      start: submitted
+      start: approval
       done: done
       fail: failed
       reject: rejected
     flow:
       edges:
-        - from: trigger
-          to: byAmount
         - from: byAmount
           to: notifyHighx
-          when: yes
+          when: "yes"
         - from: byAmount
           to: notifyRoutine
-          when: no
-        - from: notifyHighx
+          when: "no"
+        - from: gateApproved
           to: draftReceipt
-        - from: notifyRoutine
-          to: draftReceipt
+          when: "yes"
+          offsets:
+            - 0
+            - 232.67254151583563
+            - -70.87662369526828
+        - from: gateApproved
+          to: escalateHourly
+          when: "no"
+          input: run
         - from: draftReceipt
           to: draftInvoice
+          offsets:
+            - 0
+            - 150.9456199623171
+            - -76.05006505030985
         - from: draftInvoice
           to: notifyDone
+          offsets:
+            - 0
+            - 145.6146356773652
+            - -67.23003944640732
+        - from: trigger
+          to: byAmount
+        - from: escalateHourly
+          to: managerNudge
+        - from: escalateHourly
+          to: criticalNotify
+        - from: gateApproved
+          to: escalateHourly
+          when: "yes"
+          input: release
+          offsets:
+            - 0
+            - -69.31275258792857
+            - 145.1541457717436
+        - from: waitApprove
+          to: gateApproved
+        - from: notifyHighx
+          to: gateApproved
+          offsets:
+            - 185.53614874504785
+            - 0
+            - 114.80939089228013
+        - from: notifyRoutine
+          to: gateApproved
+          offsets:
+            - 0
+            - 0
+            - 115.85590819824466
+        - from: notifyHighx
+          to: waitApprove
+        - from: notifyRoutine
+          to: waitApprove
       layout:
-        trigger: { x: 40, y: 200 }
-        byAmount: { x: 280, y: 200 }
-        notifyHighx: { x: 540, y: 80 }
-        notifyRoutine: { x: 540, y: 320 }
-        draftReceipt: { x: 820, y: 200 }
-        draftInvoice: { x: 1080, y: 200 }
-        notifyDone: { x: 1340, y: 200 }
+        byAmount:
+          x: 188
+          "y": 176
+          w: 192
+          h: 192
+        criticalNotify:
+          x: -77.40016754139538
+          "y": 426.58285323910366
+          w: 196
+          h: 72
+        draftInvoice:
+          x: 447.7606623818215
+          "y": 1005.9073095050295
+          w: 196
+          h: 72
+          r: 3
+        draftReceipt:
+          x: 450.26892430185603
+          "y": 833.482820772821
+          w: 196
+          h: 72
+          r: 3
+        escalateHourly:
+          x: -111.14268630927612
+          "y": 1141.9395625203745
+          w: 188
+          h: 76
+          r: 1
+        managerNudge:
+          x: -111.14268630927612
+          "y": 980
+          w: 196
+          h: 72
+        gateApproved:
+          x: 112.59033810881793
+          "y": 906.9991370508782
+          w: 192
+          h: 192
+          f: true
+        notifyDone:
+          x: 454.2063685364683
+          "y": 1144.4651712448517
+          w: 196
+          h: 72
+          r: 3
+        notifyHighx:
+          x: 150.79441468828702
+          "y": 427.5205585311713
+          w: 196
+          h: 72
+        notifyRoutine:
+          x: 363.81601782798464
+          "y": 427.0348455105144
+          w: 196
+          h: 72
+        trigger:
+          x: 200
+          "y": 48
+          w: 168
+          h: 52
+        waitApprove:
+          x: 113.52112113801414
+          "y": 761.634280324737
+          w: 188
+          h: 76
     steps:
       - id: byAmount
         type: condition
@@ -91,21 +222,43 @@ workflows:
         value: "100"
       - id: notifyHighx
         type: notify
-        to: role:manager
+        to: role:admin
         message: High-value purchase request
       - id: notifyRoutine
         type: notify
-        to: role:manager
+        to: role:admin
         message: Routine purchase request
+      - id: gateApproved
+        type: condition
+        field: $.input.status
+        op: eq
+        value: approved
+      - id: escalateHourly
+        title: escalateMinutely
+        type: job
+        schedule: '* * * * *'
+        persist: true
+      - id: managerNudge
+        type: notify
+        to: role:manager
+        message: Purchase request still awaiting approval
+      - id: criticalNotify
+        type: notify
+        to: role:admin
+        level: critical
+        message: Critical — approval overdue
+      - id: waitApprove
+        type: hold
+        command: approveRequest
       - id: draftReceipt
         type: command
         command: inventory.createReceiptDraft
         status: purchasing
-        join: any
         args:
           fail: $.input.failReceipt
           requestId: $.input.id
           title: $.input.title
+        join: any
       - id: draftInvoice
         type: command
         command: billing.createInvoiceDraft
@@ -115,53 +268,155 @@ workflows:
           title: $.input.title
       - id: notifyDone
         type: notify
-        to: role:manager
+        to: role:admin
         message: Receipt and invoice drafted
-  - name: approvalReminder
-    trigger:
-      schedule: "0 9 * * 1"
-      as: role:manager
-    steps:
-      - id: remind
-        type: job
-        schedule: "0 9 * * 1-5"
-        persist: true
-        signal: approval
-        assignees: role:manager
-        to: role:manager
-        message: Approval still waiting
-
 views:
-  - name: Requests
-    path: views/Requests.page.tsx
+  - name: RequestList
     layout: column
     components:
       - id: list
         kind: collection
         model: purchase_request
-        label: Purchase requests
+        labelKey: procure.menu.list
         defaultView: table
-        views: [table]
-        itemForm: form
-        itemOpen: inline
+        views: [table, kanban]
+        itemForm: RequestForm
+        itemOpen: dialog
+        actions: &request_actions
+          - id: requestApproval
+            labelKey: procure.approval.request
+            command: requestApproval
+            args:
+              id: $.record.id
+            domain:
+              - [status, "=", draft]
+              - [workflowRunId, "=", ""]
+          - id: approve
+            labelKey: procure.approval.approve
+            command: approveRequest
+            args:
+              id: $.record.id
+              status: approved
+            domain:
+              - [workflowRunId, "!=", ""]
+              - [status, "=", approval]
+          - id: reject
+            labelKey: procure.approval.reject
+            command: approveRequest
+            variant: danger
+            args:
+              id: $.record.id
+              status: rejected
+            domain:
+              - [workflowRunId, "!=", ""]
+              - [status, "=", approval]
+          - id: startPurchasing
+            labelKey: procure.purchasing.start
+            command: startPurchasing
+            args:
+              id: $.record.id
+            domain:
+              - [workflowRunId, "!=", ""]
+              - [status, "=", approved]
         columns:
+          - { field: code, width: 7rem, order: 0 }
           - { field: title, width: 2fr, order: 1 }
           - { field: status, width: 9rem, widget: status, order: 2 }
           - { field: amount, order: 3 }
           - { field: failReceipt, order: 4 }
+  - name: RequestForm
+    layout:
+      direction: row
+      resizable: true
+      items:
+        - component: form
+          span: 5
+        - component: recent
+          span: 3
+    components:
+      - id: recent
+        kind: collection
+        model: purchase_request
+        labelKey: procure.collection.recent
+        defaultView: simple
+        views: [simple]
+        itemForm: form
+        itemOpen: inline
+        columns:
+          - { field: title, width: 1fr, order: 1 }
+          - { field: status, widget: status, order: 2 }
       - id: form
         kind: form
         model: purchase_request
+        actions: *request_actions
         groups:
-          - label: Request
+          - labelKey: procure.form.request
             columns: 2
             fields:
               - { field: status, span: 2, widget: status, order: 1 }
-              - { field: title, span: 2, order: 2 }
-              - { field: amount, span: 1, order: 3 }
-              - { field: failReceipt, span: 1, order: 4 }
+              - { field: code, span: 1, order: 2 }
+              - { field: title, span: 1, order: 3 }
+              - { field: amount, span: 1, order: 4 }
+              - { field: failReceipt, span: 1, order: 5 }
+  - name: RequestBoard
+    path: views/RequestBoard.page.tsx
+    layout:
+      direction: column
+      items:
+        - component: composer
+          size: auto
+        - component: board
+          size: 1fr
+    components:
+      - id: board
+        kind: collection
+        model: purchase_request
+        labelKey: procure.menu.board
+        itemForm: composer
+        defaultView: kanban
+        views: [kanban, table]
+        groupBy: [status]
+        actions: *request_actions
+        columns:
+          - { field: code, width: 7rem, order: 0 }
+          - { field: title, width: 2fr, order: 1 }
+          - { field: status, widget: status, order: 2 }
+          - { field: amount, order: 3 }
+        filters:
+          - id: approval
+            labelKey: procure.filter.approval
+            domain:
+              - [status, "=", approval]
+          - id: draft
+            labelKey: procure.filter.draft
+            domain:
+              - [status, "=", draft]
+      - id: composer
+        kind: form
+        model: purchase_request
+        groups:
+          - labelKey: procure.form.request
+            columns: 2
+            fields:
+              - { field: title, span: 2, order: 1 }
+              - { field: amount, span: 1, order: 2 }
+              - { field: failReceipt, span: 1, order: 3 }
 
 menus:
   - id: requests
-    label: Purchase requests
-    view: Requests
+    labelKey: procure.menu.requests
+    children:
+      - id: request_list
+        labelKey: procure.menu.list
+        view: RequestList
+      - id: request_board
+        labelKey: procure.menu.board
+        view: RequestBoard
+      - id: request_new
+        labelKey: procure.menu.new
+        view: RequestForm
+
+locales:
+  - id: en
+    name: English
+    dir: ltr

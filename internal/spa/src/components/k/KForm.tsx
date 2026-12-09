@@ -15,6 +15,8 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { resolveFieldWidget } from '@/lib/field-widgets'
 import './KStatus'
+import { parseContextLinks } from './KContextRecords'
+import './KContextRecords'
 import { KEYMAP_ID_ATTR } from '@/lib/keymap/types'
 import { fieldLabelClass, kRecordShellBodyClass, kRecordShellClass, kRecordShellHeaderClass } from '@/lib/styles/classes'
 import { getI18n } from '@/lib/i18n-context'
@@ -34,8 +36,11 @@ import {
   updateModelRecord,
   type ModelField,
   type ModelView,
+  type ModelViewAction,
   type ModelViewGroup,
 } from '@/lib/model-client'
+import { domainFieldsFromActions } from '@/lib/record-domain'
+import { useKViewActions } from './KViewActions'
 import { KFormCtx } from './kform-context'
 import type { KFormFieldContext } from './kform-types'
 import { useScreenRecordOptional } from './k-screen-record'
@@ -62,6 +67,7 @@ type Props = {
   showActions?: boolean
   onCancel?: () => void
   className?: string
+  viewActions?: ModelViewAction[]
 }
 
 export function KForm(props: Props) {
@@ -83,8 +89,10 @@ export function KForm(props: Props) {
   const [modelRef, setModelRef] = useState('')
   const [createCommand, setCreateCommand] = useState<string | undefined>()
   const [updateCommand, setUpdateCommand] = useState<string | undefined>()
+  const [specViewActions, setSpecViewActions] = useState<ModelViewAction[] | undefined>()
 
   const i18n = getI18n()
+  const resolvedViewActions = props.viewActions ?? specViewActions
   const explicitId = props.id?.trim() ?? ''
   const modelKey = modelRef || props.model?.trim() || ''
   const boundId =
@@ -159,10 +167,17 @@ export function KForm(props: Props) {
     }
   }
 
-  function initDraft(formFields: ModelField[], record?: Record<string, unknown>) {
+  function initDraft(
+    formFields: ModelField[],
+    record?: Record<string, unknown>,
+    extraKeys?: string[],
+  ) {
     const next: Record<string, unknown> = {}
     for (const field of formFields) {
       next[field.key] = record?.[field.key] ?? defaultValue(field)
+    }
+    for (const key of extraKeys ?? []) {
+      if (record && record[key] !== undefined) next[key] = record[key]
     }
     setDraft(next)
   }
@@ -265,18 +280,29 @@ export function KForm(props: Props) {
       setUpdateCommand(view.updateCommand?.trim() || undefined)
       setFields(view.fields ?? [])
       setGroups(view.groups ?? [])
+      setSpecViewActions(view.actions ?? undefined)
       await fetchViewSlots(app, view.name)
 
       const viewFields = view.fields ?? []
+      const viewActions = props.viewActions ?? view.actions ?? undefined
+      const actionFieldKeys = [
+        ...new Set([
+          ...domainFieldsFromActions(viewActions),
+          ...viewFields.filter((f) => f.key === 'links').map((f) => f.key),
+        ]),
+      ]
+      const recordFieldKeys = [
+        ...new Set([...viewFields.map((field) => field.key), ...actionFieldKeys]),
+      ]
       if (editing && boundId) {
         const record = await getModelRecord(
           app,
           view.model,
           boundId,
-          viewFields.map((field) => field.key),
+          recordFieldKeys,
           view.getQuery?.trim() || undefined,
         )
-        initDraft(viewFields, record)
+        initDraft(viewFields, record, actionFieldKeys)
         const readOnly =
           viewFields.length > 0 &&
           viewFields.every((field) => field.readonly) &&
@@ -320,7 +346,11 @@ export function KForm(props: Props) {
       if (!editing) {
         initDraft(fields)
       } else {
-        initDraft(fields, record)
+        initDraft(
+          fields,
+          record,
+          domainFieldsFromActions(props.viewActions ?? specViewActions),
+        )
       }
       setSuccess(props.successMessage?.trim() || defaultSuccessMessage())
       props.onsuccess?.(record)
@@ -373,7 +403,7 @@ export function KForm(props: Props) {
     if (fieldDef.readonly && type !== 'bool' && widget !== 'checkbox') {
       const shown = ['datetime', 'timestamp', 'date'].includes(type)
         ? formatFieldValue(fieldDef.key, value, type)
-        : value == null || value === ''
+        : value == null || value === '' || value === '<nil>'
           ? ''
           : String(value)
       return <p className="whitespace-pre-wrap text-sm leading-6 text-[var(--kg-text)]">{shown || '—'}</p>
@@ -468,6 +498,12 @@ export function KForm(props: Props) {
     const indexOf = new Map(fields.map((field, index) => [field.key, index]))
 
     function box(fieldDef: ModelField, columns: number) {
+      if (
+        fieldDef.widget?.trim() === 'contextRecords' &&
+        parseContextLinks(draft[fieldDef.key]).length === 0
+      ) {
+        return null
+      }
       const index = indexOf.get(fieldDef.key) ?? 0
       const span = Math.max(1, Math.min(fieldDef.span ?? 1, columns))
       const ctx: KFormFieldContext = {
@@ -562,6 +598,16 @@ export function KForm(props: Props) {
     !updateCommand &&
     !createCommand
   const showActions = props.showActions !== false && !readOnlyForm
+  const ownerApp =
+    boundApp || (modelKey.includes('.') ? parseNamespace(modelKey).app : parseNamespace(modelRef).app)
+  const { renderForRecord: renderViewActions, hasForRecord } = useKViewActions(
+    ownerApp,
+    resolvedViewActions,
+  )
+  const actionRecord =
+    boundId && editing ? ({ ...draft, id: boundId } as Record<string, unknown>) : null
+  const showViewActions = Boolean(actionRecord && hasForRecord(actionRecord))
+  const showFooter = showActions || showViewActions
 
   function startNew() {
     if (linkSelection && screenRecord && modelKey) screenRecord.clearRecord(modelKey)
@@ -624,7 +670,7 @@ export function KForm(props: Props) {
             ) : (
               renderSpecFields()
             )}
-            {showActions ? (
+            {showFooter ? (
               <div
                 className={cn(
                   'mt-6 flex flex-wrap items-center gap-2 border-t border-[var(--kg-border)] pt-4',
@@ -638,18 +684,22 @@ export function KForm(props: Props) {
                     loading={loading || saving}
                   />
                 ) : null}
-                {props.onCancel ? (
+                {showViewActions ? renderViewActions(actionRecord!, 'footer') : null}
+                {showViewActions && showActions ? <span className="min-w-2 flex-1" /> : null}
+                {showActions && props.onCancel ? (
                   <Button type="button" variant="ghost" onClick={props.onCancel}>
                     {cancelLabel}
                   </Button>
                 ) : null}
-                <Button
-                  type="submit"
-                  disabled={saving || !canSubmit}
-                  {...{ [KEYMAP_ID_ATTR]: 'form-save' }}
-                >
-                  {saving ? translateOr(i18n.t, ['k.form.saving'], 'Saving…') : buttonLabel}
-                </Button>
+                {showActions ? (
+                  <Button
+                    type="submit"
+                    disabled={saving || !canSubmit}
+                    {...{ [KEYMAP_ID_ATTR]: 'form-save' }}
+                  >
+                    {saving ? translateOr(i18n.t, ['k.form.saving'], 'Saving…') : buttonLabel}
+                  </Button>
+                ) : null}
               </div>
             ) : null}
           </form>

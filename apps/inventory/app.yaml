@@ -2,7 +2,7 @@ name: inventory
 title: Inventory
 summary: Draft receipts created by the purchasing workflow
 depends:
-  - core
+  - home
   - identity
   - auth
   - permissions

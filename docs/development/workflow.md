@@ -14,15 +14,15 @@ Part of [Development](index.md). For architecture and boot flow, see [Internals]
 ## Standard workflow
 
 ```bash
-cd apps/core/spa && npm install && cd -
+cd internal/spa && npm install && cd -
 make dev
 ```
 
-Open **http://localhost:5173/app/core/home** (or **http://localhost:8080/**) → sign in → use the Apps menu or Home.
+Open **http://localhost:5173/app/home/home** (or **http://localhost:8080/**) → sign in → use the Apps menu or Home.
 
 | What you edit | What happens |
 |---------------|--------------|
-| `apps/core/spa/src/` (shell, login, K*) | Vite HMR — instant |
+| `internal/spa/src/` (shell, login, K*) | Vite HMR — instant |
 | `apps/*/views/*.page.tsx` (app views) | Vite HMR — instant |
 | Go code (`apps/*/module.go`, services) | Restart `make dev` (or run Go in a separate terminal) |
 
@@ -57,7 +57,7 @@ make dev-server
 
 # Terminal 2
 make dev-apps
-# or: cd apps/core/spa && npm run dev
+# or: cd internal/spa && npm run dev
 ```
 
 ## Debugging
@@ -73,7 +73,7 @@ Requires the [Go extension](https://marketplace.visualstudio.com/items?itemName=
 | Layer | Where to look |
 |-------|----------------|
 | Shell UI | Browser DevTools on `:5173/app/` |
-| App views | Vite HMR in the `dev-apps` terminal; views resolve via `apps/core/spa/src/lib/views/registry.ts` |
+| App views | Vite HMR in the `dev-apps` terminal; views resolve via `internal/spa/src/lib/views/registry.ts` |
 | GraphQL | http://localhost:8080/playground |
 | Go API | Terminal running `go run ./cmd/server` |
 | Auth | Network tab → `/auth/me`, `/auth/login` |

@@ -11,7 +11,7 @@ import (
 func TestLoadBundledApps(t *testing.T) {
 	root := findRoot(t)
 	t.Chdir(root)
-	for _, name := range []string{"identity", "hellospec", "settings", "appman", "status", "typesense", "core", "permissions", "auth", "workflow", "procure"} {
+	for _, name := range []string{"identity", "hellospec", "settings", "appman", "status", "typesense", "home", "permissions", "auth", "automation", "procure"} {
 		if _, err := appspec.LoadApp(name); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

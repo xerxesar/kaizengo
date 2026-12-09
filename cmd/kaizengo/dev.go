@@ -33,7 +33,7 @@ func runDev(args []string) error {
 	}
 
 	fmt.Println()
-	fmt.Println("  Shell   → http://localhost:5173/app/core/home")
+	fmt.Println("  Shell   → http://localhost:5173/app/home/home")
 	fmt.Println("  API     → http://localhost:8080 (proxied via Vite)")
 	fmt.Println()
 	fmt.Println("  Keys: r generate + reload API · R reload shell · q quit")
@@ -88,7 +88,7 @@ func runDev(args []string) error {
 		})
 	}
 
-	spaDir := filepath.Join(root, "apps", "core", "spa")
+	spaDir := filepath.Join(root, "internal", "spa")
 	startVite := func() error {
 		return start("vite", &viteCmd, func() (*exec.Cmd, error) {
 			cmd := exec.Command("npm", "run", "dev")

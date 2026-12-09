@@ -12,10 +12,7 @@ const (
 	StepCommand   = "command"
 	StepQuery     = "query"
 	StepCondition = "condition"
-	StepJob       = "job"
-
-	SignalApproval = "approval"
-	SignalResume   = "resume"
+	StepJob = "job"
 )
 
 // WorkflowSpec is a durable process owned by one app.
@@ -50,20 +47,19 @@ type WorkflowTriggerSpec struct {
 }
 
 // WorkflowStepSpec is one ackable unit of work.
-// Type is notify, hold, command, query, or condition.
-// A hold pauses the run. signal approval waits for approved or rejected.
-// signal resume continues when an assignee releases it.
+// Type is notify, hold, command, query, condition, or job.
+// hold waits until a CQRS command succeeds, then continues (like a per-run command trigger).
 // Args values are literals, or paths: $.input.field and $.steps.stepId.field.
 type WorkflowStepSpec struct {
 	ID        string         `yaml:"id"`
 	Title     string         `yaml:"title,omitempty"`
-	Type      string         `yaml:"type"`
-	Signal    string         `yaml:"signal,omitempty"`
-	To        string         `yaml:"to,omitempty"`
-	Assignees string         `yaml:"assignees,omitempty"`
-	Command   string         `yaml:"command,omitempty"`
+	Type    string         `yaml:"type"`
+	To      string         `yaml:"to,omitempty"`
+	Command string         `yaml:"command,omitempty"`
 	Query     string         `yaml:"query,omitempty"`
 	Message   string         `yaml:"message,omitempty"`
+	// Level is inbox severity: critical, warning, normal, or info.
+	Level     string         `yaml:"level,omitempty"`
 	Status    string         `yaml:"status,omitempty"`
 	Args      map[string]any `yaml:"args,omitempty"`
 	// condition: left-hand path, operator, and literal or path on the right.
@@ -82,7 +78,7 @@ type WorkflowStepSpec struct {
 	Persist  bool   `yaml:"persist,omitempty"`
 }
 
-// Kind returns the step type: notify, hold, command, query, or condition.
+// Kind returns the step type: notify, hold, command, query, condition, or job.
 func (s WorkflowStepSpec) Kind() string {
 	t := strings.ToLower(strings.TrimSpace(s.Type))
 	if t == "event" {
@@ -91,37 +87,12 @@ func (s WorkflowStepSpec) Kind() string {
 	return t
 }
 
-// HoldSignal is how a hold or job step is released.
-// approval accepts rejected. resume does not.
-// A job step with no signal stays up until its run finishes, or forever when persist is set.
-func (s WorkflowStepSpec) HoldSignal() string {
-	if s.Kind() != StepHold && s.Kind() != StepJob {
+// HoldCommandRef resolves the CQRS command that releases a hold step.
+func (s WorkflowStepSpec) HoldCommandRef(owner string) string {
+	if s.Kind() != StepHold {
 		return ""
 	}
-	switch strings.ToLower(strings.TrimSpace(s.Signal)) {
-	case SignalApproval:
-		return SignalApproval
-	case SignalResume:
-		return SignalResume
-	case "":
-		if s.Kind() == StepJob {
-			return ""
-		}
-		return SignalResume
-	default:
-		return strings.ToLower(strings.TrimSpace(s.Signal))
-	}
-}
-
-// ReleaseAudience is who may release a hold or a persistent job step.
-func (s WorkflowStepSpec) ReleaseAudience() string {
-	if a := strings.TrimSpace(s.Assignees); a != "" {
-		return a
-	}
-	if a := strings.TrimSpace(s.To); a != "" {
-		return a
-	}
-	return strings.TrimSpace(s.As)
+	return qualifyRef(owner, s.Command)
 }
 
 // TriggerRef resolves the command that starts this workflow.
@@ -202,12 +173,12 @@ func validateWorkflows(s AppSpec) error {
 				if strings.TrimSpace(step.To) == "" {
 					return fmt.Errorf("workflow %q step %q: to is required", w.Name, step.ID)
 				}
-			case StepHold:
-				if strings.TrimSpace(step.Assignees) == "" {
-					return fmt.Errorf("workflow %q step %q: assignees is required", w.Name, step.ID)
+				if err := validateNoteLevel(step.Level); err != nil {
+					return fmt.Errorf("workflow %q step %q: %w", w.Name, step.ID, err)
 				}
-				if sig := step.HoldSignal(); sig != SignalApproval && sig != SignalResume {
-					return fmt.Errorf("workflow %q step %q: signal must be approval or resume", w.Name, step.ID)
+			case StepHold:
+				if err := validateOpRef(step.Command); err != nil {
+					return fmt.Errorf("workflow %q step %q: command: %w", w.Name, step.ID, err)
 				}
 			case StepCommand:
 				if err := validateOpRef(step.Command); err != nil {
@@ -259,6 +230,10 @@ func validateJobStep(s AppSpec, workflow string, step WorkflowStepSpec) error {
 		if sched == "" {
 			sched = found.Schedule
 		}
+	} else if inline.Kind() == "" {
+		if sched == "" {
+			return fmt.Errorf("workflow %q step %q: schedule or action required", workflow, step.ID)
+		}
 	} else if err := validateJobAction(workflow+"."+step.ID, inline, false); err != nil {
 		return fmt.Errorf("workflow %q step %q: %w", workflow, step.ID, err)
 	}
@@ -269,12 +244,6 @@ func validateJobStep(s AppSpec, workflow string, step WorkflowStepSpec) error {
 	}
 	if step.Persist && sched == "" {
 		return fmt.Errorf("workflow %q step %q: persist requires a schedule", workflow, step.ID)
-	}
-	if sig := strings.TrimSpace(step.Signal); sig != "" && sig != SignalApproval && sig != SignalResume {
-		return fmt.Errorf("workflow %q step %q: signal must be approval or resume", workflow, step.ID)
-	}
-	if step.HoldSignal() != "" && strings.TrimSpace(step.ReleaseAudience()) == "" {
-		return fmt.Errorf("workflow %q step %q: assignees, to, or as is required", workflow, step.ID)
 	}
 	if as := strings.TrimSpace(step.As); as != "" {
 		if err := validateAudience(as, false); err != nil {
@@ -288,7 +257,7 @@ func jobFromStep(step WorkflowStepSpec) JobSpec {
 	return JobSpec{
 		Name: step.ID, Schedule: step.Schedule, As: step.As,
 		Command: step.Command, Query: step.Query, Workflow: step.Workflow,
-		To: step.To, Message: step.Message,
+		To: step.To, Message: step.Message, Level: step.Level,
 	}
 }
 

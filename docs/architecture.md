@@ -66,7 +66,7 @@ tip revision = full AppSpec snapshot (git commit analogy)
 
 Rejected at apply time:
 
-- For dynamic apps: reserved names (`core`, `apps`, `platform`, `kaizengo`, `public`), file includes, Go hook `extends`, compiled React `exports.components` / `exports.views`, `virtual` models (they need `RegisterModel`), and a `schema` different from the name.
+- For dynamic apps: reserved names (`home`, `apps`, `platform`, `kaizengo`, `public`), file includes, Go hook `extends`, compiled React `exports.components` / `exports.views`, `virtual` models (they need `RegisterModel`), and a `schema` different from the name.
 - Field type changes without `--force` (add a new field instead, or pass `--force`).
 - Documents larger than 256 KiB.
 - Any GraphQL root field another app already defines.
@@ -132,7 +132,7 @@ Business data stays on the per-app CQRS fields (`hellospecGreetings`, `hellospec
 
 The backend ships two frontends by default; both use GraphQL only.
 
-1. **React pages** — `apps/core/spa` shell plus `apps/<name>/views/*.page.tsx` (see [React SPA](internals/react-spa.md)).
+1. **React pages** — `internal/spa` shell plus `apps/<name>/views/*.page.tsx` (see [React SPA](internals/react-spa.md)).
 2. **In-web CLI** — a command palette and a terminal panel in the shell.
 
 ### How the CLI works
@@ -213,5 +213,5 @@ Plugins a customer installed are pinned on that database (path and version) and 
 - The UI is React; there is no event store (direct SQL writes through the engine).
 - A platform release is one binary (plus the plugin binaries it loads) and the databases that have accepted it. Per-app versions label code and record install membership; they do not select which binary serves a database.
 - Customers accept a release per database. Until they do, that database stays on the previous process. Rollback restores that database's snapshot and routes it back.
-- Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/workflow` is the Automation surface (workflow runs and job definitions). Sample processes are compiled apps (`procure`, `inventory`, `billing`), not dynamic domains.
+- Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/automation` is the Automation surface (workflow runs and job definitions). Sample processes are compiled apps (`procure`, `inventory`, `billing`), not dynamic domains.
 - Jobs live in `kaizengo.job_schedule` and `kaizengo.job_run`. Definitions are `jobs:` on the owning app. A schedule that passes while the process is down is a failed run (`job failed to start on time, you can run it manually now`) and is not executed late.

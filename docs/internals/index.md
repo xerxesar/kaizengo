@@ -10,7 +10,7 @@ SDK usage recipes: [Go SDK](go-sdk.md) · [React SPA](react-spa.md). Day-to-day 
 |-----|----------------|
 | [This page](index.md) | Layer map, project tree, boot & load lifecycle, mutation & UI data flows |
 | [Go SDK](go-sdk.md) | Engine, hooks runtime, extension dispatch, package map |
-| [React SPA](react-spa.md) | View registry, Vite aliases, `useKQuery` / K* ↔ GraphQL naming |
+| [React SPA](react-spa.md) | View registry, `ui/` vs `k/` layers, Vite aliases, `useKQuery` / K* ↔ GraphQL naming |
 | `AGENTS.md` | AI agent conventions + `.cursor/rules/` (repo root, not a site page) |
 
 ## Layer map
@@ -30,7 +30,7 @@ internal/host/auth       → session middleware / principal
 internal/domain     → appspec, acl, views
 internal/dev        → codegen (tooling)
 internal/host/dbmanager → DB bootstrap
-apps/core/spa       → React Vite SPA shell + shared UI (@/lib, @/k, @/components)
+internal/spa       → React Vite SPA shell + shared UI (@/lib, @/k, @/components)
 apps/<name>         → app.yaml + module.go + views + migrations
 ```
 
@@ -38,7 +38,7 @@ apps/<name>         → app.yaml + module.go + views + migrations
 |-------|------|--------------|
 | `internal/` | Kernel, engine, lifecycle, middleware | Per-app business rules |
 | `internal/domain` | Spec/ACL types | Host wiring / process kernel |
-| `apps/core/spa` | Shared React UI + GraphQL clients | Product-only screens |
+| `internal/spa` | Shared React UI + GraphQL clients | Product-only screens |
 | `apps/` | Spec, hooks, views, migrations | Platform kernel forks |
 
 → Calling these from app code: [Development](../development/index.md)
@@ -60,7 +60,7 @@ kaizengo/
     plugin/           # host + sdk + proto (go-plugin)
   apps/
     apps.go           # blank-imports every bundled app
-    core/spa/         # React Vite SPA: components/, lib/, pages/
+  spa/                # React Vite SPA: components/, lib/, pages/ (internal/spa)
     <name>/
       app.yaml
       module.go
@@ -208,7 +208,7 @@ flowchart LR
   Client --> GQL["/graphql CRUD fields"]
 ```
 
-There is **one** shell SPA (`apps/core/spa`). Pages under `apps/<name>/views/*.page.tsx` are discovered at build time and keyed as `{app}.{ViewName}`.
+There is **one** shell SPA (`internal/spa`). Pages under `apps/<name>/views/*.page.tsx` are discovered at build time and keyed as `{app}.{ViewName}`.
 
 → Writing pages: [React SPA](react-spa.md#view-registry)
 

@@ -17,8 +17,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { TreeView, t, type TreeNode, Card, Toolbar, FormActions } from '@/lib'
-import { KAppStatus } from '@/k'
+import { KAppStatus, KTreeView, useUrlStringParam } from '@/k'
+import { t, type TreeNode, Card, Toolbar, FormActions } from '@/lib'
 import { IdentityToolbar } from '../lib/IdentityToolbar'
 import {
   ORG_UNIT_TYPES,
@@ -36,7 +36,7 @@ export default function Structure() {
   const [tree, setTree] = useState<OrgUnitNode[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useUrlStringParam('unit')
   const [showModal, setShowModal] = useState(false)
   const [newName, setNewName] = useState('')
   const [newType, setNewType] = useState('department')
@@ -142,15 +142,12 @@ export default function Structure() {
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div>
-              {loading && tree.length === 0 ? (
-                <Progress indeterminate className="w-48 max-w-full" />
-              ) : (
-                <TreeView
-                  nodes={treeNodes}
-                  selectedId={selectedId ?? undefined}
-                  onSelect={(node) => setSelectedId(node.id)}
-                />
-              )}
+              <KTreeView
+                nodes={treeNodes}
+                selectedId={selectedId || undefined}
+                loading={loading && tree.length === 0}
+                onSelect={(node) => setSelectedId(node.id)}
+              />
             </div>
 
             <div>

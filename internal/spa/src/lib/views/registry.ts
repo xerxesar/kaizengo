@@ -12,7 +12,7 @@ const appViewModules = import.meta.glob<ViewModule>('@apps/*/views/**/*.page.tsx
 const viewByKey = new Map<string, ComponentType>()
 const viewByComponent = new Map<string, ComponentType>()
 
-const HOST_APP = 'core'
+const HOST_APP = 'home'
 
 function parseAppViewPath(path: string): { app: string; name: string } | null {
   const p = path.replace(/\\/g, '/')

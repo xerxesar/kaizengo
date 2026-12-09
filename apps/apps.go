@@ -6,7 +6,7 @@ import (
 	_ "kaizengo/apps/audit"
 	_ "kaizengo/apps/auth"
 	_ "kaizengo/apps/billing"
-	_ "kaizengo/apps/core"
+	_ "kaizengo/apps/home"
 	_ "kaizengo/apps/hellospec"
 	_ "kaizengo/apps/identity"
 	_ "kaizengo/apps/inventory"
@@ -14,5 +14,5 @@ import (
 	_ "kaizengo/apps/procure"
 	_ "kaizengo/apps/settings"
 	_ "kaizengo/apps/typesense"
-	_ "kaizengo/apps/workflow"
+	_ "kaizengo/apps/automation"
 )

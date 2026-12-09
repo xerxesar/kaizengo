@@ -52,7 +52,7 @@ describe("parseSpec", () => {
     assert.equal(spec.menus[0]?.children[0]?.children[0]?.detail, "GreetingList");
     assert.deepEqual(
       spec.depends.map((item) => item.label),
-      ["core", "identity", "auth", "permissions"],
+      ["home", "identity", "auth", "permissions"],
     );
   });
 

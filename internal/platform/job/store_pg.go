@@ -158,6 +158,11 @@ func (s *PGStore) DeleteStep(ctx context.Context, workflowRunID, stepKey string)
 	return err
 }
 
+func (s *PGStore) DeleteWorkflowRun(ctx context.Context, workflowRunID string) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM kaizengo.job_schedule WHERE workflow_run_id = $1`, workflowRunID)
+	return err
+}
+
 func (s *PGStore) CreateRun(ctx context.Context, run Run) error {
 	if run.ID == "" {
 		run.ID = uuid.NewString()

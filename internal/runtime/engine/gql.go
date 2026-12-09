@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -239,6 +240,9 @@ func gqlInputType(f appspec.FieldSpec) graphql.Output {
 	case appspec.TypeMany2Many, appspec.TypeOne2Many:
 		return graphql.NewList(graphql.NewNonNull(graphql.ID))
 	default:
+		if f.Name == "id" {
+			return graphql.ID
+		}
 		return graphql.String
 	}
 }
@@ -606,6 +610,18 @@ func newViewType(name string) *graphql.Object {
 			"order":    &graphql.Field{Type: graphql.Int},
 		},
 	})
+	actionType := graphql.NewObject(graphql.ObjectConfig{
+		Name: name + "Action",
+		Fields: graphql.Fields{
+			"id":       &graphql.Field{Type: graphql.String},
+			"label":    &graphql.Field{Type: graphql.String},
+			"labelKey": &graphql.Field{Type: graphql.String},
+			"command":  &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"domain":   &graphql.Field{Type: graphql.String},
+			"variant":  &graphql.Field{Type: graphql.String},
+			"args":     &graphql.Field{Type: graphql.String},
+		},
+	})
 	return graphql.NewObject(graphql.ObjectConfig{
 		Name: name,
 		Fields: graphql.Fields{
@@ -703,6 +719,31 @@ func newViewType(name string) *graphql.Object {
 				Type: graphql.String,
 				Resolve: func(p graphql.ResolveParams) (any, error) {
 					return p.Source.(views.View).ItemOpen, nil
+				},
+			},
+			"actions": &graphql.Field{
+				Type: graphql.NewList(graphql.NewNonNull(actionType)),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					src := p.Source.(views.View).Actions
+					if len(src) == 0 {
+						return nil, nil
+					}
+					out := make([]map[string]any, len(src))
+					for i, a := range src {
+						args := ""
+						if len(a.Args) > 0 {
+							raw, err := json.Marshal(a.Args)
+							if err != nil {
+								return nil, err
+							}
+							args = string(raw)
+						}
+						out[i] = map[string]any{
+							"id": a.ID, "label": a.Label, "labelKey": a.LabelKey, "command": a.Command,
+							"domain": a.Domain, "variant": a.Variant, "args": args,
+						}
+					}
+					return out, nil
 				},
 			},
 			"layout": &graphql.Field{

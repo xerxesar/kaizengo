@@ -24,10 +24,12 @@ function Container({
   children,
   size = 'fluid',
   align = 'start',
+  className = '',
 }: {
   children?: ReactNode
   size?: ContainerSize
   align?: ContainerAlign
+  className?: string
 }) {
   const sizeClass =
     size === 'sm'
@@ -40,7 +42,11 @@ function Container({
             ? 'max-w-[var(--kg-container-xl)]'
             : 'max-w-none'
   const alignClass = align === 'center' ? 'mx-auto' : 'me-auto'
-  return <div className={`w-full px-[var(--kg-page-padding-x)] ${sizeClass} ${alignClass}`}>{children}</div>
+  return (
+    <div className={`w-full px-[var(--kg-page-padding-x)] ${sizeClass} ${alignClass} ${className}`.trim()}>
+      {children}
+    </div>
+  )
 }
 
 function menuStateEqual(a: MenuState, b: MenuState): boolean {
@@ -85,7 +91,7 @@ export function Layout(props: Props) {
     <LayoutContext.Provider value={registry}>
       <MenuContext.Provider value={menu}>
         <div
-          className={`kg-layout flex min-h-full w-full flex-1 flex-col bg-[var(--kg-bg)] ${
+          className={`kg-layout flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-[var(--kg-bg)] ${
             props.variant === 'centered' ? 'min-h-[calc(100vh-3rem)] justify-center' : ''
           }`}
         >
@@ -112,14 +118,18 @@ export function Layout(props: Props) {
           ) : null}
 
           {props.fullWidth ? (
-            <main className="kg-layout-main w-full min-w-0 flex-1">
+            <main className="kg-layout-main flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-auto">
               <MainBody loading={props.loading}>{props.children}</MainBody>
             </main>
           ) : (
-            <Container size={props.containerSize ?? 'fluid'} align={pageAlign}>
-              <div className="flex w-full min-w-0 flex-col gap-[var(--kg-layout-gap)] py-[var(--kg-page-padding-y)]">
-                {slotAlerts ? <div className="kg-layout-alerts w-full">{slotAlerts}</div> : null}
-                <main className="kg-layout-main w-full min-w-0 flex-1">
+            <Container
+              size={props.containerSize ?? 'fluid'}
+              align={pageAlign}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              <div className="kg-layout-page flex min-h-0 w-full min-w-0 flex-1 flex-col gap-[var(--kg-layout-gap)] py-[var(--kg-page-padding-y)]">
+                {slotAlerts ? <div className="kg-layout-alerts w-full shrink-0">{slotAlerts}</div> : null}
+                <main className="kg-layout-main flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-auto">
                   <MainBody loading={props.loading}>{props.children}</MainBody>
                 </main>
               </div>
@@ -141,5 +151,9 @@ function MainBody({ children, loading }: { children?: ReactNode; loading?: boole
       </div>
     )
   }
-  return <div className="kg-layout-body flex w-full min-w-0 flex-col gap-[var(--kg-layout-gap)]">{children}</div>
+  return (
+    <div className="kg-layout-body flex min-h-0 w-full min-w-0 flex-1 flex-col gap-[var(--kg-layout-gap)]">
+      {children}
+    </div>
+  )
 }

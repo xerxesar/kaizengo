@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react'
+import { StatCard, StatCardLink } from '@/components/ui/stat-card'
 import { onSpaLinkClick } from '@/lib/menu-route'
 import { cn } from '@/lib/utils'
 
@@ -11,46 +12,31 @@ export type KStatProps = {
   className?: string
 }
 
-/** Compact count card. Renders a link when href or onClick is set. */
+/** Compact count card with optional SPA link navigation. */
 export function KStat(props: KStatProps) {
-  const body = (
-    <>
-      <span className="text-xs font-medium uppercase tracking-wide text-[var(--kg-text-muted)]">
-        {props.label}
-      </span>
-      <span className="mt-1 block text-2xl font-semibold tabular-nums text-[var(--kg-text)]">
-        {props.value}
-      </span>
-      {props.hint ? (
-        <span className="mt-1 block text-sm text-[var(--kg-text-secondary)]">{props.hint}</span>
-      ) : null}
-    </>
-  )
-  const className = cn(
-    'block min-w-[10rem] flex-1 rounded-[var(--kg-radius)] border border-[var(--kg-border)] border-s-[3px] border-s-[var(--kg-primary)] bg-[var(--kg-surface)] px-4 py-3 text-left shadow-[var(--kg-shadow-sm)]',
-    (props.href || props.onClick) && 'no-underline hover:bg-[var(--kg-surface-hover)]',
-    props.className,
-  )
   if (props.href) {
     return (
-      <a
+      <StatCardLink
         href={props.href}
-        className={className}
-        onClick={(event) => {
+        label={props.label}
+        value={props.value}
+        hint={props.hint}
+        className={cn('min-w-[10rem] flex-1', props.className)}
+        onNavigateClick={(event) => {
           props.onClick?.(event)
           if (!event.defaultPrevented) onSpaLinkClick(event)
         }}
-      >
-        {body}
-      </a>
+      />
     )
   }
-  if (props.onClick) {
-    return (
-      <button type="button" className={className} onClick={props.onClick}>
-        {body}
-      </button>
-    )
-  }
-  return <div className={className}>{body}</div>
+  return (
+    <StatCard
+      label={props.label}
+      value={props.value}
+      hint={props.hint}
+      accent="start-primary"
+      className={cn('min-w-[10rem] flex-1', props.className)}
+      onClick={props.onClick}
+    />
+  )
 }

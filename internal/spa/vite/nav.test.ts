@@ -22,17 +22,17 @@ test('isPlainLeftClick is unmodified primary button', () => {
 })
 
 test('record open param round-trips model and id', () => {
-  assert.equal(encodeRecordParam('core.mail', 'abc'), 'core.mail:abc')
-  assert.deepEqual(parseRecordParam('core.mail:abc'), { modelRef: 'core.mail', id: 'abc' })
-  assert.deepEqual(parseRecordParam('core.mail:id:with:colons'), { modelRef: 'core.mail', id: 'id:with:colons' })
+  assert.equal(encodeRecordParam('home.mail', 'abc'), 'home.mail:abc')
+  assert.deepEqual(parseRecordParam('home.mail:abc'), { modelRef: 'home.mail', id: 'abc' })
+  assert.deepEqual(parseRecordParam('home.mail:id:with:colons'), { modelRef: 'home.mail', id: 'id:with:colons' })
   assert.equal(parseRecordParam('nocolon'), null)
   assert.equal(parseRecordParam(':id'), null)
   assert.equal(
-    withRecordParam('/app/core/mail', 'core.mail', 'abc'),
-    '/app/core/mail?kgRecord=core.mail%3Aabc',
+    withRecordParam('/app/home/mail', 'home.mail', 'abc'),
+    '/app/home/mail?kgRecord=home.mail%3Aabc',
   )
   assert.equal(
-    withRecordParam('/app/core/mail?db=main', 'core.mail', 'abc'),
-    '/app/core/mail?db=main&kgRecord=core.mail%3Aabc',
+    withRecordParam('/app/home/mail?db=main', 'home.mail', 'abc'),
+    '/app/home/mail?db=main&kgRecord=home.mail%3Aabc',
   )
 })

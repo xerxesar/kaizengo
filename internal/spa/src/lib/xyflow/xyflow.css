@@ -1,0 +1,71 @@
+/* Host fill + control chrome. Pointer events come from vendored xyflow CSS. */
+
+.kg-xyflow {
+  width: 100%;
+  height: 100%;
+}
+
+.kg-xyflow-host {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.kg-layout:has(.kg-xyflow-host) .kg-layout-page {
+  padding-bottom: 0;
+}
+
+.kg-xyflow-host:fullscreen,
+.kg-xyflow-host:-webkit-full-screen {
+  width: 100%;
+  height: 100%;
+  background: var(--kg-bg);
+}
+
+.kg-xyflow .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--kg-border);
+  border-radius: var(--kg-radius);
+  box-shadow: var(--kg-shadow);
+}
+
+.kg-xyflow .react-flow__controls-button {
+  background: var(--kg-surface);
+  border-bottom: 1px solid var(--kg-border);
+  fill: var(--kg-text);
+}
+
+.kg-xyflow .react-flow__controls-button:hover {
+  background: var(--kg-surface-hover);
+}
+
+.kg-xyflow .react-flow__minimap {
+  background: var(--kg-surface);
+}
+
+.kg-xyflow .react-flow__resize-control.handle {
+  background: var(--kg-surface);
+}
+
+.kg-xyflow .react-flow__resize-control.line {
+  border-color: var(--kg-primary);
+}
+
+.kg-xyflow .react-flow__edge-segment-hit {
+  pointer-events: stroke;
+}
+
+.kg-xyflow .react-flow__edge-segment {
+  pointer-events: all;
+  touch-action: none;
+  cursor: grab;
+  fill: var(--kg-surface);
+}
+
+.kg-xyflow .react-flow__edge-segment:active {
+  cursor: grabbing;
+}

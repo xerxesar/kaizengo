@@ -6,7 +6,7 @@ ifeq ($(DEBUG),1)
 GO_DEBUG_FLAGS := -gcflags="all=-N -l"
 endif
 
-SPA_DIR := apps/core/spa
+SPA_DIR := internal/spa
 
 # Load local env (KaizenGo_POSTGRES_DSN, …) when present.
 ifneq (,$(wildcard .env))

@@ -9,7 +9,7 @@ import (
 )
 
 func (rt *Runtime) principal(ctx context.Context, orgID string, action Action, caller string) (string, error) {
-	if action.Kind == "notify" {
+	if action.Kind == "notify" || (action.FromStep && strings.TrimSpace(action.Kind) == "") {
 		return caller, nil
 	}
 	if strings.TrimSpace(action.As) == "" {

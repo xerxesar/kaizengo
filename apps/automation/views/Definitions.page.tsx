@@ -1,1 +1,1 @@
-export { default } from '@/components/workflow/Editor'
+export { default } from '@automation/Editor'

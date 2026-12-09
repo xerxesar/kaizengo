@@ -42,6 +42,7 @@ type Action struct {
 	Ref      string         `json:"ref,omitempty"`
 	To       string         `json:"to,omitempty"`
 	Message  string         `json:"message,omitempty"`
+	Level    string         `json:"level,omitempty"`
 	As       string         `json:"as,omitempty"`
 	Args     map[string]any `json:"args,omitempty"`
 	Schedule string         `json:"schedule,omitempty"`
@@ -71,6 +72,7 @@ type Store interface {
 	ListStepSchedules(ctx context.Context) ([]Schedule, error)
 	DeleteSchedule(ctx context.Context, app, name, orgID, workflowRunID, stepKey string) error
 	DeleteStep(ctx context.Context, workflowRunID, stepKey string) error
+	DeleteWorkflowRun(ctx context.Context, workflowRunID string) error
 	CreateRun(ctx context.Context, run Run) error
 	FinishRun(ctx context.Context, id, status, errText string) error
 	GetRun(ctx context.Context, id string) (Run, error)

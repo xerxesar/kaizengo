@@ -15,9 +15,23 @@ export type WfEdge = {
   from: string
   to: string
   when?: 'yes' | 'no' | ''
+  input?: 'run' | 'release' | ''
+  /** Per-segment orthogonal offsets [along1, cross, along2]. Editor-only. */
+  offsets?: [number, number, number]
+  /** @deprecated mapped to offsets when the edge is drawn */
+  bend?: { x: number; y: number }
 }
 
-export type WfLayout = Record<string, { x: number; y: number }>
+/** Clockwise quarter-turns of connection handles around a node (0 = inbound top, outbound bottom). */
+export type PortTurn = 0 | 1 | 2 | 3
+export type WfLayoutPoint = { x: number; y: number; w?: number; h?: number; r?: PortTurn; f?: boolean }
+export type WfLayout = Record<string, WfLayoutPoint>
+
+export function normalizePortTurn(raw: unknown): PortTurn {
+  const n = Number(raw)
+  if (!Number.isFinite(n)) return 0
+  return (((Math.round(n) % 4) + 4) % 4) as PortTurn
+}
 
 export type WfFlow = {
   edges?: WfEdge[]
@@ -29,12 +43,12 @@ export type WfStep = {
   /** Canvas label; `id` stays the stable graph key. */
   title?: string
   type: string
-  signal?: string
   to?: string
-  assignees?: string
   command?: string
   query?: string
   message?: string
+  /** Inbox severity: critical, warning, normal, or info. */
+  level?: string
   status?: string
   args?: Record<string, unknown>
   field?: string
@@ -67,10 +81,16 @@ export type Wf = {
 export const TRIGGER_ID = 'trigger'
 
 export function readWorkflows(spec: string): Wf[] {
-  const doc = parseDocument(spec)
-  const raw = doc.toJS() as { workflows?: unknown } | null
-  if (!raw || !Array.isArray(raw.workflows)) return []
-  return raw.workflows.map(normalizeWorkflow)
+  const text = spec.trim()
+  if (!text) return []
+  try {
+    const doc = parseDocument(text)
+    const raw = doc.toJS() as { workflows?: unknown } | null
+    if (!raw || !Array.isArray(raw.workflows)) return []
+    return raw.workflows.map(normalizeWorkflow)
+  } catch {
+    return []
+  }
 }
 
 export function writeWorkflows(spec: string, workflows: Wf[]): string {
@@ -109,11 +129,61 @@ function normalizeFlow(raw: unknown): WfFlow | undefined {
         from: String((e as WfEdge).from ?? ''),
         to: String((e as WfEdge).to ?? ''),
         when: normalizeWhen((e as WfEdge).when),
+        input: normalizeJobInput((e as WfEdge).input),
+        offsets: normalizeOffsets((e as WfEdge).offsets),
+        bend: normalizeBend((e as WfEdge).bend),
       }))
     : undefined
-  const layout = f.layout && typeof f.layout === 'object' ? { ...f.layout } : undefined
+  const layout = f.layout && typeof f.layout === 'object' ? normalizeLayout(f.layout as Record<string, unknown>) : undefined
   if (!edges?.length && !layout) return undefined
   return { edges, layout }
+}
+
+function normalizeLayout(raw: Record<string, unknown>): WfLayout | undefined {
+  const out: WfLayout = {}
+  for (const [id, value] of Object.entries(raw)) {
+    if (!value || typeof value !== 'object') continue
+    const o = value as { x?: unknown; y?: unknown; w?: unknown; h?: unknown; r?: unknown; f?: unknown }
+    const x = Number(o.x)
+    const y = Number(o.y)
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue
+    const point: WfLayoutPoint = { x, y }
+    const w = Number(o.w)
+    const h = Number(o.h)
+    if (w > 0) point.w = w
+    if (h > 0) point.h = h
+    const r = normalizePortTurn(o.r)
+    if (r) point.r = r
+    if (o.f === true || o.f === 1 || o.f === 'true') point.f = true
+    out[id] = point
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+function normalizeBend(raw: unknown): { x: number; y: number } | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const o = raw as { x?: unknown; y?: unknown }
+  const x = Number(o.x)
+  const y = Number(o.y)
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined
+  return { x, y }
+}
+
+function normalizeOffsets(raw: unknown): [number, number, number] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined
+  const out: [number, number, number] = [0, 0, 0]
+  for (let i = 0; i < 3; i++) {
+    const n = Number(raw[i])
+    out[i] = Number.isFinite(n) ? n : 0
+  }
+  if (out[0] === 0 && out[1] === 0 && out[2] === 0) return undefined
+  return out
+}
+
+function normalizeJobInput(w: unknown): 'run' | 'release' | '' {
+  const s = String(w ?? '').toLowerCase()
+  if (s === 'run' || s === 'release') return s
+  return ''
 }
 
 function normalizeWhen(w: unknown): 'yes' | 'no' | '' {
@@ -168,27 +238,19 @@ function criteriaForYaml(raw: string | undefined): unknown | undefined {
   }
 }
 
-function canonicalStep(type: string, signal?: string): { type: string; signal?: string } {
-  const name = type.trim()
-  if (name === 'hold') return { type: 'hold', signal: signal?.trim() || 'resume' }
-  if (name === 'job') return { type: 'job', signal: signal?.trim() || undefined }
-  return { type: name }
+function canonicalStep(type: string): { type: string } {
+  return { type: type.trim() }
 }
 
 function normalizeStep(raw: unknown): WfStep {
-  const s = (raw ?? {}) as Partial<WfStep>
-  const kind = canonicalStep(
-    runnerStepType(s),
-    s.signal ? String(s.signal) : undefined,
-  )
+  const s = (raw ?? {}) as Partial<WfStep> & { signal?: string; assignees?: string }
+  const kind = canonicalStep(runnerStepType(s))
   const join = String(s.join ?? '').toLowerCase()
   return {
     id: String(s.id ?? ''),
     title: s.title ? String(s.title) : undefined,
     type: kind.type,
-    signal: kind.signal,
     to: s.to ? String(s.to) : undefined,
-    assignees: s.assignees ? String(s.assignees) : undefined,
     command: s.command ? String(s.command) : undefined,
     query: s.query ? String(s.query) : undefined,
     message: s.message ? String(s.message) : undefined,
@@ -230,10 +292,9 @@ function compact(w: Wf): Wf {
     record,
     flow,
     steps: w.steps.map((s) => {
-      const kind = canonicalStep(runnerStepType(s), s.signal)
+      const kind = canonicalStep(runnerStepType(s))
       const step: WfStep = { id: s.id.trim(), type: kind.type }
       if (s.title?.trim()) step.title = s.title.trim()
-      if (kind.signal) step.signal = kind.signal
       const namedJob = s.job?.trim()
       if (!namedJob) {
         if (s.to?.trim()) step.to = s.to.trim()
@@ -242,7 +303,6 @@ function compact(w: Wf): Wf {
         if (s.message?.trim()) step.message = s.message.trim()
         if (s.workflow?.trim()) step.workflow = s.workflow.trim()
       }
-      if (s.assignees?.trim()) step.assignees = s.assignees.trim()
       if (s.status?.trim()) step.status = s.status.trim()
       if (s.args && Object.keys(s.args).length > 0) step.args = s.args
       if (s.field?.trim()) step.field = s.field.trim()
@@ -269,19 +329,42 @@ function compactFlow(w: Wf): WfFlow | undefined {
     edges: edges?.map((e) => {
       const edge: WfEdge = { from: e.from, to: e.to }
       if (e.when === 'yes' || e.when === 'no') edge.when = e.when
+      if (e.input === 'run' || e.input === 'release') edge.input = e.input
+      if (e.offsets && e.offsets.some((n) => n !== 0)) edge.offsets = e.offsets
+      else if (e.bend) edge.bend = { x: e.bend.x, y: e.bend.y }
       return edge
     }),
-    layout,
+    layout: compactLayout(layout),
   }
+}
+
+function compactLayout(layout?: WfLayout): WfLayout | undefined {
+  if (!layout) return undefined
+  const out: WfLayout = {}
+  for (const [id, point] of Object.entries(layout)) {
+    const next: WfLayoutPoint = { x: point.x, y: point.y }
+    if (point.w && point.w > 0) next.w = point.w
+    if (point.h && point.h > 0) next.h = point.h
+    const r = normalizePortTurn(point.r)
+    if (r) next.r = r
+    if (point.f) next.f = true
+    out[id] = next
+  }
+  return Object.keys(out).length ? out : undefined
 }
 
 /** Default linear edges when flow is not stored in the spec. */
 export function resolvedEdges(w: Wf): WfEdge[] {
   if (w.flow?.edges?.length) return w.flow.edges
   if (w.steps.length === 0) return []
-  const edges: WfEdge[] = [{ from: TRIGGER_ID, to: w.steps[0].id }]
+  const edge = (from: string, to: string): WfEdge => {
+    const e: WfEdge = { from, to }
+    if (w.steps.find((s) => s.id === to)?.type === 'job') e.input = 'run'
+    return e
+  }
+  const edges: WfEdge[] = [edge(TRIGGER_ID, w.steps[0].id)]
   for (let i = 1; i < w.steps.length; i++) {
-    edges.push({ from: w.steps[i - 1].id, to: w.steps[i].id })
+    edges.push(edge(w.steps[i - 1].id, w.steps[i].id))
   }
   return edges
 }

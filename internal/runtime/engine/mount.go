@@ -166,7 +166,7 @@ func (a *App) mountCQRS(host *module.Host, spec appspec.AppSpec) error {
 	if !spec.HasCQRS() {
 		return nil
 	}
-	if err := registerCQRS(host, spec, a.models, a.handlersFor(host, spec)); err != nil {
+	if err := registerCQRS(host, spec, a.models, a.handlersFor(host, spec), a.base); err != nil {
 		return fmt.Errorf("%s cqrs: %w", a.opts.AppName, err)
 	}
 	return nil
@@ -237,8 +237,15 @@ func (a *App) handlersFor(host *module.Host, spec appspec.AppSpec) *handlerRegis
 			return d.dispatch(c, args, appName, KindQuery, name)
 		})
 	}
+	modelSet := map[string]struct{}{}
+	for _, m := range spec.Models {
+		modelSet[m.Name] = struct{}{}
+	}
 	for _, c := range spec.Commands {
 		if c.Create != "" || c.Update != "" || c.Delete != "" || reg.command(c.Name) != nil || inBase["c:"+c.Name] {
+			continue
+		}
+		if _, ok := c.PatchModel(modelSet); ok {
 			continue
 		}
 		name := c.Name

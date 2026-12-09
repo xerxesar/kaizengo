@@ -14,7 +14,7 @@ import (
 	"github.com/graphql-go/graphql"
 )
 
-func registerCQRS(host *module.Host, spec appspec.AppSpec, models *ModelRegistry, handlers *handlerRegistry) error {
+func registerCQRS(host *module.Host, spec appspec.AppSpec, models *ModelRegistry, handlers *handlerRegistry, code appspec.AppSpec) error {
 	clearAppOps(host, spec.Name)
 	objs := map[string]*graphql.Object{}
 	for _, m := range spec.Models {
@@ -100,9 +100,15 @@ func registerCQRS(host *module.Host, spec appspec.AppSpec, models *ModelRegistry
 	}
 
 	for _, c := range spec.Commands {
+		cmd := c
+		if handlers.command(c.Name) != nil {
+			if bc, ok := commandByName(code, c.Name); ok {
+				cmd = bc
+			}
+		}
 		fieldName := cqrsFieldName(spec.Name, c.Name)
 		resource := acl.CommandResource(spec.Name, fieldName)
-		field, err := buildCommandField(host, spec, models, handlers, objs, c, resource)
+		field, err := buildCommandField(host, spec, models, handlers, objs, cmd, resource)
 		if err != nil {
 			return err
 		}
@@ -234,6 +240,15 @@ func buildQueryField(
 	}, nil
 }
 
+func commandByName(spec appspec.AppSpec, name string) (appspec.CommandSpec, bool) {
+	for _, c := range spec.Commands {
+		if c.Name == name {
+			return c, true
+		}
+	}
+	return appspec.CommandSpec{}, false
+}
+
 func buildCommandField(
 	host *module.Host,
 	spec appspec.AppSpec,
@@ -243,6 +258,22 @@ func buildCommandField(
 	c appspec.CommandSpec,
 	resource string,
 ) (*graphql.Field, error) {
+	if fn := handlers.command(c.Name); fn != nil {
+		outType, err := cqrsReturnType(spec, objs, c.Returns, c.Args)
+		if err != nil {
+			return nil, fmt.Errorf("command %q: %w", c.Name, err)
+		}
+		return &graphql.Field{
+			Type: outType,
+			Args: fieldSpecsArgs(c.Args, true),
+			Resolve: opResolve(host, spec.Name, KindCommand, c.Name, resource, acl.ActExecute, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
+				return fn(HandlerCtx{
+					Context: ctx, OrgID: orgID, UserID: userID,
+					Models: models, Host: host, Spec: spec,
+				}, args)
+			}),
+		}, nil
+	}
 	if model := strings.TrimSpace(c.Create); model != "" {
 		obj := objs[model]
 		m, ok := modelByName(spec, model)
@@ -259,6 +290,9 @@ func buildCommandField(
 		}, nil
 	}
 	if model := strings.TrimSpace(c.Update); model != "" {
+		if len(c.Args) > 0 {
+			return buildCommandPatchField(host, spec, models, handlers, objs, c, resource, model)
+		}
 		obj := objs[model]
 		m, ok := modelByName(spec, model)
 		if !ok || obj == nil {
@@ -301,24 +335,77 @@ func buildCommandField(
 		}, nil
 	}
 
-	fn := handlers.command(c.Name)
-	if fn == nil {
-		return nil, fmt.Errorf("command %q: no create/update/delete shorthand and no Go handler registered", c.Name)
+	modelSet := map[string]struct{}{}
+	for _, m := range spec.Models {
+		modelSet[m.Name] = struct{}{}
+	}
+	if patchModel, ok := c.PatchModel(modelSet); ok {
+		return buildCommandPatchField(host, spec, models, handlers, objs, c, resource, patchModel)
+	}
+
+	return nil, fmt.Errorf("command %q: no create/update/delete shorthand and no Go handler registered", c.Name)
+}
+
+func buildCommandPatchField(
+	host *module.Host,
+	spec appspec.AppSpec,
+	models *ModelRegistry,
+	_ *handlerRegistry,
+	objs map[string]*graphql.Object,
+	c appspec.CommandSpec,
+	resource string,
+	modelName string,
+) (*graphql.Field, error) {
+	obj := objs[modelName]
+	if obj == nil {
+		return nil, fmt.Errorf("command %q: unknown model %q", c.Name, modelName)
 	}
 	outType, err := cqrsReturnType(spec, objs, c.Returns, c.Args)
 	if err != nil {
 		return nil, fmt.Errorf("command %q: %w", c.Name, err)
 	}
+	if outType == nil {
+		outType = obj
+	}
 	return &graphql.Field{
 		Type: outType,
 		Args: fieldSpecsArgs(c.Args, true),
 		Resolve: opResolve(host, spec.Name, KindCommand, c.Name, resource, acl.ActExecute, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
-			return fn(HandlerCtx{
-				Context: ctx, OrgID: orgID, UserID: userID,
-				Models: models, Host: host, Spec: spec,
-			}, args)
+			id := strings.TrimSpace(fmt.Sprint(args["id"]))
+			if id == "" {
+				return nil, fmt.Errorf("id is required")
+			}
+			if c.Criteria.Active() {
+				rec, err := models.Get(ctx, orgID, modelName, id)
+				if err != nil {
+					return nil, err
+				}
+				if err := enforceCommandCriteria(c.Criteria, rec, orgID, userID); err != nil {
+					return nil, err
+				}
+			}
+			fields := commandPatchFields(c.Args, args)
+			ctx = WithCommandPatch(WithInternalWrite(ctx))
+			return models.Update(ctx, orgID, modelName, id, fields)
 		}),
 	}, nil
+}
+
+func commandPatchFields(argSpecs []appspec.FieldSpec, args map[string]any) map[string]any {
+	fields := map[string]any{}
+	for _, f := range argSpecs {
+		if f.Name == "id" {
+			continue
+		}
+		if v, ok := args[f.Name]; ok && v != nil && fmt.Sprint(v) != "" {
+			fields[f.Name] = v
+			continue
+		}
+		if f.Default != nil {
+			fields[f.Name] = f.Default
+		}
+	}
+	return fields
 }
 
 func opResolve(host *module.Host, app, kind, name, resource, action string, fn OpFunc) graphql.FieldResolveFn {

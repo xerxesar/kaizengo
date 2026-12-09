@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -31,7 +32,7 @@ security:
 
 func testDomains() *Domains {
 	host := module.NewHost(nil, nil)
-	host.Loaded = []module.Manifest{{Name: "core"}}
+	host.Loaded = []module.Manifest{{Name: "home"}}
 	return NewDomains(host, module.NewRegistry(), nil)
 }
 
@@ -448,6 +449,128 @@ func TestAncestorIgnoresRebaseTips(t *testing.T) {
 	}
 	if !isPureCodeTip(&app.DomainRevision{Source: SourceCompiled}) || !isPureCodeTip(&app.DomainRevision{Layer: app.LayerBase}) {
 		t.Fatal("compiled and legacy base tips are pure code")
+	}
+}
+
+func TestProcureMain2ThreeWayConflictCount(t *testing.T) {
+	paths := []string{"/tmp/procure-anc.yaml", "/tmp/procure-tip.yaml", "/tmp/procure-code.yaml"}
+	for _, p := range paths {
+		if _, err := os.Stat(p); err != nil {
+			t.Skip("missing " + p + " (run kaizen domain show to create fixtures)")
+		}
+	}
+	load := func(p string) appspec.AppSpec {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := appspec.DecodeDocument(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	loadValid := func(p string) appspec.AppSpec {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := appspec.Parse(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	anc, ours := load(paths[0]), load(paths[1])
+	theirs := loadValid(paths[2])
+	got, err := appspec.MergeThreeWay(anc, ours, theirs, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Conflicts) == 0 {
+		t.Fatalf("expected conflicts between main2 tip and repo code, got 0")
+	}
+	found := false
+	for _, c := range got.Conflicts {
+		if strings.Contains(c.Path, "workflows.purchaseApproval") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing workflow conflict in %+v", got.Conflicts)
+	}
+}
+
+func TestResolvedRebaseTakesCodeOverInvalidTipWorkflow(t *testing.T) {
+	paths := []string{"/tmp/procure-anc.yaml", "/tmp/procure-tip.yaml", "/tmp/procure-code.yaml"}
+	for _, p := range paths {
+		if _, err := os.Stat(p); err != nil {
+			t.Skip("missing " + p)
+		}
+	}
+	decode := func(p string) appspec.AppSpec {
+		b, _ := os.ReadFile(p)
+		s, err := appspec.DecodeDocument(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	parse := func(p string) appspec.AppSpec {
+		b, _ := os.ReadFile(p)
+		s, err := appspec.Parse(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	anc, ours, theirs := decode(paths[0]), decode(paths[1]), parse(paths[2])
+	got, err := appspec.MergeThreeWayOpts(anc, ours, theirs, appspec.MergeOpts{
+		Resolve: map[string]string{"workflows.purchaseApproval": "theirs"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Conflicts) != 0 {
+		t.Fatalf("conflicts = %+v", got.Conflicts)
+	}
+	if err := got.Spec.Validate(); err != nil {
+		t.Fatalf("merged: %v", err)
+	}
+	wf := got.Spec.Workflows[0]
+	for _, w := range got.Spec.Workflows {
+		if w.Name == "purchaseApproval" {
+			wf = w
+		}
+	}
+	if wf.Steps[0].ID != "byAmount" {
+		t.Fatalf("workflow = %+v", wf.Steps)
+	}
+}
+
+func TestMergeUsesInvalidTipWithoutValidate(t *testing.T) {
+	seed := workflowSpec("seed")
+	// Tip hold step missing command: — valid YAML, invalid spec.
+	invalidTip := appspec.AppSpec{
+		Name: "demo", Title: "Demo", Summary: "s",
+		Workflows: []appspec.WorkflowSpec{{
+			Name:    "approve",
+			Trigger: appspec.WorkflowTriggerSpec{Command: "post"},
+			Steps: []appspec.WorkflowStepSpec{{
+				ID: "gate", Type: "hold", Message: "wait",
+			}},
+		}},
+	}
+	if err := invalidTip.Validate(); err == nil {
+		t.Fatal("expected invalid hold tip")
+	}
+	next := workflowSpec("seed-v2")
+	got, err := appspec.MergeThreeWay(seed, invalidTip, next, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Conflicts) != 1 || !strings.Contains(got.Conflicts[0].Path, "workflows.approve") {
+		t.Fatalf("conflicts = %+v", got.Conflicts)
 	}
 }
 

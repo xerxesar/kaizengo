@@ -48,7 +48,8 @@ func MarshalDomain(spec AppSpec) ([]byte, error) {
 	}
 	for _, c := range spec.Commands {
 		doc.Commands = append(doc.Commands, outCQRS{
-			Name: c.Name, Create: c.Create, Update: c.Update, Delete: c.Delete, Args: outFields(c.Args), Returns: c.Returns,
+			Name: c.Name, Create: c.Create, Update: c.Update, Delete: c.Delete,
+			Args: outFields(c.Args), Returns: c.Returns, Criteria: c.Criteria,
 		})
 	}
 	doc.Jobs = append([]JobSpec(nil), spec.Jobs...)
@@ -151,14 +152,15 @@ type outValidate struct {
 }
 
 type outCQRS struct {
-	Name    string     `yaml:"name"`
-	List    string     `yaml:"list,omitempty"`
-	Get     string     `yaml:"get,omitempty"`
-	Create  string     `yaml:"create,omitempty"`
-	Update  string     `yaml:"update,omitempty"`
-	Delete  string     `yaml:"delete,omitempty"`
-	Args    []outField `yaml:"args,omitempty"`
-	Returns string     `yaml:"returns,omitempty"`
+	Name     string             `yaml:"name"`
+	List     string             `yaml:"list,omitempty"`
+	Get      string             `yaml:"get,omitempty"`
+	Create   string             `yaml:"create,omitempty"`
+	Update   string             `yaml:"update,omitempty"`
+	Delete   string             `yaml:"delete,omitempty"`
+	Args     []outField         `yaml:"args,omitempty"`
+	Returns  string             `yaml:"returns,omitempty"`
+	Criteria WorkflowCriteria   `yaml:"criteria,omitempty"`
 }
 
 type outSecurity struct {

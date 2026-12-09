@@ -209,6 +209,9 @@ func (s *modelService) Create(ctx context.Context, orgID, authorID string, field
 	if v, ok := fields["id"].(string); ok && strings.TrimSpace(v) != "" {
 		id = strings.TrimSpace(v)
 	}
+	if err := s.assignCodeFields(ctx, orgID, fields); err != nil {
+		return nil, err
+	}
 	payload, err := s.normalizeFields(ctx, fields, true)
 	if err != nil {
 		return nil, err
@@ -380,8 +383,8 @@ func (s *modelService) normalizeFields(ctx context.Context, in map[string]any, r
 		if f.Computed() {
 			continue
 		}
-		if f.Readonly && !requireAll && !IsInternal(ctx) {
-			// Updates may not change readonly fields. System jobs may.
+		if f.Readonly && !requireAll && !IsInternal(ctx) && !AllowsCommandPatch(ctx) {
+			// Generic updates may not change readonly fields; named patch commands and system jobs may.
 			continue
 		}
 		v, ok := in[f.Name]

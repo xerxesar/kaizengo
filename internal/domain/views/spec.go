@@ -70,6 +70,17 @@ type ChartPreset struct {
 	Measure     string
 }
 
+// ViewAction is a command button on a list row or form action bar.
+type ViewAction struct {
+	ID       string
+	Label    string
+	LabelKey string
+	Command  string
+	Args     map[string]any
+	Domain   string
+	Variant  string
+}
+
 type View struct {
 	Name          string
 	Model         string
@@ -94,6 +105,7 @@ type View struct {
 	ItemForm string
 	// ItemOpen is how openForm presents: auto | inline | dialog | navigate.
 	ItemOpen string
+	Actions       []ViewAction
 	Groups        []ViewGroup
 	// Layout is the nested region tree for a screen view.
 	Layout *LayoutNode

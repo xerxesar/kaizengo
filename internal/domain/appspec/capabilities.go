@@ -14,6 +14,7 @@ var PlatformCapabilities = []string{
 	"platform.i18n",
 	"platform.time",
 	"platform.config",
+	"platform.shell",
 }
 
 func validateCapabilityNames(tag string, caps []string) error {

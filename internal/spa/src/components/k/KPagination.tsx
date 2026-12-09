@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { PaginationBar } from '@/components/ui/pagination-bar'
 import { cn } from '@/lib/utils'
 import { KEYMAP_ID_ATTR } from '@/lib/keymap/types'
 import {
@@ -143,19 +144,7 @@ export function KPagination(props: KPaginationProps) {
   const className = props.className ?? props.class
 
   return (
-    <div
-      className={cn(
-        'flex flex-wrap items-center justify-between gap-3 border border-[var(--kg-border)] bg-[var(--kg-surface)] px-3 py-2',
-        className,
-      )}
-      role="navigation"
-      aria-label="Pagination"
-    >
-      <p className="text-xs tabular-nums text-[var(--kg-text-muted)]">
-        {from}–{to} of {props.total}
-      </p>
-
-      <div className="flex flex-wrap items-center gap-2">
+    <PaginationBar summary={`${from}–${to} of ${props.total}`} className={className}>
         <Button
           type="button"
           size="sm"
@@ -261,7 +250,6 @@ export function KPagination(props: KPaginationProps) {
             </Select>
           )}
         </div>
-      </div>
-    </div>
+    </PaginationBar>
   )
 }

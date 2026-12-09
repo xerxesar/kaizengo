@@ -1,7 +1,7 @@
 {
-  "extends": "./core/spa/tsconfig.json",
+  "extends": "../internal/spa/tsconfig.json",
   "compilerOptions": {
     "types": []
   },
-  "include": ["**/views/**/*.tsx", "**/lib/**/*.tsx"]
+  "include": ["**/views/**/*.tsx", "**/ui/**/*.ts", "**/ui/**/*.tsx", "**/lib/**/*.tsx"]
 }

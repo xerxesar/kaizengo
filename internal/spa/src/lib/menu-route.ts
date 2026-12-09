@@ -8,16 +8,16 @@ export { isPlainLeftClick, wantsNewTab } from './nav-click'
 
 const APP_BASE = '/app'
 
-/** Default shell landing: Core app Home screen (`apps/core`). */
-export const HOME_APP = 'core'
+/** Default shell landing: Home app (`apps/home`). */
+export const HOME_APP = 'home'
 export const HOME_PAGE = 'home'
 
-/** Full browser path, e.g. `/app/core/home`. */
+/** Full browser path, e.g. `/app/home/home`. */
 export function homeAppPath(): string {
   return menuPagePath(HOME_APP, HOME_PAGE)
 }
 
-/** Path under the React Router basename (`/app`), e.g. `/core/home`. */
+/** Path under the React Router basename (`/app`), e.g. `/home/home`. */
 export function homeShellPath(): string {
   return `/${HOME_APP}/${HOME_PAGE}`
 }

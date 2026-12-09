@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"kaizengo/internal/runtime/engine"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/runtime/engine"
 )
 
 func TestConditionBranches(t *testing.T) {
@@ -125,11 +125,11 @@ func TestConditionYesSkipsHoldOnOtherBranch(t *testing.T) {
 			},
 		},
 		Steps: []appspec.WorkflowStepSpec{
-			{ID: "managers", Type: appspec.StepNotify, To: "role:manager", Message: "submitted"},
-			{ID: "hold", Type: appspec.StepHold, Signal: appspec.SignalApproval, Assignees: "role:manager"},
-			{ID: "after", Type: appspec.StepNotify, To: "role:manager", Message: "after"},
+			{ID: "managers", Type: appspec.StepNotify, To: "role:admin", Message: "submitted"},
+			{ID: "hold", Type: appspec.StepHold, Command: "approveRequest"},
+			{ID: "after", Type: appspec.StepNotify, To: "role:admin", Message: "after"},
 			{ID: "check", Type: appspec.StepCondition, Field: "$.input.amount", Op: "gte", Value: "100"},
-			{ID: "lalala", Type: appspec.StepNotify, To: "role:manager", Message: "LALALA"},
+			{ID: "lalala", Type: appspec.StepNotify, To: "role:admin", Message: "LALALA"},
 		},
 	}
 	rt.Bind(appspec.AppSpec{Name: "app", Workflows: []appspec.WorkflowSpec{spec}})
@@ -198,7 +198,7 @@ func TestJoinAnyIgnoresSkippedBranch(t *testing.T) {
 			{ID: "check", Type: appspec.StepCondition, Field: "$.input.amount", Op: "gte", Value: "100"},
 			{ID: "high", Type: appspec.StepNotify, To: "user:high", Message: "high"},
 			{ID: "low", Type: appspec.StepNotify, To: "user:low", Message: "low"},
-			{ID: "wait", Type: appspec.StepHold, Signal: appspec.SignalResume, Assignees: "user:u", Message: "Resume?"},
+			{ID: "wait", Type: appspec.StepHold, Command: "resume"},
 			{ID: "merge", Type: appspec.StepNotify, To: "user:done", Message: "done", Join: appspec.JoinAny},
 		},
 	}
@@ -238,5 +238,62 @@ func TestJoinAnyIgnoresSkippedBranch(t *testing.T) {
 		if n.Message == "done" {
 			t.Fatalf("merge ran before resume: %+v", notes)
 		}
+	}
+}
+
+func TestRunKeepsWorkflowGraphAfterRebind(t *testing.T) {
+	rt := New(NewMemoryStore(), &fakeInvoke{})
+	branchFlow := func(lowID, highID string) appspec.WorkflowSpec {
+		return appspec.WorkflowSpec{
+			Name:    "branch",
+			Trigger: appspec.WorkflowTriggerSpec{Command: "go"},
+			Flow: appspec.WorkflowFlowSpec{
+				Edges: []appspec.WorkflowEdgeSpec{
+					{From: appspec.TriggerNode, To: "check"},
+					{From: "check", To: highID, When: appspec.EdgeWhenYes},
+					{From: "check", To: lowID, When: appspec.EdgeWhenNo},
+				},
+			},
+			Steps: []appspec.WorkflowStepSpec{
+				{ID: "check", Type: appspec.StepCondition, Field: "$.input.amount", Op: "gte", Value: "100"},
+				{ID: lowID, Type: appspec.StepNotify, To: "user:low"},
+				{ID: highID, Type: appspec.StepNotify, To: "user:high"},
+			},
+		}
+	}
+	rt.Bind(appspec.AppSpec{Name: "app", Workflows: []appspec.WorkflowSpec{branchFlow("low", "high")}})
+	rt.onCommand(context.Background(), engine.CommandDone{
+		OrgID: "org", UserID: "u", App: "app", Name: "go",
+		Result: map[string]any{"amount": 50},
+	})
+	if err := rt.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	runs, err := rt.Runs(context.Background(), "org")
+	if err != nil || len(runs) != 1 {
+		t.Fatalf("runs %v err %v", runs, err)
+	}
+	runID := runs[0].ID
+
+	rt.Bind(appspec.AppSpec{Name: "app", Workflows: []appspec.WorkflowSpec{branchFlow("lowV2", "highV2")}})
+	if err := rt.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	run, steps, err := rt.Run(context.Background(), runID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.Status != RunSucceeded {
+		t.Fatalf("status %s", run.Status)
+	}
+	byKey := map[string]string{}
+	for _, st := range steps {
+		byKey[st.Key] = st.Status
+	}
+	if byKey["low"] != StepSucceeded || byKey["high"] != StepSkipped {
+		t.Fatalf("run should follow snapshotted graph, got %+v def steps %d", byKey, len(run.Definition.Steps))
+	}
+	if _, ok := byKey["lowV2"]; ok {
+		t.Fatal("rebound workflow steps should not affect an in-flight run")
 	}
 }

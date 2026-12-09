@@ -2,7 +2,7 @@ name: hellospec
 title: HelloSpec
 summary: Spec-driven greetings demo (sdk/engine) — also an ACL example (own-record rules + field deny)
 depends:
-  - core
+  - home
   - identity
   - auth
   - permissions

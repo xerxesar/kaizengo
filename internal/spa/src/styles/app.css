@@ -557,23 +557,3 @@ main {
   line-height: 1.35;
 }
 
-.react-flow__controls {
-  overflow: hidden;
-  border: 1px solid var(--kg-border);
-  border-radius: var(--kg-radius);
-  box-shadow: var(--kg-shadow);
-}
-
-.react-flow__controls-button {
-  background: var(--kg-surface);
-  border-bottom: 1px solid var(--kg-border);
-  fill: var(--kg-text);
-}
-
-.react-flow__controls-button:hover {
-  background: var(--kg-surface-hover);
-}
-
-.react-flow__minimap {
-  background: var(--kg-surface);
-}

@@ -21,7 +21,7 @@ func (a *App) Manifest() module.Manifest {
 		Name:        "{{.Name}}",
 		Version:     "0.1.0",
 		Summary:     "{{.Summary}}",
-		Depends:     []string{"core"},
+		Depends:     []string{"home"},
 		Installable: true,
 	}
 }
