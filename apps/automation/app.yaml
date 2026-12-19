@@ -108,107 +108,120 @@ commands:
       - { name: id, type: string, required: true }
     returns: job_run
 
-views:
+pageComponents:
+  - id: runs_list
+    kind: collection
+    model: run
+    labelKey: workflow.runs.title
+    defaultView: table
+    views: [table, kanban]
+    groupBy: [status, app]
+    itemForm: runs_form
+    itemOpen: dialog
+    view:
+      col:
+        - { field: workflow, width: 2fr }
+        - { field: app }
+        - { field: status, width: 9rem, widget: status }
+        - { field: contextLinks, width: 12rem, widget: contextRecords }
+        - { field: error }
+        - { field: createdAt, width: 11rem }
+  - id: runs_form
+    kind: form
+    model: run
+    actions:
+      - id: dismiss
+        labelKey: workflow.runs.dismiss
+        command: dismissRun
+        variant: danger
+        args:
+          id: $.record.id
+    view:
+      col:
+        - group:
+            labelKey: workflow.runs.title
+            col:
+              - html:
+                  tag: div
+                  columns: 2
+                  children:
+                    - { field: workflow }
+                    - { field: app }
+                    - { field: definitionRevision }
+                    - { field: status, span: 2, widget: status }
+                    - { field: createdAt }
+                    - { field: error, span: 2, widget: textarea }
+        - group:
+            labelKey: workflow.runs.steps
+            col:
+              - { field: stepsSummary, span: 2, widget: textarea }
+        - group:
+            labelKey: workflow.runs.notifications
+            col:
+              - { field: notificationsSummary, span: 2, widget: textarea }
+        - group:
+            labelKey: workflow.runs.context
+            col:
+              - { field: contextLinks, span: 2, widget: contextRecords }
+  - id: job_runs_list
+    kind: collection
+    model: job_run
+    labelKey: workflow.jobs.runs
+    defaultView: table
+    views: [table]
+    groupBy: [status, app]
+    itemForm: job_runs_form
+    itemOpen: dialog
+    view:
+      col:
+        - { field: job, width: 2fr }
+        - { field: app }
+        - { field: status, width: 9rem, widget: status }
+        - { field: error }
+        - { field: scheduledFor, width: 11rem }
+        - { field: manual, width: 6rem }
+  - id: job_runs_form
+    kind: form
+    model: job_run
+    actions:
+      - id: dismiss
+        labelKey: workflow.jobs.dismiss
+        command: dismissJobRun
+        variant: danger
+        args:
+          id: $.record.id
+        domain:
+          - [status, in, [running, failed]]
+    view:
+      col:
+        - group:
+            labelKey: workflow.jobs.runs
+            col:
+              - html:
+                  tag: div
+                  columns: 2
+                  children:
+                    - { field: job }
+                    - { field: app }
+                    - { field: status, span: 2, widget: status }
+                    - { field: scheduledFor }
+                    - { field: manual }
+                    - { field: createdAt }
+                    - { field: error, span: 2, widget: textarea }
+
+pages:
   - name: Runs
     path: views/Runs.page.tsx
-    layout:
-      direction: column
-      items:
-        - { component: list }
-    components:
-      - id: list
-        kind: collection
-        model: run
-        labelKey: workflow.runs.title
-        defaultView: table
-        views: [table, kanban]
-        groupBy: [status, app]
-        itemForm: form
-        itemOpen: dialog
-        columns:
-          - { field: workflow, width: 2fr, order: 1 }
-          - { field: app, order: 2 }
-          - { field: status, width: 9rem, widget: status, order: 3 }
-          - { field: contextLinks, width: 12rem, widget: contextRecords, order: 4 }
-          - { field: error, order: 5 }
-          - { field: createdAt, width: 11rem, order: 6 }
-      - id: form
-        kind: form
-        model: run
-        actions:
-          - id: dismiss
-            labelKey: workflow.runs.dismiss
-            command: dismissRun
-            variant: danger
-            args:
-              id: $.record.id
-        groups:
-          - labelKey: workflow.runs.title
-            columns: 2
-            fields:
-              - { field: workflow, order: 1 }
-              - { field: app, order: 2 }
-              - { field: definitionRevision, order: 3 }
-              - { field: status, span: 2, widget: status, order: 4 }
-              - { field: createdAt, order: 5 }
-              - { field: error, span: 2, widget: textarea, order: 5 }
-          - labelKey: workflow.runs.steps
-            fields:
-              - { field: stepsSummary, span: 2, widget: textarea, order: 1 }
-          - labelKey: workflow.runs.notifications
-            fields:
-              - { field: notificationsSummary, span: 2, widget: textarea, order: 1 }
-          - labelKey: workflow.runs.context
-            fields:
-              - { field: contextLinks, span: 2, widget: contextRecords, order: 1 }
+    view:
+      col:
+        - component: runs_list
   - name: Definitions
     path: views/Definitions.page.tsx
   - name: JobRuns
     path: views/JobRuns.page.tsx
-    layout:
-      direction: column
-      items:
-        - { component: list }
-    components:
-      - id: list
-        kind: collection
-        model: job_run
-        labelKey: workflow.jobs.runs
-        defaultView: table
-        views: [table]
-        groupBy: [status, app]
-        itemForm: form
-        itemOpen: dialog
-        columns:
-          - { field: job, width: 2fr, order: 1 }
-          - { field: app, order: 2 }
-          - { field: status, width: 9rem, widget: status, order: 3 }
-          - { field: error, order: 4 }
-          - { field: scheduledFor, width: 11rem, order: 5 }
-          - { field: manual, width: 6rem, order: 6 }
-      - id: form
-        kind: form
-        model: job_run
-        actions:
-          - id: dismiss
-            labelKey: workflow.jobs.dismiss
-            command: dismissJobRun
-            variant: danger
-            args:
-              id: $.record.id
-            domain:
-              - [status, in, [running, failed]]
-        groups:
-          - labelKey: workflow.jobs.runs
-            columns: 2
-            fields:
-              - { field: job, order: 1 }
-              - { field: app, order: 2 }
-              - { field: status, span: 2, widget: status, order: 3 }
-              - { field: scheduledFor, order: 4 }
-              - { field: manual, order: 5 }
-              - { field: createdAt, order: 6 }
-              - { field: error, span: 2, widget: textarea, order: 7 }
+    view:
+      col:
+        - component: job_runs_list
   - name: JobDefinitions
     path: views/JobDefinitions.page.tsx
 

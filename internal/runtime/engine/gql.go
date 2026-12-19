@@ -600,6 +600,29 @@ func newViewType(name string) *graphql.Object {
 			"measure":     &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
 		},
 	})
+	formItemType := newFormItemGraphQLType(name + "FormItem")
+	relationGroupType := graphql.NewObject(graphql.ObjectConfig{
+		Name: name + "RelationGroup",
+		Fields: graphql.Fields{
+			"id":          &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"label":       &graphql.Field{Type: graphql.String},
+			"labelKey":    &graphql.Field{Type: graphql.String},
+			"field":       &graphql.Field{Type: graphql.String},
+			"kind":        &graphql.Field{Type: graphql.String},
+			"targetApp":   &graphql.Field{Type: graphql.String},
+			"targetModel": &graphql.Field{Type: graphql.String},
+			"listQuery":   &graphql.Field{Type: graphql.String},
+			"getQuery":    &graphql.Field{Type: graphql.String},
+			"domain":      &graphql.Field{Type: graphql.String},
+			"parentLink":  &graphql.Field{Type: graphql.String},
+			"labelField":  &graphql.Field{Type: graphql.String},
+			"itemForm":    &graphql.Field{Type: graphql.String},
+			"itemList":    &graphql.Field{Type: graphql.String},
+			"itemOpen":    &graphql.Field{Type: graphql.String},
+			"openMode":    &graphql.Field{Type: graphql.String},
+			"defaultOpen": &graphql.Field{Type: graphql.Boolean},
+		},
+	})
 	groupType := graphql.NewObject(graphql.ObjectConfig{
 		Name: name + "Group",
 		Fields: graphql.Fields{
@@ -608,6 +631,26 @@ func newViewType(name string) *graphql.Object {
 			"labelKey": &graphql.Field{Type: graphql.String},
 			"columns":  &graphql.Field{Type: graphql.Int},
 			"order":    &graphql.Field{Type: graphql.Int},
+			"layout": &graphql.Field{
+				Type: graphql.String,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					v := strings.TrimSpace(p.Source.(views.ViewGroup).Layout)
+					if v == "" {
+						return nil, nil
+					}
+					return v, nil
+				},
+			},
+			"items": &graphql.Field{
+				Type: graphql.NewList(graphql.NewNonNull(formItemType)),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					src := p.Source.(views.ViewGroup).Items
+					if len(src) == 0 {
+						return nil, nil
+					}
+					return src, nil
+				},
+			},
 		},
 	})
 	actionType := graphql.NewObject(graphql.ObjectConfig{
@@ -685,6 +728,16 @@ func newViewType(name string) *graphql.Object {
 					return p.Source.(views.View).Groups, nil
 				},
 			},
+			"relationGroups": &graphql.Field{
+				Type: graphql.NewList(graphql.NewNonNull(relationGroupType)),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					src := p.Source.(views.View).RelationGroups
+					if len(src) == 0 {
+						return nil, nil
+					}
+					return src, nil
+				},
+			},
 			"defaultView": &graphql.Field{
 				Type: graphql.String,
 				Resolve: func(p graphql.ResolveParams) (any, error) {
@@ -719,6 +772,18 @@ func newViewType(name string) *graphql.Object {
 				Type: graphql.String,
 				Resolve: func(p graphql.ResolveParams) (any, error) {
 					return p.Source.(views.View).ItemOpen, nil
+				},
+			},
+			"parentLink": &graphql.Field{
+				Type: graphql.String,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(views.View).ParentLink, nil
+				},
+			},
+			"linesAddRow": &graphql.Field{
+				Type: graphql.String,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(views.View).LinesAddRow, nil
 				},
 			},
 			"actions": &graphql.Field{
@@ -796,6 +861,126 @@ func newViewType(name string) *graphql.Object {
 			},
 		},
 	})
+}
+
+func newFormItemGraphQLType(name string) *graphql.Object {
+	t := graphql.NewObject(graphql.ObjectConfig{Name: name, Fields: graphql.Fields{}})
+	t.AddFieldConfig("kind", &graphql.Field{
+		Type: graphql.NewNonNull(graphql.String),
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return p.Source.(views.FormItem).Kind, nil
+		},
+	})
+	t.AddFieldConfig("fieldKey", &graphql.Field{
+		Type: graphql.String,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return p.Source.(views.FormItem).FieldKey, nil
+		},
+	})
+	t.AddFieldConfig("label", &graphql.Field{
+		Type: graphql.String,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return p.Source.(views.FormItem).Label, nil
+		},
+	})
+	t.AddFieldConfig("labelKey", &graphql.Field{
+		Type: graphql.String,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return p.Source.(views.FormItem).LabelKey, nil
+		},
+	})
+	t.AddFieldConfig("html", &graphql.Field{
+		Type: graphql.String,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return p.Source.(views.FormItem).HTML, nil
+		},
+	})
+	t.AddFieldConfig("tag", &graphql.Field{
+		Type: graphql.String,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return p.Source.(views.FormItem).Tag, nil
+		},
+	})
+	t.AddFieldConfig("class", &graphql.Field{
+		Type: graphql.String,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return p.Source.(views.FormItem).Class, nil
+		},
+	})
+	t.AddFieldConfig("span", &graphql.Field{
+		Type: graphql.String,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			src := p.Source.(views.FormItem)
+			if src.SpanTrack != "" {
+				return src.SpanTrack, nil
+			}
+			if src.Span == 0 {
+				return nil, nil
+			}
+			return fmt.Sprint(src.Span), nil
+		},
+	})
+	t.AddFieldConfig("order", &graphql.Field{
+		Type: graphql.Int,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			v := p.Source.(views.FormItem).Order
+			if v == 0 {
+				return nil, nil
+			}
+			return v, nil
+		},
+	})
+	t.AddFieldConfig("columns", &graphql.Field{
+		Type: graphql.Int,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			v := p.Source.(views.FormItem).Columns
+			if v == 0 {
+				return nil, nil
+			}
+			return v, nil
+		},
+	})
+	t.AddFieldConfig("children", &graphql.Field{
+		Type: graphql.NewList(graphql.NewNonNull(t)),
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			src := p.Source.(views.FormItem).Children
+			if len(src) == 0 {
+				return nil, nil
+			}
+			return src, nil
+		},
+	})
+	t.AddFieldConfig("component", &graphql.Field{
+		Type: graphql.String,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return p.Source.(views.FormItem).Component, nil
+		},
+	})
+	t.AddFieldConfig("use", &graphql.Field{
+		Type: graphql.String,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return p.Source.(views.FormItem).Use, nil
+		},
+	})
+	t.AddFieldConfig("componentApp", &graphql.Field{
+		Type: graphql.String,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return p.Source.(views.FormItem).ComponentApp, nil
+		},
+	})
+	t.AddFieldConfig("componentView", &graphql.Field{
+		Type: graphql.String,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return p.Source.(views.FormItem).ComponentView, nil
+		},
+	})
+	t.AddFieldConfig("parentLink", &graphql.Field{
+		Type: graphql.String,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return p.Source.(views.FormItem).ParentLink, nil
+		},
+	})
+	return t
 }
 
 func newMenuType(name string) *graphql.Object {

@@ -28,20 +28,42 @@ export function withRecordParam(path: string, modelRef: string, id: string): str
   return `${before}${join}${RECORD_PARAM}=${encodeURIComponent(encoded)}${after}`
 }
 
-/** Read and strip `kgRecord` from the current URL. */
-export function takeRecordFromUrl(): Record<string, string> {
+/** Read `kgRecord` from the current URL without changing history. */
+export function readRecordFromUrl(): Record<string, string> {
   if (typeof window === 'undefined') return {}
   try {
-    const url = new URL(window.location.href)
-    const parsed = parseRecordParam(url.searchParams.get(RECORD_PARAM))
+    const parsed = parseRecordParam(new URL(window.location.href).searchParams.get(RECORD_PARAM))
     if (!parsed) return {}
-    url.searchParams.delete(RECORD_PARAM)
-    const next = url.pathname + url.search + url.hash
-    history.replaceState(history.state, '', next)
     return { [parsed.modelRef]: parsed.id }
   } catch {
     return {}
   }
+}
+
+/** Keep `kgRecord` in the address bar so reloads reopen the same row. */
+export function syncRecordInUrl(modelRef: string, id: string): void {
+  if (typeof window === 'undefined') return
+  try {
+    const url = new URL(window.location.href)
+    const recordId = id.trim()
+    if (!modelRef.trim() || !recordId) {
+      url.searchParams.delete(RECORD_PARAM)
+    } else {
+      url.searchParams.set(RECORD_PARAM, encodeRecordParam(modelRef, recordId))
+    }
+    const next = url.pathname + url.search + url.hash
+    const current = window.location.pathname + window.location.search + window.location.hash
+    if (next !== current) {
+      history.replaceState(history.state, '', next)
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+/** @deprecated prefer {@link readRecordFromUrl} — selection stays in the URL via {@link syncRecordInUrl}. */
+export function takeRecordFromUrl(): Record<string, string> {
+  return readRecordFromUrl()
 }
 
 export type QueuedOpenRecord = {
@@ -50,8 +72,18 @@ export type QueuedOpenRecord = {
   formView?: string
 }
 
+export type QueueOpenRecordOptions = {
+  /** Dispatch `kaizengo:open-record` for same-screen forms (default true). */
+  notify?: boolean
+}
+
 /** Remember a record so the next screen's form opens it after navigation. */
-export function queueOpenRecord(modelRef: string, id: string, formView?: string) {
+export function queueOpenRecord(
+  modelRef: string,
+  id: string,
+  formView?: string,
+  options?: QueueOpenRecordOptions,
+) {
   const model = modelRef.trim()
   const recordId = id.trim()
   if (!model || !recordId) return
@@ -62,6 +94,7 @@ export function queueOpenRecord(modelRef: string, id: string, formView?: string)
   } catch {
     /* ignore private-mode storage failures */
   }
+  if (options?.notify === false) return
   window.dispatchEvent(
     new CustomEvent('kaizengo:open-record', { detail: payload }),
   )

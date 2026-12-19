@@ -408,7 +408,7 @@ func stringishFields(model appspec.ModelSpec) []string {
 	out := []string{}
 	for _, f := range model.Fields {
 		switch f.CanonicalType() {
-		case appspec.TypeString, appspec.TypeText, appspec.TypeEnum:
+		case appspec.TypeString, appspec.TypeText, appspec.TypeEnum, appspec.TypeCode:
 			out = append(out, f.Name)
 		}
 	}

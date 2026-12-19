@@ -191,13 +191,18 @@ views:
   - name: TaskForm
     kind: form
     model: task
-    groups:
-      - label: Details
-        columns: 2
-        fields:
-          - field: title
-            span: 2
-            widget: textarea
+    view:
+      col:
+        - group:
+            label: Details
+            col:
+              - html:
+                  tag: div
+                  columns: 2
+                  children:
+                    - field: title
+                      span: 2
+                      widget: textarea
 menus:
   - id: board
     label: Board
@@ -212,7 +217,11 @@ menus:
 	if spec.Models[0].Indexes[0].Method != "btree" || spec.Models[0].Indexes[0].Name == "" {
 		t.Fatalf("index defaults: %+v", spec.Models[0].Indexes[0])
 	}
-	if len(spec.Views) != 2 || spec.Views[0].Columns[0].Order != 2 || spec.Menus[0].View != "TaskBoard" {
+	if len(spec.Views) != 2 || spec.Menus[0].View != "TaskBoard" {
 		t.Fatalf("views: %+v menus: %+v", spec.Views, spec.Menus)
+	}
+	cols := spec.Views[0].Components[0].EffectiveColumns()
+	if len(cols) < 1 || cols[0].Field != "note" || cols[0].Order != 2 {
+		t.Fatalf("columns: %+v", cols)
 	}
 }

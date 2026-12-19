@@ -53,6 +53,7 @@ export interface LayoutBox {
   componentId?: string;
   size?: string;
   span?: number;
+  resizable?: boolean;
   items: LayoutBox[];
   range: Range;
   directionRange?: Range;
@@ -90,7 +91,7 @@ export interface SpecTree {
 }
 
 const KINDS = new Set(["collection", "table", "kanban", "chart", "form"]);
-const MODES = new Set(["table", "kanban", "chart", "pivot"]);
+const MODES = new Set(["table", "kanban", "chart", "pivot", "simple"]);
 const ALIGNS = new Set(["left", "center", "right"]);
 const SIZE_RE = /^(?:auto|\d+(?:\.\d+)?(?:fr|%|px|rem|em|vw|vh))$/;
 const BUILTIN = new Set(["id", "orgId", "authorId", "createdAt", "updatedAt", "deleted"]);
@@ -222,12 +223,17 @@ function parseViews(
       });
     }
     const own = parseComponentBody(item, scalarString(mapGet(item, "model")) ?? "", models, includes, issues);
-    const layoutNode = mapGet(item, "layout");
-    const raw = layoutNode == null ? { direction: "column" as const, items: [], range: nameRange } : parseLayout(layoutNode, issues);
+    const layoutNode = mapGet(item, "view") ?? mapGet(item, "layout");
+    const raw = layoutNode == null ? { direction: "column" as const, items: [], range: nameRange } : parseScreenLayout(layoutNode, issues);
     if (components.length) {
       layoutIssues(raw, new Set(components.map((c) => c.id).filter(Boolean)), new Set(), issues);
     }
-    const screens = components.length ? components : own.kind || own.columns.length || own.groups.length ? [synthetic(name, nameRange, own)] : [];
+    const screens =
+      components.length || own.kind || own.columns.length || own.groups.length || mapGet(item, "view")
+        ? components.length
+          ? components
+          : [synthetic(name, nameRange, own)]
+        : [];
     views.push({
       name,
       path: scalarString(pathNode),
@@ -338,7 +344,7 @@ function parseComponentBody(
     modes,
     groupBy,
     columns: parseFields(mapGet(item, "columns"), known, issues),
-    groups: parseGroups(mapGet(item, "groups"), known, issues),
+    groups: parseFormViewGroups(mapGet(item, "view"), known, issues),
     filters: parseFilters(mapGet(item, "filters")),
   };
 }
@@ -399,24 +405,62 @@ function parseFields(node: unknown, known: Set<string> | undefined, issues: Spec
   return byOrder(fields);
 }
 
-function parseGroups(node: unknown, known: Set<string> | undefined, issues: SpecIssue[]): GroupBox[] {
-  if (!isSeq(node)) return [];
+function parseFormViewGroups(viewNode: unknown, known: Set<string> | undefined, issues: SpecIssue[]): GroupBox[] {
+  if (!isMap(viewNode)) return [];
+  const root = mapGet(viewNode, "col") ?? mapGet(viewNode, "row");
+  if (!isSeq(root)) return [];
   const groups: GroupBox[] = [];
-  for (const item of node.items) {
-    if (!isMap(item)) continue;
-    const label = scalarString(mapGet(item, "label")) || scalarString(mapGet(item, "labelKey")) || "";
-    const labelNode = mapGet(item, "label") ?? mapGet(item, "labelKey");
-    if (!label) issues.push({ message: "Group requires label or labelKey", range: rangeOf(item), severity: "warning" });
-    const columns = num(mapGet(item, "columns")) ?? 0;
-    if (columns < 0) issues.push({ message: "Invalid columns", range: rangeOf(item), severity: "warning" });
-    groups.push({
-      label,
-      columns: columns > 0 ? columns : 1,
-      fields: parseFields(mapGet(item, "fields"), known, issues),
-      range: isScalar(labelNode) ? valueRange(labelNode) : rangeOf(item),
-    });
+  for (const entry of root.items) {
+    if (!isMap(entry)) continue;
+    const groupNode = mapGet(entry, "group");
+    if (groupNode == null) continue;
+    const parsed = parseFormViewGroupNode(groupNode, known, issues);
+    if (parsed) groups.push(parsed);
   }
   return groups;
+}
+
+function parseFormViewGroupNode(groupNode: unknown, known: Set<string> | undefined, issues: SpecIssue[]): GroupBox | null {
+  const range = rangeOf(groupNode);
+  let label = "";
+  let labelRange = range;
+  let columns = 2;
+  let fields: FieldBox[] = [];
+
+  const takeFields = (node: unknown, cols?: number | null) => {
+    if (!isSeq(node)) return;
+    const parsed = parseFields(node, known, issues);
+    if (parsed.length) fields = parsed;
+    if (cols != null && cols > 0) columns = cols;
+  };
+
+  if (isSeq(groupNode)) {
+    for (const child of groupNode.items) {
+      if (!isMap(child)) continue;
+      const labelNode = mapGet(child, "labelKey") ?? mapGet(child, "label");
+      if (labelNode != null) {
+        label = scalarString(mapGet(child, "labelKey")) ?? scalarString(mapGet(child, "label")) ?? "";
+        if (isScalar(labelNode)) labelRange = valueRange(labelNode);
+      }
+      const html = mapGet(child, "html");
+      if (isMap(html)) {
+        takeFields(mapGet(html, "children"), num(mapGet(html, "columns")));
+      }
+      if (mapGet(child, "col")) takeFields(mapGet(child, "col"), 1);
+      if (mapGet(child, "field")) fields.push(...parseFields({ items: [child] } as import("yaml").YAMLSeq, known, issues));
+    }
+  } else if (isMap(groupNode)) {
+    const labelNode = mapGet(groupNode, "labelKey") ?? mapGet(groupNode, "label");
+    label = scalarString(mapGet(groupNode, "labelKey")) ?? scalarString(mapGet(groupNode, "label")) ?? "";
+    if (isScalar(labelNode)) labelRange = valueRange(labelNode);
+    const html = mapGet(groupNode, "html");
+    if (isMap(html)) takeFields(mapGet(html, "children"), num(mapGet(html, "columns")));
+    if (mapGet(groupNode, "col")) takeFields(mapGet(groupNode, "col"), 1);
+    if (mapGet(groupNode, "fields")) takeFields(mapGet(groupNode, "fields"), num(mapGet(groupNode, "columns")) ?? 2);
+  }
+
+  if (!label && !fields.length) return null;
+  return { label, columns: columns > 0 ? columns : 1, fields, range: labelRange };
 }
 
 function parseFilters(node: unknown): FilterBox[] {
@@ -430,6 +474,38 @@ function parseFilters(node: unknown): FilterBox[] {
     filters.push({ id, range: isScalar(idNode) ? valueRange(idNode) : rangeOf(item) });
   }
   return filters;
+}
+
+function parseScreenLayout(node: unknown, issues: SpecIssue[]): LayoutBox {
+  if (isMap(node)) {
+    const row = mapGet(node, "row");
+    const col = mapGet(node, "col");
+    if (row ?? col) {
+      const dir = row ? "row" : "column";
+      const region = (row ?? col)!;
+      if (isSeq(region)) {
+        return {
+          direction: dir,
+          items: region.items.map((child) => parseScreenLayout(child, issues)),
+          range: rangeOf(node),
+          directionRange: rangeOf(node),
+        };
+      }
+      if (isMap(region)) {
+        const resizable = scalarString(mapGet(region, "resizable")) === "true";
+        const itemsNode = mapGet(region, "items");
+        const items = isSeq(itemsNode) ? itemsNode.items.map((child) => parseScreenLayout(child, issues)) : [];
+        return {
+          direction: dir,
+          items,
+          range: rangeOf(node),
+          directionRange: rangeOf(node),
+          ...(resizable ? { resizable: true } : {}),
+        };
+      }
+    }
+  }
+  return parseLayout(node, issues);
 }
 
 function parseLayout(node: unknown, issues: SpecIssue[]): LayoutBox {

@@ -1,6 +1,6 @@
 /** Display labels for spec field keys (`topicId` → Topic, `updatedAt` → Updated At). */
-export function humanizeLabel(raw: string): string {
-  let s = raw.trim()
+export function humanizeLabel(raw: string | null | undefined): string {
+  let s = String(raw ?? '').trim()
   if (!s) return s
   s = s.replace(/[_-]+/g, ' ')
   s = s.replace(/([a-z0-9])([A-Z])/g, '$1 $2')

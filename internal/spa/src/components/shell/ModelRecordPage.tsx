@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { KAppStatus, KCollection, KForm, KTable } from '@/k'
-import { ScreenLayout, SpecScreen, buildItemClickFromSpec } from '@/lib/page-view'
+import { SpecLayout, SpecScreen, buildItemClickFromSpec } from '@/lib/page-view'
 import type { KCollectionView } from '@/components/k/KCollection'
 import { Progress } from '@/components/ui/progress'
 import { getMenuContext } from '@/lib/layout-context'
@@ -64,12 +64,11 @@ function SpecView(props: { app: string; name: string }) {
     )
   }
   if (view.kind === 'screen' && view.layout) {
-  // Prefer SpecScreen for single-component screens so itemClick/itemForm from spec apply.
     const componentIds = view.components ?? []
     if (componentIds.length === 1) {
       return <SpecScreen id={componentIds[0]} />
     }
-    return <ScreenLayout layout={view.layout} />
+    return <SpecLayout />
   }
   const modelRef = `${props.app}.${view.model}`
   if (view.kind === 'form') {

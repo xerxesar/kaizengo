@@ -12,6 +12,12 @@ func DevMode() bool {
 	return v == "1" || strings.EqualFold(v, "true")
 }
 
+// DevAutoReload is true when KaizenGo_DEV_AUTO_RELOAD is set (make dev DEV_AUTO_RELOAD=1).
+func DevAutoReload() bool {
+	v := strings.TrimSpace(os.Getenv("KaizenGo_DEV_AUTO_RELOAD"))
+	return v == "1" || strings.EqualFold(v, "true")
+}
+
 // DevReloadSSE holds until the client disconnects (server restart → browser reload).
 func DevReloadSSE(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/event-stream")
@@ -26,7 +32,8 @@ func DevReloadSSE(w http.ResponseWriter, r *http.Request) {
 	<-r.Context().Done()
 }
 
-const devReloadScript = `<script>
+// DevReloadScript is injected into the shell HTML when DevAutoReload is enabled.
+const DevReloadScript = `<script>
 (() => {
   const es = new EventSource('/__kaizengo_dev/reload-sse');
   es.onerror = () => {

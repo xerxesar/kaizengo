@@ -31,7 +31,9 @@ type AppSpec struct {
 	Commands         []CommandSpec
 	Jobs             []JobSpec
 	Workflows        []WorkflowSpec
-	Views            []ViewSpec // yaml views: (path and/or layout) plus discovered pages
+	Pages            []PageSpec            // yaml pages: screen chrome + component slots
+	PageComponents   []PageComponentSpec   // yaml pageComponents: reusable collection/form widgets
+	Views            []ViewSpec            // expanded from pages (runtime / validation)
 	Locales          []LocaleSpec
 	Extends          []ExtendSpec
 	Exports          ExportSpec
@@ -141,7 +143,7 @@ type ViewActionSpec struct {
 // SpecScreen id matches ID. Span and size apply when layout is only a direction.
 type ViewComponentSpec struct {
 	ID          string             `yaml:"id"`
-	Kind        string             `yaml:"kind"` // collection | table | kanban | chart | form
+	Kind        string             `yaml:"kind"` // collection | table | kanban | chart | form | relations
 	Model       string             `yaml:"model"`
 	Label       string             `yaml:"label,omitempty"`
 	LabelKey    string             `yaml:"labelKey,omitempty"`
@@ -149,14 +151,21 @@ type ViewComponentSpec struct {
 	Views       []string           `yaml:"views,omitempty"`
 	GroupBy     []string           `yaml:"groupBy,omitempty"`
 	Columns     []ViewColumnSpec   `yaml:"columns,omitempty"`
-	Groups      []ViewGroupSpec    `yaml:"groups,omitempty"`
+	FormView    FormViewLayout     `yaml:"view,omitempty"`
 	Filters     []FilterPresetSpec `yaml:"filters,omitempty"`
 	ItemClick   string             `yaml:"itemClick,omitempty"` // openForm | none (default openForm)
 	ItemForm    string             `yaml:"itemForm,omitempty"`  // form component id or catalog view name
 	ItemOpen    string             `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
 	Actions     []ViewActionSpec   `yaml:"actions,omitempty"`
-	Span        int                `yaml:"span,omitempty"`
-	Size        string             `yaml:"size,omitempty"`
+	Use         string             `yaml:"use,omitempty"`         // app.componentId from depends
+	ParentLink  string             `yaml:"parentLink,omitempty"`  // many2one on child filtered to parent form record
+	LinesAddRow string             `yaml:"linesAddRow,omitempty"` // embedded lines: add-row control start | end (default end)
+	SourceApp       string `yaml:"-"` // set when use: copies from another app
+	SourceComponent string `yaml:"-"` // component id in SourceApp (use: app.componentId)
+	RelationsMode string           `yaml:"relationsMode,omitempty"` // all | explicit
+	Relations    []RelationGroupSpec `yaml:"relations,omitempty"`
+	Span         int                `yaml:"span,omitempty"`
+	Size         string              `yaml:"size,omitempty"`
 }
 
 // Layout is the catalog view for this component: "{page}.{id}".
@@ -165,14 +174,17 @@ func (c ViewComponentSpec) Layout(page string) ViewSpec {
 		Name: page + "." + c.ID, Kind: c.Kind, Model: c.Model,
 		Label: c.Label, LabelKey: c.LabelKey,
 		DefaultView: c.DefaultView, Views: c.Views, GroupBy: c.GroupBy,
-		Columns: c.Columns, Groups: c.Groups, Filters: c.Filters,
+		Columns: c.EffectiveColumns(), FormView: c.FormView, Filters: c.Filters,
 		ItemClick: c.ItemClick, ItemForm: c.ItemForm, ItemOpen: c.ItemOpen,
 		Actions: append([]ViewActionSpec(nil), c.Actions...),
+		RelationsMode: c.RelationsMode,
+		Relations:     append([]RelationGroupSpec(nil), c.Relations...),
+		LinesAddRow:   c.LinesAddRow,
 	}
 }
 
 // ViewSpec is a menu-mountable view. Path mounts a compiled React page.
-// Kind plus columns, groups, filters, and groupBy is one editable layout.
+// Kind plus columns, view (form layout), filters, and groupBy is one editable layout.
 // A page lists several of those under components; each SpecScreen id binds to one.
 type ViewSpec struct {
 	Name        string              `yaml:"name"`
@@ -186,14 +198,17 @@ type ViewSpec struct {
 	Views       []string            `yaml:"views,omitempty"` // collection modes: table | kanban | …
 	GroupBy     []string            `yaml:"groupBy,omitempty"`
 	Columns     []ViewColumnSpec    `yaml:"columns,omitempty"`
-	Groups      []ViewGroupSpec     `yaml:"groups,omitempty"`
-	Filters     []FilterPresetSpec  `yaml:"filters,omitempty"`   // when set, replaces the model's presets for this screen
+	FormView    FormViewLayout      `yaml:"-"` // yaml `view` on form-only views; screen chrome uses Layout
+	Filters     []FilterPresetSpec  `yaml:"filters,omitempty"` // when set, replaces the model's presets for this screen
 	ItemClick   string              `yaml:"itemClick,omitempty"` // openForm | none (collections)
 	ItemForm    string              `yaml:"itemForm,omitempty"`  // target form component or catalog view
 	ItemOpen    string              `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
-	Actions     []ViewActionSpec    `yaml:"actions,omitempty"`
-	Layout      ViewLayoutSpec      `yaml:"layout,omitempty"`    // direction, or a nested tree of regions
-	Components  []ViewComponentSpec `yaml:"components,omitempty"`
+	Actions       []ViewActionSpec    `yaml:"actions,omitempty"`
+	RelationsMode string              `yaml:"relationsMode,omitempty"`
+	Relations     []RelationGroupSpec `yaml:"relations,omitempty"`
+	Layout        ViewLayoutSpec      `yaml:"-"` // yaml `view` row/col tree on screens; legacy `layout` alias on unmarshal
+	Components    []ViewComponentSpec `yaml:"components,omitempty"`
+	LinesAddRow   string              `yaml:"linesAddRow,omitempty"` // embedded lines table: start | end
 }
 
 // ViewLayoutSpec places components. A scalar (`column` or `row`) stacks every

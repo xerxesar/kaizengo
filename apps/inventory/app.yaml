@@ -1,6 +1,6 @@
 name: inventory
 title: Inventory
-summary: Draft receipts created by the purchasing workflow
+summary: Product and service catalog plus receipt drafts from purchasing
 depends:
   - home
   - identity
@@ -14,6 +14,24 @@ nav:
   order: 56
 
 models:
+  - name: catalog_item
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: CAT/
+        padding: 5
+      - { name: name, type: string, required: true }
+      - name: kind
+        type: enum
+        required: true
+        default: product
+        values: [product, service]
+      - { name: unit, type: string }
+      - { name: description, type: string }
+      - { name: active, type: bool, default: true }
   - name: receipt_draft
     internal: true
     fields:
@@ -21,10 +39,15 @@ models:
       - { name: title, type: string, required: true }
 
 queries:
+  - { name: catalogItems, list: catalog_item }
+  - { name: catalogItem, get: catalog_item }
   - { name: receiptDrafts, list: receipt_draft }
   - { name: receiptDraft, get: receipt_draft }
 
 commands:
+  - { name: createCatalogItem, create: catalog_item }
+  - { name: updateCatalogItem, update: catalog_item }
+  - { name: deleteCatalogItem, delete: catalog_item }
   - name: createReceiptDraft
     args:
       - { name: requestId, type: string, required: true }
@@ -32,22 +55,24 @@ commands:
       - { name: fail, type: bool }
     returns: receipt_draft
 
-views:
-  - name: Drafts
-    layout: column
-    components:
-      - id: list
-        kind: collection
-        model: receipt_draft
-        label: Receipt drafts
-        defaultView: table
-        views: [table]
-        itemClick: none
-        columns:
-          - { field: title, width: 2fr, order: 1 }
-          - { field: requestId, order: 2 }
-
 menus:
+  - id: catalog
+    labelKey: inventory.menu.catalog
+    children:
+      - id: catalog_list
+        labelKey: inventory.menu.list
+        view: CatalogList
+      - id: catalog_new
+        labelKey: inventory.menu.new
+        view: CatalogForm
   - id: drafts
-    label: Receipt drafts
-    view: Drafts
+    labelKey: inventory.menu.drafts
+    children:
+      - id: draft_list
+        labelKey: inventory.menu.draft_list
+        view: DraftList
+
+locales:
+  - id: en
+    name: English
+    dir: ltr

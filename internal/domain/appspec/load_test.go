@@ -112,7 +112,7 @@ menus:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(spec.Views) != 1 || spec.Views[0].Name != "ItemList" || spec.Views[0].Kind != "collection" {
+	if len(spec.Views) != 1 || spec.Views[0].Name != "ItemList" || len(spec.Views[0].Components) != 1 || spec.Views[0].Components[0].Kind != "collection" {
 		t.Fatalf("views = %+v", spec.Views)
 	}
 }
@@ -218,6 +218,59 @@ entries:
 	_, err := appspec.LoadFile(path)
 	if err == nil {
 		t.Fatal("expected duplicate entry error")
+	}
+}
+
+func TestLoadFileAppFragments(t *testing.T) {
+	root := t.TempDir()
+	mustWrite := func(rel, body string) {
+		t.Helper()
+		path := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mustWrite("app.yaml", `
+name: demo
+title: Demo
+summary: Demo app
+models:
+  - name: item
+    fields:
+      - name: title
+        type: string
+        required: true
+`)
+	mustWrite("app-workflows.yaml", `
+workflows:
+  - name: itemFlow
+    trigger:
+      command: publishItem
+    steps:
+      - id: done
+        type: notify
+        to: role:admin
+        message: ok
+commands:
+  - name: publishItem
+    update: item
+`)
+
+	spec, err := appspec.LoadFile(filepath.Join(root, "app.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(spec.Workflows) != 1 || spec.Workflows[0].Name != "itemFlow" {
+		t.Fatalf("workflows = %+v", spec.Workflows)
+	}
+	if len(spec.Commands) != 1 || spec.Commands[0].Name != "publishItem" {
+		t.Fatalf("commands = %+v", spec.Commands)
+	}
+	if len(spec.Models) != 1 || spec.Models[0].Name != "item" {
+		t.Fatalf("models = %+v", spec.Models)
 	}
 }
 

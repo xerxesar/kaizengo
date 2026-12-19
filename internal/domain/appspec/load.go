@@ -33,9 +33,11 @@ type fileSpec struct {
 	Queries     []fileCQRS     `yaml:"queries"`
 	Commands    []fileCQRS     `yaml:"commands"`
 	Jobs        []JobSpec      `yaml:"jobs"`
-	Workflows   []WorkflowSpec `yaml:"workflows"`
-	Views       []ViewSpec     `yaml:"views"`
-	Locales     []fileLocale   `yaml:"locales"`
+	Workflows      []WorkflowSpec      `yaml:"workflows"`
+	Pages          []PageSpec          `yaml:"pages"`
+	PageComponents []PageComponentSpec `yaml:"pageComponents"`
+	Views          []ViewSpec          `yaml:"views"` // legacy; normalized into pages on load
+	Locales        []fileLocale        `yaml:"locales"`
 	Extends     []ExtendSpec   `yaml:"extends"`
 	Exports     ExportSpec     `yaml:"exports"`
 	Security    yaml.Node      `yaml:"security"` // list of relative security YAML paths, or an inline mapping
@@ -87,6 +89,47 @@ func LoadFile(path string) (AppSpec, error) {
 	return parse(b, filepath.Dir(abs), abs)
 }
 
+func isMainAppYAML(source string) bool {
+	if source == "" {
+		return false
+	}
+	switch strings.ToLower(filepath.Base(source)) {
+	case "app.yaml", "app.yml":
+		return true
+	default:
+		return false
+	}
+}
+
+// mergeAppFragmentFiles stacks app-*.yaml in the app directory onto base (sorted by path).
+func mergeAppFragmentFiles(base AppSpec, appRoot string) (AppSpec, error) {
+	var paths []string
+	for _, pattern := range []string{"app-*.yaml", "app-*.yml"} {
+		matches, err := filepath.Glob(filepath.Join(appRoot, pattern))
+		if err != nil {
+			return AppSpec{}, fmt.Errorf("app fragments: %w", err)
+		}
+		paths = append(paths, matches...)
+	}
+	sort.Strings(paths)
+	spec := base
+	for _, path := range paths {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return AppSpec{}, fmt.Errorf("app fragment %s: %w", displayPath(appRoot, path), err)
+		}
+		layer, err := parseAppFragment(b, spec.Name)
+		if err != nil {
+			return AppSpec{}, fmt.Errorf("app fragment %s: %w", displayPath(appRoot, path), err)
+		}
+		spec, err = Merge(spec, layer)
+		if err != nil {
+			return AppSpec{}, fmt.Errorf("app fragment %s: %w", displayPath(appRoot, path), err)
+		}
+	}
+	return spec, nil
+}
+
 // LoadApp reads apps/<name>/app.yaml from the repo root.
 func LoadApp(appName string) (AppSpec, error) {
 	return LoadFile(filepath.Join("apps", appName, "app.yaml"))
@@ -134,8 +177,33 @@ func parse(b []byte, appRoot, source string) (AppSpec, error) {
 	if err != nil {
 		return AppSpec{}, err
 	}
+	if appRoot != "" && isMainAppYAML(source) {
+		spec, err = mergeAppFragmentFiles(spec, appRoot)
+		if err != nil {
+			return AppSpec{}, err
+		}
+	}
+	spec, err = NormalizeAuthoring(spec)
+	if err != nil {
+		return AppSpec{}, err
+	}
 	if err := spec.validate(appRoot); err != nil {
 		return AppSpec{}, err
+	}
+	return spec, nil
+}
+
+// parseAppFragment decodes app-*.yaml overlay bytes. name: is optional; when set
+// it must match the app from app.yaml.
+func parseAppFragment(b []byte, appName string) (AppSpec, error) {
+	spec, err := decode(b, "", "")
+	if err != nil {
+		return AppSpec{}, err
+	}
+	if strings.TrimSpace(spec.Name) == "" {
+		spec.Name = appName
+	} else if spec.Name != appName {
+		return AppSpec{}, fmt.Errorf("name %q does not match app %q", spec.Name, appName)
 	}
 	return spec, nil
 }
@@ -221,18 +289,41 @@ func decode(b []byte, appRoot, source string) (AppSpec, error) {
 	}
 	spec.Jobs = append([]JobSpec(nil), raw.Jobs...)
 	spec.Workflows = append([]WorkflowSpec(nil), raw.Workflows...)
+	spec.PageComponents = append([]PageComponentSpec(nil), raw.PageComponents...)
+	if len(raw.Views) > 0 && len(raw.Pages) > 0 {
+		return AppSpec{}, fmt.Errorf("use pages or views, not both")
+	}
+	if err := ingestLegacyViews(raw.Views, &spec.PageComponents); err != nil {
+		return AppSpec{}, err
+	}
+	legacyPages := make([]PageSpec, 0, len(raw.Views))
+	for _, v := range raw.Views {
+		p, _, err := legacyViewToPage(v)
+		if err != nil {
+			return AppSpec{}, err
+		}
+		legacyPages = append(legacyPages, p)
+	}
+	authorPages := append([]PageSpec(nil), raw.Pages...)
+	authorPages = append(authorPages, legacyPages...)
+	var discovered []PageSpec
 	if appRoot != "" {
-		pages, err := discoverPages(appRoot)
+		var err error
+		discovered, err = discoverPageSpecs(appRoot)
 		if err != nil {
 			return AppSpec{}, err
 		}
-		merged, err := mergeViews(appRoot, raw.Views, pages)
-		if err != nil {
-			return AppSpec{}, err
-		}
-		spec.Views = merged
+	}
+	mergedPages, err := mergePages(appRoot, authorPages, nil, discovered)
+	if err != nil {
+		return AppSpec{}, err
+	}
+	spec.Pages = mergedPages
+	if views, err := materializeViews(spec.Pages, spec.PageComponents); err != nil {
+		// Fragments may declare pages and pageComponents in separate app-*.yaml files.
+		spec.Views = nil
 	} else {
-		spec.Views = append([]ViewSpec(nil), raw.Views...)
+		spec.Views = views
 	}
 	for _, l := range raw.Locales {
 		spec.Locales = append(spec.Locales, LocaleSpec{

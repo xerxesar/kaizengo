@@ -14,9 +14,16 @@ import {
 import { Progress } from '@/components/ui/progress'
 import { KCollection, type KCollectionView } from '@/components/k/KCollection'
 import { KForm } from '@/components/k/KForm'
+import { KRelationsPanel } from '@/components/k/KRelationsPanel'
 import { useKViewActions } from '@/components/k/KViewActions'
 import type { KCollectionItemClick, KCollectionItemOpen } from '@/components/k/k-collection-click'
 import { fetchModelViews, type ModelLayoutNode, type ModelView } from '@/lib/model-client'
+import {
+  layoutComponentIds,
+  PageChromeProvider,
+  RelationsPageHeaderAction,
+  usePageChromeOptional,
+} from '@/lib/page-chrome'
 
 function parseItemOpen(raw?: string | null): KCollectionItemOpen | undefined {
   const v = raw?.trim().toLowerCase()
@@ -119,8 +126,15 @@ export function ScreenLayout({ layout }: { layout: ModelLayoutNode }) {
 }
 
 function LayoutFrame({ node, path }: { node: ModelLayoutNode; path: string }) {
-  if (node.component) return <SpecScreen id={node.component} />
-  const items = node.items ?? []
+  const chrome = usePageChromeOptional()
+  if (node.component) {
+    if (chrome?.isSlotCollapsed(node.component)) return null
+    return <SpecScreen id={node.component} />
+  }
+  const items = (node.items ?? []).filter((child) => {
+    if (!child.component?.trim()) return true
+    return !chrome?.isSlotCollapsed(child.component)
+  })
   const row = (node.direction ?? 'column') === 'row'
   const resizable = Boolean(node.resizable) && items.length >= 2
   if (resizable) {
@@ -271,11 +285,19 @@ function ResizableTracks({
   )
 }
 
+type RelationsSlotMeta = {
+  id: string
+  label?: string | null
+  labelKey?: string | null
+}
+
 /** Loads the current page's layout tree and renders it. */
 export function SpecLayout() {
   const { app, view } = usePageView()
   const [layout, setLayout] = useState<ModelLayoutNode | null>(null)
+  const [relationsSlots, setRelationsSlots] = useState<RelationsSlotMeta[]>([])
   const [error, setError] = useState('')
+  const pageKey = app && view ? `${app}.${view}` : ''
 
   useEffect(() => {
     if (!app || !view) {
@@ -285,12 +307,29 @@ export function SpecLayout() {
     let cancelled = false
     setError('')
     setLayout(null)
+    setRelationsSlots([])
     fetchModelViews(app)
       .then((views) => {
         if (cancelled) return
         const found = views.find((item) => item.name === view && item.kind === 'screen') ?? null
-        if (!found?.layout) setError(`View ${app}.${view} has no layout`)
-        else setLayout(found.layout)
+        if (!found?.layout) {
+          setError(`View ${app}.${view} has no layout`)
+          return
+        }
+        setLayout(found.layout)
+        const ids = layoutComponentIds(found.layout)
+        const relations: RelationsSlotMeta[] = []
+        for (const id of ids) {
+          const comp = views.find((item) => item.name === `${view}.${id}` && item.kind === 'relations')
+          if (comp) {
+            relations.push({
+              id,
+              label: comp.label,
+              labelKey: comp.labelKey,
+            })
+          }
+        }
+        setRelationsSlots(relations)
       })
       .catch((e: unknown) => {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e))
@@ -301,14 +340,26 @@ export function SpecLayout() {
   }, [app, view])
 
   if (error) return <p className="text-sm text-[var(--kg-danger)]">{error}</p>
-  if (!layout) {
+  if (!layout || !pageKey) {
     return (
       <div className="flex items-center justify-center py-8" role="status" aria-label="Loading">
         <Progress indeterminate className="w-48 max-w-full" />
       </div>
     )
   }
-  return <ScreenLayout layout={layout} />
+  return (
+    <PageChromeProvider pageKey={pageKey}>
+      {relationsSlots.map((slot) => (
+        <RelationsPageHeaderAction
+          key={slot.id}
+          slotId={slot.id}
+          label={slot.label}
+          labelKey={slot.labelKey}
+        />
+      ))}
+      <ScreenLayout layout={layout} />
+    </PageChromeProvider>
+  )
 }
 
 /**
@@ -360,6 +411,9 @@ export function SpecScreen({ id }: { id: string }) {
   const modelRef = `${app}.${spec.model}`
   if (spec.kind === 'form') {
     return <KForm model={modelRef} view={spec.name} viewActions={spec.actions ?? undefined} />
+  }
+  if (spec.kind === 'relations') {
+    return <KRelationsPanel app={app} spec={spec} parentModelRef={modelRef} />
   }
   const modes = (spec.views ?? []).filter((item): item is KCollectionView =>
     collectionViews.has(item as KCollectionView),

@@ -78,22 +78,26 @@ func TestMergeTwoWayConflictOnDivergentField(t *testing.T) {
 	}
 }
 
+func greetingFormView(fields ...appspec.ViewFormItem) appspec.FormViewLayout {
+	return appspec.FormViewLayout{{Kind: appspec.FormItemCol, Children: fields}}
+}
+
 func TestMergeTwoWayViewConflict(t *testing.T) {
 	ours := appspec.AppSpec{
 		Name: "h", Title: "H", Summary: "s",
 		Views: []appspec.ViewSpec{{Name: "GreetingForm", Kind: "form", Model: "greeting",
-			Groups: []appspec.ViewGroupSpec{{Fields: []appspec.ViewColumnSpec{{Field: "message"}}}}}},
+			FormView: greetingFormView(appspec.FormField("message"))}},
 	}
 	theirs := appspec.AppSpec{
 		Name: "h", Title: "H", Summary: "s",
 		Views: []appspec.ViewSpec{{Name: "GreetingForm", Kind: "form", Model: "greeting",
-			Groups: []appspec.ViewGroupSpec{{Fields: []appspec.ViewColumnSpec{{Field: "message"}, {Field: "note"}}}}}},
+			FormView: greetingFormView(appspec.FormField("message"), appspec.FormField("note"))}},
 	}
 	got, err := appspec.MergeTwoWay(ours, theirs, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Conflicts) != 1 || got.Conflicts[0].Path != "views.GreetingForm" {
+	if len(got.Conflicts) != 1 || got.Conflicts[0].Path != "pageComponents.greeting_form" {
 		t.Fatalf("conflicts = %+v", got.Conflicts)
 	}
 }
@@ -105,7 +109,7 @@ func TestMergeThreeWayAutoTakesCodeWhenTipUntouched(t *testing.T) {
 			{Name: "message", Type: appspec.TypeString},
 		}}},
 		Views: []appspec.ViewSpec{{Name: "GreetingForm", Kind: "form", Model: "greeting",
-			Groups: []appspec.ViewGroupSpec{{Fields: []appspec.ViewColumnSpec{{Field: "message"}}}}}},
+			FormView: greetingFormView(appspec.FormField("message"))}},
 	}
 	// Tip: user added okok; form still as in v1 (ancestor).
 	ours := appspec.AppSpec{
@@ -115,7 +119,7 @@ func TestMergeThreeWayAutoTakesCodeWhenTipUntouched(t *testing.T) {
 			{Name: "okok", Type: appspec.TypeString},
 		}}},
 		Views: []appspec.ViewSpec{{Name: "GreetingForm", Kind: "form", Model: "greeting",
-			Groups: []appspec.ViewGroupSpec{{Fields: []appspec.ViewColumnSpec{{Field: "message"}}}}}},
+			FormView: greetingFormView(appspec.FormField("message"))}},
 	}
 	// Code v2: changed the form, no okok.
 	theirs := appspec.AppSpec{
@@ -124,7 +128,7 @@ func TestMergeThreeWayAutoTakesCodeWhenTipUntouched(t *testing.T) {
 			{Name: "message", Type: appspec.TypeString},
 		}}},
 		Views: []appspec.ViewSpec{{Name: "GreetingForm", Kind: "form", Model: "greeting",
-			Groups: []appspec.ViewGroupSpec{{Fields: []appspec.ViewColumnSpec{{Field: "message"}, {Field: "note"}}}}}},
+			FormView: greetingFormView(appspec.FormField("message"), appspec.FormField("note"))}},
 	}
 
 	got, err := appspec.MergeThreeWay(ancestor, ours, theirs, false)
@@ -141,8 +145,19 @@ func TestMergeThreeWayAutoTakesCodeWhenTipUntouched(t *testing.T) {
 	if !fields["okok"] || !fields["message"] {
 		t.Fatalf("fields = %+v", got.Spec.Models[0].Fields)
 	}
-	if len(got.Spec.Views[0].Groups[0].Fields) != 2 || got.Spec.Views[0].Groups[0].Fields[1].Field != "note" {
-		t.Fatalf("view should take code: %+v", got.Spec.Views[0])
+	var form *appspec.PageComponentSpec
+	for i := range got.Spec.PageComponents {
+		if got.Spec.PageComponents[i].ID == "greeting_form" {
+			form = &got.Spec.PageComponents[i]
+			break
+		}
+	}
+	if form == nil {
+		t.Fatal("missing greeting_form pageComponent")
+	}
+	flat := appspec.FlattenFormFieldSpecs(form.FormView)
+	if len(flat) != 2 || flat[1].Field != "note" {
+		t.Fatalf("view should take code: %+v", form.FormView)
 	}
 }
 

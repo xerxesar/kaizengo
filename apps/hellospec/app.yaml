@@ -139,7 +139,7 @@ commands:
 
 views:
   - name: GreetingList
-    layout: column
+    view: column
     components:
       - id: list
         kind: collection
@@ -164,14 +164,14 @@ views:
             width: 5rem
             order: 4
   - name: GreetingForm
-    layout:
-      direction: row
-      resizable: true
-      items:
-        - component: form
-          span: 5
-        - component: recent
-          span: 3
+    view:
+      row:
+        resizable: true
+        items:
+          - component: form
+            span: 5
+          - component: recent
+            span: 3
     components:
       - id: recent
         kind: collection
@@ -190,33 +190,24 @@ views:
       - id: form
         kind: form
         model: greeting
-        groups:
-          - labelKey: hellospec.form.greeting
-            columns: 2
-            fields:
-              - field: message
-                span: 2
-                widget: textarea
-                order: 1
-              - field: mood
-                span: 1
-                order: 2
-              - field: topicId
-                span: 1
-                widget: relation
-                order: 3
-              - field: tagIds
-                span: 2
-                widget: relation
-                order: 4
-              - field: internalNote
-                span: 2
-                order: 5
+        view:
+          col:
+            - group:
+                labelKey: hellospec.form.greeting
+                col:
+                  - html:
+                      tag: div
+                      columns: 2
+                      children:
+                        - { field: message, span: 2, widget: textarea }
+                        - { field: mood }
+                        - { field: topicId, widget: relation }
+                        - { field: tagIds, span: 2, widget: relation }
+                        - { field: internalNote, span: 2 }
   - name: GreetingBoard
     path: views/GreetingBoard.page.tsx
-    layout:
-      direction: column
-      items:
+    view:
+      col:
         - component: composer
           size: auto
         - component: board
@@ -248,21 +239,20 @@ views:
       - id: composer
         kind: form
         model: greeting
-        groups:
-          - labelKey: hellospec.form.greeting
-            columns: 2
-            fields:
-              - field: message
-                span: 2
-                widget: textarea
-                order: 1
-              - field: mood
-                order: 2
-              - field: topicId
-                widget: relation
-                order: 3
+        view:
+          col:
+            - group:
+                labelKey: hellospec.form.greeting
+                col:
+                  - html:
+                      tag: div
+                      columns: 2
+                      children:
+                        - { field: message, span: 2, widget: textarea }
+                        - { field: mood }
+                        - { field: topicId, widget: relation }
   - name: TopicList
-    layout: column
+    view: column
     components:
       - id: list
         kind: collection
@@ -272,19 +262,19 @@ views:
           - field: name
             order: 1
   - name: TopicForm
-    layout: column
+    view: column
     components:
       - id: form
         kind: form
         model: topic
-        groups:
-          - labelKey: hellospec.form.topic
-            columns: 1
-            fields:
-              - field: name
-                order: 1
+        view:
+          col:
+            - group:
+                labelKey: hellospec.form.topic
+                col:
+                  - { field: name }
   - name: TagList
-    layout: column
+    view: column
     components:
       - id: list
         kind: collection
@@ -294,17 +284,17 @@ views:
           - field: name
             order: 1
   - name: TagForm
-    layout: column
+    view: column
     components:
       - id: form
         kind: form
         model: tag
-        groups:
-          - labelKey: hellospec.form.tag
-            columns: 1
-            fields:
-              - field: name
-                order: 1
+        view:
+          col:
+            - group:
+                labelKey: hellospec.form.tag
+                col:
+                  - { field: name }
 
 menus:
   - id: greetings

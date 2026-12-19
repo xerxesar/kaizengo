@@ -35,7 +35,7 @@ commands:
 
 views:
   - name: Drafts
-    layout: column
+    view: column
     components:
       - id: list
         kind: collection

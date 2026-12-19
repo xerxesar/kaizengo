@@ -22,7 +22,7 @@ import {
   usePaginationParams,
   type PaginationParamsOptions,
 } from './pagination'
-import { encodeDomain, type Domain } from './search/types'
+import { decodeDomain, encodeDomain, type Domain } from './search/types'
 import { fetchDefaultSearchTemplate, listSearchTemplates } from './search/templates'
 import { useKSearchParams } from './search/params'
 import type { SearchField, SearchTemplate } from './search/types'
@@ -73,6 +73,8 @@ export type UseKQueryOptions = {
   /** Extra GraphQL selection keys beyond view columns. */
   fields?: string[]
   refreshToken?: number
+  /** Always applied domain (e.g. child rows for a parent form). */
+  fixedDomain?: Domain
   /** Skip fetching when false (default true). */
   enabled?: boolean
   onerror?: (message: string) => void
@@ -402,12 +404,21 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
       const fieldKeys = [...fieldKeySet]
       const listQuery = nextView.listQuery?.trim() || undefined
       const filters = listFilterOptsRef.current
+      const fixed = options.fixedDomain ?? []
+      let domain = decodeDomain(filters.domain)
+      if (fixed.length) {
+        domain = domain.length ? (['&', ...fixed, ...domain] as Domain) : fixed
+      }
+      const mergedFilters = {
+        ...filters,
+        domain: encodeDomain(domain) || undefined,
+      }
       const listOpts =
         paging || searching
           ? {
               page: paging ? pagination.page : 1,
               pageSize: paging ? pagination.pageSize : 100_000,
-              ...filters,
+              ...mergedFilters,
             }
           : undefined
 
@@ -429,7 +440,7 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
           nextView.model,
           {
             groupBy: groupKeys,
-            ...filters,
+            ...mergedFilters,
           },
           listQuery,
         )
@@ -457,6 +468,7 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
     pagination.page,
     pagination.pageSize,
     searchOptsKey,
+    JSON.stringify(options.fixedDomain ?? []),
     reportError,
   ])
 

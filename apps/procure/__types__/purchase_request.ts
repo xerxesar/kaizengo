@@ -17,4 +17,5 @@ export type PurchaseRequest = {
   failReceipt: boolean | null
   status: PurchaseRequestStatus // readonly, default=draft, required
   workflowRunId: string | null // readonly
+  lines: string[]
 }

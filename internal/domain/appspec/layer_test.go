@@ -78,9 +78,7 @@ func TestLayerRoundTrip(t *testing.T) {
 	}
 
 	removedYAML := strings.Replace(string(doc), "      - name: internalNote\n        type: string\n", "", 1)
-	removedYAML = strings.ReplaceAll(removedYAML, "          - field: internalNote\n            order: 8\n", "")
-	removedYAML = strings.ReplaceAll(removedYAML, "              - field: internalNote\n                span: 2\n                order: 5\n", "")
-	removedYAML = strings.ReplaceAll(removedYAML, "          - field: internalNote\n            order: 3\n", "")
+	removedYAML = strings.ReplaceAll(removedYAML, "                    - field: internalNote\n                      span: 2\n", "")
 	removed, err := Parse([]byte(removedYAML))
 	if err != nil {
 		t.Fatalf("parse removed field: %v", err)

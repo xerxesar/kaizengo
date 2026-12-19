@@ -3,6 +3,7 @@ package appspec
 import (
 	"fmt"
 	"reflect"
+	"strings"
 )
 
 // Merge stacks a legacy overlay onto base. Runtime domain apply now stores full
@@ -113,7 +114,14 @@ func Merge(base, layer AppSpec) (AppSpec, error) {
 	if out.Keymap.Bindings, err = mergeNamed("keymap binding", base.Keymap.Bindings, layer.Keymap.Bindings, func(b KeymapBindingSpec) string { return b.ID }); err != nil {
 		return AppSpec{}, err
 	}
-	if out.Views, err = mergeNamed("view", base.Views, layer.Views, func(v ViewSpec) string { return v.Name }); err != nil {
+	if out.Pages, err = mergePagesOverlay(base.Pages, layer.Pages); err != nil {
+		return AppSpec{}, err
+	}
+	if out.PageComponents, err = mergeNamed("pageComponent", base.PageComponents, layer.PageComponents, func(c PageComponentSpec) string { return c.ID }); err != nil {
+		return AppSpec{}, err
+	}
+	out.Views, err = materializeViews(out.Pages, out.PageComponents)
+	if err != nil {
 		return AppSpec{}, err
 	}
 	out.Keymap.Disable = union(base.Keymap.Disable, layer.Keymap.Disable)
@@ -249,7 +257,10 @@ func Subtract(full, base AppSpec) (AppSpec, error) {
 	if layer.Keymap.Disable, err = extra("keymap.disable", full.Keymap.Disable, base.Keymap.Disable); err != nil {
 		return AppSpec{}, err
 	}
-	if layer.Views, err = subtractNamed("view", declaredViews(full.Views), declaredViews(base.Views), func(v ViewSpec) string { return v.Name }); err != nil {
+	if layer.Pages, err = subtractNamed("page", declaredPages(full.Pages), declaredPages(base.Pages), func(p PageSpec) string { return p.Name }); err != nil {
+		return AppSpec{}, err
+	}
+	if layer.PageComponents, err = subtractNamed("pageComponent", full.PageComponents, base.PageComponents, func(c PageComponentSpec) string { return c.ID }); err != nil {
 		return AppSpec{}, err
 	}
 	if layer.Exports.Menus, err = subtractNamed("menu export", full.Exports.Menus, base.Exports.Menus, func(m MenuExtendSpec) string { return m.App + "/" + m.ID }); err != nil {
@@ -262,7 +273,7 @@ func Subtract(full, base AppSpec) (AppSpec, error) {
 func (s AppSpec) EmptyLayer() bool {
 	return s.Title == "" && s.Summary == "" && s.Nav.IsZero() &&
 		len(s.Depends)+len(s.Provides)+len(s.Uses) == 0 &&
-		len(s.Models)+len(s.Queries)+len(s.Commands)+len(s.Jobs)+len(s.Workflows)+len(s.Menus)+len(s.Locales)+len(declaredViews(s.Views)) == 0 &&
+		len(s.Models)+len(s.Queries)+len(s.Commands)+len(s.Jobs)+len(s.Workflows)+len(s.Menus)+len(s.Locales)+len(declaredPages(s.Pages))+len(s.PageComponents) == 0 &&
 		len(s.Security.Roles)+len(s.Security.Entries)+len(s.Security.Disable)+len(s.Security.Users) == 0 &&
 		s.Keymap.Empty() && len(s.Exports.Menus) == 0
 }
@@ -307,6 +318,59 @@ func extra(what string, full, base []string) ([]string, error) {
 		if _, ok := inBase[v]; !ok {
 			out = append(out, v)
 		}
+	}
+	return out, nil
+}
+
+// mergePagesOverlay adds pages from layer and may enrich a base page (e.g. layout
+// from app-pages.yaml onto a path-only page discovered from views/*.page.tsx).
+func mergePagesOverlay(base, layer []PageSpec) ([]PageSpec, error) {
+	if len(layer) == 0 {
+		return base, nil
+	}
+	out := append([]PageSpec(nil), base...)
+	index := map[string]int{}
+	for i, p := range out {
+		index[p.Name] = i
+	}
+	for _, p := range layer {
+		i, ok := index[p.Name]
+		if !ok {
+			index[p.Name] = len(out)
+			out = append(out, p)
+			continue
+		}
+		merged, err := mergePageOverlay(out[i], p)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = merged
+	}
+	return out, nil
+}
+
+func mergePageOverlay(base, layer PageSpec) (PageSpec, error) {
+	if reflect.DeepEqual(base, layer) {
+		return base, nil
+	}
+	out := base
+	if strings.TrimSpace(layer.Path) != "" {
+		if strings.TrimSpace(base.Path) != "" && base.Path != layer.Path {
+			return PageSpec{}, fmt.Errorf("page %s path is defined by the base layer and cannot be changed", base.Name)
+		}
+		out.Path = layer.Path
+	}
+	if strings.TrimSpace(layer.Type) != "" {
+		out.Type = layer.Type
+	}
+	if !layer.Layout.IsZero() {
+		if !base.Layout.IsZero() && !reflect.DeepEqual(base.Layout, layer.Layout) {
+			return PageSpec{}, fmt.Errorf("page %s is defined by the base layer and cannot be changed", base.Name)
+		}
+		out.Layout = layer.Layout
+	}
+	if reflect.DeepEqual(base, out) {
+		return PageSpec{}, fmt.Errorf("page %s is defined by the base layer and cannot be changed", base.Name)
 	}
 	return out, nil
 }

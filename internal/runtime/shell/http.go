@@ -22,7 +22,7 @@ func MountHTTP(host *module.Host) error {
 
 	r.Get("/", http.RedirectHandler(DefaultLanding, http.StatusFound).ServeHTTP)
 	r.Get("/health", module.Health)
-	if module.DevMode() {
+	if module.DevAutoReload() {
 		r.Get("/__kaizengo_dev/reload-sse", module.DevReloadSSE)
 	}
 
@@ -48,7 +48,7 @@ func MountHTTP(host *module.Host) error {
 	if module.DevMode() {
 		r.Handle("/app/*", module.SPADevProxy(module.ViteDevOrigin))
 	} else {
-		spa := module.SPA("internal/spa/dist", false)
+		spa := module.SPA("internal/spa/dist")
 		r.Handle("/app/*", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			req.URL.Path = strings.TrimPrefix(req.URL.Path, "/app")
 			if req.URL.Path == "" {

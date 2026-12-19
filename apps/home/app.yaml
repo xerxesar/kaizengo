@@ -53,118 +53,100 @@ queries:
   - name: mail
     get: mail
 
-views:
-  - name: Home
-    path: views/Home.page.tsx
-    # layout:
-    #   direction: row
-    #   resizable: true
-    #   items:
-    #     - { component: notifications, span: 1 }
-    #     - { component: mail, span: 2 }
-    # components:
-    #   - id: notifications
-    #     kind: collection
-    #     model: notification
-    #     labelKey: shell.inbox.notifications
-    #     defaultView: simple
-    #     views: [simple]
-    #     itemForm: Notifications.form
-    #     itemOpen: navigate
-    #     columns:
-    #       - { field: message, order: 1 }
-    #       - { field: kind, order: 2 }
-    #       - { field: createdAt, order: 3 }
-    #   - id: mail
-    #     kind: collection
-    #     model: mail
-    #     labelKey: shell.inbox.mail
-    #     defaultView: simple
-    #     views: [simple]
-    #     itemForm: Mail.form
-    #     itemOpen: navigate
-    #     columns:
-    #       - { field: subject, order: 1 }
-    #       - { field: body, order: 2 }
-    #       - { field: createdAt, order: 3 }
+pageComponents:
+  - id: notification_list
+    kind: collection
+    model: notification
+    labelKey: shell.inbox.notifications
+    defaultView: simple
+    views: [simple, table]
+    itemForm: notification_form
+    itemOpen: inline
+    view:
+      col:
+        - { field: message }
+        - { field: status, widget: badge }
+        - { field: kind }
+        - { field: createdAt }
+  - id: notification_form
+    kind: form
+    model: notification
+    view:
+      col:
+        - group:
+            labelKey: shell.inbox.notifications
+            col:
+              - html:
+                  tag: div
+                  columns: 2
+                  children:
+                    - { field: message, span: 2 }
+                    - { field: status, widget: badge }
+                    - { field: kind }
+                    - { field: read }
+                    - { field: audience }
+                    - { field: stepKey }
+                    - { field: runId }
+                    - { field: createdAt }
+        - group:
+            labelKey: shell.inbox.context
+            col:
+              - { field: links, span: 2, widget: contextRecords }
+  - id: mail_list
+    kind: collection
+    model: mail
+    labelKey: shell.inbox.mail
+    defaultView: simple
+    views: [simple, table]
+    itemForm: mail_form
+    itemOpen: inline
+    view:
+      col:
+        - { field: subject }
+        - { field: body }
+        - { field: createdAt }
+  - id: mail_form
+    kind: form
+    model: mail
+    view:
+      col:
+        - group:
+            labelKey: shell.inbox.mail
+            col:
+              - html:
+                  tag: div
+                  columns: 2
+                  children:
+                    - { field: subject, span: 2 }
+                    - { field: body, span: 2 }
+                    - { field: runId }
+                    - { field: createdAt }
+                    - { field: read }
+
+pages:
+  - name: Overview
+    path: views/Overview.page.tsx
   - name: Notifications
     path: views/Notifications.page.tsx
-    layout:
-      direction: row
-      resizable: true
-      items:
-        - { component: list, span: 2, size: 22rem }
-        - { component: form, span: 3 }
-    components:
-      - id: list
-        kind: collection
-        model: notification
-        labelKey: shell.inbox.notifications
-        defaultView: simple
-        views: [simple, table]
-        itemForm: form
-        itemOpen: inline
-        columns:
-          - { field: message, order: 1 }
-          - { field: status, widget: badge, order: 2 }
-          - { field: kind, order: 3 }
-          - { field: createdAt, order: 4 }
-      - id: form
-        kind: form
-        model: notification
-        groups:
-          - labelKey: shell.inbox.notifications
-            columns: 2
-            fields:
-              - { field: message, span: 2, order: 1 }
-              - { field: status, widget: badge, order: 2 }
-              - { field: kind, order: 3 }
-              - { field: read, order: 4 }
-              - { field: audience, order: 5 }
-              - { field: stepKey, order: 6 }
-              - { field: runId, order: 7 }
-              - { field: createdAt, order: 8 }
-          - labelKey: shell.inbox.context
-            fields:
-              - { field: links, span: 2, widget: contextRecords, order: 1 }
+    view:
+      row:
+        resizable: true
+        items:
+          - { component: notification_list, span: 2, size: 22rem }
+          - { component: notification_form, span: 3 }
   - name: Mail
     path: views/Mail.page.tsx
-    layout:
-      direction: row
-      resizable: true
-      items:
-        - { component: list, span: 2, size: 22rem }
-        - { component: form, span: 3 }
-    components:
-      - id: list
-        kind: collection
-        model: mail
-        labelKey: shell.inbox.mail
-        defaultView: simple
-        views: [simple, table]
-        itemForm: form
-        itemOpen: inline
-        columns:
-          - { field: subject, order: 1 }
-          - { field: body, order: 2 }
-          - { field: createdAt, order: 3 }
-      - id: form
-        kind: form
-        model: mail
-        groups:
-          - labelKey: shell.inbox.mail
-            columns: 2
-            fields:
-              - { field: subject, span: 2, order: 1 }
-              - { field: body, span: 2, order: 2 }
-              - { field: runId, order: 3 }
-              - { field: createdAt, order: 4 }
-              - { field: read, order: 5 }
+    view:
+      row:
+        resizable: true
+        items:
+          - { component: mail_list, span: 2, size: 22rem }
+          - { component: mail_form, span: 3 }
 
 menus:
-  - id: home
-    labelKey: shell.home
-    view: Home
+  - id: overview
+    labelKey: shell.overview
+    view: Overview
     order: 1
   - id: notifications
     labelKey: shell.inbox.notifications

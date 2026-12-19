@@ -148,16 +148,17 @@ func TestDiffSpecs(t *testing.T) {
 }
 
 func TestDiffSpecsViewUpdate(t *testing.T) {
+	formFields := func(fields ...appspec.ViewFormItem) appspec.FormViewLayout {
+		return appspec.FormViewLayout{{Kind: appspec.FormItemCol, Children: fields}}
+	}
 	base := appspec.AppSpec{Name: "hellospec", Title: "Hello", Views: []appspec.ViewSpec{
-		{Name: "GreetingForm", Kind: "form", Model: "greeting", Groups: []appspec.ViewGroupSpec{
-			{LabelKey: "g", Fields: []appspec.ViewColumnSpec{{Field: "message"}}},
-		}},
+		{Name: "GreetingForm", Kind: "form", Model: "greeting", FormView: formFields(appspec.FormField("message"))},
 	}}
 	next := base
 	next.Views = []appspec.ViewSpec{
-		{Name: "GreetingForm", Kind: "form", Model: "greeting", Groups: []appspec.ViewGroupSpec{
-			{LabelKey: "g", Fields: []appspec.ViewColumnSpec{{Field: "message"}, {Field: "okok"}}},
-		}},
+		{Name: "GreetingForm", Kind: "form", Model: "greeting", FormView: formFields(
+			appspec.FormField("message"), appspec.FormField("okok"),
+		)},
 	}
 	changes, err := diffSpecs(&base, next)
 	if err != nil {

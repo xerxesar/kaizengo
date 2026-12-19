@@ -110,6 +110,12 @@ func stepReady(key string, spec appspec.WorkflowStepSpec, flow appspec.WorkflowF
 	return edgesReady(incoming(flow)[key], spec, byKey)
 }
 
+// jobPulseOutEdge is the default out link from a job step (no when label).
+// Those targets are fired only by the job scheduler, not by normal graph traversal.
+func jobPulseOutEdge(in edgeIn, st *Step) bool {
+	return st != nil && st.Spec.Kind() == appspec.StepJob && in.when == ""
+}
+
 // edgeTaken is a predecessor that ran and whose condition label matches.
 func edgeTaken(in edgeIn, byKey map[string]*Step) bool {
 	if in.from == appspec.TriggerNode {
@@ -117,6 +123,9 @@ func edgeTaken(in edgeIn, byKey map[string]*Step) bool {
 	}
 	st := byKey[in.from]
 	if st == nil || st.Status != StepSucceeded {
+		return false
+	}
+	if jobPulseOutEdge(in, st) {
 		return false
 	}
 	return whenMatches(in, st)
@@ -129,6 +138,9 @@ func edgeSettled(in edgeIn, byKey map[string]*Step) bool {
 		return true
 	}
 	if edgeDead(in, byKey) {
+		if st := byKey[in.from]; jobPulseOutEdge(in, st) {
+			return false
+		}
 		return true
 	}
 	st := byKey[in.from]
@@ -139,6 +151,9 @@ func edgeSettled(in edgeIn, byKey map[string]*Step) bool {
 		return true
 	}
 	if st.Status != StepSucceeded {
+		return false
+	}
+	if jobPulseOutEdge(in, st) {
 		return false
 	}
 	return whenMatches(in, st)
@@ -209,7 +224,7 @@ func edgeDead(in edgeIn, byKey map[string]*Step) bool {
 		return true
 	case StepSucceeded:
 		if in.when == "" {
-			return st.Spec.Kind() == appspec.StepCondition
+			return st.Spec.Kind() == appspec.StepCondition || st.Spec.Kind() == appspec.StepJob
 		}
 		result, ok := st.Output["result"].(bool)
 		if !ok {

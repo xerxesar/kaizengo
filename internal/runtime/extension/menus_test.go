@@ -27,12 +27,12 @@ func TestBuildMenuCatalogMergesContributions(t *testing.T) {
 		Order:     50,
 	})
 	RegisterMenuContribution("typesense", appspec.MenuExtendSpec{
-		App:      "settings",
-		Parent:   "general",
-		ID:       "nested",
-		Label:    "Nested",
-		View:     "NestedView",
-		Order:    10,
+		App:    "settings",
+		Parent: "general",
+		ID:     "nested",
+		Label:  "Nested",
+		View:   "NestedView",
+		Order:  10,
 	})
 
 	base := []appspec.MenuSpec{
@@ -53,5 +53,28 @@ func TestBuildMenuCatalogMergesContributions(t *testing.T) {
 	}
 	if len(got[0].Children) != 1 || got[0].Children[0].ID != "nested" {
 		t.Fatalf("expected nested under general, got %#v", got[0].Children)
+	}
+}
+
+func TestBuildMenuCatalogSortsByOrder(t *testing.T) {
+	base := []appspec.MenuSpec{
+		{
+			ID:       "requests",
+			LabelKey: "procure.menu.requests",
+			Children: []appspec.MenuSpec{
+				{ID: "request_list", Order: 20, View: "RequestList"},
+				{ID: "purchase_request", Order: 10, View: "RequestForm"},
+				{ID: "request_board", Order: 30, View: "RequestBoard"},
+			},
+		},
+	}
+	got := BuildMenuCatalog("procure", base)
+	if len(got) != 1 || len(got[0].Children) != 3 {
+		t.Fatalf("tree: %#v", got)
+	}
+	ids := []string{got[0].Children[0].ID, got[0].Children[1].ID, got[0].Children[2].ID}
+	want := []string{"purchase_request", "request_list", "request_board"}
+	if ids[0] != want[0] || ids[1] != want[1] || ids[2] != want[2] {
+		t.Fatalf("child order: got %v want %v", ids, want)
 	}
 }

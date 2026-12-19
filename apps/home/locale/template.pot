@@ -174,15 +174,15 @@ msgstr ""
 msgid "keymap.shell.toggle_terminal"
 msgstr ""
 
-#: views/Home.page.tsx
+#: views/Overview.page.tsx
 msgid "shell.dismiss"
 msgstr ""
 
-#: views/Home.page.tsx
+#: views/Overview.page.tsx
 msgid "shell.get_started"
 msgstr ""
 
-#: views/Home.page.tsx
+#: views/Overview.page.tsx
 msgid "shell.get_started_hint"
 msgstr ""
 
@@ -194,23 +194,27 @@ msgstr ""
 msgid "shell.inbox.context"
 msgstr ""
 
-#: app.yaml views/Home.page.tsx
+#: app.yaml views/Overview.page.tsx
 msgid "shell.inbox.mail"
 msgstr ""
 
-#: app.yaml views/Home.page.tsx
+#: app.yaml views/Overview.page.tsx
 msgid "shell.inbox.notifications"
 msgstr ""
 
-#: views/Home.page.tsx
+#: views/Overview.page.tsx
 msgid "shell.inbox.unread"
 msgstr ""
 
-#: views/Home.page.tsx
+#: app.yaml
+msgid "shell.overview"
+msgstr ""
+
+#: views/Overview.page.tsx
 msgid "shell.signed_in"
 msgstr ""
 
-#: views/Home.page.tsx
+#: views/Overview.page.tsx
 msgid "shell.welcome"
 msgstr ""
 

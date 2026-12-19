@@ -76,6 +76,16 @@ func MergeThreeWayOpts(ancestor, ours, theirs AppSpec, opts MergeOpts) (MergeRes
 	if err := sameApp(ancestor, ours, theirs); err != nil {
 		return MergeResult{}, err
 	}
+	var err error
+	if ancestor, err = NormalizeAuthoring(ancestor); err != nil {
+		return MergeResult{}, err
+	}
+	if ours, err = NormalizeAuthoring(ours); err != nil {
+		return MergeResult{}, err
+	}
+	if theirs, err = NormalizeAuthoring(theirs); err != nil {
+		return MergeResult{}, err
+	}
 	anc := hasAncestorDoc(ancestor)
 	out := AppSpec{}
 	out.Name = firstNonEmpty(theirs.Name, ours.Name, ancestor.Name)
@@ -99,7 +109,9 @@ func MergeThreeWayOpts(ancestor, ours, theirs AppSpec, opts MergeOpts) (MergeRes
 
 	out.Nav, conflicts = pickNav3(ancestor.Nav, ours.Nav, theirs.Nav, opts, anc, conflicts)
 	out.Models, conflicts = mergeModels3(ancestor.Models, ours.Models, theirs.Models, opts, anc, conflicts)
-	out.Views, conflicts = mergeKeyed3("views", declaredViews(ancestor.Views), declaredViews(ours.Views), declaredViews(theirs.Views), opts, anc, conflicts, func(v ViewSpec) string { return v.Name })
+	out.Pages, conflicts = mergeKeyed3("pages", declaredPages(ancestor.Pages), declaredPages(ours.Pages), declaredPages(theirs.Pages), opts, anc, conflicts, func(p PageSpec) string { return p.Name })
+	out.PageComponents, conflicts = mergeKeyed3("pageComponents", ancestor.PageComponents, ours.PageComponents, theirs.PageComponents, opts, anc, conflicts, func(c PageComponentSpec) string { return c.ID })
+	out.Views, _ = materializeViews(out.Pages, out.PageComponents)
 	out.Menus, conflicts = mergeKeyed3("menus", ancestor.Menus, ours.Menus, theirs.Menus, opts, anc, conflicts, func(m MenuSpec) string { return m.ID })
 	out.Queries, conflicts = mergeKeyed3("queries", ancestor.Queries, ours.Queries, theirs.Queries, opts, anc, conflicts, func(q QuerySpec) string { return q.Name })
 	out.Commands, conflicts = mergeKeyed3("commands", ancestor.Commands, ours.Commands, theirs.Commands, opts, anc, conflicts, func(c CommandSpec) string { return c.Name })

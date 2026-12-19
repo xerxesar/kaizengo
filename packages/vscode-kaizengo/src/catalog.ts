@@ -87,6 +87,15 @@ function loadSpecDocs(yamlPath: string): SpecDoc[] {
     }
   };
   add(yamlPath);
+  const dir = path.dirname(yamlPath);
+  const extras = fs
+    .readdirSync(dir)
+    .filter((f) => /^app-.*\.ya?ml$/i.test(f))
+    .sort()
+    .map((f) => path.join(dir, f));
+  for (const file of extras) {
+    add(file);
+  }
   return docs;
 }
 

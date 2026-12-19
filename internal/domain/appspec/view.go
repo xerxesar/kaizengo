@@ -18,7 +18,7 @@ type ViewColumnSpec struct {
 	Width  string `yaml:"width,omitempty"`
 	Align  string `yaml:"align,omitempty"`
 	Widget string `yaml:"widget,omitempty"`
-	Span   int    `yaml:"span,omitempty"`
+	Span   LayoutTrack `yaml:"span,omitempty"`
 	Order  int    `yaml:"order,omitempty"`
 	Hidden bool   `yaml:"hidden,omitempty"`
 }
@@ -27,9 +27,23 @@ type ViewColumnSpec struct {
 type ViewGroupSpec struct {
 	Label    string           `yaml:"label,omitempty"`
 	LabelKey string           `yaml:"labelKey,omitempty"`
-	Columns  int              `yaml:"columns,omitempty"`
-	Order    int              `yaml:"order,omitempty"`
-	Fields   []ViewColumnSpec `yaml:"fields,omitempty"`
+	Columns  int            `yaml:"columns,omitempty"`
+	Order    int            `yaml:"order,omitempty"`
+	Fields   []ViewFormItem `yaml:"fields,omitempty"`
+	Col      []ViewFormItem `yaml:"col,omitempty"`
+}
+
+// LayoutItems returns col or fields for this form section.
+func (g ViewGroupSpec) LayoutItems() []ViewFormItem {
+	if len(g.Col) > 0 {
+		return g.Col
+	}
+	return g.Fields
+}
+
+// UsesColLayout reports a vertical col/row tree instead of a columns grid.
+func (g ViewGroupSpec) UsesColLayout() bool {
+	return len(g.Col) > 0
 }
 
 // IsPage reports a compiled React page (path set, or discovered Type=page).
@@ -102,6 +116,12 @@ func validateViews(views []ViewSpec, models map[string]ModelSpec, appRoot string
 }
 
 func validateDynamicView(v ViewSpec, models map[string]ModelSpec) error {
+	if v.Kind == "relations" {
+		if _, ok := models[v.Model]; !ok {
+			return fmt.Errorf("view %q references unknown model %q", v.Name, v.Model)
+		}
+		return validateRelationGroups(v.Name, v.Relations)
+	}
 	switch v.Kind {
 	case "collection", "table", "kanban", "chart", "form":
 	default:
@@ -118,20 +138,15 @@ func validateDynamicView(v ViewSpec, models map[string]ModelSpec) error {
 	for _, audit := range []string{"id", "updatedAt", "createdAt", "authorId"} {
 		fields[audit] = struct{}{}
 	}
-	if err := validateViewColumns(v.Name, v.Columns, fields); err != nil {
+	if err := validateViewColumns(v.Name, v.EffectiveColumns(), fields); err != nil {
 		return err
 	}
 	if err := validateFilterPresets(v.Name, v.Filters, fields); err != nil {
 		return fmt.Errorf("view %q: %w", v.Name, err)
 	}
-	for _, g := range v.Groups {
-		if strings.TrimSpace(g.Label) == "" && strings.TrimSpace(g.LabelKey) == "" {
-			return fmt.Errorf("view %q group requires label or labelKey", v.Name)
-		}
-		if g.Columns < 0 {
-			return fmt.Errorf("view %q group has invalid columns", v.Name)
-		}
-		if err := validateViewColumns(v.Name, g.Fields, fields); err != nil {
+	if len(v.FormView) > 0 {
+		seenField := map[string]struct{}{}
+		if err := validateFormGroupFields(v.Name, v.FormView, fields, seenField); err != nil {
 			return err
 		}
 	}
@@ -171,7 +186,7 @@ func validateViewColumns(view string, cols []ViewColumnSpec, fields map[string]s
 		if _, ok := fields[c.Field]; !ok {
 			return fmt.Errorf("view %q references unknown field %q", view, c.Field)
 		}
-		if c.Span < 0 {
+		if err := c.Span.Validate(); err != nil {
 			return fmt.Errorf("view %q field %q has invalid span", view, c.Field)
 		}
 		switch c.Align {

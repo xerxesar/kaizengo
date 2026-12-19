@@ -9,6 +9,7 @@ export type { KStatProps } from './KStat'
 export type { KStatusProps } from './KStatus'
 export { KTable, KTableView } from './KTable'
 export { KTreeView } from './KTreeView'
+export { KRelationsPanel } from './KRelationsPanel'
 export type { KTreeViewProps } from './KTreeView'
 export { useTreeExpandUrlState, type TreeExpandUrlOptions } from './tree-url'
 export { useUrlStringParam, useUrlCsvParam } from './url-state'
@@ -70,6 +71,13 @@ export {
   usePageView,
   type SpecScreenOverride,
 } from '@/lib/page-view'
+export {
+  PageChromeProvider,
+  RelationsPageHeaderAction,
+  usePageChrome,
+  usePageChromeOptional,
+  useRegisterPageHeaderAction,
+} from '@/lib/page-chrome'
 export type {
   KCollectionChartConfig,
   KCollectionFilter,

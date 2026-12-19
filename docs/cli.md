@@ -102,14 +102,19 @@ components:
   - id: form
     kind: form
     model: greeting
-    groups:
-      - labelKey: hellospec.menu.group
-        columns: 2
-        fields:
-          - { field: message, span: 2, widget: textarea, order: 1 }
-          - { field: mood, span: 1, order: 2 }
-          - { field: internalNote, span: 1, order: 3 }
-          - { field: ok, span: 1, order: 4 }
+    view:
+      col:
+        - group:
+            labelKey: hellospec.menu.group
+            col:
+              - html:
+                  tag: div
+                  columns: 2
+                  children:
+                    - { field: message, span: 2, widget: textarea }
+                    - { field: mood }
+                    - { field: internalNote }
+                    - { field: ok }
 EOF
 domain remove-field hellospec.greeting ok          # soft: column kept
 domain remove-field hellospec.greeting ok --force  # DROP COLUMN

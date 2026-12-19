@@ -192,7 +192,7 @@ func TestViewCatalogPageComponents(t *testing.T) {
 				{ID: "board", Kind: "collection", Model: "greeting", GroupBy: []string{"mood"},
 					Columns: []appspec.ViewColumnSpec{{Field: "message"}}},
 				{ID: "composer", Kind: "form", Model: "greeting",
-					Groups: []appspec.ViewGroupSpec{{Label: "New", Fields: []appspec.ViewColumnSpec{{Field: "message"}}}}},
+					FormView: appspec.FormViewLayout{{Kind: appspec.FormItemCol, Children: []appspec.ViewFormItem{appspec.FormField("message")}}}},
 			},
 		}},
 	}
@@ -227,7 +227,7 @@ func TestViewCatalogDynamicScreen(t *testing.T) {
 			},
 			Components: []appspec.ViewComponentSpec{
 				{ID: "form", Kind: "form", Model: "greeting",
-					Groups: []appspec.ViewGroupSpec{{Label: "New", Fields: []appspec.ViewColumnSpec{{Field: "message"}}}}},
+					FormView: appspec.FormViewLayout{{Kind: appspec.FormItemCol, Children: []appspec.ViewFormItem{appspec.FormField("message")}}}},
 				{ID: "recent", Kind: "collection", Model: "greeting",
 					Columns: []appspec.ViewColumnSpec{{Field: "message"}}},
 			},
@@ -261,13 +261,13 @@ func TestAutomationRunsFormIncludesContextLinks(t *testing.T) {
 	catalog := viewCatalog(nil, spec)
 	var form *views.View
 	for i := range catalog {
-		if catalog[i].Name == "Runs.form" {
+		if catalog[i].Name == "Runs.runs_form" {
 			form = &catalog[i]
 			break
 		}
 	}
 	if form == nil {
-		t.Fatal("Runs.form missing from catalog")
+		t.Fatal("Runs.runs_form missing from catalog")
 	}
 	found := false
 	for _, f := range form.Fields {

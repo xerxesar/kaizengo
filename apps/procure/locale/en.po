@@ -30,8 +30,8 @@ msgstr "All requests"
 msgid "procure.menu.board"
 msgstr "Board"
 
-msgid "procure.menu.new"
-msgstr "New request"
+msgid "procure.menu.purchase_request"
+msgstr "Purchase Request"
 
 msgid "procure.collection.recent"
 msgstr "Recent"
@@ -44,3 +44,27 @@ msgstr "Awaiting approval"
 
 msgid "procure.filter.draft"
 msgstr "Draft"
+
+msgid "procure.tab.lines"
+msgstr "Lines"
+
+msgid "procure.lines.add"
+msgstr "Add a line"
+
+msgid "procure.lines.save_first"
+msgstr "Save the request first, then you can add lines."
+
+msgid "procure.tab.catalog"
+msgstr "Products & services"
+
+msgid "procure.relations.title"
+msgstr "Related"
+
+msgid "procure.relations.catalog"
+msgstr "Catalog items"
+
+msgid "procure.relations.workflow"
+msgstr "Workflow runs"
+
+msgid "procure.relations.invoices"
+msgstr "Invoices"

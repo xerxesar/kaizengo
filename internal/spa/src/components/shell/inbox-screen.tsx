@@ -29,7 +29,7 @@ function MarkAllReadButton({ kind }: { kind: InboxKind }) {
 export function InboxMenuScreen({ kind }: { kind: InboxKind }) {
   const screenRecord = useScreenRecordOptional()
   const modelRef = kind === 'mail' ? 'home.mail' : 'home.notification'
-  const formView = kind === 'mail' ? 'Mail.form' : 'Notifications.form'
+  const formView = kind === 'mail' ? 'Mail.mail_form' : 'Notifications.notification_form'
   const [selected] = useInboxSelection(kind)
 
   useEffect(() => {

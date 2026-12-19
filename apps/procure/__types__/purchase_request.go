@@ -41,4 +41,5 @@ type PurchaseRequest struct {
 	FailReceipt   bool                  `json:"failReceipt"`
 	Status        PurchaseRequestStatus `json:"status"`        // readonly, default=draft, required
 	WorkflowRunId string                `json:"workflowRunId"` // readonly
+	Lines         []string              `json:"lines"`
 }

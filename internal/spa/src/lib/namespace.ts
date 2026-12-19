@@ -21,8 +21,10 @@ export function isNamespaced(ref: string): boolean {
   return dot > 0 && dot < ref.length - 1
 }
 
-function pascal(s: string): string {
-  return s
+function pascal(s: string | null | undefined): string {
+  const raw = String(s ?? '').trim()
+  if (!raw) return ''
+  return raw
     .split('_')
     .map((p) => (p ? p[0].toUpperCase() + p.slice(1) : ''))
     .join('')

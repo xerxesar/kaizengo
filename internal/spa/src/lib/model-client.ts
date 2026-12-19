@@ -36,12 +36,53 @@ export type ModelViewAction = {
   args?: Record<string, unknown> | null
 }
 
+export type ModelFormItem = {
+  kind: string
+  fieldKey?: string | null
+  html?: string | null
+  tag?: string | null
+  class?: string | null
+  span?: string | number | null
+  order?: number | null
+  columns?: number | null
+  label?: string | null
+  labelKey?: string | null
+  children?: ModelFormItem[] | null
+  component?: string | null
+  use?: string | null
+  componentApp?: string | null
+  componentView?: string | null
+  parentLink?: string | null
+}
+
+export type RelationGroup = {
+  id: string
+  label?: string | null
+  labelKey?: string | null
+  field?: string | null
+  kind?: string | null
+  targetApp?: string | null
+  targetModel?: string | null
+  listQuery?: string | null
+  getQuery?: string | null
+  domain?: string | null
+  parentLink?: string | null
+  labelField?: string | null
+  itemForm?: string | null
+  itemList?: string | null
+  itemOpen?: string | null
+  openMode?: string | null
+  defaultOpen?: boolean | null
+}
+
 export type ModelViewGroup = {
   id: string
   label?: string | null
   labelKey?: string | null
   columns?: number | null
   order?: number | null
+  layout?: string | null
+  items?: ModelFormItem[] | null
 }
 
 export type ModelFilterPreset = {
@@ -99,6 +140,10 @@ export type ModelView = {
   createCommand?: string | null
   updateCommand?: string | null
   deleteCommand?: string | null
+  parentLink?: string | null
+  /** Embedded form lines: where the + add-row sits (`start` | `end`, default `end`). */
+  linesAddRow?: string | null
+  relationGroups?: RelationGroup[] | null
   actions?: ModelViewAction[] | null
 }
 
@@ -113,14 +158,16 @@ export {
   type Namespace,
 } from './namespace'
 
-function pascal(s: string): string {
-  return s
+function pascal(s: string | null | undefined): string {
+  const raw = String(s ?? '').trim()
+  if (!raw) return ''
+  return raw
     .split('_')
     .map((p) => (p ? p[0].toUpperCase() + p.slice(1) : ''))
     .join('')
 }
 
-function camel(s: string): string {
+function camel(s: string | null | undefined): string {
   const p = pascal(s)
   return p ? p[0].toLowerCase() + p.slice(1) : ''
 }
@@ -130,15 +177,15 @@ function listQueryName(app: string, model: string): string {
 }
 
 function deleteMutationName(app: string, model: string): string {
-  return `delete${pascal(app)}${pascal(model)}`
+  return `${camel(app)}Delete${pascal(model)}`
 }
 
 function createMutationName(app: string, model: string): string {
-  return `create${pascal(app)}${pascal(model)}`
+  return `${camel(app)}Create${pascal(model)}`
 }
 
 function updateMutationName(app: string, model: string): string {
-  return `update${pascal(app)}${pascal(model)}`
+  return `${camel(app)}Update${pascal(model)}`
 }
 
 function getQueryName(app: string, model: string): string {
@@ -174,7 +221,14 @@ async function gql<T>(query: string, variables?: Record<string, unknown>): Promi
   if (!res.ok) throw new Error(`GraphQL HTTP ${res.status}`)
   const body = await res.json()
   if (body.errors?.length) {
-    throw new Error(body.errors.map((e: { message: string }) => e.message).join(', '))
+    throw new Error(
+      body.errors
+        .map((e: { message?: string }) => e?.message?.trim() || 'GraphQL error')
+        .join(', '),
+    )
+  }
+  if (body.data == null) {
+    throw new Error('GraphQL response missing data')
   }
   return body.data as T
 }
@@ -221,10 +275,12 @@ function parseViewActionArgs(raw: unknown): Record<string, unknown> | null {
 const viewsCache = new Map<string, Promise<ModelView[]>>()
 
 export async function fetchModelViews(app: string): Promise<ModelView[]> {
-  let pending = viewsCache.get(app)
+  const appName = (app ?? '').trim()
+  if (!appName) return []
+  let pending = viewsCache.get(appName)
   if (!pending) {
     pending = (async () => {
-      const field = viewsQueryName(app)
+      const field = viewsQueryName(appName)
       const data = await gql<Record<string, ModelView[]>>(`query {
         ${field} {
           name kind model
@@ -232,7 +288,22 @@ export async function fetchModelViews(app: string): Promise<ModelView[]> {
           fields { key label type required readonly relation inverse values span widget group order width align }
           filterPresets { id label labelKey domain q searchIn groupBy }
           chartPresets { id label labelKey type types xField yField seriesField measure }
-          groups { id label labelKey columns order }
+          groups {
+            id label labelKey columns order layout
+            items {
+              kind fieldKey label labelKey html tag class span order columns
+              component use componentApp componentView parentLink
+              children { kind fieldKey label labelKey html tag class span order columns
+                component use componentApp componentView parentLink
+                children { kind fieldKey label labelKey html tag class span order columns
+                  component use componentApp componentView parentLink
+                  children { kind fieldKey label labelKey html tag class span order columns
+                    component use componentApp componentView parentLink }
+                }
+              }
+            }
+          }
+          parentLink linesAddRow
           defaultView views groupBy itemClick itemForm itemOpen components
           layout { direction component size span resizable
             items { direction component size span resizable
@@ -244,6 +315,10 @@ export async function fetchModelViews(app: string): Promise<ModelView[]> {
             }
           }
           listQuery getQuery createCommand updateCommand deleteCommand
+          relationGroups {
+            id label labelKey field kind targetApp targetModel listQuery getQuery domain
+            parentLink labelField itemForm itemList itemOpen openMode defaultOpen
+          }
           actions { id label labelKey command domain variant args }
         }
       }`)
@@ -257,12 +332,12 @@ export async function fetchModelViews(app: string): Promise<ModelView[]> {
       }
       return views
     })()
-    viewsCache.set(app, pending)
+    viewsCache.set(appName, pending)
   }
   try {
     return await pending
   } catch (e) {
-    viewsCache.delete(app)
+    viewsCache.delete(appName)
     throw e
   }
 }
@@ -319,12 +394,17 @@ async function resolveModelBinding(
 ): Promise<string> {
   const explicit = override?.trim()
   if (explicit) return explicit
+  const appName = (app ?? '').trim()
+  const modelName = (model ?? '').trim()
+  if (!appName || !modelName) {
+    throw new Error(`missing app or model for ${kind} (${appName || '?'}/${modelName || '?'})`)
+  }
   try {
-    const views = await fetchModelViews(app)
+    const views = await fetchModelViews(appName)
     const view =
       kind === 'listQuery' || kind === 'getQuery'
-        ? listViewForModel(views, model) ?? formViewForModel(views, model)
-        : formViewForModel(views, model) ?? listViewForModel(views, model)
+        ? listViewForModel(views, modelName) ?? formViewForModel(views, modelName)
+        : formViewForModel(views, modelName) ?? listViewForModel(views, modelName)
     const fromView = view?.[kind]?.trim()
     if (fromView) return fromView
   } catch {
@@ -332,15 +412,15 @@ async function resolveModelBinding(
   }
   switch (kind) {
     case 'listQuery':
-      return listQueryName(app, model)
+      return listQueryName(appName, modelName)
     case 'getQuery':
-      return getQueryName(app, model)
+      return getQueryName(appName, modelName)
     case 'createCommand':
-      return createMutationName(app, model)
+      return createMutationName(appName, modelName)
     case 'updateCommand':
-      return updateMutationName(app, model)
+      return updateMutationName(appName, modelName)
     case 'deleteCommand':
-      return deleteMutationName(app, model)
+      return deleteMutationName(appName, modelName)
   }
 }
 
@@ -376,6 +456,8 @@ export type ModelListPageOpts = {
   q?: string
   searchIn?: string[]
   groupBy?: string[]
+  /** When false, skip the companion `{list}Count` field (lighter relation pickers). */
+  includeCount?: boolean
 }
 
 /** Paginated + filtered list + companion `{listField}Count`. Omit opts for the full list. */
@@ -387,7 +469,12 @@ export async function listModelRecordsPage(
   queryField?: string,
 ): Promise<ModelListPage> {
   const field = await resolveModelBinding(app, model, 'listQuery', queryField)
-  const unique = [...new Set(['id', ...fields])]
+  const unique = [
+    ...new Set(['id', ...fields.map((f) => String(f ?? '').trim()).filter(Boolean)]),
+  ]
+  if (!field) {
+    throw new Error(`no list query for ${app}.${model}`)
+  }
   const selection = unique.join(' ')
   const page = Math.max(1, opts?.page ?? 1)
   const pageSize = opts?.pageSize ?? 0
@@ -406,6 +493,7 @@ export async function listModelRecordsPage(
     return { items, total: items.length, page: 1, pageSize: items.length }
   }
 
+  const includeCount = opts?.includeCount !== false
   const countField = `${field}Count`
   const varDefs = ['$page: Int!', '$pageSize: Int!']
   const listArgs = ['page: $page', 'pageSize: $pageSize']
@@ -442,19 +530,26 @@ export async function listModelRecordsPage(
     variables.pageSize = 100000
   }
 
-  const countCall = countArgs.length
-    ? `${countField}(${countArgs.join(', ')})`
-    : `${countField}`
+  const countCall = includeCount
+    ? countArgs.length
+      ? `${countField}(${countArgs.join(', ')})`
+      : `${countField}`
+    : ''
 
-  const data = await gql<Record<string, ModelRecord[] | number>>(
-    `query(${varDefs.join(', ')}) {
+  const selectionQuery = includeCount
+    ? `query(${varDefs.join(', ')}) {
       ${field}(${listArgs.join(', ')}) { ${selection} }
       ${countCall}
-    }`,
-    variables,
-  )
+    }`
+    : `query(${varDefs.join(', ')}) {
+      ${field}(${listArgs.join(', ')}) { ${selection} }
+    }`
+  const data = await gql<Record<string, ModelRecord[] | number>>(selectionQuery, variables)
   const items = (data[field] as ModelRecord[] | undefined) ?? []
-  const total = typeof data[countField] === 'number' ? (data[countField] as number) : items.length
+  const total =
+    includeCount && typeof data[countField] === 'number'
+      ? (data[countField] as number)
+      : items.length
   return {
     items,
     total,

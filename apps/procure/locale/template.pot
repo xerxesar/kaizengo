@@ -6,24 +6,24 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: app-pageComponents.yaml
+msgid "k.relations.creator"
+msgstr ""
+
 #: app.yaml
 msgid "nav.procure"
 msgstr ""
 
-#: app.yaml
+#: app-pageComponents.yaml
 msgid "procure.approval.approve"
 msgstr ""
 
-#: app.yaml
+#: app-pageComponents.yaml
 msgid "procure.approval.reject"
 msgstr ""
 
-#: app.yaml
+#: app-pageComponents.yaml
 msgid "procure.approval.request"
-msgstr ""
-
-#: app.yaml
-msgid "procure.collection.recent"
 msgstr ""
 
 #: app.yaml
@@ -71,7 +71,15 @@ msgid "procure.error.purchase_request.internal"
 msgstr ""
 
 #: app.yaml
+msgid "procure.error.purchase_request_line.internal"
+msgstr ""
+
+#: app.yaml
 msgid "procure.field.amount"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.catalogItemId"
 msgstr ""
 
 #: app.yaml
@@ -79,7 +87,23 @@ msgid "procure.field.code"
 msgstr ""
 
 #: app.yaml
+msgid "procure.field.description"
+msgstr ""
+
+#: app.yaml
 msgid "procure.field.failReceipt"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.lines"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.quantity"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.requestId"
 msgstr ""
 
 #: app.yaml
@@ -94,28 +118,28 @@ msgstr ""
 msgid "procure.field.workflowRunId"
 msgstr ""
 
-#: app.yaml
+#: app-pageComponents.yaml
 msgid "procure.filter.approval"
 msgstr ""
 
-#: app.yaml
+#: app-pageComponents.yaml
 msgid "procure.filter.draft"
 msgstr ""
 
-#: app.yaml
+#: app-pageComponents.yaml
 msgid "procure.form.request"
 msgstr ""
 
-#: app.yaml
+#: app-pageComponents.yaml app.yaml
 msgid "procure.menu.board"
 msgstr ""
 
-#: app.yaml
+#: app-pageComponents.yaml app.yaml
 msgid "procure.menu.list"
 msgstr ""
 
 #: app.yaml
-msgid "procure.menu.new"
+msgid "procure.menu.purchase_request"
 msgstr ""
 
 #: app.yaml
@@ -130,8 +154,20 @@ msgstr ""
 msgid "procure.ping"
 msgstr ""
 
-#: app.yaml
+#: app-pageComponents.yaml
 msgid "procure.purchasing.start"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "procure.relations.invoices"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "procure.relations.title"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "procure.relations.workflow"
 msgstr ""
 
 #: app.yaml
@@ -144,6 +180,14 @@ msgstr ""
 
 #: app.yaml
 msgid "procure.subtitle"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "procure.tab.catalog"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "procure.tab.lines"
 msgstr ""
 
 #: app.yaml

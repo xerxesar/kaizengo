@@ -10,7 +10,7 @@ alwaysApply: false
 
 ```text
 apps/<name>/
-  app.yaml | security.yaml | module.go
+  app.yaml | app-*.yaml | security.yaml | module.go
   keymap.yaml         # optional — listed under app.yaml keymap:
   views/*.page.tsx
   locale/*.po
@@ -22,7 +22,7 @@ Mirror `apps/hellospec` for CQRS (`queries` / `commands`) and `docs/tutorial/app
 
 ## Contract
 
-- `app.yaml` is source of truth for models, menus, locales, security, keymap includes.
+- `app.yaml` is source of truth for models, menus, locales, security, keymap includes. Sibling `app-*.yaml` fragments are merged automatically (no `name:` required; additive overlay; same rules as domain layers).
 - With `queries`/`commands`, pages bind via dotted refs: `query="app.field"`, `command="app.field"`.
 - Computed fields use `compute:` (expression or `hook`) or `related:`. They are not form input. `store: false` is filled on read. See hellospec `length`, `label`, `topicName`, `shout`, and `preview`.
 - `one2many` `inverse` must be a `many2one` on the related model in this spec that points back. Indexes: btree keys may be `field:desc`; `include` and `where` are btree-only. `indexed: true` is `(org_id, column)`.
@@ -62,6 +62,15 @@ views:
         itemForm: GreetingForm     # screen name → that screen’s form (→ GreetingForm.form)
         itemForm: GreetingForm.form  # explicit catalog view name
         itemOpen: auto             # auto | inline | dialog | navigate (default auto)
+      - id: relations
+        kind: relations
+        model: purchase_request
+        relationsMode: all         # all (merge with auto groups) | explicit
+        relations:                 # optional branches: field, target, query, domain, itemForm, itemList, openMode (form|list|auto)
+          - id: authorId
+            labelKey: k.relations.creator
+            field: authorId
+            target: identity.user
         actions:                   # optional CQRS command buttons (row / form header)
           - id: approve
             labelKey: myapp.approve
@@ -70,24 +79,27 @@ views:
             domain:
               - [status, "=", submitted]
   - name: GreetingForm
-    layout:                    # nested regions; span = track weight, size = track (1fr, 18rem, 40%, auto)
-      direction: column
-      items:
-        - direction: row
-          resizable: true
-          items:
-            - { component: form, span: 2 }
-            - { component: recent, span: 1, size: 18rem }
+    view:                      # screen chrome: row/col tree; leaves are component (or field on forms)
+      row:
+        resizable: true
+        items:
+          - { component: form, span: 2 }
+          - { component: recent, span: 1, size: 18rem }
     components:
       - id: form
         kind: form
         model: greeting
-        groups:
-          - labelKey: hellospec.menu.group
-            columns: 2
-            fields:
-              - { field: message, span: 2, widget: textarea, order: 1 }
-              - { field: mood, span: 1, order: 2 }
+        view:
+          col:
+            - group:
+                labelKey: hellospec.menu.group
+                col:
+                  - html:
+                      tag: div
+                      columns: 2
+                      children:
+                        - { field: message, span: 2, widget: textarea }
+                        - { field: mood }
       - id: recent
         kind: collection
         model: greeting
@@ -113,11 +125,12 @@ views:
 Rules:
 
 - One component: `layout: column` (or `row`) and a single `components` entry. `span` / `size` on that entry apply.
-- Several components: a `layout` mapping. A node is either `component: <id>` or `direction` + `items`. Nest rows inside columns. `span` defaults to 1 (`Nfr`). `size` overrides the track (`1fr`, `2fr`, `18rem`, `40%`, `auto`). `resizable: true` adds drag handles between sibling tracks (double-click a handle to reset).
+- Several components: a screen `view:` tree (`row` / `col`). Leaves are `component: <id>` with optional `span` or `size`. Nest regions (`row` inside `col`, etc.). `span` defaults to 1 (`1fr` weight). `size` overrides the track (`1fr`, `18rem`, `40%`, `auto`). On a region, `resizable: true` with an `items` list adds drag handles between tracks (double-click a handle to reset). Legacy `layout:` with `direction`/`items` still parses. Form components use their own nested `view:` for fields (`group`, `field`, …) — do not mix field leaves into the screen tree.
 - `path:` is a compiled `views/<Name>.page.tsx`. The page renders `<SpecLayout />` when it has a layout tree, or `<SpecScreen id="…" />` for one component. Do not hardcode columns, filters, or group-by in the `.tsx`.
 - A page with no model screen (settings chrome, wizards) is `path` only.
 - Do not set both top-level `kind` and `components`.
 - Widgets: `input`, `textarea`, `checkbox`, `select`, `relation`. Any other `widget` id is a compiled `registerFieldWidget` component.
+- Form layout is `view:` — a `col`/`row` tree. Use nested `group:` for bordered sections (`labelKey`, inner `col`/`row`, or a field list). For a flat multi-column field block inside a group, use `html: { tag: div, columns: N, children: [ … ] }`. Mix layout HTML: `html: br`, or boxes with `tag` / `class`. `span` is grid columns (integer), a fraction (`1/3`), or a width (`30%`, `100%`). Each model field may appear once in the tree.
 - Admins edit the same YAML with `domain set-view <app> <View>` (`-ted` in the web terminal).
 
 List/form metadata from `{app}Views` drives `SpecScreen` / `KCollection` / `KForm`. After schema or view changes, components must expose `columns` or `fields` and the CQRS bindings for search and pagination.

@@ -54,7 +54,8 @@ func MarshalDomain(spec AppSpec) ([]byte, error) {
 	}
 	doc.Jobs = append([]JobSpec(nil), spec.Jobs...)
 	doc.Workflows = append([]WorkflowSpec(nil), spec.Workflows...)
-	doc.Views = declaredViews(spec.Views)
+	doc.Pages = declaredPages(spec.Pages)
+	doc.PageComponents = append([]PageComponentSpec(nil), spec.PageComponents...)
 	sec := spec.Security
 	if len(spec.Exports.Menus) > 0 {
 		doc.Exports = &outExports{Menus: spec.Exports.Menus}
@@ -102,7 +103,8 @@ type outSpec struct {
 	Commands   []outCQRS      `yaml:"commands,omitempty"`
 	Jobs       []JobSpec      `yaml:"jobs,omitempty"`
 	Workflows  []WorkflowSpec `yaml:"workflows,omitempty"`
-	Views      []ViewSpec     `yaml:"views,omitempty"`
+	Pages          []PageSpec          `yaml:"pages,omitempty"`
+	PageComponents []PageComponentSpec `yaml:"pageComponents,omitempty"`
 	Locales    []LocaleSpec   `yaml:"locales,omitempty"`
 	Exports    *outExports    `yaml:"exports,omitempty"`
 	Security   *outSecurity   `yaml:"security,omitempty"`
@@ -140,6 +142,9 @@ type outField struct {
 	Related  string       `yaml:"related,omitempty"`
 	Depends  []string     `yaml:"depends,omitempty,flow"`
 	Store    *bool        `yaml:"store,omitempty"`
+	Prefix   string       `yaml:"prefix,omitempty"`
+	Padding  int          `yaml:"padding,omitempty"`
+	Sequence string       `yaml:"sequence,omitempty"`
 	Validate *outValidate `yaml:"validate,omitempty"`
 }
 
@@ -195,6 +200,7 @@ func outFieldOf(f FieldSpec) outField {
 		Name: f.Name, Type: f.Type, Required: f.Required, Indexed: f.Indexed, Unique: f.Unique, Readonly: f.Readonly,
 		Default: f.Default, Values: f.Values, Relation: f.Relation, Inverse: f.Inverse, OnDelete: f.OnDelete,
 		Compute: f.Compute, Related: f.Related, Depends: f.Depends, Store: f.Store,
+		Prefix: f.Prefix, Padding: f.Padding, Sequence: f.Sequence,
 	}
 	v := f.Validate
 	if v.MinLength != 0 || v.MaxLength != 0 || v.Pattern != "" || v.Min != nil || v.Max != nil {

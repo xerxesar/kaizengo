@@ -44,6 +44,9 @@ func main() {
 	rt := dbmanager.NewRuntime(store, buildPlatform)
 
 	rt.Mount(root)
+	if module.DevMode() {
+		root.Get("/dev/platform", rt.HandleDevPlatform)
+	}
 	// Unmatched paths (/, /app, /auth, …) go to the platform for this request's kg_db cookie.
 	// Do not use Handle("/*") — it can shadow /web/database on some chi trees.
 	root.NotFound(rt.ServeHTTP)

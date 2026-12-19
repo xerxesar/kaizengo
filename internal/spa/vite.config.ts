@@ -10,6 +10,28 @@ const spaRoot = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(spaRoot, '../..')
 const spaResolveFrom = resolve(spaRoot, 'src/main.tsx')
 
+function devAutoReloadEnabled(): boolean {
+  const v = (process.env.KaizenGo_DEV_AUTO_RELOAD ?? '').trim().toLowerCase()
+  return v === '1' || v === 'true'
+}
+
+const devAutoReload = devAutoReloadEnabled()
+
+/** Keep in sync with module.DevReloadScript in internal/host/module/devreload.go */
+const devReloadScript = `<script>
+(() => {
+  const es = new EventSource('/__kaizengo_dev/reload-sse');
+  es.onerror = () => {
+    es.close();
+    const tick = () =>
+      fetch('/health', { cache: 'no-store' })
+        .then((r) => (r.ok ? location.reload() : setTimeout(tick, 400)))
+        .catch(() => setTimeout(tick, 400));
+    tick();
+  };
+})();
+</script>`
+
 /** Code under apps/…/ui lives outside the Vite root; npm deps still come from internal/spa. */
 function appUiDependencies(): Plugin {
   return {
@@ -24,11 +46,27 @@ function appUiDependencies(): Plugin {
   }
 }
 
-/** POST/GET from `kaizengo dev` (R) — full browser reload. */
+/** Injects reload-on-API-restart when KaizenGo_DEV_AUTO_RELOAD=1 (make dev DEV_AUTO_RELOAD=1). */
+function kaizengoDevAutoReload(): Plugin {
+  if (!devAutoReload) {
+    return { name: 'kaizengo-dev-auto-reload' }
+  }
+  return {
+    name: 'kaizengo-dev-auto-reload',
+    transformIndexHtml(html) {
+      const idx = html.lastIndexOf('</body>')
+      if (idx < 0) return html + devReloadScript
+      return html.slice(0, idx) + devReloadScript + html.slice(idx)
+    },
+  }
+}
+
+/** POST/GET from `kaizengo dev` (r) — full browser reload after spec/API refresh. */
 function kaizengoDevReload(): Plugin {
   return {
     name: 'kaizengo-dev-reload',
     apply: 'serve',
+    enforce: 'pre',
     configureServer(server) {
       server.middlewares.use('/__kaizengo_dev/reload', (req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'POST') {
@@ -51,6 +89,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     poCatalogPlugin(repoRoot),
+    kaizengoDevAutoReload(),
     kaizengoDevReload(),
   ],
   resolve: {
@@ -72,6 +111,14 @@ export default defineConfig({
       allow: [repoRoot],
     },
     proxy: {
+      ...(devAutoReload
+        ? {
+            '/__kaizengo_dev/reload-sse': {
+              target: 'http://localhost:8080',
+              changeOrigin: true,
+            },
+          }
+        : {}),
       '/graphql': { target: 'http://localhost:8080', changeOrigin: true },
       '/api': { target: 'http://localhost:8080', changeOrigin: true },
       '/auth': { target: 'http://localhost:8080', changeOrigin: true },
@@ -81,7 +128,6 @@ export default defineConfig({
       '/playground': { target: 'http://localhost:8080', changeOrigin: true },
       '/apps': { target: 'http://localhost:8080', changeOrigin: true },
       '/web': { target: 'http://localhost:8080', changeOrigin: true },
-      '/__kaizengo_dev': { target: 'http://localhost:8080', changeOrigin: true },
     },
   },
 })

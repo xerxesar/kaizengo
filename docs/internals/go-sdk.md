@@ -103,7 +103,7 @@ models:
         required: true
 ```
 
-List and form layout comes from top-level `views:` (menu `view:`). A view is either a hardcoded page (`path: views/Name.page.tsx` — other fields ignored) or a dynamic layout (`kind:` + `model:` + columns/groups). When `views:` omits a model’s list/form, metadata is still auto-generated from `models`. Other `.tsx` files under `views/` that are not `*.page.tsx` are components, not pages.
+List and form layout comes from top-level `views:` (menu `view:`). A view is either a hardcoded page (`path: views/Name.page.tsx` — other fields ignored) or a dynamic layout (`kind:` + `model:` + columns, or form `view:` tree). When `views:` omits a model’s list/form, metadata is still auto-generated from `models`. Other `.tsx` files under `views/` that are not `*.page.tsx` are components, not pages.
 
 Large apps can split models into directories referenced from `app.yaml`:
 
@@ -114,6 +114,9 @@ models:
 ```
 
 Each directory is `models/<model>/spec.yaml` plus optional Go (`hooks.go`, controllers).
+
+Additional YAML in the app directory named `app-*.yaml` is merged automatically on top of `app.yaml` (sorted by filename). Fragments omit `name:` (optional; when present it must match the app) and may only add or repeat identical sections—same rules as domain overlay layers (`Merge`).
+
 Set `internal: true` on a model to keep GraphQL **read-only** (list/get stay; create/update/delete are not registered, and no form view is generated). Writes succeed only from Go via `engine.WithInternal(ctx)`:
 
 ```yaml
@@ -395,7 +398,7 @@ Rules:
 
 GraphQL: `helloMenus { id label view model route children { … } }`
 
-**Views** (`views`) — every mountable UI surface. A screen lists `components` (each with `id`, `kind`, `model`, and its own columns, groups, filters, and groupBy) and a `layout`. `layout` is a scalar `column` or `row`, or a tree of regions. A region has `direction`, nested `items`, and either a `component` id or more regions. `span` is the track weight (`2` → `2fr`); `size` is an explicit track (`18rem`, `40%`, `1fr`, `auto`). `resizable: true` on a region lets the user drag the split between its `items` (weights persist in `localStorage`). A dynamic screen has no `path` and the shell renders the tree. `path:` mounts a compiled page; `<SpecLayout />` renders that same tree, or `<SpecScreen id="…" />` places one component. A page with no model screen is `path` only. Catalog name of a component is `{view}.{id}`. Do not set `kind` on the view itself. Admins edit components and layout on the tip (`domain set-view`). A layout whose name matches the generated `{Model}List` or `{Model}Form` replaces that catalog entry. Component `filters` replace the model's presets for that screen when set. Built-in widgets: `input`, `textarea`, `checkbox`, `select`, `relation`. `widget: status` is `KStatus`: on a form it draws every enum value with the current one active; in a collection it draws that value as a badge. Any other `widget` id must be registered with `registerFieldWidget`.
+**Views** (`views`) — every mountable UI surface. A screen lists `components` (each with `id`, `kind`, `model`, and its own columns, form `view`, filters, and groupBy) and a `layout`. `layout` is a scalar `column` or `row`, or a tree of regions. A region has `direction`, nested `items`, and either a `component` id or more regions. `span` is the track weight (`2` → `2fr`); `size` is an explicit track (`18rem`, `40%`, `1fr`, `auto`). `resizable: true` on a region lets the user drag the split between its `items` (weights persist in `localStorage`). A dynamic screen has no `path` and the shell renders the tree. `path:` mounts a compiled page; `<SpecLayout />` renders that same tree, or `<SpecScreen id="…" />` places one component. A page with no model screen is `path` only. Catalog name of a component is `{view}.{id}`. Do not set `kind` on the view itself. Admins edit components and layout on the tip (`domain set-view`). A layout whose name matches the generated `{Model}List` or `{Model}Form` replaces that catalog entry. Component `filters` replace the model's presets for that screen when set. Built-in widgets: `input`, `textarea`, `checkbox`, `select`, `relation`. `widget: status` is `KStatus`: on a form it draws every enum value with the current one active; in a collection it draws that value as a badge. Any other `widget` id must be registered with `registerFieldWidget`.
 
 ```yaml
 views:
@@ -430,14 +433,15 @@ views:
       - id: form
         kind: form
         model: greeting
-        groups:
-          - labelKey: hellospec.menu.group
-            columns: 2
-            fields:
-              - field: message
-                span: 2
-                widget: textarea
-                order: 1
+        view:
+          col:
+            - group:
+                labelKey: hellospec.menu.group
+                col:
+                    - { field: message, span: 2, widget: textarea }
+                    - row:
+                        - { field: mood }
+                        - { field: topicId }
       - id: recent
         kind: collection
         model: greeting
@@ -459,11 +463,12 @@ views:
       - id: composer
         kind: form
         model: greeting
-        groups:
-          - label: New greeting
-            fields:
-              - field: message
-                widget: textarea
+        view:
+          col:
+            - group:
+                label: New greeting
+                col:
+                  - { field: message, widget: textarea }
 
 The page renders `<SpecLayout />`. `domain set-view hellospec GreetingBoard` edits those components.
 ```

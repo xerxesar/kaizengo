@@ -32,8 +32,9 @@ import { fetchModelViews, formViewForModel } from '@/lib/model-client'
 import {
   clearQueuedRecord,
   queueOpenRecord,
+  readRecordFromUrl,
+  syncRecordInUrl,
   takeQueuedOpen,
-  takeRecordFromUrl,
   withRecordParam,
   type QueuedOpenRecord,
 } from '@/lib/open-record'
@@ -58,6 +59,8 @@ export type OpenRecordOptions = {
 
 type ScreenRecordContextValue = {
   selectedId: (modelRef: string) => string
+  /** Select into a sibling / screen form and mirror the id in `kgRecord`. */
+  selectRecord: (modelRef: string, id: string) => void
   openRecord: (modelRef: string, id: string, options?: OpenRecordOptions) => void
   clearRecord: (modelRef: string) => void
   registerInlineForm: (modelRef: string, formView?: string) => () => void
@@ -121,8 +124,10 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
     bootQueued.current = consumeQueuedOpen()
   }
   const [selected, setSelected] = useState<Record<string, string>>(() => {
+    const next = { ...readRecordFromUrl() }
     const q = bootQueued.current
-    return q ? { [q.modelRef]: q.id } : {}
+    if (q) next[q.modelRef] = q.id
+    return next
   })
   const [dialog, setDialog] = useState<ScreenRecordDialog | null>(null)
   const [dataRevision, setDataRevision] = useState(0)
@@ -167,6 +172,8 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
       return next
     })
     setDialog((prev) => (prev?.modelRef === key ? null : prev))
+    const fromUrl = readRecordFromUrl()
+    if (fromUrl[key]) syncRecordInUrl(key, '')
   }, [])
 
   const selectRecord = useCallback((modelRef: string, recordId: string) => {
@@ -174,6 +181,7 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
     if (!key || !recordId) return
     setSelected((prev) => ({ ...prev, [key]: recordId }))
     setDialog(null)
+    syncRecordInUrl(key, recordId)
   }, [])
 
   const openDialog = useCallback((modelRef: string, recordId: string, view?: string) => {
@@ -223,22 +231,24 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
       }
 
       if (open === 'navigate') {
-        selectRecord(key, recordId)
         const app = options?.app?.trim()
         const screen =
           formScreenFromCatalogView(viewName) ?? formScreenFromCatalogView(options?.view)
         if (!app || !screen) {
+          selectRecord(key, recordId)
           openDialog(key, recordId, viewName)
           return
         }
         void fetchAppMenus(app).then((menus) => {
           const item = findMenuByView(menus, screen)
           if (!item) {
+            selectRecord(key, recordId)
             openDialog(key, recordId, viewName)
             return
           }
-          queueOpenRecord(key, recordId)
-          navigateApp(menuItemHref(app, item))
+          const href = withRecordParam(menuItemHref(app, item), key, recordId)
+          queueOpenRecord(key, recordId, viewName, { notify: false })
+          navigateApp(href)
         })
         return
       }
@@ -295,25 +305,10 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
     }
   }, [openRecord])
 
-  useEffect(() => {
-    const pending = takeRecordFromUrl()
-    for (const [modelRef, id] of Object.entries(pending)) {
-      openRecord(modelRef, id)
-    }
-  }, [openRecord])
-
-  useEffect(() => {
-    const q = bootQueued.current
-    if (!q) return
-    bootQueued.current = null
-    requestAnimationFrame(() => {
-      openRecord(q.modelRef, q.id, { view: q.formView, open: 'auto' })
-    })
-  }, [openRecord])
-
   const value = useMemo(
     () => ({
       selectedId,
+      selectRecord,
       openRecord,
       clearRecord,
       registerInlineForm,
@@ -324,6 +319,7 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
     }),
     [
       selectedId,
+      selectRecord,
       openRecord,
       clearRecord,
       registerInlineForm,

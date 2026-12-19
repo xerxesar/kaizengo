@@ -30,9 +30,10 @@ Open **http://localhost:5173/app/home/home** (or **http://localhost:8080/**) →
 
 ```bash
 make dev              # Go + central Vite SPA (also runs make generate)
-# While make dev is running (interactive terminal): r gen-types + restart API
+# While make dev is running (interactive terminal): r gen-types + restart API + browser reload
 #   (spec errors print as [dev] generate failed: … and the old API stays up),
-#   R reload shell only, q quit
+#   R full restart (API + Vite, like quitting and re-running make dev), q quit
+# Optional: make dev DEV_AUTO_RELOAD=1 — also reload the browser when the API restarts on its own
 make dev-server       # Go API only
 make dev-apps         # Vite shell only
 make generate         # Regenerate apps/*/__types__ and locale/template.pot

@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -13,9 +15,23 @@ import (
 	"syscall"
 	"time"
 
+	"kaizengo/internal/host/module"
+
 	"golang.org/x/sys/unix"
 	"golang.org/x/term"
 )
+
+type devPlatformStatus struct {
+	OK       bool   `json:"ok"`
+	Database string `json:"database"`
+	Error    string `json:"error"`
+	Warnings []struct {
+		App           string `json:"app"`
+		Error         string `json:"error"`
+		RebaseStatus  string `json:"rebaseStatus"`
+		ConflictCount int    `json:"conflictCount"`
+	} `json:"warnings"`
+}
 
 const viteDevReloadPath = "/__kaizengo_dev/reload"
 
@@ -23,9 +39,11 @@ func runDev(args []string) error {
 	fs := flag.NewFlagSet("dev", flag.ContinueOnError)
 	fs.SetOutput(os.Stderr)
 	noDocs := fs.Bool("no-docs", false, "do not start developer docs (zensical)")
+	autoReload := fs.Bool("auto-reload", false, "reload browser when the API restarts (see make dev DEV_AUTO_RELOAD=1)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
+	autoReloadOn := *autoReload || module.DevAutoReload()
 
 	root, err := findModuleRoot()
 	if err != nil {
@@ -36,14 +54,45 @@ func runDev(args []string) error {
 	fmt.Println("  Shell   → http://localhost:5173/app/home/home")
 	fmt.Println("  API     → http://localhost:8080 (proxied via Vite)")
 	fmt.Println()
-	fmt.Println("  Keys: r generate + reload API · R reload shell · q quit")
+	fmt.Println("  Keys: r gen-types + restart API + reload browser · R full restart (API + Vite) · q quit")
+	fmt.Println("        (r/R skip while a reload is in progress; domain tip issues are printed after startup)")
+	if autoReloadOn {
+		fmt.Println("  Auto-reload: on (browser reloads when the API restarts)")
+	}
 	fmt.Println()
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
 	var mu sync.Mutex
+	var reloadMu sync.Mutex
+	var reloadBusy bool
 	var serverCmd, viteCmd, docsCmd *exec.Cmd
+
+	beginReload := func() bool {
+		reloadMu.Lock()
+		defer reloadMu.Unlock()
+		if reloadBusy {
+			fmt.Fprintln(os.Stderr, "[dev] reload already in progress (ignored)")
+			return false
+		}
+		reloadBusy = true
+		return true
+	}
+	endReload := func() {
+		reloadMu.Lock()
+		reloadBusy = false
+		reloadMu.Unlock()
+	}
+
+	devChildEnv := func() []string {
+		env := append([]string(nil), os.Environ()...)
+		env = append(env, "KaizenGo_DEV=1")
+		if autoReloadOn {
+			env = append(env, "KaizenGo_DEV_AUTO_RELOAD=1")
+		}
+		return env
+	}
 
 	start := func(name string, slot **exec.Cmd, startFn func() (*exec.Cmd, error)) error {
 		mu.Lock()
@@ -77,7 +126,7 @@ func runDev(args []string) error {
 		return start("server", &serverCmd, func() (*exec.Cmd, error) {
 			cmd := exec.Command("go", "run", "./cmd/server")
 			cmd.Dir = root
-			cmd.Env = append(os.Environ(), "KaizenGo_DEV=1")
+			cmd.Env = devChildEnv()
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
 			cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -93,6 +142,7 @@ func runDev(args []string) error {
 		return start("vite", &viteCmd, func() (*exec.Cmd, error) {
 			cmd := exec.Command("npm", "run", "dev")
 			cmd.Dir = spaDir
+			cmd.Env = devChildEnv()
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
 			cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -161,40 +211,128 @@ func runDev(args []string) error {
 		}
 	}
 
-	waitPlatformHealth := func() bool {
-		client := &http.Client{Timeout: 500 * time.Millisecond}
+	waitDevPlatform := func() (*devPlatformStatus, bool) {
+		client := &http.Client{Timeout: 2 * time.Second}
+		var lastErr string
 		for range 80 {
-			resp, err := client.Get("http://127.0.0.1:8080/health")
-			if err == nil {
-				_ = resp.Body.Close()
-				if resp.StatusCode == http.StatusOK {
-					return true
+			resp, err := client.Get("http://127.0.0.1:8080/dev/platform")
+			if err != nil {
+				lastErr = err.Error()
+				time.Sleep(200 * time.Millisecond)
+				continue
+			}
+			body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+			_ = resp.Body.Close()
+			var st devPlatformStatus
+			if len(body) > 0 {
+				_ = json.Unmarshal(body, &st)
+			}
+			if resp.StatusCode == http.StatusOK && st.OK {
+				return &st, true
+			}
+			if st.Error != "" {
+				lastErr = st.Error
+			} else if resp.StatusCode != http.StatusOK {
+				lastErr = fmt.Sprintf("HTTP %s", resp.Status)
+				if len(body) > 0 && len(body) < 200 {
+					lastErr = string(body)
 				}
 			}
 			time.Sleep(200 * time.Millisecond)
 		}
-		return false
+		if lastErr != "" {
+			fmt.Fprintf(os.Stderr, "[dev] platform not ready: %s\n", lastErr)
+		} else {
+			fmt.Fprintln(os.Stderr, "[dev] platform not ready: timed out waiting for API")
+		}
+		return nil, false
+	}
+
+	printDomainWarnings := func(st *devPlatformStatus) {
+		if st == nil || len(st.Warnings) == 0 {
+			return
+		}
+		fmt.Fprintln(os.Stderr, "[dev] dynamic domain issues (code on disk may be fine; the DB tip is blocked):")
+		for _, w := range st.Warnings {
+			line := w.App
+			if w.Error != "" {
+				line += ": " + w.Error
+			}
+			if w.RebaseStatus != "" {
+				line += fmt.Sprintf(" [rebase=%s", w.RebaseStatus)
+				if w.ConflictCount > 0 {
+					line += fmt.Sprintf(", conflicts=%d", w.ConflictCount)
+				}
+				line += "]"
+			}
+			fmt.Fprintln(os.Stderr, "       ", line)
+		}
+		fmt.Fprintln(os.Stderr, "[dev] resolve in App Manager or web terminal: domain rebase <app> --force")
+	}
+
+	finishReload := func(reloadBrowser bool) {
+		defer endReload()
+		st, ok := waitDevPlatform()
+		if !ok {
+			fmt.Fprintln(os.Stderr, "[dev] reload stopped — fix the error above, then press r or R (server may still be running)")
+			return
+		}
+		printDomainWarnings(st)
+		if reloadBrowser {
+			reloadShell()
+		}
 	}
 
 	reloadPlatform := func() {
+		if !beginReload() {
+			return
+		}
 		fmt.Fprintln(os.Stderr, "\n[dev] generating types…")
 		if err := generateAppTypes(nil, false); err != nil {
+			endReload()
 			fmt.Fprintf(os.Stderr, "[dev] generate failed: %v\n", err)
 			fmt.Fprintln(os.Stderr, "[dev] API left running (fix the spec and press r)")
 			return
 		}
 		fmt.Fprintln(os.Stderr, "[dev] reloading platform (API)…")
 		if err := startServer(); err != nil {
+			endReload()
 			fmt.Fprintf(os.Stderr, "[dev] platform reload failed: %v\n", err)
 			return
 		}
-		go func() {
-			if waitPlatformHealth() {
-				reloadShell()
-			} else {
-				fmt.Fprintln(os.Stderr, "[dev] API did not become healthy in time")
-			}
-		}()
+		go finishReload(true)
+	}
+
+	restartDev := func() {
+		if !beginReload() {
+			return
+		}
+		fmt.Fprintln(os.Stderr, "\n[dev] full restart (generate + API + Vite)…")
+		if err := generateAppTypes(nil, false); err != nil {
+			endReload()
+			fmt.Fprintf(os.Stderr, "[dev] generate failed: %v\n", err)
+			fmt.Fprintln(os.Stderr, "[dev] fix the spec and press R again")
+			return
+		}
+		mu.Lock()
+		stopLocked(&serverCmd)
+		stopLocked(&viteCmd)
+		stopLocked(&docsCmd)
+		mu.Unlock()
+		if err := startServer(); err != nil {
+			endReload()
+			fmt.Fprintf(os.Stderr, "[dev] server start failed: %v\n", err)
+			return
+		}
+		if err := startVite(); err != nil {
+			endReload()
+			fmt.Fprintf(os.Stderr, "[dev] vite start failed: %v\n", err)
+			return
+		}
+		if err := startDocs(); err != nil {
+			fmt.Fprintf(os.Stderr, "[dev] docs start failed: %v\n", err)
+		}
+		go finishReload(true)
 	}
 
 	waitChild := func(cmd *exec.Cmd) {
@@ -240,7 +378,7 @@ func runDev(args []string) error {
 		case 'r':
 			reloadPlatform()
 		case 'R':
-			reloadShell()
+			restartDev()
 		}
 	}
 	return nil

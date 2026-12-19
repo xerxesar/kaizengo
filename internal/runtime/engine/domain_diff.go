@@ -136,11 +136,8 @@ func viewKeys(items []appspec.ViewSpec) map[string]string {
 		for _, c := range v.Columns {
 			parts = append(parts, "c:"+c.Field)
 		}
-		for _, g := range v.Groups {
-			parts = append(parts, "g:"+g.Label+g.LabelKey)
-			for _, f := range g.Fields {
-				parts = append(parts, f.Field)
-			}
+		for _, f := range appspec.FlattenFormFieldSpecs(v.FormView) {
+			parts = append(parts, "f:"+f.Field)
 		}
 		out[v.Name] = fmt.Sprintf("%s|%s|%s|%s", v.Kind, v.Model, strings.Join(v.Views, ","), strings.Join(parts, ","))
 	}

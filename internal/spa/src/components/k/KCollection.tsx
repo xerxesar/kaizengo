@@ -151,6 +151,8 @@ type SharedProps = {
   className?: string
   /** @deprecated use className */
   class?: string
+  /** `embedded` omits list chrome (header, search, filters) — notebook child tables. */
+  chrome?: 'panel' | 'embedded'
   /** Extra controls in the collection header (before the view toggle). */
   headerExtra?: ReactNode
 }
@@ -176,6 +178,8 @@ type QueryProps<T extends Record<string, unknown> = ModelRecord> = SharedProps &
   pivot?: KCollectionPivotConfig
   onerror?: (message: string) => void
   refreshToken?: number
+  /** Domain always merged into list queries (parent scoping). */
+  fixedDomain?: import('./search/types').Domain
   /**
    * Row/card click behavior. Default `openForm` opens the model form
    * (inline on the screen, otherwise a dialog). Override with `onItemClick`.
@@ -418,6 +422,7 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     searchable: props.searchable,
     groupByField: props.groupByField,
     refreshToken: props.refreshToken,
+    fixedDomain: props.fixedDomain,
     onerror: props.onerror,
   })
   const specViews = (kq.view?.views ?? []).filter((item): item is KCollectionView =>
@@ -589,26 +594,18 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     specLabelKey: kq.view?.labelKey,
   })
 
-  return (
-    <section className={cn(kRecordShellClass, props.className ?? props.class)}>
-      <header className={kRecordShellHeaderClass}>
-        <KDataRefreshButton onClick={() => void kq.refresh()} loading={kq.loading} />
-        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--kg-text)]">
-          {heading}
-        </h2>
-        {kq.paginated || kq.searchable ? (
-          <span className="shrink-0 text-xs tabular-nums text-[var(--kg-text-muted)]">
-            {kq.total}
-          </span>
-        ) : null}
-        {props.headerExtra ? <span className="shrink-0">{props.headerExtra}</span> : null}
-        <ViewToggle view={view} views={availableViews} onChange={setView} />
-      </header>
-      <div className={kRecordShellBodyClass}>
+  const embedded = props.chrome === 'embedded'
+
+  const tableBody = (
         <KQueryShell
           query={kq}
           emptyMessage={props.emptyMessage}
-          showRefresh={false}
+          showRefresh={!embedded}
+          toolbar={
+            embedded && props.headerExtra ? (
+              <div className="flex justify-end">{props.headerExtra}</div>
+            ) : undefined
+          }
         >
       {view === 'kanban' ? (
         <KKanbanBoard
@@ -693,7 +690,28 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
         />
       )}
         </KQueryShell>
-      </div>
+  )
+
+  if (embedded) {
+    return <div className={cn('min-w-0', props.className ?? props.class)}>{tableBody}</div>
+  }
+
+  return (
+    <section className={cn(kRecordShellClass, props.className ?? props.class)}>
+      <header className={kRecordShellHeaderClass}>
+        <KDataRefreshButton onClick={() => void kq.refresh()} loading={kq.loading} />
+        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--kg-text)]">
+          {heading}
+        </h2>
+        {kq.paginated || kq.searchable ? (
+          <span className="shrink-0 text-xs tabular-nums text-[var(--kg-text-muted)]">
+            {kq.total}
+          </span>
+        ) : null}
+        {props.headerExtra ? <span className="shrink-0">{props.headerExtra}</span> : null}
+        <ViewToggle view={view} views={availableViews} onChange={setView} />
+      </header>
+      <div className={kRecordShellBodyClass}>{tableBody}</div>
     </section>
   )
 }

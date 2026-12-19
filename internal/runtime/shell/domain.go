@@ -832,7 +832,7 @@ func addViewToDoc(doc, name, kind, model, path, body string) (string, error) {
 		setMap(comp, "id", scalar("main"))
 		setMap(comp, "kind", scalar(kind))
 		setMap(comp, "model", scalar(model))
-		for _, key := range []string{"columns", "groups", "filters", "groupBy", "defaultView", "views"} {
+		for _, key := range []string{"columns", "view", "layout", "filters", "groupBy", "defaultView", "views"} {
 			if n := mapValue(view, key); n != nil {
 				setMap(comp, key, n)
 				deleteMapKey(view, key)
@@ -1017,15 +1017,26 @@ func rewriteBoundFieldRefs(node *yaml.Node, model, oldName, newName string) {
 			}
 		}
 	}
-	if groups := mapValue(node, "groups"); groups != nil && groups.Kind == yaml.SequenceNode {
-		for _, g := range groups.Content {
-			if fs := mapValue(g, "fields"); fs != nil && fs.Kind == yaml.SequenceNode {
-				for _, c := range fs.Content {
-					if fn := mapValue(c, "field"); fn != nil && fn.Value == oldName {
-						fn.Value = newName
-					}
-				}
-			}
+	if view := mapValue(node, "view"); view != nil {
+		rewriteFormViewFieldRefs(view, oldName, newName)
+	}
+}
+
+func rewriteFormViewFieldRefs(node *yaml.Node, oldName, newName string) {
+	if node == nil {
+		return
+	}
+	switch node.Kind {
+	case yaml.MappingNode:
+		if fn := mapValue(node, "field"); fn != nil && fn.Value == oldName {
+			fn.Value = newName
+		}
+		for _, child := range node.Content {
+			rewriteFormViewFieldRefs(child, oldName, newName)
+		}
+	case yaml.SequenceNode:
+		for _, child := range node.Content {
+			rewriteFormViewFieldRefs(child, oldName, newName)
 		}
 	}
 }

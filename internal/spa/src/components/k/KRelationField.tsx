@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
+import { createPortal } from 'react-dom'
 import { Check, ChevronsUpDown, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -35,6 +44,11 @@ type Props = {
 function asIds(value: unknown): string[] {
   if (Array.isArray(value)) return value.map(String).map((s) => s.trim()).filter(Boolean)
   if (value == null) return []
+  if (typeof value === 'object') {
+    const id = (value as { id?: unknown }).id
+    if (id != null && String(id).trim()) return [String(id).trim()]
+    return []
+  }
   return String(value)
     .split(',')
     .map((s) => s.trim())
@@ -44,8 +58,16 @@ function asIds(value: unknown): string[] {
 function resolveTarget(app: string, relation?: string): { app: string; model: string } | null {
   const raw = relation?.trim()
   if (!raw) return null
-  if (isNamespaced(raw)) return parseNamespace(raw)
-  return { app, model: raw }
+  if (isNamespaced(raw)) {
+    const { app: relApp, name } = parseNamespace(raw)
+    const model = name.trim()
+    const rel = relApp.trim()
+    if (!rel || !model) return null
+    return { app: rel, model }
+  }
+  const boundApp = (app ?? '').trim()
+  if (!boundApp) return null
+  return { app: boundApp, model: raw }
 }
 
 function recordLabel(record: Record<string, unknown>, field: string): string {
@@ -58,10 +80,19 @@ function recordLabel(record: Record<string, unknown>, field: string): string {
   return String(record.id ?? '')
 }
 
+function searchInFields(model: string, labelField: string): string[] {
+  const fields = [labelField]
+  if (model === 'catalog_item') return ['name', 'code', ...fields.filter((f) => f !== 'name' && f !== 'code')]
+  return fields
+}
+
 async function labelFieldOf(app: string, model: string): Promise<string> {
+  const appName = (app ?? '').trim()
+  const modelName = (model ?? '').trim()
+  if (!appName || !modelName) return 'name'
   try {
-    const views = await fetchModelViews(app)
-    const view = listViewForModel(views, model)
+    const views = await fetchModelViews(appName)
+    const view = listViewForModel(views, modelName)
     const keys = (view?.columns ?? []).map((c) => c.key)
     for (const pref of ['name', 'title', 'label', 'message']) {
       if (keys.includes(pref)) return pref
@@ -81,7 +112,10 @@ export function KRelationField(props: Props) {
   const [options, setOptions] = useState<Option[]>([])
   const [labels, setLabels] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [menuStyle, setMenuStyle] = useState<CSSProperties>({})
   const rootRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
   const placeholder =
@@ -91,17 +125,47 @@ export function KRelationField(props: Props) {
   useEffect(() => {
     if (!open) return
     function onDoc(e: MouseEvent) {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
+      const node = e.target as Node
+      if (rootRef.current?.contains(node)) return
+      if (menuRef.current?.contains(node)) return
+      setOpen(false)
     }
     document.addEventListener('mousedown', onDoc)
     return () => document.removeEventListener('mousedown', onDoc)
   }, [open])
 
+  const repositionMenu = useCallback(() => {
+    const anchor = rootRef.current
+    if (!anchor) return
+    const rect = anchor.getBoundingClientRect()
+    setMenuStyle({
+      position: 'fixed',
+      top: Math.round(rect.bottom + 4),
+      left: Math.round(rect.left),
+      width: Math.max(Math.round(rect.width), 240),
+      zIndex: 10060,
+    })
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!open) return
+    repositionMenu()
+    window.addEventListener('resize', repositionMenu)
+    window.addEventListener('scroll', repositionMenu, true)
+    return () => {
+      window.removeEventListener('resize', repositionMenu)
+      window.removeEventListener('scroll', repositionMenu, true)
+    }
+  }, [open, repositionMenu])
+
   useEffect(() => {
     if (open) {
+      setLoading(true)
+      setLoadError('')
       window.setTimeout(() => searchRef.current?.focus(), 0)
     } else {
       setQ('')
+      setLoadError('')
     }
   }, [open])
 
@@ -133,43 +197,58 @@ export function KRelationField(props: Props) {
   }, [target?.app, target?.model, selectedIds.join(',')])
 
   useEffect(() => {
-    if (!open || !target) return
+    if (!open || !target?.app?.trim() || !target?.model?.trim()) return
     let cancelled = false
-    setLoading(true)
-    void (async () => {
-      try {
-        const field = await labelFieldOf(target.app, target.model)
-        const page = await listModelRecordsPage(target.app, target.model, ['id', field], {
-          page: 1,
-          pageSize: 50,
-        })
-        if (cancelled) return
-        const next = page.items.map((row) => ({
-          id: String(row.id),
-          label: recordLabel(row, field),
-        }))
-        setOptions(next)
-        setLabels((prev) => {
-          const merged = { ...prev }
-          for (const opt of next) merged[opt.id] = opt.label
-          return merged
-        })
-      } catch {
-        if (!cancelled) setOptions([])
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    })()
+    const needle = q.trim()
+    const timer = window.setTimeout(
+      () => {
+        setLoading(true)
+        void (async () => {
+          try {
+            const field = await labelFieldOf(target.app, target.model)
+            if (cancelled) return
+            const searchIn = searchInFields(target.model, field)
+            const page = await listModelRecordsPage(
+              target.app,
+              target.model,
+              ['id', field, ...searchIn.filter((k) => k !== field)],
+              {
+                page: 1,
+                pageSize: 40,
+                q: needle || undefined,
+                searchIn: needle ? searchIn : undefined,
+                includeCount: false,
+              },
+            )
+            if (cancelled) return
+            const next = page.items.map((row) => ({
+              id: String(row.id),
+              label: recordLabel(row, field),
+            }))
+            setOptions(next)
+            setLoadError('')
+            setLabels((prev) => {
+              const merged = { ...prev }
+              for (const opt of next) merged[opt.id] = opt.label
+              return merged
+            })
+          } catch (e) {
+            if (!cancelled) {
+              setOptions([])
+              setLoadError(e instanceof Error ? e.message : String(e))
+            }
+          } finally {
+            if (!cancelled) setLoading(false)
+          }
+        })()
+      },
+      needle ? 200 : 0,
+    )
     return () => {
       cancelled = true
+      window.clearTimeout(timer)
     }
-  }, [open, target?.app, target?.model])
-
-  const filtered = useMemo(() => {
-    const needle = q.trim().toLowerCase()
-    if (!needle) return options
-    return options.filter((opt) => opt.label.toLowerCase().includes(needle))
-  }, [options, q])
+  }, [open, target?.app, target?.model, q])
 
   const selected = useMemo(
     () =>
@@ -218,6 +297,8 @@ export function KRelationField(props: Props) {
       ? `${selected.length} selected`
       : placeholder
     : selected[0]?.label || placeholder
+
+  const searchNeedle = q.trim()
 
   return (
     <div ref={rootRef} className="relative w-full">
@@ -274,51 +355,67 @@ export function KRelationField(props: Props) {
           <ChevronsUpDown className="h-4 w-4" />
         </button>
       </div>
-      {open ? (
-        <div className="absolute z-[10060] mt-1 w-full rounded-[var(--kg-radius)] border border-[var(--kg-border-strong)] bg-[var(--kg-surface-elevated)] shadow-[var(--kg-shadow-lg)]">
-          <div className="border-b border-[var(--kg-border)] p-2">
-            <Input
-              ref={searchRef}
-              value={q}
-              placeholder={translateOr(i18n.t, ['k.relation.search'], 'Search…')}
-              onChange={(e) => setQ(e.target.value)}
-              aria-label={translateOr(i18n.t, ['k.relation.search'], 'Search…')}
-            />
-          </div>
-          <ul role="listbox" className="max-h-56 overflow-auto py-1">
-            {loading ? (
-              <li className="px-3 py-2 text-sm text-[var(--kg-text-muted)]">
-                {translateOr(i18n.t, ['shell.loading'], 'Loading…')}
-              </li>
-            ) : filtered.length ? (
-              filtered.map((opt) => {
-                const checked = selectedIds.includes(opt.id)
-                return (
-                  <li key={opt.id}>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={checked}
-                      className={cn(
-                        'flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-[var(--kg-surface-hover)]',
-                        checked && 'font-semibold text-[var(--kg-primary)]',
-                      )}
-                      onClick={() => toggle(opt.id)}
-                    >
-                      <span className="min-w-0 flex-1 truncate">{opt.label}</span>
-                      {checked ? <Check className="h-4 w-4 shrink-0" /> : null}
-                    </button>
+      {open
+        ? createPortal(
+            <div
+              ref={menuRef}
+              style={menuStyle}
+              className="rounded-[var(--kg-radius)] border border-[var(--kg-border-strong)] bg-[var(--kg-surface-elevated)] shadow-[var(--kg-shadow-lg)]"
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              <div className="border-b border-[var(--kg-border)] p-2">
+                <Input
+                  ref={searchRef}
+                  value={q}
+                  placeholder={translateOr(i18n.t, ['k.relation.search'], 'Search…')}
+                  onChange={(e) => setQ(e.target.value)}
+                  aria-label={translateOr(i18n.t, ['k.relation.search'], 'Search…')}
+                />
+              </div>
+              <ul role="listbox" className="max-h-56 overflow-auto py-1">
+                {loading ? (
+                  <li className="px-3 py-2 text-sm text-[var(--kg-text-muted)]">
+                    {translateOr(i18n.t, ['shell.loading'], 'Loading…')}
                   </li>
-                )
-              })
-            ) : (
-              <li className="px-3 py-2 text-sm text-[var(--kg-text-muted)]">
-                {translateOr(i18n.t, ['k.relation.empty'], 'No matches')}
-              </li>
-            )}
-          </ul>
-        </div>
-      ) : null}
+                ) : loadError ? (
+                  <li className="px-3 py-2 text-sm text-[var(--kg-danger)]">{loadError}</li>
+                ) : options.length ? (
+                  options.map((opt) => {
+                    const checked = selectedIds.includes(opt.id)
+                    return (
+                      <li key={opt.id}>
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={checked}
+                          className={cn(
+                            'flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-[var(--kg-surface-hover)]',
+                            checked && 'font-semibold text-[var(--kg-primary)]',
+                          )}
+                          onClick={() => toggle(opt.id)}
+                        >
+                          <span className="min-w-0 flex-1 truncate">{opt.label}</span>
+                          {checked ? <Check className="h-4 w-4 shrink-0" /> : null}
+                        </button>
+                      </li>
+                    )
+                  })
+                ) : (
+                  <li className="px-3 py-2 text-sm text-[var(--kg-text-muted)]">
+                    {searchNeedle
+                      ? translateOr(i18n.t, ['k.relation.empty'], 'No matches')
+                      : translateOr(
+                          i18n.t,
+                          ['k.relation.no_items', 'k.relation.empty'],
+                          'No items available — add catalog products in Inventory first.',
+                        )}
+                  </li>
+                )}
+              </ul>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }

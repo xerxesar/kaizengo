@@ -77,8 +77,12 @@ dev-apps: generate
 	(cd $(SPA_DIR) && npm run dev) & \
 	wait
 
+# DEV_AUTO_RELOAD=1 — browser reloads when the Go API restarts (off by default).
+DEV_AUTO_RELOAD ?= 0
 dev: generate
-	go run ./cmd/kaizengo dev
+	@reload_args=; \
+	if [ "$(DEV_AUTO_RELOAD)" = "1" ]; then reload_args=--auto-reload; fi; \
+	go run ./cmd/kaizengo dev $$reload_args
 
 cli:
 	go build -o bin/kaizengo ./cmd/kaizengo

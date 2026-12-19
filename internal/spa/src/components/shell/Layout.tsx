@@ -100,7 +100,7 @@ export function Layout(props: Props) {
           {props.title ? (
             <div className="w-full border-b border-[var(--kg-border)] bg-[var(--kg-header-bg)]">
               <Container size={props.containerSize ?? 'fluid'} align={pageAlign}>
-                <div className="flex flex-wrap items-start justify-between gap-3 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div>
                     <h1 className="text-xl font-semibold tracking-tight text-[var(--kg-text)]">
                       {menu.selected?.label || props.title}

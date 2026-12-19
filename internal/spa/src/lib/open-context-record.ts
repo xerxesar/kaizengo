@@ -46,7 +46,7 @@ export function openContextRecord(link: ContextRecordLink, event?: NavClick) {
       }
     }
 
-    queueOpenRecord(modelRef, id, formView)
+    queueOpenRecord(modelRef, id, formView, { notify: false })
     if (href) {
       activateAppPath(href, event)
       return

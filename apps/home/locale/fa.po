@@ -270,5 +270,8 @@ msgstr "جستجو…"
 msgid "k.relation.empty"
 msgstr "موردی نیست"
 
+msgid "k.relation.no_items"
+msgstr "موردی در دسترس نیست — ابتدا در موجودی، قلم کاتالوگ اضافه کنید."
+
 msgid "k.relation.clear"
 msgstr "پاک کردن"

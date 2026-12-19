@@ -30,8 +30,8 @@ msgstr "Loading…"
 msgid "shell.apps"
 msgstr "Apps"
 
-msgid "shell.home"
-msgstr "Home"
+msgid "shell.overview"
+msgstr "Overview"
 
 msgid "shell.no_apps"
 msgstr "No apps registered"
@@ -279,5 +279,32 @@ msgstr "Search…"
 msgid "k.relation.empty"
 msgstr "No matches"
 
+msgid "k.relation.no_items"
+msgstr "No items available — add catalog products in Inventory first."
+
 msgid "k.relation.clear"
 msgstr "Clear"
+
+msgid "k.relations.creator"
+msgstr "Creator"
+
+msgid "k.relations.empty"
+msgstr "No related records"
+
+msgid "k.relations.save_first"
+msgstr "Save the record to see related items"
+
+msgid "k.relations.collapse"
+msgstr "Collapse related panel"
+
+msgid "k.relations.expand"
+msgstr "Expand related panel"
+
+msgid "k.lines.add"
+msgstr "Add a line"
+
+msgid "k.lines.empty"
+msgstr "No lines yet"
+
+msgid "k.lines.save_first"
+msgstr "Save the parent record first to add lines."

@@ -45,11 +45,11 @@ views:
   - name: GreetingForm
     kind: form
     model: greeting
-    groups:
-      - fields:
-          - field: message
+    view:
+      col:
+        - field: message
 `
-	got, err := setViewInDoc(doc, "GreetingForm", "kind: form\nmodel: greeting\ngroups:\n  - fields:\n      - field: message\n      - field: okok\n")
+	got, err := setViewInDoc(doc, "GreetingForm", "kind: form\nmodel: greeting\nview:\n  col:\n    - field: message\n    - field: okok\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,10 +85,10 @@ views:
   - name: GreetingForm
     kind: form
     model: greeting
-    groups:
-      - fields:
-          - field: message
-          - field: okok
+    view:
+      col:
+        - field: message
+        - field: okok
   - name: GreetingList
     kind: collection
     model: greeting

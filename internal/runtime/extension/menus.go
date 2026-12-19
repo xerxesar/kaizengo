@@ -109,6 +109,7 @@ func BuildMenuCatalog(app string, base []appspec.MenuSpec) []views.Menu {
 			View:      c.View,
 			Model:     c.Model,
 			Route:     c.Route,
+			Order:     c.Order,
 			Component: c.Component,
 			SourceApp: c.SourceApp,
 		}
@@ -127,6 +128,7 @@ func BuildMenuCatalog(app string, base []appspec.MenuSpec) []views.Menu {
 			tree = append(tree, item)
 		}
 	}
+	sortMenuTree(tree)
 	return tree
 }
 
@@ -140,6 +142,7 @@ func buildMenusFromSpec(items []appspec.MenuSpec) []views.Menu {
 			View:     m.View,
 			Model:    m.Model,
 			Route:    m.Route,
+			Order:    m.Order,
 		}
 		if item.Route == "" {
 			item.Route = menuDefaultRoute(m.ID, m.View)
@@ -149,7 +152,22 @@ func buildMenusFromSpec(items []appspec.MenuSpec) []views.Menu {
 		}
 		out = append(out, item)
 	}
+	sortMenuTree(out)
 	return out
+}
+
+func sortMenuTree(items []views.Menu) {
+	sort.SliceStable(items, func(i, j int) bool {
+		if items[i].Order == items[j].Order {
+			return items[i].ID < items[j].ID
+		}
+		return items[i].Order < items[j].Order
+	})
+	for i := range items {
+		if len(items[i].Children) > 0 {
+			sortMenuTree(items[i].Children)
+		}
+	}
 }
 
 func menuDefaultRoute(id, view string) string {

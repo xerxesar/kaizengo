@@ -43,8 +43,11 @@ import { domainFieldsFromActions } from '@/lib/record-domain'
 import { useKViewActions } from './KViewActions'
 import { KFormCtx } from './kform-context'
 import type { KFormFieldContext } from './kform-types'
-import { useScreenRecordOptional } from './k-screen-record'
+import { recordIdOf, useScreenRecordOptional } from './k-screen-record'
 import { cn } from '@/lib/utils'
+import { renderFormLayoutItems, type FormLayoutOptions } from './form-layout'
+import { KFormComponentSlot } from './KFormComponentSlot'
+import { useRegisterPageHeaderAction } from '@/lib/page-chrome'
 
 type Props = {
   command?: string
@@ -68,6 +71,8 @@ type Props = {
   onCancel?: () => void
   className?: string
   viewActions?: ModelViewAction[]
+  /** Prefill on create (e.g. parent foreign key on embedded line forms). */
+  defaults?: Record<string, unknown>
 }
 
 export function KForm(props: Props) {
@@ -316,7 +321,7 @@ export function KForm(props: Props) {
           screenRecord.notifyDataChanged()
         }
       } else {
-        initDraft(viewFields)
+        initDraft(viewFields, props.defaults)
       }
     } catch (e) {
       reportError(e instanceof Error ? e.message : String(e))
@@ -343,14 +348,15 @@ export function KForm(props: Props) {
             updateCommand,
           )
         : await createModelRecord(boundApp, boundModel, fields, draft, createCommand)
+      const extraKeys = domainFieldsFromActions(props.viewActions ?? specViewActions)
       if (!editing) {
-        initDraft(fields)
+        const newId = recordIdOf(record)
+        if (newId && screenRecord && linkSelection && modelKey) {
+          screenRecord.selectRecord(modelKey, newId)
+        }
+        initDraft(fields, record, extraKeys)
       } else {
-        initDraft(
-          fields,
-          record,
-          domainFieldsFromActions(props.viewActions ?? specViewActions),
-        )
+        initDraft(fields, record, extraKeys)
       }
       setSuccess(props.successMessage?.trim() || defaultSuccessMessage())
       props.onsuccess?.(record)
@@ -368,7 +374,7 @@ export function KForm(props: Props) {
   useEffect(() => {
     void refresh()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.command, props.model, props.id, props.view, boundId])
+  }, [props.command, props.model, props.id, props.view, boundId, props.defaults])
 
   useEffect(() => {
     if (dataRevision <= 0) return
@@ -497,7 +503,7 @@ export function KForm(props: Props) {
     const ordered = [...fields].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
     const indexOf = new Map(fields.map((field, index) => [field.key, index]))
 
-    function box(fieldDef: ModelField, columns: number) {
+    function box(fieldDef: ModelField, columns: number, layoutMode: 'grid' | 'col' | 'row' = 'grid') {
       if (
         fieldDef.widget?.trim() === 'contextRecords' &&
         parseContextLinks(draft[fieldDef.key]).length === 0
@@ -505,7 +511,10 @@ export function KForm(props: Props) {
         return null
       }
       const index = indexOf.get(fieldDef.key) ?? 0
-      const span = Math.max(1, Math.min(fieldDef.span ?? 1, columns))
+      const span =
+        layoutMode === 'grid'
+          ? Math.max(1, Math.min(fieldDef.span ?? 1, columns))
+          : Math.max(1, fieldDef.span ?? 1)
       const ctx: KFormFieldContext = {
         field: fieldDef,
         index,
@@ -519,7 +528,10 @@ export function KForm(props: Props) {
         <div
           key={fieldDef.key}
           className="flex min-w-0 flex-col gap-1"
-          style={{ gridColumn: `span ${span}`, width: fieldDef.width || undefined }}
+          style={{
+            ...(layoutMode === 'grid' ? { gridColumn: `span ${span}` } : {}),
+            width: fieldDef.width || undefined,
+          }}
         >
           {props.field ? (
             props.field(ctx)
@@ -538,8 +550,48 @@ export function KForm(props: Props) {
       )
     }
 
-    function grid(items: ModelField[], columns: number) {
+    function grid(
+      group: ModelViewGroup,
+      items: ModelField[],
+      columns: number,
+      layoutOptions?: FormLayoutOptions,
+    ) {
       const cols = Math.max(1, columns)
+      const fieldByKey = new Map(items.map((field) => [field.key, field]))
+      const layout = group.items
+      const colLayout = group.layout === 'col' || group.layout === 'row'
+      const layoutMode = group.layout === 'row' ? 'row' : colLayout ? 'col' : 'grid'
+      if (layout?.length) {
+        if (colLayout) {
+          return (
+            <div className={group.layout === 'row' ? 'flex w-full flex-col gap-4' : 'flex w-full flex-col gap-4'}>
+              {renderFormLayoutItems(
+                layout,
+                cols,
+                fieldByKey,
+                (fieldDef, columnCount, mode) => box(fieldDef, columnCount, mode),
+                layoutMode,
+                layoutOptions,
+              )}
+            </div>
+          )
+        }
+        return (
+          <div
+            className="grid w-full gap-x-5 gap-y-4"
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+          >
+            {renderFormLayoutItems(
+              layout,
+              cols,
+              fieldByKey,
+              (fieldDef, columnCount, mode) => box(fieldDef, columnCount, mode),
+              'grid',
+              layoutOptions,
+            )}
+          </div>
+        )
+      }
       return (
         <div
           className="grid w-full gap-x-5 gap-y-4"
@@ -550,39 +602,27 @@ export function KForm(props: Props) {
       )
     }
 
-    const orderedGroups = [...groups].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    if (!orderedGroups.length) return grid(ordered, 2)
-
-    const used = new Set<string>()
-    const hideGroupTitles = props.chrome === 'plain' || orderedGroups.length <= 1
-    return (
-      <div className="flex w-full flex-col gap-5">
-        {orderedGroups.map((group) => {
-          const items = ordered.filter((field) => (field.group ?? '') === group.id)
-          items.forEach((field) => used.add(field.key))
-          const titleKey = group.labelKey?.trim()
-          const rawTitle = titleKey
-            ? translateOr(i18n.t, [titleKey], group.label?.trim() || '')
-            : (group.label?.trim() || '')
-          const title =
-            hideGroupTitles || !rawTitle || looksLikeMessageKey(rawTitle) ? '' : rawTitle
-          return (
-            <section key={group.id} className="flex w-full flex-col gap-3">
-              {title ? (
-                <h3 className="text-xs font-semibold text-[var(--kg-text-secondary)]">{title}</h3>
-              ) : null}
-              {grid(items, group.columns && group.columns > 0 ? group.columns : 1)}
-            </section>
-          )
-        })}
-        {ordered.some((field) => !used.has(field.key))
-          ? grid(
-              ordered.filter((field) => !used.has(field.key)),
-              2,
-            )
-          : null}
-      </div>
-    )
+    const layoutRoot = groups.find((group) => (group.items?.length ?? 0) > 0) ?? groups[0]
+    const cols =
+      layoutRoot?.columns && layoutRoot.columns > 0 ? layoutRoot.columns : 2
+    const parentModelRef = modelKey || modelRef
+    const layoutOptions: FormLayoutOptions = {
+      groupChrome: props.chrome !== 'plain',
+      groupLabel: (item) => {
+        const titleKey = item.labelKey?.trim()
+        const rawTitle = titleKey
+          ? translateOr(i18n.t, [titleKey], item.label?.trim() || '')
+          : (item.label?.trim() || '')
+        return !rawTitle || looksLikeMessageKey(rawTitle) ? '' : rawTitle
+      },
+      renderComponent: (item) => (
+        <KFormComponentSlot item={item} parentModelRef={parentModelRef} />
+      ),
+    }
+    if (!layoutRoot?.items?.length) {
+      return grid({ id: 'default', columns: cols }, ordered, cols, layoutOptions)
+    }
+    return grid(layoutRoot, ordered, cols, layoutOptions)
   }
 
   const modelTitle = humanizeLabel(boundModel)
@@ -608,7 +648,12 @@ export function KForm(props: Props) {
   const actionRecord =
     boundId && editing ? ({ ...draft, id: boundId } as Record<string, unknown>) : null
   const showViewActions = Boolean(actionRecord && hasForRecord(actionRecord))
-  const showFooter = showActions || showViewActions
+  const viewActionsInPageHeader = showViewActions && !embedded
+  const viewActionsInFooter = showViewActions && embedded
+  const showFooter = showActions || viewActionsInFooter
+  const pageHeaderViewActions =
+    viewActionsInPageHeader && actionRecord ? renderViewActions(actionRecord, 'header') : null
+  useRegisterPageHeaderAction(`form:view-actions:${modelRef}`, pageHeaderViewActions)
 
   function startNew() {
     if (linkSelection && screenRecord && modelKey) screenRecord.clearRecord(modelKey)
@@ -685,8 +730,10 @@ export function KForm(props: Props) {
                     loading={loading || saving}
                   />
                 ) : null}
-                {showViewActions ? renderViewActions(actionRecord!, 'footer') : null}
-                {showViewActions && showActions ? <span className="min-w-2 flex-1" /> : null}
+                {viewActionsInFooter && actionRecord
+                  ? renderViewActions(actionRecord, 'footer')
+                  : null}
+                {viewActionsInFooter && showActions ? <span className="min-w-2 flex-1" /> : null}
                 {showActions && props.onCancel ? (
                   <Button type="button" variant="ghost" onClick={props.onCancel}>
                     {cancelLabel}
