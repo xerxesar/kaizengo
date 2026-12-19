@@ -16,3 +16,4 @@ data/
 /site/
 node_modules
 __debug*
+.codegraph/

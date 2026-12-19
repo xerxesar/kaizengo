@@ -1,0 +1,169 @@
+pageComponents:
+  - id: list
+    kind: collection
+    model: purchase_request
+    labelKey: procure.menu.list
+    defaultView: table
+    views: [table, kanban]
+    itemForm: RequestForm
+    itemOpen: navigate
+    actions: &request_actions
+      - id: requestApproval
+        labelKey: procure.approval.request
+        command: requestApproval
+        args:
+          id: $.record.id
+        domain:
+          - [status, "=", draft]
+          - [workflowRunId, "=", ""]
+      - id: approve
+        labelKey: procure.approval.approve
+        command: approveRequest
+        args:
+          id: $.record.id
+          status: approved
+        domain:
+          - [workflowRunId, "!=", ""]
+          - [status, "=", approval]
+      - id: reject
+        labelKey: procure.approval.reject
+        command: approveRequest
+        variant: danger
+        args:
+          id: $.record.id
+          status: rejected
+        domain:
+          - [workflowRunId, "!=", ""]
+          - [status, "=", approval]
+      - id: startPurchasing
+        labelKey: procure.purchasing.start
+        command: startPurchasing
+        args:
+          id: $.record.id
+        domain:
+          - [workflowRunId, "!=", ""]
+          - [status, "=", approved]
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: title, width: 2fr }
+        - { field: status, width: 9rem, widget: status }
+        - { field: amount }
+        - { field: failReceipt }
+  - id: relations
+    kind: relations
+    model: purchase_request
+    labelKey: procure.relations.title
+    relationsMode: explicit
+    relations:
+      - id: lines
+        labelKey: procure.tab.lines
+        field: lines
+        labelField: description
+        itemOpen: navigate
+        openMode: form
+      - id: authorId
+        labelKey: k.relations.creator
+        field: authorId
+        target: identity.user
+        labelField: email
+        openMode: form
+      - id: workflow
+        labelKey: procure.relations.workflow
+        field: workflowRunId
+        target: automation.run
+        labelField: workflow
+        openMode: form
+      - id: invoices
+        labelKey: procure.relations.invoices
+        target: billing.invoice_draft
+        query: invoiceDrafts
+        domain:
+          - [requestId, "=", $.parent.id]
+        labelField: title
+        openMode: form
+  - id: form
+    kind: form
+    model: purchase_request
+    actions: *request_actions
+    view:
+      col:
+        - { field: status, widget: status, span: 100% }
+        - group:
+            labelKey: procure.form.request
+            col:
+              - { field: code, span: 1/3 }
+              - { field: title, span: 1/3 }
+              - { field: failReceipt, span: 30% }
+        - group:
+            col:
+              - { field: amount, span: 1/2 }
+        - group:
+          - notebook:
+              tabs:
+                - labelKey: procure.tab.lines
+                  component: request_lines
+                # - labelKey: procure.tab.catalog
+                #   component: catalog_picker
+  - id: request_lines
+    kind: collection
+    model: purchase_request_line
+    defaultView: table
+    views: [table]
+    parentLink: requestId
+    linesAddRow: end
+    view:
+      col:
+        - { field: catalogItemId, widget: relation, width: 2fr }
+        - { field: quantity, width: 6rem }
+        - { field: description, width: 2fr }
+  - id: catalog_picker
+    use: inventory.list
+    itemClick: none
+    itemOpen: navigate
+  - id: board
+    kind: collection
+    model: purchase_request
+    labelKey: procure.menu.board
+    itemForm: RequestForm
+    itemOpen: navigate
+    defaultView: kanban
+    views: [kanban, table]
+    groupBy: [status]
+    actions: *request_actions
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: title, width: 2fr }
+        - { field: status, widget: status }
+        - { field: amount }
+    filters:
+      - id: approval
+        labelKey: procure.filter.approval
+        domain:
+          - [status, "=", approval]
+      - id: draft
+        labelKey: procure.filter.draft
+        domain:
+          - [status, "=", draft]
+  - id: composer
+    kind: form
+    model: purchase_request
+    view:
+      col:
+        - group:
+            labelKey: procure.form.request
+            col:
+              - html:
+                  tag: div
+                  columns: 2
+                  children:
+                    - { field: title, span: 2 }
+                    - { field: amount }
+                    - { field: failReceipt }
+        - notebook:
+            tabs:
+              - labelKey: procure.tab.lines
+                component: request_lines
+              - labelKey: procure.tab.catalog
+                component: catalog_picker

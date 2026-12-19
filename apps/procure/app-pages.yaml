@@ -1,0 +1,18 @@
+pages:
+  - name: RequestList
+    view:
+      col:
+        - component: list
+  - name: RequestForm
+    view:
+      row:
+        resizable: true
+        items:
+          - component: form
+            span: 10
+          - component: relations
+            span: 2
+  - name: RequestBoard
+    path: views/RequestBoard.page.tsx
+    view:
+      component: board

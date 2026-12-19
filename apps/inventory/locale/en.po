@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "inventory.menu.catalog"
+msgstr "Catalog"
+
+msgid "inventory.menu.list"
+msgstr "All items"
+
+msgid "inventory.menu.new"
+msgstr "New item"
+
+msgid "inventory.menu.drafts"
+msgstr "Receipt drafts"
+
+msgid "inventory.menu.draft_list"
+msgstr "Draft receipts"
+
+msgid "inventory.collection.recent"
+msgstr "Recent"
+
+msgid "inventory.form.catalog_item"
+msgstr "Catalog item"
+
+msgid "inventory.filter.product"
+msgstr "Products"
+
+msgid "inventory.filter.service"
+msgstr "Services"
+
+msgid "inventory.filter.active"
+msgstr "Active"

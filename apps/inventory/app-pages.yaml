@@ -1,0 +1,18 @@
+pages:
+  - name: CatalogList
+    view:
+      col:
+        - component: list
+  - name: CatalogForm
+    view:
+      row:
+        resizable: true
+        items:
+          - component: form
+            span: 10
+          - component: recent
+            span: 2
+  - name: DraftList
+    view:
+      col:
+        - component: draft_list
