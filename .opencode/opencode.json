@@ -1,0 +1,58 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "codegraph": {
+        "type": "local",
+        "command": ["codegraph", "serve"],
+        "codemode": true
+      },
+      "memory": {
+        "type": "local",
+        "command": ["bash", ".opencode/memory-server.sh"],
+        "codemode": true
+      }
+    }
+  },
+  "permissions": [
+    // Deny destructive memory actions globally so they stay out of the main loop
+    {
+      "action": "tool.use",
+      "resource": "memory_delete_*",
+      "effect": "deny"
+    },
+    // Optional: restrict heavy CodeGraph tools on default agents
+    {
+      "action": "tool.use",
+      "resource": "codegraph_*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "codegraph_find_callers",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "codegraph_get_symbol",
+      "effect": "allow"
+    }
+  ],
+  "agents": {
+    "architect": {
+      "description": "Deep codebase dependency and call-graph exploration",
+      "mode": "subagent",
+      "permissions": [
+        {
+          "action": "tool.use",
+          "resource": "codegraph_*",
+          "effect": "allow"
+        }
+      ]
+    }
+  },
+  "instructions": [
+    ".opencode/instructions/codegraph.md",
+    ".opencode/instructions/memory.md"
+  ]
+}

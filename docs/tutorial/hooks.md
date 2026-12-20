@@ -97,8 +97,7 @@ ACL → normalize → app Before* → extension Before*
 | **AfterCreate / AfterUpdate / AfterDelete** | After SQL | No (logged) | Final input | Current row |
 | **Compute** (on `compute: hook`) | With computes, before validate | Yes | Filled in place | Previous on update |
 
-Extension points use names like `model.todo.task.beforeCreate`. Other apps can register on those points when the target app sets `extensions: true` in `app.yaml` ([global hooks](../internals/go-sdk.md#global-extension-points)). Full platform view: [Lifecycles → request path](../lifecycles.md#request-path-model-write).
-
+Extension points use names like `model.todo.task.beforeCreate`. Other apps can register on those points when the target app sets `extensions: true` in `app.yaml` ([global hooks](../internals/go-sdk.md#global-extension-points)). 
 `After*` sees `hc.Record` from the database. Do not use After hooks for invariants — the write already happened. Use them for logging or side work that may fail independently.
 
 `hellospec` is a fuller example: it prefixes messages, rejects a blocked word, prevents deleting greetings marked `[protected]`, and uppercases `shout` from a compute hook. `length`, `label`, and `topicName` are declared formulas in `app.yaml` and do not need Go.
