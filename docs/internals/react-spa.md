@@ -312,7 +312,7 @@ export default function GreetingForm() {
 
 Sibling page sections (forms, collections, cards) get vertical spacing from `ViewHost` (`gap: var(--kg-layout-gap)`). Do not wrap them in an extra spacer unless the page needs a different rhythm.
 
-On a spec screen (`ScreenRecordProvider`), a successful form save or row delete refetches visible collections and sibling forms. Each form and list also has a refresh control.
+On a spec screen (`ScreenRecordProvider`), a successful form save or row delete refetches visible collections and sibling forms. Each form and list also has a refresh control. Switching the active company/site/project remounts the current view so lists and forms reload with the new placement scope.
 
 ## View registry
 

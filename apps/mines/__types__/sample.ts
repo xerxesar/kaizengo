@@ -48,7 +48,7 @@ export type Sample = {
   state: SampleState // default=draft, required
   batchId: string | null
   notes: string | null
+  companyId: string | null
   projectId: string | null
   siteId: string | null
-  companyId: string | null
 }

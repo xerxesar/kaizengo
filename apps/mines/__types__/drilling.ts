@@ -30,7 +30,7 @@ export type Drilling = {
   stopHours: number | null
   stopCause: string | null
   notes: string | null
+  companyId: string | null
   projectId: string | null
   siteId: string | null
-  companyId: string | null
 }

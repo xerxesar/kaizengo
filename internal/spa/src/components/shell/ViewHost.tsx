@@ -6,6 +6,7 @@ import { getMenuContext } from '@/lib/layout-context'
 import type { MenuItem } from '@/lib/types'
 import { ScreenRecordProvider } from '@/components/k/k-screen-record'
 import { PageViewProvider } from '@/lib/page-view'
+import { usePlacement } from '@/lib/placement'
 import { resolveView } from '@/lib/views/registry'
 
 type Props = {
@@ -15,7 +16,9 @@ type Props = {
 
 export function ViewHost({ hostApp, onerror }: Props) {
   const menu = getMenuContext()
+  const { selection } = usePlacement()
   const [reportedError, setReportedError] = useState('')
+  const placementKey = `${selection.companyId}|${selection.siteId}|${selection.projectId}`
 
   const item = menu.selected
   const contentApp = useMemo(() => {
@@ -67,7 +70,7 @@ export function ViewHost({ hostApp, onerror }: Props) {
       {viewMountKey && ViewComponent ? (
         <I18nProvider app={contentApp} key={viewMountKey}>
           <PageViewProvider app={contentApp} view={menu.selected?.view?.trim() || ''}>
-            <ScreenRecordProvider>
+            <ScreenRecordProvider key={placementKey}>
               <ViewComponent />
             </ScreenRecordProvider>
           </PageViewProvider>

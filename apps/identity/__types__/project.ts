@@ -16,5 +16,6 @@ export type Project = {
   status: ProjectStatus | null // default=planned
   companyId: string // required
   siteIds: string[]
+  color: string | null // default=#7c3aed
   siteId: string | null
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { type NavClick } from '@/lib/menu-route'
+import { formScreenFromCatalogView, modelFormScreenPath, navigateApp, type NavClick } from '@/lib/menu-route'
 import { fetchModelViews, formViewForModel, type ModelView } from '@/lib/model-client'
 import { usePageView } from '@/lib/page-view'
 import { BarChart3, Columns3, Grid3x3, List, Plus, Table2 } from 'lucide-react'
@@ -531,6 +531,14 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     screenView,
     catalogViews,
   ])
+  const createScreen = useMemo(() => {
+    if (!createFormView) return ''
+    const screen = formScreenFromCatalogView(createFormView) ?? ''
+    if (!screen) return ''
+    return catalogViews.some((view) => view.kind === 'screen' && view.name === screen)
+      ? screen
+      : ''
+  }, [createFormView, catalogViews])
   const createLabel = useMemo(() => {
     const app = kq.app?.trim() ?? ''
     const model = kq.model?.trim() ?? ''
@@ -747,7 +755,14 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
           <Button
             type="button"
             size="sm"
-            onClick={() => screenRecord.openCreate(modelRef, { view: createFormView })}
+            onClick={() => {
+              if (createScreen) {
+                screenRecord.clearRecord(modelRef)
+                navigateApp(modelFormScreenPath(kq.app, createScreen))
+              } else {
+                screenRecord.openCreate(modelRef, { view: createFormView })
+              }
+            }}
           >
             <Plus className="size-4" aria-hidden />
             {createLabel}

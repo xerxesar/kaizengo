@@ -10,6 +10,7 @@ export type Company = {
   updatedAt: string
   name: string // required
   slug: string // required
+  color: string | null // default=#2563eb
   sites: string[]
   projects: string[]
 }

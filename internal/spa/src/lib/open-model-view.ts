@@ -4,6 +4,7 @@ import {
   findMenuByView,
   formScreenFromCatalogView,
   menuItemHref,
+  modelFormScreenPath,
   modelScreenPath,
   type NavClick,
 } from './menu-route'
@@ -121,8 +122,15 @@ export function openModelRecordForm(link: ModelRecordLink, event?: NavClick) {
     const [views, menus] = await Promise.all([fetchModelViews(app), fetchAppMenus(app)])
     const formView = formViewForModel(views, model)?.name
     const screen = formScreenFromCatalogView(formView)
-    const menu = screen ? findMenuByView(menus, screen) : null
-    const base = menu ? menuItemHref(app, menu) : modelScreenPath(app, model)
+    const screenPage = screen
+      ? views.some((view) => view.kind === 'screen' && view.name === screen)
+      : false
+    const menu = screen && !screenPage ? findMenuByView(menus, screen) : null
+    const base = screenPage && screen
+      ? modelFormScreenPath(app, screen)
+      : menu
+        ? menuItemHref(app, menu)
+        : modelScreenPath(app, model)
     const href = withRecordParam(base, modelRef, id)
     queueOpenRecord(modelRef, id, formView, { notify: false })
     activateAppPath(href, event)

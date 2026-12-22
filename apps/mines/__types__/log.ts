@@ -36,7 +36,7 @@ export type Log = {
   runLengthCm: number | null // computed
   coreLostCm: number | null // computed
   rqdCm: number | null // computed
+  siteId: string | null
   companyId: string | null
   projectId: string | null
-  siteId: string | null
 }

@@ -21,6 +21,7 @@ import { getLayoutRegistry, inferAppName } from '@/lib/layout-context'
 import { fetchAppMenus } from '@/lib/menu-client'
 import {
   currentMenuPage,
+  formScreenFromFormPage,
   menuItemHref,
   menuPagePath,
   menuRouteOf,
@@ -400,6 +401,7 @@ export function LayoutMenu(props: Props) {
 
   const routePage = currentMenuPage()
   const routeModel = modelFromModelPage(routePage)
+  const routeForm = formScreenFromFormPage(routePage)
   const syntheticModelItem: MenuItem | null = routeModel
     ? {
         id: `__model__:${routeModel}`,
@@ -408,7 +410,16 @@ export function LayoutMenu(props: Props) {
         route: routePage,
       }
     : null
+  const syntheticFormItem: MenuItem | null = routeForm
+    ? {
+        id: `__form__:${routeForm}`,
+        label: humanizeLabel(routeForm),
+        view: routeForm,
+        route: routePage,
+      }
+    : null
   const selected =
+    syntheticFormItem ??
     syntheticModelItem ??
     (items.length > 0 ? resolveMenuSelection(items, routePage) : null)
   const ready = !loading && !loadError
@@ -484,7 +495,7 @@ export function LayoutMenu(props: Props) {
       return
     }
     const page = currentMenuPage()
-    if (modelFromModelPage(page)) {
+    if (modelFromModelPage(page) || formScreenFromFormPage(page)) {
       setActive('')
       return
     }

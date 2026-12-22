@@ -16,7 +16,7 @@ type PurchaseRequestLine struct {
 	CatalogItemId string    `json:"catalogItemId"` // required
 	Quantity      int       `json:"quantity"`      // default=1, required
 	Description   string    `json:"description"`
-	CompanyId     string    `json:"companyId"`
 	ProjectId     string    `json:"projectId"`
 	SiteId        string    `json:"siteId"`
+	CompanyId     string    `json:"companyId"`
 }

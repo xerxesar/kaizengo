@@ -432,6 +432,9 @@ msgstr "Name"
 msgid "identity.placement.field.slug"
 msgstr "Slug"
 
+msgid "identity.placement.field.color"
+msgstr "Color"
+
 msgid "identity.placement.field.type"
 msgstr "Type"
 

@@ -36,6 +36,7 @@ type Site struct {
 	Name      string    `json:"name"`      // required
 	Type      SiteType  `json:"type"`      // default=office
 	CompanyId string    `json:"companyId"` // required
+	Color     string    `json:"color"`     // default=#059669
 	Address   string    `json:"address"`
 	ProjectId string    `json:"projectId"`
 }

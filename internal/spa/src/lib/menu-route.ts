@@ -42,6 +42,7 @@ export function menuPagePath(app: string, page: string): string {
 }
 
 const MODEL_ROUTE_PREFIX = '_models'
+const FORM_ROUTE_PREFIX = '_forms'
 
 /** Generic default view route for a model without a dedicated menu screen. */
 export function modelScreenPath(app: string, model: string): string {
@@ -53,6 +54,26 @@ export function modelScreenPath(app: string, model: string): string {
 export function modelFromModelPage(page: string): string {
   const clean = page.trim().replace(/^\/+|\/+$/g, '')
   const prefix = `${MODEL_ROUTE_PREFIX}/`
+  if (!clean.startsWith(prefix)) return ''
+  const raw = clean.slice(prefix.length)
+  if (!raw || raw.includes('/')) return ''
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
+/** Page route for a spec form screen (create or edit), without a menu entry. */
+export function modelFormScreenPath(app: string, screen: string): string {
+  const name = screen.trim()
+  return menuPagePath(app, `${FORM_ROUTE_PREFIX}/${encodeURIComponent(name)}`)
+}
+
+/** Returns the form screen name from a generic `_forms/{screen}` page, or ''. */
+export function formScreenFromFormPage(page: string): string {
+  const clean = page.trim().replace(/^\/+|\/+$/g, '')
+  const prefix = `${FORM_ROUTE_PREFIX}/`
   if (!clean.startsWith(prefix)) return ''
   const raw = clean.slice(prefix.length)
   if (!raw || raw.includes('/')) return ''

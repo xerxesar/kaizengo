@@ -40,10 +40,10 @@ export type Borehole = {
   diameterDisplay: string | null
   sampleCount: number | null
   notes: string | null
+  projectId: string | null // readonly
   progressIds: string[]
   logIds: string[]
   sampleIds: string[]
   companyId: string | null
-  projectId: string | null
   siteId: string | null
 }

@@ -432,6 +432,9 @@ msgstr "نام"
 msgid "identity.placement.field.slug"
 msgstr "نامک"
 
+msgid "identity.placement.field.color"
+msgstr "رنگ"
+
 msgid "identity.placement.field.type"
 msgstr "نوع"
 

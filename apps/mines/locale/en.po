@@ -406,7 +406,7 @@ msgid "mines.field.projectCode"
 msgstr "Project"
 
 msgid "mines.field.projectId"
-msgstr "Projectid"
+msgstr "Project"
 
 msgid "mines.field.recoveredLength"
 msgstr "Recovered length (m)"
@@ -746,3 +746,75 @@ msgstr "New sampling type"
 
 msgid "mines.menu.sample_origin_new"
 msgstr "New sample origin"
+
+msgid "mines.utm.fill_xy"
+msgstr "Fill X/Y from lat/lon"
+
+msgid "mines.utm.fill_ll"
+msgstr "Fill lat/lon from X/Y"
+
+msgid "mines.utm.error_latlon"
+msgstr "Enter a valid latitude and longitude first."
+
+msgid "mines.utm.error_collar"
+msgstr "Enter valid X and Y collar coordinates first."
+
+msgid "mines.utm.error_conversion"
+msgstr "Coordinate conversion failed."
+
+msgid "mines.placement.no_project"
+msgstr "No project selected"
+
+msgid "mines.holeNumber_placeholder"
+msgstr "e.g. BH-001"
+
+msgid "mines.projectCode_placeholder"
+msgstr "e.g. SH"
+
+msgid "mines.driller_placeholder"
+msgstr "Driller name"
+
+msgid "mines.sampleCount_placeholder"
+msgstr "Planned sample count"
+
+msgid "mines.depth_placeholder"
+msgstr "Planned depth (m)"
+
+msgid "mines.azimuth_placeholder"
+msgstr "0–360°"
+
+msgid "mines.dip_placeholder"
+msgstr "0–90°"
+
+msgid "mines.diameterMm_placeholder"
+msgstr "Hole diameter (mm)"
+
+msgid "mines.diameterDisplay_placeholder"
+msgstr "e.g. HQ 63.5 mm"
+
+msgid "mines.latitude_placeholder"
+msgstr "Decimal degrees (WGS 84)"
+
+msgid "mines.longitude_placeholder"
+msgstr "Decimal degrees (WGS 84)"
+
+msgid "mines.mapLatitude_placeholder"
+msgstr "Decimal degrees"
+
+msgid "mines.mapLongitude_placeholder"
+msgstr "Decimal degrees"
+
+msgid "mines.xCollar_placeholder"
+msgstr "Easting (m)"
+
+msgid "mines.yCollar_placeholder"
+msgstr "Northing (m)"
+
+msgid "mines.zCollar_placeholder"
+msgstr "Elevation (m)"
+
+msgid "mines.notes_placeholder"
+msgstr "Geology, drilling conditions, observations…"
+
+msgid "mines.name_placeholder"
+msgstr "Auto-generated on save"

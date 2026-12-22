@@ -20,6 +20,7 @@ export type ModelField = {
   relation?: string
   inverse?: string
   values?: string[]
+  default?: string | null
   span?: number | null
   widget?: string | null
   group?: string | null
@@ -288,7 +289,7 @@ export async function fetchModelViews(app: string): Promise<ModelView[]> {
         ${field} {
           name kind model
           columns { key label width align widget span order group }
-          fields { key label type required readonly relation inverse values span widget group order width align }
+          fields { key label type required readonly relation inverse values default span widget group order width align }
           filterPresets { id label labelKey domain q searchIn groupBy }
           chartPresets { id label labelKey type types xField yField seriesField measure }
           groups {

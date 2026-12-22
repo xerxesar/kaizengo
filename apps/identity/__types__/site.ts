@@ -14,6 +14,7 @@ export type Site = {
   name: string // required
   type: SiteType | null // default=office
   companyId: string // required
+  color: string | null // default=#059669
   address: string | null
   projectId: string | null
 }

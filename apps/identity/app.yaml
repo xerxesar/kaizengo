@@ -73,6 +73,9 @@ models:
       - name: slug
         type: string
         required: true
+      - name: color
+        type: string
+        default: '#2563eb'
       # organization placement is the builtin orgId column.
       - name: sites
         type: one2many
@@ -102,6 +105,9 @@ models:
         relation: company
         required: true
         onDelete: cascade
+      - name: color
+        type: string
+        default: '#059669'
       - name: address
         type: string
   - name: project
@@ -131,6 +137,9 @@ models:
       - name: siteIds
         type: many2many
         relation: site
+      - name: color
+        type: string
+        default: '#7c3aed'
   - name: org_unit
     internal: true
     search:

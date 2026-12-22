@@ -24,6 +24,7 @@ import {
   formScreenFromCatalogView,
   findMenuByView,
   menuItemHref,
+  modelFormScreenPath,
   navigateApp,
   wantsNewTab,
   type NavClick,
@@ -96,6 +97,14 @@ function hasAnyInlineForm(keys: Set<string>, modelRef: string): boolean {
     if (key.startsWith(model + '\0')) return true
   }
   return false
+}
+
+
+function modelScreenPathFromMenus(app: string, screen: string, fallback: string): Promise<string> {
+  return fetchAppMenus(app).then((menus) => {
+    const item = findMenuByView(menus, screen)
+    return item ? menuItemHref(app, item) : fallback
+  })
 }
 
 const ScreenRecordContext = createContext<ScreenRecordContextValue | null>(null)
@@ -232,12 +241,12 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
           const screen =
             formScreenFromCatalogView(viewName) ?? formScreenFromCatalogView(options?.view)
           if (app && screen) {
-            void fetchAppMenus(app).then((menus) => {
-              const item = findMenuByView(menus, screen)
-              const href = item
-                ? withRecordParam(menuItemHref(app, item), key, recordId)
-                : withRecordParam(current, key, recordId)
-              window.open(href, '_blank', 'noopener')
+            void fetchModelViews(app).then((views) => {
+              const screenPage = views.some((v) => v.kind === 'screen' && v.name === screen)
+              const base = screenPage
+                ? Promise.resolve(modelFormScreenPath(app, screen))
+                : modelScreenPathFromMenus(app, screen, current)
+              void base.then((href) => window.open(withRecordParam(href, key, recordId), '_blank', 'noopener'))
             })
             return
           }
@@ -260,16 +269,25 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
           openDialog(key, recordId, viewName)
           return
         }
-        void fetchAppMenus(app).then((menus) => {
-          const item = findMenuByView(menus, screen)
-          if (!item) {
-            selectRecord(key, recordId)
-            openDialog(key, recordId, viewName)
+        void fetchModelViews(app).then((views) => {
+          const screenPage = views.some((v) => v.kind === 'screen' && v.name === screen)
+          if (screenPage) {
+            const href = withRecordParam(modelFormScreenPath(app, screen), key, recordId)
+            queueOpenRecord(key, recordId, viewName, { notify: false })
+            navigateApp(href)
             return
           }
-          const href = withRecordParam(menuItemHref(app, item), key, recordId)
-          queueOpenRecord(key, recordId, viewName, { notify: false })
-          navigateApp(href)
+          void fetchAppMenus(app).then((menus) => {
+            const item = findMenuByView(menus, screen)
+            if (!item) {
+              selectRecord(key, recordId)
+              openDialog(key, recordId, viewName)
+              return
+            }
+            const href = withRecordParam(menuItemHref(app, item), key, recordId)
+            queueOpenRecord(key, recordId, viewName, { notify: false })
+            navigateApp(href)
+          })
         })
         return
       }

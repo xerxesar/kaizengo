@@ -31,6 +31,7 @@ type Field struct {
 	Relation string
 	Inverse  string
 	Values   []string
+	Default  string
 	Span     int
 	Widget   string
 	Group    string

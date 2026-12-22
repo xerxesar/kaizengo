@@ -14,7 +14,7 @@ export type SampleResult = {
   value: number | null
   unitId: string | null
   unit: string | null // computed
+  companyId: string | null
   projectId: string | null
   siteId: string | null
-  companyId: string | null
 }

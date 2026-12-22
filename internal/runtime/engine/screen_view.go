@@ -335,6 +335,9 @@ func viewFields(m appspec.ModelSpec, group string, cols []appspec.ViewColumnSpec
 			item.Relation = f.Relation
 			item.Inverse = f.Inverse
 			item.Values = append([]string{}, f.Values...)
+			if f.Default != nil {
+				item.Default = strings.TrimSpace(fmt.Sprint(f.Default))
+			}
 		}
 		out = append(out, item)
 	}

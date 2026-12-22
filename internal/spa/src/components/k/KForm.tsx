@@ -157,8 +157,29 @@ export function KForm(props: Props) {
     return ''
   }
 
+  function explicitPlaceholder(field: ModelField): string {
+    const keyed = i18n.t(`${boundApp}.${field.key}_placeholder`)
+    return keyed !== `${boundApp}.${field.key}_placeholder` ? keyed : ''
+  }
+
   function defaultValue(field: ModelField): unknown {
-    switch ((field.type ?? 'string').toLowerCase()) {
+    const type = (field.type ?? 'string').toLowerCase()
+    const raw = field.default?.trim() ?? ''
+    if (raw) {
+      switch (type) {
+        case 'bool':
+        case 'boolean':
+          return raw === 'true' || raw === '1' || raw === 'yes'
+        case 'int':
+        case 'number':
+        case 'float':
+        case 'decimal':
+          return raw
+        default:
+          return raw
+      }
+    }
+    switch (type) {
       case 'bool':
         return false
       case 'int':
@@ -402,6 +423,8 @@ export function KForm(props: Props) {
             values: fieldDef.values,
           }}
           onChange={(next) => setFieldValue(fieldDef.key, next)}
+          setField={setFieldValue}
+          readOnly={fieldDef.readonly}
           surface="form"
         />
       )
@@ -413,7 +436,12 @@ export function KForm(props: Props) {
         : value == null || value === '' || value === '<nil>'
           ? ''
           : String(value)
-      return <p className="whitespace-pre-wrap text-sm leading-6 text-[var(--kg-text)]">{shown || '—'}</p>
+      const hint = explicitPlaceholder(fieldDef)
+      return shown ? (
+        <p className="whitespace-pre-wrap text-sm leading-6 text-[var(--kg-text)]">{shown}</p>
+      ) : (
+        <p className="text-sm leading-6 text-[var(--kg-text-muted)]">{hint || '—'}</p>
+      )
     }
 
     if (widget === 'checkbox' || (!widget && type === 'bool')) {

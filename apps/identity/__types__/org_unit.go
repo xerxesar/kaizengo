@@ -36,7 +36,7 @@ type OrgUnit struct {
 	Name      string      `json:"name"` // required
 	Type      OrgUnitType `json:"type"` // required
 	ParentID  string      `json:"parentId"`
+	CompanyId string      `json:"companyId"`
 	ProjectId string      `json:"projectId"`
 	SiteId    string      `json:"siteId"`
-	CompanyId string      `json:"companyId"`
 }

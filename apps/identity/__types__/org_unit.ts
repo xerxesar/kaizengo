@@ -14,7 +14,7 @@ export type OrgUnit = {
   name: string // required
   type: OrgUnitType // required
   parentId: string | null
+  companyId: string | null
   projectId: string | null
   siteId: string | null
-  companyId: string | null
 }

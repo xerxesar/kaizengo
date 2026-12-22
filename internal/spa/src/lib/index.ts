@@ -92,6 +92,8 @@ export {
   menuItemHref,
   menuPagePath,
   menuRouteOf,
+  modelFormScreenPath,
+  formScreenFromFormPage,
   navigateApp,
   activateAppPath,
   onSpaLinkClick,

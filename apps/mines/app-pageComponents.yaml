@@ -36,35 +36,58 @@ pageComponents:
         - group:
             labelKey: mines.form.borehole
             col:
-              - { field: name, span: 1/3 }
-              - { field: holeNumber, span: 1/3 }
-              - { field: projectCode, span: 1/3 }
-              - { field: holeType, span: 1/3 }
-              - { field: driller, span: 1/3 }
-              - { field: sampleCount, span: 1/3 }
-              - { field: dateStart, span: 1/2 }
-              - { field: dateEnd, span: 1/2 }
-              - { field: depth, span: 1/3 }
-              - { field: diameterMm, span: 1/3 }
-              - { field: coreDiameter, span: 1/3 }
-              - { field: diameterDisplay, span: 1/3 }
-              - { field: azimuth, span: 1/3 }
-              - { field: dip, span: 1/3 }
+              - html:
+                  tag: div
+                  columns: 3
+                  children:
+                    - { field: name }
+                    - { field: holeNumber }
+                    - { field: projectId, widget: placementProject }
+                    - { field: projectCode }
+                    - { field: holeType }
+                    - { field: driller }
+                    - { field: sampleCount }
+        - group:
+            labelKey: mines.form.drilling
+            col:
+              - html:
+                  tag: div
+                  columns: 4
+                  children:
+                    - { field: dateStart }
+                    - { field: dateEnd }
+                    - { field: depth }
+                    - { field: azimuth }
+                    - { field: dip }
+                    - { field: diameterMm }
+                    - { field: coreDiameter }
+                    - { field: diameterDisplay }
         - group:
             labelKey: mines.form.collar
             col:
-              - { field: coordSystem, span: 1/2 }
-              - { field: latitude, span: 1/2 }
-              - { field: longitude, span: 1/2 }
-              - { field: xCollar, span: 1/3 }
-              - { field: yCollar, span: 1/3 }
-              - { field: zCollar, span: 1/3 }
-              - { field: mapLatitude, span: 1/2 }
-              - { field: mapLongitude, span: 1/2 }
-        - group:
-            labelKey: mines.form.notes
-            col:
-              - { field: notes, span: 100%, widget: textarea }
+              - { field: coordSystem, widget: utmConverter }
+              - html:
+                  tag: div
+                  columns: 2
+                  children:
+                    - { field: latitude }
+                    - { field: longitude }
+                    - { field: mapLatitude }
+                    - { field: mapLongitude }
+              - html:
+                  tag: div
+                  columns: 3
+                  children:
+                    - { field: xCollar }
+                    - { field: yCollar }
+                    - { field: zCollar }
+        - notebook:
+            tabs:
+              - labelKey: mines.form.notes
+                col:
+                  - { field: notes, span: 100%, widget: textarea }
+              - labelKey: mines.tab.logs
+                component: borehole_logsheet
   - id: borehole_relations
     kind: relations
     model: borehole
@@ -89,6 +112,26 @@ pageComponents:
         labelField: code
         itemOpen: navigate
         openMode: form
+
+  - id: borehole_logsheet
+    kind: collection
+    model: log
+    defaultView: table
+    views: [table]
+    parentLink: boreholeId
+    linesAddRow: end
+    view:
+      col:
+        - { field: run, width: 5rem }
+        - { field: meterFrom, width: 7rem }
+        - { field: meterTo, width: 7rem }
+        - { field: lithologyCode, width: 9rem }
+        - { field: rockType, width: 12rem }
+        - { field: recovery, width: 7rem }
+        - { field: rqd, width: 7rem }
+        - { field: box, width: 7rem }
+        - { field: drillingDate, width: 8rem }
+        - { field: driller, width: 8rem }
 
   # ---------------------------------------------------------------- Drilling
   - id: drilling_list

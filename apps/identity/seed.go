@@ -121,7 +121,7 @@ func ensureDefaultPlacement(ctx context.Context, m *engine.ModelRegistry, orgID 
 	companyID = findBy("company", "slug", "acme-operations")
 	if companyID == "" {
 		rec, e := m.Create(ctx, orgID, seedAuthor, "company", map[string]any{
-			"name": "Acme Mining Operations", "slug": "acme-operations",
+			"name": "Acme Mining Operations", "slug": "acme-operations", "color": "#2563eb",
 		})
 		if e != nil {
 			return "", "", "", e
@@ -133,7 +133,7 @@ func ensureDefaultPlacement(ctx context.Context, m *engine.ModelRegistry, orgID 
 	if siteID == "" {
 		rec, e := m.Create(ctx, orgID, seedAuthor, "site", map[string]any{
 			"name": "Northern Block", "type": "field", "companyId": companyID,
-			"address": "Northern concession, Block 1",
+			"address": "Northern concession, Block 1", "color": "#059669",
 		})
 		if e != nil {
 			return "", "", "", e
@@ -145,7 +145,7 @@ func ensureDefaultPlacement(ctx context.Context, m *engine.ModelRegistry, orgID 
 	if projectID == "" {
 		rec, e := m.Create(ctx, orgID, seedAuthor, "project", map[string]any{
 			"name": "Project Alpha", "code": "ALPHA-001", "status": "active",
-			"companyId": companyID, "siteIds": []string{siteID},
+			"companyId": companyID, "siteIds": []string{siteID}, "color": "#7c3aed",
 		})
 		if e != nil {
 			return "", "", "", e

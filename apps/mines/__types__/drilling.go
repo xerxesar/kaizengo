@@ -49,7 +49,7 @@ type Drilling struct {
 	StopHours         float64           `json:"stopHours"`
 	StopCause         string            `json:"stopCause"`
 	Notes             string            `json:"notes"`
+	CompanyId         string            `json:"companyId"`
 	ProjectId         string            `json:"projectId"`
 	SiteId            string            `json:"siteId"`
-	CompanyId         string            `json:"companyId"`
 }

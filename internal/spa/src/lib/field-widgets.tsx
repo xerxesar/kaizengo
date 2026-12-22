@@ -7,6 +7,8 @@ export type FieldWidgetProps = {
   record?: Record<string, unknown>
   field: { key: string; label?: string; type?: string; values?: string[] }
   onChange?: (value: unknown) => void
+  /** Update another field on the same form (e.g. coordinate conversion). */
+  setField?: (key: string, value: unknown) => void
   readOnly?: boolean
   /** Where the control is drawn. Status uses this to pick a stepper or a badge. */
   surface?: FieldWidgetSurface

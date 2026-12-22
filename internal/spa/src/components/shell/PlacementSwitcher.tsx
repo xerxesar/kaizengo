@@ -8,35 +8,54 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { t } from '@/lib'
-import { usePlacement, type PlacementSelection } from '@/lib/placement'
+import {
+  placementColor,
+  usePlacement,
+  type PlacementKind,
+  type PlacementSelection,
+} from '@/lib/placement'
+
+function ColorDot({ color }: { color: string }) {
+  return (
+    <span
+      className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
+      style={{ background: color }}
+      aria-hidden="true"
+    />
+  )
+}
 
 function Picker({
   label,
+  kind,
   current,
   options,
   onPick,
 }: {
   label: string
+  kind: PlacementKind
   current: string
-  options: { id: string; name: string }[]
+  options: { id: string; name: string; color?: string | null }[]
   onPick: (id: string) => void
 }) {
   const [open, setOpen] = useState(false)
   if (!options.length) return null
-  const currentName = options.find((o) => o.id === current)?.name
+  const currentOption = options.find((o) => o.id === current)
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" className="gap-1" title={label}>
           <span className="text-[var(--kg-text-muted)]">{label}:</span>
-          <span>{currentName || t('shell.placement.all')}</span>
+          {currentOption ? <ColorDot color={placementColor(currentOption.color, kind)} /> : null}
+          <span>{currentOption?.name || t('shell.placement.all')}</span>
           <ChevronDownIcon className="h-3.5 w-3.5" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem onClick={() => onPick('')}>{t('shell.placement.all')}</DropdownMenuItem>
         {options.map((o) => (
-          <DropdownMenuItem key={o.id} onClick={() => onPick(o.id)}>
+          <DropdownMenuItem key={o.id} className="gap-2" onClick={() => onPick(o.id)}>
+            <ColorDot color={placementColor(o.color, kind)} />
             {o.name}
           </DropdownMenuItem>
         ))}
@@ -57,18 +76,21 @@ export function PlacementSwitcher() {
     <div className="flex items-center gap-1">
       <Picker
         label={t('shell.placement.company')}
+        kind="company"
         current={sel.companyId}
         options={companies}
         onPick={(companyId) => setSelection({ ...sel, companyId, siteId: '', projectId: '' })}
       />
       <Picker
         label={t('shell.placement.site')}
+        kind="site"
         current={sel.siteId}
         options={siteOptions}
         onPick={(siteId) => setSelection({ ...sel, siteId })}
       />
       <Picker
         label={t('shell.placement.project')}
+        kind="project"
         current={sel.projectId}
         options={projectOptions}
         onPick={(projectId) => setSelection({ ...sel, projectId })}

@@ -27,11 +27,84 @@ import {
   type ModelField,
 } from '@/lib'
 import {
+  defaultPlacementColor,
+  placementColor,
+  PLACEMENT_COLOR_SWATCHES,
   usePlacement,
   type PlacementCompany,
   type PlacementProject,
   type PlacementSite,
 } from '@/lib/placement'
+
+function ColorDot({ color, size = 'md' }: { color: string; size?: 'sm' | 'md' }) {
+  return (
+    <span
+      className={`inline-block shrink-0 rounded-full border border-black/10 ${
+        size === 'sm' ? 'h-2.5 w-2.5' : 'h-3.5 w-3.5'
+      }`}
+      style={{ background: color }}
+      aria-hidden="true"
+    />
+  )
+}
+
+function ColorPicker({
+  id,
+  value,
+  onChange,
+}: {
+  id: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  const label = t('identity.placement.field.color')
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
+        {PLACEMENT_COLOR_SWATCHES.map((swatch) => {
+          const active = value.toLowerCase() === swatch.toLowerCase()
+          return (
+            <button
+              key={swatch}
+              type="button"
+              title={swatch}
+              aria-label={swatch}
+              aria-pressed={active}
+              onClick={() => onChange(swatch)}
+              className={`h-6 w-6 rounded-full border transition-transform hover:scale-110 ${
+                active
+                  ? 'border-[var(--kg-text)] ring-2 ring-[var(--kg-focus-ring)] ring-offset-1'
+                  : 'border-[var(--kg-border-strong)]'
+              }`}
+              style={{ background: swatch }}
+            />
+          )
+        })}
+      </div>
+      <label
+        className="relative inline-flex h-7 w-7 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[var(--kg-border-strong)]"
+        title={label}
+      >
+        <span
+          className="absolute inset-0"
+          style={{ background: placementColor(value) }}
+          aria-hidden="true"
+        />
+        <input
+          id={id}
+          type="color"
+          value={placementColor(value)}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-10 w-10 cursor-pointer opacity-0"
+          aria-label={label}
+        />
+      </label>
+      <span className="font-mono text-xs text-[var(--kg-text-muted)]">
+        {placementColor(value).toUpperCase()}
+      </span>
+    </div>
+  )
+}
 
 const SITE_TYPES = [
   { value: 'office', key: 'identity.placement.site_type.office' },
@@ -71,12 +144,14 @@ function editorKindKey(kind: EditorKind): string {
 const COMPANY_FIELDS: ModelField[] = [
   { key: 'name', label: 'Name', type: 'string', required: true },
   { key: 'slug', label: 'Slug', type: 'string', required: true },
+  { key: 'color', label: 'Color', type: 'string' },
 ]
 
 const SITE_FIELDS: ModelField[] = [
   { key: 'name', label: 'Name', type: 'string', required: true },
   { key: 'type', label: 'Type', type: 'string' },
   { key: 'companyId', label: 'Company', type: 'many2one', required: true },
+  { key: 'color', label: 'Color', type: 'string' },
   { key: 'address', label: 'Address', type: 'string' },
 ]
 
@@ -86,6 +161,7 @@ const PROJECT_FIELDS: ModelField[] = [
   { key: 'code', label: 'Code', type: 'string' },
   { key: 'status', label: 'Status', type: 'string' },
   { key: 'siteIds', label: 'Sites', type: 'many2many' },
+  { key: 'color', label: 'Color', type: 'string' },
 ]
 
 type EditorKind = 'company' | 'site' | 'project'
@@ -95,6 +171,7 @@ type Editor = {
   id?: string
   name: string
   slug: string
+  color: string
   type: string
   companyId: string
   address: string
@@ -108,6 +185,7 @@ function emptyEditor(kind: EditorKind): Editor {
     kind,
     name: '',
     slug: '',
+    color: defaultPlacementColor(kind),
     type: kind === 'site' ? 'office' : '',
     companyId: '',
     address: '',
@@ -141,6 +219,7 @@ export function PlacementSection() {
       id: row.id,
       name: row.name ?? '',
       slug: row.slug ?? '',
+      color: placementColor(row.color, 'company'),
     })
   }
 
@@ -151,6 +230,7 @@ export function PlacementSection() {
       ...emptyEditor('site'),
       id: row.id,
       name: row.name ?? '',
+      color: placementColor(row.color, 'site'),
       type: String(row.type ?? 'office'),
       companyId: String(row.companyId ?? ''),
       address: String(row.address ?? ''),
@@ -164,6 +244,7 @@ export function PlacementSection() {
       ...emptyEditor('project'),
       id: row.id,
       name: row.name ?? '',
+      color: placementColor(row.color, 'project'),
       companyId: String(row.companyId ?? ''),
       code: String(row.code ?? ''),
       status: String(row.status ?? 'planned'),
@@ -187,7 +268,7 @@ export function PlacementSection() {
     setNotice('')
     try {
       if (editor.kind === 'company') {
-        const values = { name, slug: editor.slug.trim() }
+        const values = { name, slug: editor.slug.trim(), color: editor.color }
         if (editor.id) {
           await updateModelRecord('identity', 'company', editor.id, COMPANY_FIELDS, values, 'identityReviseCompany')
         } else {
@@ -198,6 +279,7 @@ export function PlacementSection() {
           name,
           type: editor.type,
           companyId: editor.companyId,
+          color: editor.color,
           address: editor.address.trim(),
         }
         if (editor.id) {
@@ -212,6 +294,7 @@ export function PlacementSection() {
           code: editor.code.trim(),
           status: editor.status,
           siteIds: editor.siteIds,
+          color: editor.color,
         }
         if (editor.id) {
           await updateModelRecord('identity', 'project', editor.id, PROJECT_FIELDS, values, 'identityReviseProject')
@@ -298,7 +381,10 @@ export function PlacementSection() {
                   className="flex items-start justify-between gap-2 rounded-[var(--kg-radius)] border border-[var(--kg-border)] px-3 py-2"
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium">{c.name}</div>
+                    <div className="flex items-center gap-1.5">
+                      <ColorDot color={placementColor(c.color, 'company')} size="sm" />
+                      <div className="truncate text-sm font-medium">{c.name}</div>
+                    </div>
                     <div className="truncate text-xs text-[var(--kg-text-muted)]">{c.slug}</div>
                   </div>
                   <div className="flex shrink-0 gap-1">
@@ -332,7 +418,10 @@ export function PlacementSection() {
                   className="flex items-start justify-between gap-2 rounded-[var(--kg-radius)] border border-[var(--kg-border)] px-3 py-2"
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium">{s.name}</div>
+                    <div className="flex items-center gap-1.5">
+                      <ColorDot color={placementColor(s.color, 'site')} size="sm" />
+                      <div className="truncate text-sm font-medium">{s.name}</div>
+                    </div>
                     <div className="truncate text-xs text-[var(--kg-text-muted)]">
                       {t(SITE_TYPE_KEYS[String(s.type ?? 'office')] ?? 'identity.placement.site_type.office')} ·{' '}
                       {companyName(s.companyId)}
@@ -372,7 +461,10 @@ export function PlacementSection() {
                   className="flex items-start justify-between gap-2 rounded-[var(--kg-radius)] border border-[var(--kg-border)] px-3 py-2"
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium">{p.name}</div>
+                    <div className="flex items-center gap-1.5">
+                      <ColorDot color={placementColor(p.color, 'project')} size="sm" />
+                      <div className="truncate text-sm font-medium">{p.name}</div>
+                    </div>
                     <div className="truncate text-xs text-[var(--kg-text-muted)]">
                       {[p.code, t(PROJECT_STATUS_KEYS[String(p.status ?? 'planned')] ?? 'identity.placement.project_status.planned')]
                         .filter(Boolean)
@@ -424,6 +516,15 @@ export function PlacementSection() {
                   id="placement-name"
                   value={editor.name}
                   onChange={(event) => setEditor({ ...editor, name: event.target.value })}
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="placement-color">{t('identity.placement.field.color')}</Label>
+                <ColorPicker
+                  id="placement-color"
+                  value={editor.color}
+                  onChange={(color) => setEditor({ ...editor, color })}
                 />
               </div>
 

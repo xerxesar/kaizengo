@@ -458,6 +458,13 @@ func modelFormViewName(model string) string {
 	return pascal(model) + "Form"
 }
 
+func fieldDefaultString(f appspec.FieldSpec) string {
+	if f.Default == nil {
+		return ""
+	}
+	return strings.TrimSpace(fmt.Sprint(f.Default))
+}
+
 func buildListView(spec appspec.AppSpec, m appspec.ModelSpec) views.View {
 	item := views.View{
 		Name:          modelListViewName(m.Name),
@@ -474,6 +481,7 @@ func buildListView(spec appspec.AppSpec, m appspec.ModelSpec) views.View {
 		item.Fields = append(item.Fields, views.Field{
 			Key: f.Name, Label: pascal(f.Name), Type: f.CanonicalType(), Required: f.Required, Readonly: f.Readonly,
 			Relation: f.Relation, Inverse: f.Inverse, Values: append([]string{}, f.Values...),
+			Default: fieldDefaultString(f),
 		})
 	}
 	if !m.Virtual {
@@ -496,6 +504,7 @@ func buildFormView(spec appspec.AppSpec, m appspec.ModelSpec) views.View {
 		item.Fields = append(item.Fields, views.Field{
 			Key: f.Name, Label: pascal(f.Name), Type: f.CanonicalType(), Required: f.Required, Readonly: f.Readonly,
 			Relation: f.Relation, Inverse: f.Inverse, Values: append([]string{}, f.Values...),
+			Default: fieldDefaultString(f),
 		})
 	}
 	applyCQRSBindings(&item, spec, m.Name)
@@ -572,6 +581,7 @@ func newViewType(name string) *graphql.Object {
 			"relation": &graphql.Field{Type: graphql.String},
 			"inverse":  &graphql.Field{Type: graphql.String},
 			"values":   &graphql.Field{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},
+			"default":  &graphql.Field{Type: graphql.String},
 			"span":     &graphql.Field{Type: graphql.Int},
 			"widget":   &graphql.Field{Type: graphql.String},
 			"group":    &graphql.Field{Type: graphql.String},

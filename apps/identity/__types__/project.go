@@ -38,5 +38,6 @@ type Project struct {
 	Status    ProjectStatus `json:"status"`    // default=planned
 	CompanyId string        `json:"companyId"` // required
 	SiteIds   []string      `json:"siteIds"`
+	Color     string        `json:"color"` // default=#7c3aed
 	SiteId    string        `json:"siteId"`
 }

@@ -4,14 +4,10 @@ pages:
       col:
         - component: borehole_list
   - name: BoreholeForm
+    path: views/BoreholeForm.page.tsx
     view:
-      row:
-        resizable: true
-        items:
-          - component: borehole_form
-            span: 3
-          - component: borehole_relations
-            span: 2
+      col:
+        - component: borehole_form
 
   - name: DrillingList
     view:

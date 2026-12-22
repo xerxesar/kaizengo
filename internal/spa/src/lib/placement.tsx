@@ -9,13 +9,14 @@ import {
   type PlacementSelection,
 } from '@/lib/placement-store'
 
-export type PlacementCompany = { id: string; name: string; slug?: string }
+export type PlacementCompany = { id: string; name: string; slug?: string; color?: string | null }
 export type PlacementSite = {
   id: string
   name: string
   companyId?: string | null
   type?: string
   address?: string | null
+  color?: string | null
 }
 export type PlacementProject = {
   id: string
@@ -24,6 +25,42 @@ export type PlacementProject = {
   siteIds?: string[]
   code?: string | null
   status?: string | null
+  color?: string | null
+}
+
+export type PlacementKind = 'company' | 'site' | 'project'
+
+const DEFAULT_PLACEMENT_COLORS: Record<PlacementKind, string> = {
+  company: '#2563eb',
+  site: '#059669',
+  project: '#7c3aed',
+}
+
+export const PLACEMENT_COLOR_SWATCHES = [
+  '#2563eb',
+  '#0891b2',
+  '#059669',
+  '#65a30d',
+  '#ca8a04',
+  '#ea580c',
+  '#dc2626',
+  '#db2777',
+  '#7c3aed',
+  '#64748b',
+] as const
+
+/** Default accent color for one placement kind. */
+export function defaultPlacementColor(kind: PlacementKind): string {
+  return DEFAULT_PLACEMENT_COLORS[kind]
+}
+
+/** Normalize a stored color to a safe CSS hex value, falling back by kind. */
+export function placementColor(
+  value: string | null | undefined,
+  kind: PlacementKind = 'company',
+): string {
+  const color = String(value ?? '').trim()
+  return /^#[0-9a-fA-F]{6}$/.test(color) ? color : defaultPlacementColor(kind)
 }
 
 type MembershipRow = { userId?: string; companyId?: string | null; siteId?: string | null; projectId?: string | null }
@@ -74,17 +111,17 @@ export function PlacementProvider({ children }: { children: ReactNode }) {
     try {
       const [cos, sis, pros, mems] = await Promise.all([
         gqlNoPlacement<{ identityCompanies: PlacementCompany[] }>(
-          `query { identityCompanies { id name slug } }`,
+          `query { identityCompanies { id name slug color } }`,
         )
           .then((d) => d.identityCompanies ?? [])
           .catch(() => []),
         gqlNoPlacement<{ identitySites: PlacementSite[] }>(
-          `query { identitySites { id name companyId type address } }`,
+          `query { identitySites { id name companyId type address color } }`,
         )
           .then((d) => d.identitySites ?? [])
           .catch(() => []),
         gqlNoPlacement<{ identityProjects: PlacementProject[] }>(
-          `query { identityProjects { id name companyId siteIds code status } }`,
+          `query { identityProjects { id name companyId siteIds code status color } }`,
         )
           .then((d) => d.identityProjects ?? [])
           .catch(() => []),

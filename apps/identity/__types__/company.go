@@ -12,8 +12,9 @@ type Company struct {
 	Deleted   bool      `json:"deleted"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
-	Name      string    `json:"name"` // required
-	Slug      string    `json:"slug"` // required
+	Name      string    `json:"name"`  // required
+	Slug      string    `json:"slug"`  // required
+	Color     string    `json:"color"` // default=#2563eb
 	Sites     []string  `json:"sites"`
 	Projects  []string  `json:"projects"`
 }

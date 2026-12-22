@@ -145,6 +145,7 @@ models:
       - { name: diameterDisplay, type: string }
       - { name: sampleCount, type: int }
       - { name: notes, type: text }
+      - { name: projectId, type: string, readonly: true }
       - name: progressIds
         type: one2many
         relation: drilling_line

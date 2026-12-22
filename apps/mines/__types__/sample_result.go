@@ -18,7 +18,7 @@ type SampleResult struct {
 	Value     float64   `json:"value"`
 	UnitId    string    `json:"unitId"`
 	Unit      string    `json:"unit"` // computed
+	CompanyId string    `json:"companyId"`
 	ProjectId string    `json:"projectId"`
 	SiteId    string    `json:"siteId"`
-	CompanyId string    `json:"companyId"`
 }

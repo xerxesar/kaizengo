@@ -135,6 +135,10 @@ msgid "identity.field.code"
 msgstr ""
 
 #: app.yaml
+msgid "identity.field.color"
+msgstr ""
+
+#: app.yaml
 msgid "identity.field.companies"
 msgstr ""
 
@@ -288,6 +292,10 @@ msgstr ""
 
 #: lib/PlacementSection.tsx
 msgid "identity.placement.field.code"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.field.color"
 msgstr ""
 
 #: lib/PlacementSection.tsx

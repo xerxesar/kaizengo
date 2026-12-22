@@ -93,10 +93,10 @@ type Borehole struct {
 	DiameterDisplay string               `json:"diameterDisplay"`
 	SampleCount     int                  `json:"sampleCount"`
 	Notes           string               `json:"notes"`
+	ProjectId       string               `json:"projectId"` // readonly
 	ProgressIds     []string             `json:"progressIds"`
 	LogIds          []string             `json:"logIds"`
 	SampleIds       []string             `json:"sampleIds"`
 	CompanyId       string               `json:"companyId"`
-	ProjectId       string               `json:"projectId"`
 	SiteId          string               `json:"siteId"`
 }

@@ -40,7 +40,7 @@ type Log struct {
 	RunLengthCm           float64   `json:"runLengthCm"` // computed
 	CoreLostCm            float64   `json:"coreLostCm"`  // computed
 	RqdCm                 float64   `json:"rqdCm"`       // computed
+	SiteId                string    `json:"siteId"`
 	CompanyId             string    `json:"companyId"`
 	ProjectId             string    `json:"projectId"`
-	SiteId                string    `json:"siteId"`
 }

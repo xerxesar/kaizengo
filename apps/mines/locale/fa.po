@@ -406,7 +406,7 @@ msgid "mines.field.projectCode"
 msgstr "پروژه"
 
 msgid "mines.field.projectId"
-msgstr "projectId"
+msgstr "پروژه"
 
 msgid "mines.field.recoveredLength"
 msgstr "طول مغزه بازیافتی (متر)"
@@ -746,3 +746,75 @@ msgstr "نوع نمونه‌برداری جدید"
 
 msgid "mines.menu.sample_origin_new"
 msgstr "مبدأ نمونه جدید"
+
+msgid "mines.utm.fill_xy"
+msgstr "پر کردن X/Y از طول و عرض"
+
+msgid "mines.utm.fill_ll"
+msgstr "پر کردن طول و عرض از X/Y"
+
+msgid "mines.utm.error_latlon"
+msgstr "ابتدا عرض و طول جغرافیایی معتبر را وارد کنید."
+
+msgid "mines.utm.error_collar"
+msgstr "ابتدا X و Y دهانه معتبر را وارد کنید."
+
+msgid "mines.utm.error_conversion"
+msgstr "تبدیل مختصات ممکن نشد."
+
+msgid "mines.placement.no_project"
+msgstr "پروژه‌ای انتخاب نشده است"
+
+msgid "mines.holeNumber_placeholder"
+msgstr "مثلاً BH-001"
+
+msgid "mines.projectCode_placeholder"
+msgstr "مثلاً SH"
+
+msgid "mines.driller_placeholder"
+msgstr "نام حفار"
+
+msgid "mines.sampleCount_placeholder"
+msgstr "تعداد نمونه برنامه‌ریزی‌شده"
+
+msgid "mines.depth_placeholder"
+msgstr "عمق برنامه‌ریزی‌شده (متر)"
+
+msgid "mines.azimuth_placeholder"
+msgstr "۰ تا ۳۶۰ درجه"
+
+msgid "mines.dip_placeholder"
+msgstr "۰ تا ۹۰ درجه"
+
+msgid "mines.diameterMm_placeholder"
+msgstr "قطر چاه (میلی‌متر)"
+
+msgid "mines.diameterDisplay_placeholder"
+msgstr "مثلاً HQ 63.5 mm"
+
+msgid "mines.latitude_placeholder"
+msgstr "درجه اعشاری (WGS 84)"
+
+msgid "mines.longitude_placeholder"
+msgstr "درجه اعشاری (WGS 84)"
+
+msgid "mines.mapLatitude_placeholder"
+msgstr "درجه اعشاری"
+
+msgid "mines.mapLongitude_placeholder"
+msgstr "درجه اعشاری"
+
+msgid "mines.xCollar_placeholder"
+msgstr "شرقی (متر)"
+
+msgid "mines.yCollar_placeholder"
+msgstr "شمالی (متر)"
+
+msgid "mines.zCollar_placeholder"
+msgstr "ارتفاع (متر)"
+
+msgid "mines.notes_placeholder"
+msgstr "زمین‌شناسی، شرایط حفاری، مشاهدات…"
+
+msgid "mines.name_placeholder"
+msgstr "هنگام ذخیره به‌طور خودکار تولید می‌شود"
