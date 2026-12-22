@@ -107,11 +107,11 @@ menus:
       - id: request_board
         labelKey: procure.menu.board
         view: RequestBoard
-      - id: purchase_request
-        labelKey: procure.menu.purchase_request
-        view: RequestForm
 
 locales:
   - id: en
     name: English
     dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

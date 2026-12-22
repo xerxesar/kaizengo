@@ -23,6 +23,8 @@ func TestGraphqlOutputFieldNamesFromRecordType(t *testing.T) {
 	want := map[string]bool{
 		"id": true, "orgId": true, "authorId": true, "deleted": true,
 		"createdAt": true, "updatedAt": true,
+		// Default context aliases.
+		"organization": true, "modifiedAt": true,
 		"message": true, "mood": true, "internalNote": true,
 	}
 	if len(names) != len(want) {

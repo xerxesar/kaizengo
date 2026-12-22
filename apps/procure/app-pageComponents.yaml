@@ -55,6 +55,7 @@ pageComponents:
     model: purchase_request
     labelKey: procure.relations.title
     relationsMode: explicit
+    depth: 2
     relations:
       - id: lines
         labelKey: procure.tab.lines

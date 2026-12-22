@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { type NavClick } from '@/lib/menu-route'
-import { fetchModelViews, type ModelView } from '@/lib/model-client'
+import { fetchModelViews, formViewForModel, type ModelView } from '@/lib/model-client'
 import { usePageView } from '@/lib/page-view'
-import { BarChart3, Columns3, Grid3x3, List, Table2 } from 'lucide-react'
+import { BarChart3, Columns3, Grid3x3, List, Plus, Table2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -42,6 +42,7 @@ import {
   type KQuerySearchConfig,
 } from './useKQuery'
 import {
+  resolveFormCatalogView,
   resolveItemClick,
   type KCollectionItemClick,
   type KCollectionItemOpen,
@@ -507,6 +508,39 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     screenView,
     catalogViews,
   ])
+  const createFormView = useMemo(() => {
+    if (props.linkForm === false || !screenRecord) return ''
+    const model = kq.model?.trim() || kq.view?.model?.trim() || ''
+    if (!model) return ''
+    const ref = kq.view?.itemForm?.trim() ?? ''
+    const name = ref
+      ? resolveFormCatalogView(ref, screenView || undefined, catalogViews)
+      : formViewForModel(catalogViews, model)?.name
+    if (!name) return ''
+    const form = catalogViews.find((view) => view.kind === 'form' && view.name === name)
+    if (!form) return ''
+    if (!(form.createCommand?.trim() || kq.view?.createCommand?.trim())) return ''
+    return form.name
+  }, [
+    props.linkForm,
+    screenRecord,
+    kq.model,
+    kq.view?.model,
+    kq.view?.itemForm,
+    kq.view?.createCommand,
+    screenView,
+    catalogViews,
+  ])
+  const createLabel = useMemo(() => {
+    const app = kq.app?.trim() ?? ''
+    const model = kq.model?.trim() ?? ''
+    const labelKey = app && model ? `${app}.menu.${model}_new` : ''
+    return translateOr(
+      getI18n().t,
+      [labelKey],
+      `New ${humanizeLabel(model)}`,
+    )
+  }, [kq.app, kq.model])
   const rowContextMenuItems = useKModelRowContextMenu(kq, {
     contextMenu: isQueryMode(props) ? (props.contextMenu ?? true) : false,
     catalogViews,
@@ -709,6 +743,16 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
           </span>
         ) : null}
         {props.headerExtra ? <span className="shrink-0">{props.headerExtra}</span> : null}
+        {createFormView && screenRecord ? (
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => screenRecord.openCreate(modelRef, { view: createFormView })}
+          >
+            <Plus className="size-4" aria-hidden />
+            {createLabel}
+          </Button>
+        ) : null}
         <ViewToggle view={view} views={availableViews} onChange={setView} />
       </header>
       <div className={kRecordShellBodyClass}>{tableBody}</div>

@@ -26,6 +26,11 @@ func main() {
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)
 			os.Exit(1)
 		}
+	case "app":
+		if err := runApp(os.Args[2:]); err != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			os.Exit(1)
+		}
 	case "dev":
 		if err := runDev(os.Args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)
@@ -51,6 +56,7 @@ Usage:
 Commands:
   new-app    Bootstrap a new app under apps/
   gen-types  Generate apps/<app>/__types__ and locale/template.pot
+  app        App management against a database directly (list|install|upgrade)
   dev        Go API + Vite shell (r = gen-types + API, R = shell, q = quit)
   version    Print CLI version
   help       Show this help
@@ -61,6 +67,8 @@ Examples:
   kaizengo new-app notes --type react --with-graphql
   kaizengo gen-types
   kaizengo gen-types identity
+  kaizengo app --db main list
+  kaizengo app --db main upgrade identity
 
 See docs/ for full guides.
 `, version)

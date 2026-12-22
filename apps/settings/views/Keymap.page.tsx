@@ -163,8 +163,8 @@ export default function KeymapSettings() {
       ) : (
         <Card title="Keyboard shortcuts">
           <p className="hint mb-4 text-sm text-[var(--kg-text-secondary)]">
-            Hold <kbd>Alt</kbd> anywhere in the app to preview shortcut hints. Click Change, press a
-            new combination, then Save.
+            Press <kbd>Alt</kbd>+<kbd>F1</kbd> anywhere in the app to view the shortcut hints list.
+            Click Change, press a new combination, then Save.
           </p>
           <div className="flex flex-col gap-3">
             {bindings.map((binding) => (

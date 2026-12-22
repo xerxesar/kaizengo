@@ -1,0 +1,748 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "mines.create"
+msgstr "Create"
+
+msgid "mines.created"
+msgstr "Created."
+
+msgid "mines.empty"
+msgstr "No records."
+
+msgid "mines.enum.batch.state.completed"
+msgstr "Completed"
+
+msgid "mines.enum.batch.state.draft"
+msgstr "Draft"
+
+msgid "mines.enum.batch.state.received"
+msgstr "Received"
+
+msgid "mines.enum.batch.state.sent"
+msgstr "Sent"
+
+msgid "mines.enum.batch.state.submitted"
+msgstr "Submitted"
+
+msgid "mines.enum.borehole.coordSystem.32637"
+msgstr "32637"
+
+msgid "mines.enum.borehole.coordSystem.32638"
+msgstr "32638"
+
+msgid "mines.enum.borehole.coordSystem.32639"
+msgstr "32639"
+
+msgid "mines.enum.borehole.coordSystem.32640"
+msgstr "32640"
+
+msgid "mines.enum.borehole.coordSystem.32641"
+msgstr "32641"
+
+msgid "mines.enum.borehole.coreDiameter.HQ"
+msgstr "Hq"
+
+msgid "mines.enum.borehole.coreDiameter.NQ"
+msgstr "Nq"
+
+msgid "mines.enum.borehole.coreDiameter.PQ"
+msgstr "Pq"
+
+msgid "mines.enum.borehole.holeType.core"
+msgstr "Core (BHD)"
+
+msgid "mines.enum.borehole.holeType.powder"
+msgstr "Powder (DTH)"
+
+msgid "mines.enum.drilling.shiftType.day"
+msgstr "Day"
+
+msgid "mines.enum.drilling.shiftType.night"
+msgstr "Night"
+
+msgid "mines.enum.log_mineralization.observationLevel.h"
+msgstr "H"
+
+msgid "mines.enum.log_mineralization.observationLevel.l"
+msgstr "L"
+
+msgid "mines.enum.log_mineralization.observationLevel.l-h"
+msgstr "L-H"
+
+msgid "mines.enum.log_mineralization.observationLevel.v"
+msgstr "V"
+
+msgid "mines.enum.log_mineralization.observationLevel.v-l"
+msgstr "V-L"
+
+msgid "mines.enum.sample.coreFraction.full"
+msgstr "Full"
+
+msgid "mines.enum.sample.coreFraction.half"
+msgstr "Half"
+
+msgid "mines.enum.sample.coreFraction.quarter"
+msgstr "Quarter"
+
+msgid "mines.enum.sample.holeType.core"
+msgstr "Core (BHD)"
+
+msgid "mines.enum.sample.holeType.powder"
+msgstr "Powder (DTH)"
+
+msgid "mines.enum.sample.state.completed"
+msgstr "Completed"
+
+msgid "mines.enum.sample.state.draft"
+msgstr "Draft"
+
+msgid "mines.enum.sample.state.received"
+msgstr "Received"
+
+msgid "mines.enum.sample.state.sent"
+msgstr "Sent"
+
+msgid "mines.enum.sample.state.submitted"
+msgstr "Submitted"
+
+msgid "mines.enum.sampling_type.category.drilling"
+msgstr "Drilling"
+
+msgid "mines.enum.sampling_type.category.surface"
+msgstr "Surface"
+
+msgid "mines.enum.stop.stopType.BLAST_OPERATION"
+msgstr "Blast operation"
+
+msgid "mines.enum.stop.stopType.FUEL_SHORTAGE"
+msgstr "Fuel shortage"
+
+msgid "mines.enum.stop.stopType.WEATHER_CONDITIONS"
+msgstr "Weather conditions"
+
+msgid "mines.error.alteration.internal"
+msgstr "Internal"
+
+msgid "mines.error.batch.internal"
+msgstr "Internal"
+
+msgid "mines.error.borehole.internal"
+msgstr "Internal"
+
+msgid "mines.error.color.internal"
+msgstr "Internal"
+
+msgid "mines.error.drilling.internal"
+msgstr "Internal"
+
+msgid "mines.error.drilling_line.internal"
+msgstr "Internal"
+
+msgid "mines.error.element.internal"
+msgstr "Internal"
+
+msgid "mines.error.log.internal"
+msgstr "Internal"
+
+msgid "mines.error.log_mineralization.internal"
+msgstr "Internal"
+
+msgid "mines.error.mineral.internal"
+msgstr "Internal"
+
+msgid "mines.error.rock.internal"
+msgstr "Internal"
+
+msgid "mines.error.sample.internal"
+msgstr "Internal"
+
+msgid "mines.error.sample_origin.internal"
+msgstr "Internal"
+
+msgid "mines.error.sample_result.internal"
+msgstr "Internal"
+
+msgid "mines.error.sampling_type.internal"
+msgstr "Internal"
+
+msgid "mines.error.stop.internal"
+msgstr "Internal"
+
+msgid "mines.error.unit.internal"
+msgstr "Internal"
+
+msgid "mines.error.veinlet.internal"
+msgstr "Internal"
+
+msgid "mines.field.active"
+msgstr "Active"
+
+msgid "mines.field.alteration"
+msgstr "Alteration"
+
+msgid "mines.field.alterationIds"
+msgstr "Alterations"
+
+msgid "mines.field.alterationText"
+msgstr "Alteration"
+
+msgid "mines.field.analysisSummary"
+msgstr "Analysis summary"
+
+msgid "mines.field.assistantDrillers"
+msgstr "Assistant drillers"
+
+msgid "mines.field.azimuth"
+msgstr "Azimuth (deg)"
+
+msgid "mines.field.batchId"
+msgstr "Analysis batch"
+
+msgid "mines.field.boreholeId"
+msgstr "Borehole"
+
+msgid "mines.field.box"
+msgstr "Box"
+
+msgid "mines.field.category"
+msgstr "Category"
+
+msgid "mines.field.code"
+msgstr "Code"
+
+msgid "mines.field.color"
+msgstr "Color"
+
+msgid "mines.field.colorIds"
+msgstr "Colors"
+
+msgid "mines.field.colorText"
+msgstr "Color"
+
+msgid "mines.field.companyId"
+msgstr "Company"
+
+msgid "mines.field.coordSystem"
+msgstr "UTM coordinate system"
+
+msgid "mines.field.coreDiameter"
+msgstr "Core diameter"
+
+msgid "mines.field.coreFraction"
+msgstr "Core fraction"
+
+msgid "mines.field.coreLostCm"
+msgstr "Core lost (cm)"
+
+msgid "mines.field.dateEnd"
+msgstr "End date"
+
+msgid "mines.field.dateStart"
+msgstr "Start date"
+
+msgid "mines.field.defaultUnitId"
+msgstr "Default unit"
+
+msgid "mines.field.depth"
+msgstr "Final depth (m)"
+
+msgid "mines.field.depthFrom"
+msgstr "Depth from (m)"
+
+msgid "mines.field.depthTo"
+msgstr "Depth to (m)"
+
+msgid "mines.field.description"
+msgstr "Description"
+
+msgid "mines.field.diameterDisplay"
+msgstr "Diameter"
+
+msgid "mines.field.diameterMm"
+msgstr "Diameter (mm)"
+
+msgid "mines.field.dip"
+msgstr "Dip (deg)"
+
+msgid "mines.field.driller"
+msgstr "Driller"
+
+msgid "mines.field.drillingDate"
+msgstr "Drilling date"
+
+msgid "mines.field.drillingId"
+msgstr "Drilling report"
+
+msgid "mines.field.duration"
+msgstr "Duration"
+
+msgid "mines.field.element"
+msgstr "Element"
+
+msgid "mines.field.elementId"
+msgstr "Element"
+
+msgid "mines.field.elementIds"
+msgstr "Requested elements"
+
+msgid "mines.field.endTime"
+msgstr "End time"
+
+msgid "mines.field.equipment"
+msgstr "Drilling rig"
+
+msgid "mines.field.equipmentCode"
+msgstr "Rig code"
+
+msgid "mines.field.holeCount"
+msgstr "Hole count"
+
+msgid "mines.field.holeNumber"
+msgstr "Hole ID"
+
+msgid "mines.field.holeType"
+msgstr "Hole type"
+
+msgid "mines.field.intervalLength"
+msgstr "Interval length (m)"
+
+msgid "mines.field.isDrilling"
+msgstr "Drilling"
+
+msgid "mines.field.laboratory"
+msgstr "Laboratory"
+
+msgid "mines.field.latitude"
+msgstr "Latitude"
+
+msgid "mines.field.lineIds"
+msgstr "Boreholes"
+
+msgid "mines.field.lithology"
+msgstr "Lithology"
+
+msgid "mines.field.lithologyCode"
+msgstr "Lithology code"
+
+msgid "mines.field.logId"
+msgstr "Log row"
+
+msgid "mines.field.logIds"
+msgstr "Logsheet"
+
+msgid "mines.field.longitude"
+msgstr "Longitude"
+
+msgid "mines.field.mapLatitude"
+msgstr "Map latitude"
+
+msgid "mines.field.mapLongitude"
+msgstr "Map longitude"
+
+msgid "mines.field.meterEnd"
+msgstr "Meter end"
+
+msgid "mines.field.meterFrom"
+msgstr "From depth (m)"
+
+msgid "mines.field.meterLength"
+msgstr "Length (m)"
+
+msgid "mines.field.meterStart"
+msgstr "Meter start"
+
+msgid "mines.field.meterTo"
+msgstr "To depth (m)"
+
+msgid "mines.field.meters"
+msgstr "Shift meters"
+
+msgid "mines.field.mineralCode"
+msgstr "Mineral code"
+
+msgid "mines.field.mineralId"
+msgstr "Mineral"
+
+msgid "mines.field.mineralization"
+msgstr "Mineralization"
+
+msgid "mines.field.mineralizationIds"
+msgstr "Minerals"
+
+msgid "mines.field.mineralizationLineIds"
+msgstr "Mineralization"
+
+msgid "mines.field.mineralizationSummary"
+msgstr "Mineralization"
+
+msgid "mines.field.mineralizationText"
+msgstr "Mineralization"
+
+msgid "mines.field.name"
+msgstr "Name"
+
+msgid "mines.field.notes"
+msgstr "Notes"
+
+msgid "mines.field.number"
+msgstr "Number"
+
+msgid "mines.field.observationLevel"
+msgstr "Observation level"
+
+msgid "mines.field.originId"
+msgstr "Sample origin"
+
+msgid "mines.field.place"
+msgstr "Place"
+
+msgid "mines.field.progressIds"
+msgstr "Drilling progress"
+
+msgid "mines.field.projectCode"
+msgstr "Project"
+
+msgid "mines.field.projectId"
+msgstr "Projectid"
+
+msgid "mines.field.recoveredLength"
+msgstr "Recovered length (m)"
+
+msgid "mines.field.recovery"
+msgstr "Recovery %"
+
+msgid "mines.field.reportDate"
+msgstr "Date"
+
+msgid "mines.field.requestedElementIds"
+msgstr "Requested elements"
+
+msgid "mines.field.resultIds"
+msgstr "Analysis results"
+
+msgid "mines.field.resultSummary"
+msgstr "Results"
+
+msgid "mines.field.rockIds"
+msgstr "Rocks"
+
+msgid "mines.field.rockType"
+msgstr "Rock type"
+
+msgid "mines.field.rqd"
+msgstr "RQD %"
+
+msgid "mines.field.rqdCm"
+msgstr "RQD (cm)"
+
+msgid "mines.field.run"
+msgstr "Run"
+
+msgid "mines.field.runLengthCm"
+msgstr "Run length (cm)"
+
+msgid "mines.field.sampleCount"
+msgstr "Sample count"
+
+msgid "mines.field.sampleId"
+msgstr "Sample"
+
+msgid "mines.field.sampleIds"
+msgstr "Samples"
+
+msgid "mines.field.samplingTypeId"
+msgstr "Sampling type"
+
+msgid "mines.field.sequence"
+msgstr "Sequence"
+
+msgid "mines.field.shiftType"
+msgstr "Shift"
+
+msgid "mines.field.shortName"
+msgstr "Short name"
+
+msgid "mines.field.siteId"
+msgstr "Siteid"
+
+msgid "mines.field.startTime"
+msgstr "Start time"
+
+msgid "mines.field.state"
+msgstr "Status"
+
+msgid "mines.field.stopCause"
+msgstr "Stop cause"
+
+msgid "mines.field.stopCount"
+msgstr "Stop count"
+
+msgid "mines.field.stopHours"
+msgstr "Stop hours"
+
+msgid "mines.field.stopIds"
+msgstr "Stops"
+
+msgid "mines.field.stopType"
+msgstr "Stop type"
+
+msgid "mines.field.unit"
+msgstr "Unit"
+
+msgid "mines.field.unitId"
+msgstr "Unit"
+
+msgid "mines.field.value"
+msgstr "Value"
+
+msgid "mines.field.veinletIds"
+msgstr "Veinlets"
+
+msgid "mines.field.veinletText"
+msgstr "Veinlet"
+
+msgid "mines.field.xCollar"
+msgstr "X collar"
+
+msgid "mines.field.yCollar"
+msgstr "Y collar"
+
+msgid "mines.field.zCollar"
+msgstr "Z collar"
+
+msgid "mines.filter.completed"
+msgstr "Completed"
+
+msgid "mines.filter.core"
+msgstr "Core (BHD)"
+
+msgid "mines.filter.day"
+msgstr "Day shift"
+
+msgid "mines.filter.draft"
+msgstr "Draft"
+
+msgid "mines.filter.night"
+msgstr "Night shift"
+
+msgid "mines.filter.powder"
+msgstr "Powder (DTH)"
+
+msgid "mines.filter.received"
+msgstr "Received"
+
+msgid "mines.filter.sample_drilling"
+msgstr "Drilling samples"
+
+msgid "mines.filter.sample_surface"
+msgstr "Surface samples"
+
+msgid "mines.filter.sent"
+msgstr "Sent"
+
+msgid "mines.filter.stop_blast"
+msgstr "Blast operation"
+
+msgid "mines.filter.stop_fuel"
+msgstr "Fuel shortage"
+
+msgid "mines.filter.stop_weather"
+msgstr "Weather conditions"
+
+msgid "mines.filter.submitted"
+msgstr "Submitted"
+
+msgid "mines.form.analysis"
+msgstr "Analysis"
+
+msgid "mines.form.batch"
+msgstr "Analysis batch"
+
+msgid "mines.form.borehole"
+msgstr "Borehole"
+
+msgid "mines.form.catalog"
+msgstr "Catalog"
+
+msgid "mines.form.collar"
+msgstr "Collar coordinates"
+
+msgid "mines.form.drilling"
+msgstr "Drilling report"
+
+msgid "mines.form.log"
+msgstr "Logsheet row"
+
+msgid "mines.form.notes"
+msgstr "Notes"
+
+msgid "mines.form.sample_log"
+msgstr "From log"
+
+msgid "mines.form.sample_pick"
+msgstr "Sampling"
+
+msgid "mines.form.sample_result"
+msgstr "Analysis result"
+
+msgid "mines.form.stop"
+msgstr "Drilling stop"
+
+msgid "mines.menu.alteration_list"
+msgstr "Alterations"
+
+msgid "mines.menu.batch_list"
+msgstr "Analysis batches"
+
+msgid "mines.menu.batch_new"
+msgstr "New analysis batch"
+
+msgid "mines.menu.borehole_list"
+msgstr "Boreholes"
+
+msgid "mines.menu.borehole_new"
+msgstr "New borehole"
+
+msgid "mines.menu.boreholes"
+msgstr "Boreholes"
+
+msgid "mines.menu.coding"
+msgstr "Coding"
+
+msgid "mines.menu.color_list"
+msgstr "Colors"
+
+msgid "mines.menu.drilling"
+msgstr "Drilling"
+
+msgid "mines.menu.drilling_list"
+msgstr "Drilling reports"
+
+msgid "mines.menu.drilling_new"
+msgstr "New drilling report"
+
+msgid "mines.menu.element_list"
+msgstr "Analysis elements"
+
+msgid "mines.menu.exploration"
+msgstr "Exploration"
+
+msgid "mines.menu.mineral_list"
+msgstr "Mineralization"
+
+msgid "mines.menu.rock_list"
+msgstr "Rock types"
+
+msgid "mines.menu.sample_list"
+msgstr "Samples"
+
+msgid "mines.menu.sample_new"
+msgstr "New sample"
+
+msgid "mines.menu.sample_origin_list"
+msgstr "Sample origins"
+
+msgid "mines.menu.samples"
+msgstr "Samples"
+
+msgid "mines.menu.sampling_type_list"
+msgstr "Sampling types"
+
+msgid "mines.menu.stop_list"
+msgstr "Stops"
+
+msgid "mines.menu.stop_new"
+msgstr "New stop"
+
+msgid "mines.menu.unit_list"
+msgstr "Analysis units"
+
+msgid "mines.menu.veinlet_list"
+msgstr "Veinlets"
+
+msgid "mines.new_placeholder"
+msgstr "Enter a title…"
+
+msgid "mines.ping"
+msgstr "API status"
+
+msgid "mines.relations.batch"
+msgstr "Analysis batch"
+
+msgid "mines.relations.borehole"
+msgstr "Borehole"
+
+msgid "mines.relations.log"
+msgstr "Log row"
+
+msgid "mines.relations.title"
+msgstr "Related"
+
+msgid "mines.save"
+msgstr "Save"
+
+msgid "mines.saved"
+msgstr "Saved."
+
+msgid "mines.subtitle"
+msgstr "Mining exploration — boreholes, drilling reports, logsheets, samples and analysis batches"
+
+msgid "mines.tab.elements"
+msgstr "Requested elements"
+
+msgid "mines.tab.lines"
+msgstr "Shift meters"
+
+msgid "mines.tab.logs"
+msgstr "Logsheet"
+
+msgid "mines.tab.mineralization"
+msgstr "Mineralization levels"
+
+msgid "mines.tab.progress"
+msgstr "Drilling progress"
+
+msgid "mines.tab.results"
+msgstr "Analysis results"
+
+msgid "mines.tab.samples"
+msgstr "Samples"
+
+msgid "mines.tab.stops"
+msgstr "Stops"
+
+msgid "mines.title"
+msgstr "Mines"
+
+msgid "nav.mines"
+msgstr "Mines"
+
+msgid "mines.menu.rock_new"
+msgstr "New rock"
+
+msgid "mines.menu.veinlet_new"
+msgstr "New veinlet"
+
+msgid "mines.menu.mineral_new"
+msgstr "New mineralization"
+
+msgid "mines.menu.alteration_new"
+msgstr "New alteration"
+
+msgid "mines.menu.color_new"
+msgstr "New color"
+
+msgid "mines.menu.element_new"
+msgstr "New analysis element"
+
+msgid "mines.menu.unit_new"
+msgstr "New analysis unit"
+
+msgid "mines.menu.sampling_type_new"
+msgstr "New sampling type"
+
+msgid "mines.menu.sample_origin_new"
+msgstr "New sample origin"

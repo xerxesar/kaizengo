@@ -193,6 +193,10 @@ func (s *modelService) ListPage(ctx context.Context, orgID string, opts ListPage
 	if err != nil {
 		return ListPageResult{}, err
 	}
+	expr, err = s.expandRelationDomains(ctx, orgID, expr)
+	if err != nil {
+		return ListPageResult{}, err
+	}
 
 	// Prefer SQL when we can compile filters and ACL allows it.
 	if canSQLPage(ctx, s, orgID) {
@@ -293,7 +297,7 @@ func (s *modelService) listFilteredPage(ctx context.Context, orgID string, opts 
 		}
 	}
 
-	where, args, err := s.buildFilterSQL(orgID, opts, expr, 2)
+	where, args, err := s.buildFilterSQL(ctx, orgID, opts, expr, 2)
 	if err != nil {
 		// Fall back to list+filter if domain fields cannot be compiled.
 		list, lerr := s.List(ctx, orgID)
@@ -357,7 +361,7 @@ func (s *modelService) listFilteredPage(ctx context.Context, orgID string, opts 
 	return ListPageResult{Items: out, Total: total, Page: opts.Page, PageSize: pageSize}, nil
 }
 
-func (s *modelService) buildFilterSQL(orgID string, opts ListPageOpts, expr *acl.DomainExpr, startArg int) (string, []any, error) {
+func (s *modelService) buildFilterSQL(ctx context.Context, orgID string, opts ListPageOpts, expr *acl.DomainExpr, startArg int) (string, []any, error) {
 	parts := []string{fmt.Sprintf("org_id = $1 AND deleted = false")}
 	args := []any{orgID}
 	arg := startArg
@@ -372,6 +376,13 @@ func (s *modelService) buildFilterSQL(orgID string, opts ListPageOpts, expr *acl
 			parts = append(parts, "("+s.rewriteRelationSQL(frag.Clause)+")")
 			args = append(args, frag.Args...)
 		}
+	}
+
+	pl, plArgs, next := s.placementSQL(ctx, arg)
+	if len(pl) > 0 {
+		parts = append(parts, pl...)
+		args = append(args, plArgs...)
+		arg = next
 	}
 
 	q := strings.TrimSpace(opts.Q)

@@ -241,7 +241,7 @@ func cmdHelp(_ *session, args []string) (string, any, error) {
 		title string
 		names []string
 	}{
-		{"Inspection", []string{"help", "man", "whoami", "apps", "ls", "describe", "plugins"}},
+		{"Inspection", []string{"help", "man", "whoami", "apps", "app", "ls", "describe", "plugins"}},
 		{"Invoke", []string{"query", "run", "gql"}},
 		{"Domain", []string{"domain"}},
 		{"Automation", []string{"workflow", "job"}},

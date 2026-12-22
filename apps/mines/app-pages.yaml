@@ -1,0 +1,152 @@
+pages:
+  - name: BoreholeList
+    view:
+      col:
+        - component: borehole_list
+  - name: BoreholeForm
+    view:
+      row:
+        resizable: true
+        items:
+          - component: borehole_form
+            span: 3
+          - component: borehole_relations
+            span: 2
+
+  - name: DrillingList
+    view:
+      col:
+        - component: drilling_list
+  - name: DrillingForm
+    view:
+      row:
+        resizable: true
+        items:
+          - component: drilling_form
+            span: 3
+          - component: drilling_relations
+            span: 2
+
+  - name: StopList
+    view:
+      col:
+        - component: stop_list
+  - name: StopForm
+    view:
+      col:
+        - component: stop_form
+
+  - name: LogForm
+    view:
+      row:
+        resizable: true
+        items:
+          - component: log_form
+            span: 3
+          - component: log_relations
+            span: 2
+
+  - name: SampleList
+    view:
+      col:
+        - component: sample_list
+  - name: SampleForm
+    view:
+      row:
+        resizable: true
+        items:
+          - component: sample_form
+            span: 3
+          - component: sample_relations
+            span: 2
+  - name: SampleResultForm
+    view:
+      col:
+        - component: sample_result_form
+
+  - name: BatchList
+    view:
+      col:
+        - component: batch_list
+  - name: BatchForm
+    view:
+      row:
+        resizable: true
+        items:
+          - component: batch_form
+            span: 3
+          - component: batch_relations
+            span: 2
+
+  - name: RockList
+    view:
+      col:
+        - component: rock_list
+  - name: RockForm
+    view:
+      col:
+        - component: rock_form
+  - name: VeinletList
+    view:
+      col:
+        - component: veinlet_list
+  - name: VeinletForm
+    view:
+      col:
+        - component: veinlet_form
+  - name: MineralList
+    view:
+      col:
+        - component: mineral_list
+  - name: MineralForm
+    view:
+      col:
+        - component: mineral_form
+  - name: AlterationList
+    view:
+      col:
+        - component: alteration_list
+  - name: AlterationForm
+    view:
+      col:
+        - component: alteration_form
+  - name: ColorList
+    view:
+      col:
+        - component: color_list
+  - name: ColorForm
+    view:
+      col:
+        - component: color_form
+  - name: ElementList
+    view:
+      col:
+        - component: element_list
+  - name: ElementForm
+    view:
+      col:
+        - component: element_form
+  - name: UnitList
+    view:
+      col:
+        - component: unit_list
+  - name: UnitForm
+    view:
+      col:
+        - component: unit_form
+  - name: SamplingTypeList
+    view:
+      col:
+        - component: sampling_type_list
+  - name: SamplingTypeForm
+    view:
+      col:
+        - component: sampling_type_form
+  - name: SampleOriginList
+    view:
+      col:
+        - component: sample_origin_list
+  - name: SampleOriginForm
+    view:
+      col:
+        - component: sample_origin_form

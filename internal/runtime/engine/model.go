@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/i18n"
 
 	"github.com/google/uuid"
@@ -81,10 +81,15 @@ func (s *modelService) findBy(ctx context.Context, field, value string) (Record,
 	if err != nil {
 		return nil, err
 	}
+	parts := []string{fmt.Sprintf("%s = $1", quoteIdent(col)), "deleted = false"}
+	args := []any{value}
+	pl, plArgs, _ := s.placementSQL(ctx, len(args)+1)
+	parts = append(parts, pl...)
+	args = append(args, plArgs...)
 	row := s.pool.QueryRow(ctx, fmt.Sprintf(
-		`SELECT %s FROM %s WHERE %s = $1 AND deleted = false LIMIT 1`,
-		s.selectList(), s.qtable(), quoteIdent(col),
-	), value)
+		`SELECT %s FROM %s WHERE %s LIMIT 1`,
+		s.selectList(), s.qtable(), strings.Join(parts, " AND "),
+	), args...)
 	rec, err := s.scan(row)
 	if err != nil {
 		if strings.Contains(err.Error(), "no rows") {
@@ -101,11 +106,17 @@ func (s *modelService) findBy(ctx context.Context, field, value string) (Record,
 func (s *modelService) listBy(ctx context.Context, orgID, field, value string) ([]Record, error) {
 	if f, ok := s.fieldBy(field); ok && f.CanonicalType() == appspec.TypeMany2Many {
 		jt := quoteIdent(s.schema) + "." + quoteIdent(junctionTable(s.model.Name, f.Name))
+		parts := []string{`org_id = $1`, `deleted = false`, fmt.Sprintf(
+			`EXISTS (SELECT 1 FROM %s r WHERE r.org_id = %s.org_id AND r.left_id = %s.id AND r.right_id = $2)`,
+			jt, s.qtable(), s.qtable(),
+		)}
+		args := []any{orgID, value}
+		pl, plArgs, _ := s.placementSQL(ctx, len(args)+1)
+		parts = append(parts, pl...)
+		args = append(args, plArgs...)
 		rows, err := s.pool.Query(ctx, fmt.Sprintf(`
-			SELECT %s FROM %s WHERE org_id = $1 AND deleted = false AND EXISTS (
-				SELECT 1 FROM %s r WHERE r.org_id = %s.org_id AND r.left_id = %s.id AND r.right_id = $2
-			) ORDER BY updated_at DESC
-		`, s.selectList(), s.qtable(), jt, s.qtable(), s.qtable()), orgID, value)
+			SELECT %s FROM %s WHERE %s ORDER BY updated_at DESC
+		`, s.selectList(), s.qtable(), strings.Join(parts, " AND ")), args...)
 		if err != nil {
 			return nil, err
 		}
@@ -130,9 +141,14 @@ func (s *modelService) listBy(ctx context.Context, orgID, field, value string) (
 	if err != nil {
 		return nil, err
 	}
+	parts := []string{"org_id = $1", fmt.Sprintf("%s = $2", quoteIdent(col)), "deleted = false"}
+	args := []any{orgID, value}
+	pl, plArgs, _ := s.placementSQL(ctx, len(args)+1)
+	parts = append(parts, pl...)
+	args = append(args, plArgs...)
 	rows, err := s.pool.Query(ctx, fmt.Sprintf(`
-		SELECT %s FROM %s WHERE org_id = $1 AND %s = $2 AND deleted = false ORDER BY updated_at DESC
-	`, s.selectList(), s.qtable(), quoteIdent(col)), orgID, value)
+		SELECT %s FROM %s WHERE %s ORDER BY updated_at DESC
+	`, s.selectList(), s.qtable(), strings.Join(parts, " AND ")), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -162,6 +178,16 @@ func (s *modelService) columnFor(field string) (string, error) {
 	switch field {
 	case "id", "orgId", "authorId", "createdAt", "updatedAt", "deleted":
 		return colName(field), nil
+	case "organization":
+		return "org_id", nil
+	case "modifiedAt":
+		return "updated_at", nil
+	case "company":
+		field = "companyId"
+	case "project":
+		field = "projectId"
+	case "site":
+		field = "siteId"
 	}
 	f, ok := s.fieldBy(field)
 	if !ok {
@@ -179,6 +205,9 @@ func (s *modelService) Get(ctx context.Context, orgID, id string) (Record, error
 		return nil, err
 	}
 	if str(rec["orgId"]) != orgID || boolVal(rec["deleted"]) {
+		return nil, errNotFound
+	}
+	if !s.recordInPlacement(ctx, rec) {
 		return nil, errNotFound
 	}
 	if s.skipACL(ctx) {
@@ -212,6 +241,7 @@ func (s *modelService) Create(ctx context.Context, orgID, authorID string, field
 	if err := s.assignCodeFields(ctx, orgID, fields); err != nil {
 		return nil, err
 	}
+	s.stampContextScope(ContextScopeOf(ctx), fields)
 	payload, err := s.normalizeFields(ctx, fields, true)
 	if err != nil {
 		return nil, err
@@ -272,6 +302,9 @@ func (s *modelService) Update(ctx context.Context, orgID, id string, fields map[
 	if str(rec["orgId"]) != orgID || boolVal(rec["deleted"]) {
 		return nil, errNotFound
 	}
+	if !s.recordInPlacement(ctx, rec) {
+		return nil, errNotFound
+	}
 	if !s.skipACL(ctx) {
 		// record-level + field write check
 		authz := s.authorizer()
@@ -287,6 +320,7 @@ func (s *modelService) Update(ctx context.Context, orgID, id string, fields map[
 		}
 		fields = cleaned
 	}
+	s.stampContextScope(ContextScope{}, fields)
 	payload, err := s.normalizeFields(ctx, fields, false)
 	if err != nil {
 		return nil, err
@@ -337,6 +371,9 @@ func (s *modelService) Delete(ctx context.Context, orgID, id string) error {
 		return err
 	}
 	if str(rec["orgId"]) != orgID || boolVal(rec["deleted"]) {
+		return errNotFound
+	}
+	if !s.recordInPlacement(ctx, rec) {
 		return errNotFound
 	}
 	if !s.skipACL(ctx) {
@@ -553,6 +590,13 @@ func (s *modelService) scan(row scanner) (Record, error) {
 	}
 	for i, f := range stored {
 		rec[f.Name] = derefScan(f, fieldPtrs[i])
+	}
+	// Default context aliases (unless disabled on the model).
+	if !s.model.ContextDisabled("organization") {
+		rec["organization"] = orgID
+	}
+	if !s.model.ContextDisabled("modifiedAt") {
+		rec["modifiedAt"] = updatedAt.UTC().Format(time.RFC3339)
 	}
 	return rec, nil
 }

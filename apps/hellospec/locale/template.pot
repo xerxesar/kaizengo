@@ -47,6 +47,10 @@ msgid "hellospec.error.topic.internal"
 msgstr ""
 
 #: app.yaml
+msgid "hellospec.field.companyId"
+msgstr ""
+
+#: app.yaml
 msgid "hellospec.field.greetings"
 msgstr ""
 
@@ -79,7 +83,15 @@ msgid "hellospec.field.preview"
 msgstr ""
 
 #: app.yaml
+msgid "hellospec.field.projectId"
+msgstr ""
+
+#: app.yaml
 msgid "hellospec.field.shout"
+msgstr ""
+
+#: app.yaml
+msgid "hellospec.field.siteId"
 msgstr ""
 
 #: app.yaml
@@ -124,10 +136,6 @@ msgstr ""
 
 #: app.yaml
 msgid "hellospec.menu.list"
-msgstr ""
-
-#: app.yaml
-msgid "hellospec.menu.new"
 msgstr ""
 
 #: app.yaml

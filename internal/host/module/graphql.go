@@ -3,10 +3,13 @@ package module
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 
 	"github.com/graphql-go/graphql"
 	gqlhandler "github.com/graphql-go/handler"
+
+	"kaizengo/internal/host/auth"
 )
 
 // GraphQLRegistry lets apps contribute Query/Mutation fields without
@@ -136,6 +139,18 @@ func (g *GraphQLRegistry) serve(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+	// Placement definitions (companies/sites/projects) and code that must see
+	// across placements can bypass scoping with this header.
+	if strings.TrimSpace(r.Header.Get("X-Kaizengo-Placement-Ignore")) != "1" {
+		placement := auth.Placement{
+			CompanyID: r.Header.Get("X-Kaizengo-Company-Id"),
+			ProjectID: r.Header.Get("X-Kaizengo-Project-Id"),
+			SiteID:    r.Header.Get("X-Kaizengo-Site-Id"),
+		}
+		if placement.CompanyID != "" || placement.ProjectID != "" || placement.SiteID != "" {
+			r = r.WithContext(auth.WithPlacement(r.Context(), placement))
+		}
 	}
 	h.ServeHTTP(w, r)
 }

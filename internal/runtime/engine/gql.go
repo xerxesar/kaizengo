@@ -257,6 +257,12 @@ func newRecordType(spec appspec.AppSpec, svc *modelService) *graphql.Object {
 		"createdAt": &graphql.Field{Type: graphql.NewNonNull(graphql.String), Resolve: mapField("createdAt")},
 		"updatedAt": &graphql.Field{Type: graphql.NewNonNull(graphql.String), Resolve: mapField("updatedAt")},
 	}
+	if !model.ContextDisabled("organization") {
+		fields["organization"] = &graphql.Field{Type: graphql.NewNonNull(graphql.ID), Resolve: mapField("organization")}
+	}
+	if !model.ContextDisabled("modifiedAt") {
+		fields["modifiedAt"] = &graphql.Field{Type: graphql.NewNonNull(graphql.String), Resolve: mapField("modifiedAt")}
+	}
 	for _, f := range model.Fields {
 		fields[f.Name] = recordField(spec, svc, f)
 	}
@@ -620,6 +626,12 @@ func newViewType(name string) *graphql.Object {
 			"itemList":    &graphql.Field{Type: graphql.String},
 			"itemOpen":    &graphql.Field{Type: graphql.String},
 			"openMode":    &graphql.Field{Type: graphql.String},
+			"depth": &graphql.Field{
+				Type: graphql.Int,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(views.RelationGroup).Depth, nil
+				},
+			},
 			"defaultOpen": &graphql.Field{Type: graphql.Boolean},
 		},
 	})

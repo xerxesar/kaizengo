@@ -14,4 +14,7 @@ type ReceiptDraft struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 	RequestId string    `json:"requestId"` // required
 	Title     string    `json:"title"`     // required
+	ProjectId string    `json:"projectId"`
+	SiteId    string    `json:"siteId"`
+	CompanyId string    `json:"companyId"`
 }

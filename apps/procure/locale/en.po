@@ -68,3 +68,6 @@ msgstr "Workflow runs"
 
 msgid "procure.relations.invoices"
 msgstr "Invoices"
+
+msgid "procure.menu.purchase_request_new"
+msgstr "New purchase request"

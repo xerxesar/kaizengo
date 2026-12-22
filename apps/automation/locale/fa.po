@@ -1,0 +1,586 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "workflow.runs.title"
+msgstr "اجراها"
+
+msgid "workflow.runs.subtitle"
+msgstr "تأییدها و خطاهای گردش‌کارهایی که اکنون در حال اجرا هستند."
+
+msgid "workflow.runs.empty"
+msgstr "هنوز اجرایی نیست."
+
+msgid "workflow.runs.refresh"
+msgstr "نوسازی"
+
+msgid "workflow.runs.approve"
+msgstr "تأیید"
+
+msgid "workflow.runs.reject"
+msgstr "رد"
+
+msgid "workflow.runs.notifications"
+msgstr "اعلان‌ها"
+
+msgid "workflow.runs.steps"
+msgstr "گام‌ها"
+
+msgid "workflow.runs.context"
+msgstr "رکوردهای مرتبط"
+
+msgid "workflow.runs.waiting"
+msgstr "این اجرا در انتظار تصمیم شماست."
+
+msgid "workflow.runs.filter.waiting"
+msgstr "در انتظار"
+
+msgid "workflow.runs.filter.running"
+msgstr "در حال اجرا"
+
+msgid "workflow.runs.filter.failed"
+msgstr "ناموفق"
+
+msgid "workflow.runs.filter.succeeded"
+msgstr "موفق"
+
+msgid "workflow.runs.filter.dismissed"
+msgstr "بسته‌شده"
+
+msgid "workflow.runs.dismiss"
+msgstr "بستن اجرا"
+
+msgid "workflow.jobs.filter.dismissed"
+msgstr "بسته‌شده"
+
+msgid "workflow.jobs.dismiss"
+msgstr "بستن"
+
+msgid "workflow.editor.title"
+msgstr "ویرایشگر گردش‌کار"
+
+msgid "workflow.editor.subtitle"
+msgstr "بلوک workflows یک اپ را ویرایش کنید و سپس آن را به‌عنوان نوک دامنه ذخیره کنید."
+
+msgid "workflow.editor.subtitle_short"
+msgstr "جریان را بکشید، گام‌ها را در پایین تنظیم کنید و در نوک دامنه ذخیره کنید."
+
+msgid "workflow.editor.start"
+msgstr "شروع"
+
+msgid "workflow.editor.trigger_pick"
+msgstr "انتخاب یک فرمان"
+
+msgid "workflow.editor.record_optional"
+msgstr "همگام‌سازی اختیاری وضعیت رکورد"
+
+msgid "workflow.editor.record_optional_hint"
+msgstr "جدا از محرک: هنگام فعال بودن اجرا، یک فیلد مدل را به‌روزرسانی کنید. اگر فقط گام‌های اثر جانبی لازم دارید، جمع‌شده رها کنید."
+
+msgid "workflow.editor.advanced_step"
+msgstr "پیشرفته"
+
+msgid "workflow.editor.combobox_empty"
+msgstr "موردی نیست"
+
+msgid "workflow.editor.app"
+msgstr "برنامه"
+
+msgid "workflow.editor.workflow"
+msgstr "گردش‌کار"
+
+msgid "workflow.editor.new"
+msgstr "گردش‌کار جدید"
+
+msgid "workflow.editor.add_step"
+msgstr "افزودن گام"
+
+msgid "workflow.editor.delete_step"
+msgstr "حذف گام"
+
+msgid "workflow.editor.delete_edge"
+msgstr "حذف"
+
+msgid "workflow.editor.rotate_ports"
+msgstr "چرخش اتصالات"
+
+msgid "workflow.editor.flip_ports"
+msgstr "جابه‌جایی بله و خیر"
+
+msgid "workflow.editor.edge_bend"
+msgstr "برای تنظیم مسیر اتصال بکشید"
+
+msgid "workflow.editor.edge_yes"
+msgstr "بله"
+
+msgid "workflow.editor.edge_no"
+msgstr "خیر"
+
+msgid "workflow.editor.edge_run"
+msgstr "اجرا"
+
+msgid "workflow.editor.edge_release"
+msgstr "آزادسازی"
+
+msgid "workflow.editor.port_out"
+msgstr "خروجی"
+
+msgid "workflow.editor.undo"
+msgstr "واگرد"
+
+msgid "workflow.editor.redo"
+msgstr "ازنو"
+
+msgid "workflow.editor.auto_layout"
+msgstr "چیدمان خودکار"
+
+msgid "workflow.editor.fullscreen"
+msgstr "تمام‌صفحه"
+
+msgid "workflow.editor.fullscreen_exit"
+msgstr "خروج از تمام‌صفحه"
+
+msgid "workflow.editor.save"
+msgstr "ذخیره"
+
+msgid "workflow.editor.saving"
+msgstr "در حال ذخیره…"
+
+msgid "workflow.editor.saved"
+msgstr "ذخیره شد."
+
+msgid "workflow.editor.save_failed"
+msgstr "ذخیره ناموفق بود."
+
+msgid "workflow.editor.empty"
+msgstr "این اپ هنوز گردش‌کاری ندارد."
+
+msgid "workflow.editor.tree"
+msgstr "گردش‌کارها"
+
+msgid "workflow.editor.tree_empty"
+msgstr "هنوز در هیچ اپی گردش‌کاری نیست."
+
+msgid "workflow.editor.pick_from_tree"
+msgstr "یک گردش‌کار را در درخت انتخاب کنید تا در یک زبانه باز شود."
+
+msgid "workflow.editor.trigger"
+msgstr "فرمان محرک"
+
+msgid "workflow.editor.name"
+msgstr "نام"
+
+msgid "workflow.editor.type"
+msgstr "نوع"
+
+msgid "workflow.editor.command"
+msgstr "فرمان"
+
+msgid "workflow.editor.query"
+msgstr "کوئری"
+
+msgid "workflow.editor.to"
+msgstr "اعلان به"
+
+msgid "workflow.editor.assignees"
+msgstr "مسئولان"
+
+msgid "workflow.editor.signal"
+msgstr "آزادسازی"
+
+msgid "workflow.editor.hold_hint"
+msgstr "approval منتظر approved یا rejected می‌ماند. resume فقط ادامه می‌دهد. yield همان hold است."
+
+msgid "workflow.runs.resume"
+msgstr "ادامه"
+
+msgid "workflow.editor.audience_hint"
+msgstr "مخاطب به شکل role:name، user:id یا مسیر $.input است. role: مجوزها را جستجو می‌کند."
+
+msgid "workflow.editor.step_status"
+msgstr "وضعیت رکورد"
+
+msgid "workflow.editor.record"
+msgstr "رکورد"
+
+msgid "workflow.editor.record_model"
+msgstr "مدل"
+
+msgid "workflow.editor.status_field"
+msgstr "فیلد وضعیت"
+
+msgid "workflow.editor.on_start"
+msgstr "هنگام شروع"
+
+msgid "workflow.editor.on_done"
+msgstr "هنگام پایان"
+
+msgid "workflow.editor.on_fail"
+msgstr "هنگام خطا"
+
+msgid "workflow.editor.on_reject"
+msgstr "هنگام رد"
+
+msgid "workflow.editor.message"
+msgstr "پیام"
+
+msgid "workflow.editor.args"
+msgstr "آرگومان‌ها"
+
+msgid "workflow.editor.args_hint"
+msgstr "در هر خط یک key: value. از $.input.field یا $.steps.stepId.field استفاده کنید."
+
+msgid "workflow.editor.palette"
+msgstr "گام‌ها"
+
+msgid "workflow.editor.palette_hint"
+msgstr "روی بوم بکشید. از بالا به پایین وصل کنید تا جریان شکل گیرد."
+
+msgid "workflow.editor.context_add"
+msgstr "افزودن گام"
+
+msgid "workflow.editor.context_hint"
+msgstr "برای افزودن گام روی بوم راست‌کلیک کنید. برای ویرایش روی یک گره کلیک کنید."
+
+msgid "workflow.editor.inspector_close"
+msgstr "انجام شد"
+
+msgid "workflow.editor.inspector_empty"
+msgstr "ویژگی‌ها"
+
+msgid "workflow.editor.section_flow"
+msgstr "جریان"
+
+msgid "workflow.editor.section_step"
+msgstr "گام"
+
+msgid "workflow.editor.section_condition"
+msgstr "انشعاب"
+
+msgid "workflow.editor.section_event"
+msgstr "توقف"
+
+msgid "workflow.editor.section_action"
+msgstr "اقدام"
+
+msgid "workflow.editor.kind_action"
+msgstr "اقدام"
+
+msgid "workflow.editor.kind_event"
+msgstr "توقف"
+
+msgid "workflow.editor.kind_hold"
+msgstr "توقف"
+
+msgid "workflow.editor.kind_condition"
+msgstr "شرط"
+
+msgid "workflow.editor.action_mode"
+msgstr "نوع"
+
+msgid "workflow.editor.action_command"
+msgstr "فرمان"
+
+msgid "workflow.editor.action_query"
+msgstr "کوئری"
+
+msgid "workflow.editor.action_notify"
+msgstr "اعلان"
+
+msgid "workflow.editor.event_wait_hint"
+msgstr "تا موفق شدن فرمان CQRS مرتبط متوقف می‌ماند."
+
+msgid "workflow.editor.join"
+msgstr "ادغام"
+
+msgid "workflow.editor.join_all"
+msgstr "انتظار برای همه"
+
+msgid "workflow.editor.join_any"
+msgstr "ادامه با هر یک"
+
+msgid "workflow.editor.join_hint"
+msgstr "وقتی چند گام به این گام متصل می‌شوند."
+
+msgid "workflow.editor.condition_field"
+msgstr "فیلد"
+
+msgid "workflow.editor.condition_field_ph"
+msgstr "جستجوی مسیرهای $.input یا $.steps…"
+
+msgid "workflow.editor.condition_custom"
+msgstr "معیار سفارشی…"
+
+msgid "workflow.editor.condition_rules"
+msgstr "هنگام بله"
+
+msgid "workflow.editor.condition_rules_count"
+msgstr "قانون"
+
+msgid "workflow.editor.condition_simple"
+msgstr "قانون تکی (معیار سفارشی را پاک می‌کند)"
+
+msgid "workflow.editor.condition_op"
+msgstr "عملگر"
+
+msgid "workflow.editor.condition_value"
+msgstr "مقایسه با"
+
+msgid "workflow.editor.condition_hint"
+msgstr "دستگیره‌های بله/خیر سمت راست را وصل کنید. مسیرها: $.input.field یا $.steps.stepId.field."
+
+msgid "workflow.editor.step_title"
+msgstr "نام نمایشی"
+
+msgid "workflow.editor.step_key"
+msgstr "شناسه گام"
+
+msgid "workflow.editor.trigger_command"
+msgstr "شروع وقتی فرمان"
+
+msgid "workflow.editor.trigger_command_ph"
+msgstr "جستجوی فرمان‌ها…"
+
+msgid "workflow.editor.trigger_explainer"
+msgstr "این گردش‌کار را به یک فرمان گره می‌زند. وقتی آن فرمان موفق شود، یک اجرا شروع می‌شود. مقدار بازگشتی فرمان (ردیف create/update) به همراه آرگومان‌ها برای شرط‌ها و آرگومان‌های گام‌ها $.input می‌شود."
+
+msgid "workflow.editor.record_model_ph"
+msgstr "جستجوی مدل‌ها…"
+
+msgid "workflow.editor.command_ph"
+msgstr "جستجوی ارجاع CQRS…"
+
+msgid "workflow.editor.catalog_loading"
+msgstr "در حال بارگذاری نقش‌ها، کاربران، کاتالوگ…"
+
+msgid "workflow.editor.audience_role"
+msgstr "نقش"
+
+msgid "workflow.editor.audience_user"
+msgstr "کاربر"
+
+msgid "workflow.editor.audience_path"
+msgstr "عبارت"
+
+msgid "workflow.editor.audience_role_ph"
+msgstr "جستجوی نقش‌ها…"
+
+msgid "workflow.editor.audience_user_ph"
+msgstr "جستجوی کاربران…"
+
+msgid "workflow.editor.hint_flow"
+msgstr "نام و فرمان ورودی این گردش‌کار."
+
+msgid "workflow.editor.hint_workflow_name"
+msgstr "نام خوانا در spec اپ؛ روی شناسه زمان اجرا اثری ندارد."
+
+msgid "workflow.editor.hint_trigger_command"
+msgstr "باید با یک فرمان سکو مطابقت داشته باشد. اپ یکسان: فقط نام فرمان. اپ دیگر: app.command."
+
+msgid "workflow.editor.hint_record"
+msgstr "اختیاری: هنگام پیشرفت اجرا فیلد وضعیت یک رکورد را به‌روزرسانی کنید."
+
+msgid "workflow.editor.hint_record_model"
+msgstr "مدلی که مالک فیلد وضعیت است (از کاتالوگ دامنه)."
+
+msgid "workflow.editor.hint_status_field"
+msgstr "نام فیلد روی رکورد، مثلاً status."
+
+msgid "workflow.editor.hint_on_start"
+msgstr "مقداری که هنگام شروع اجرا نوشته می‌شود."
+
+msgid "workflow.editor.hint_on_done"
+msgstr "مقدار پس از تکمیل همه گام‌ها."
+
+msgid "workflow.editor.hint_on_fail"
+msgstr "مقدار هنگام ناموفق شدن اجرا."
+
+msgid "workflow.editor.hint_on_reject"
+msgstr "مقدار هنگام رد شدن گام تأیید."
+
+msgid "workflow.editor.hint_step"
+msgstr "نام نمایشی روی بوم نمایش داده می‌شود؛ شناسه کلید پایدار اتصال‌ها و $.steps است."
+
+msgid "workflow.editor.hint_step_title"
+msgstr "برچسب روی گره. برای استفاده از شناسه گام خالی بگذارید."
+
+msgid "workflow.editor.hint_step_key"
+msgstr "تغییر شناسه اتصال‌ها را بازنویسی می‌کند. بهتر است یک‌بار تنظیم شود."
+
+msgid "workflow.editor.hint_step_type"
+msgstr "اقدام CQRS را اجرا می‌کند یا اعلان می‌فرستد. رویداد منتظر افراد می‌ماند. شرط انشعاب می‌زند."
+
+msgid "workflow.editor.hint_join"
+msgstr "همه: همه شاخه‌های ورودی باید تمام شوند. هر یک: یک شاخه کافی است."
+
+msgid "workflow.editor.hint_step_status"
+msgstr "مقدار وضعیت اختیاری برای رکورد متصل در مدت فعال بودن این گام."
+
+msgid "workflow.editor.hint_condition"
+msgstr "برای گروه‌های AND/OR از معیار سفارشی استفاده کنید. دستگیره‌های بله و خیر را روی لوزی وصل کنید. معیارها قانون تکی زیر را بازنویسی می‌کند."
+
+msgid "workflow.editor.hint_condition_field"
+msgstr "مسیر زمینه اجرا. $.input.<field> نتیجه فرمان محرک است (ادغام با آرگومان‌ها): ستون‌های مدل مثل status، amount، id. $.steps.<stepId>.<field> خروجی گام قبلی است. فقط یک بخش بعد از input یا steps (بدون $.input.a.b در حال حاضر)."
+
+msgid "workflow.editor.hint_condition_value"
+msgstr "مقدار ثابت، یا مسیر دیگری که با $. برای سمت راست شروع شود."
+
+msgid "workflow.editor.hint_wait"
+msgstr "گام‌های توقف تا موفق شدن این فرمان روی رکورد مرتبط متوقف می‌مانند."
+
+msgid "workflow.editor.hint_signal"
+msgstr "approval اجازه رد می‌دهد؛ resume فقط ادامه می‌دهد."
+
+msgid "workflow.editor.hint_assignees"
+msgstr "چه کسی می‌تواند این گام انتظار را آزاد کند."
+
+msgid "workflow.editor.hint_message"
+msgstr "در صورت مرتبط بودن در متن صندوق / اعلان نمایش داده می‌شود."
+
+msgid "workflow.editor.level"
+msgstr "نوع"
+
+msgid "workflow.editor.hint_level"
+msgstr "میزان برجستگی اعلان در صندوق (critical، warning، normal یا info)."
+
+msgid "workflow.editor.hint_action"
+msgstr "گام‌های فرمان و کوئری CQRS سکو را با آرگومان‌های نگاشت‌شده صدا می‌زنند."
+
+msgid "workflow.editor.hint_action_mode"
+msgstr "اعلان یک گام از نوع رویداد با مخاطب و پیام است."
+
+msgid "workflow.editor.hint_notify_to"
+msgstr "چه کسی اعلان را دریافت می‌کند."
+
+msgid "workflow.editor.hint_command_ref"
+msgstr "از کاتالوگ سکو برای این استقرار."
+
+msgid "workflow.editor.kind_job"
+msgstr "کار"
+
+msgid "workflow.editor.section_job"
+msgstr "کار"
+
+msgid "workflow.editor.hint_job"
+msgstr "طبق زمان‌بندی اجرا می‌شود. persist تکرار می‌کند تا اجرا تمام شود یا اتصال release آن را غیرفعال کند."
+
+msgid "workflow.editor.hint_job_schedule"
+msgstr "کرون ۵ فیلدی به وقت UTC. مثال: 0 9 * * 1-5."
+
+msgid "workflow.editor.hint_job_name"
+msgstr "نام اختیاری jobs: در این اپ. برای تنظیم اقدام روی خود این گام خالی بگذارید."
+
+msgid "workflow.editor.hint_job_signal"
+msgstr "approval یا resume یک گام پایدار را آزاد می‌کند. None فقط منتظر اجرای یک‌باره می‌ماند."
+
+msgid "workflow.editor.job_persist"
+msgstr "ادامه اجرا طبق زمان‌بندی"
+
+msgid "workflow.editor.job_signal_none"
+msgstr "هیچ"
+
+msgid "workflow.editor.trigger_mode"
+msgstr "شروع"
+
+msgid "workflow.editor.trigger_mode_command"
+msgstr "پس از یک فرمان"
+
+msgid "workflow.editor.trigger_mode_schedule"
+msgstr "طبق زمان‌بندی"
+
+msgid "workflow.editor.hint_trigger_mode"
+msgstr "یک فرمان هنگام موفق شدن اجرا را شروع می‌کند. زمان‌بندی هر بار که موعد برسد اجرا را شروع می‌کند."
+
+msgid "workflow.editor.trigger_schedule_explainer"
+msgstr "این گردش‌کار را طبق زمان‌بندی کرون به وقت UTC شروع می‌کند. زمان از دست رفته یک کار ناموفق است و اجرایی شروع نمی‌کند. از Jobs آن را اجرا کنید."
+
+msgid "workflow.editor.hint_trigger_schedule"
+msgstr "کرون ۵ فیلدی به وقت UTC. مثال: 0 9 * * 1."
+
+msgid "workflow.editor.hint_trigger_as"
+msgstr "اصلی (principal) برای اجرای زمان‌بندی‌شده. user:<id> یا role:<name>."
+
+msgid "workflow.jobs.subtitle"
+msgstr "اجراهای پس‌زمینه و رخدادهای زمان‌بندی‌شده. زمان از دست رفته ناموفق می‌ماند تا آن را اجرا کنید."
+
+msgid "workflow.jobs.missed"
+msgstr "کار در زمان مقرر شروع نشد، اکنون می‌توانید به‌صورت دستی اجرا کنید"
+
+msgid "workflow.jobs.run_now"
+msgstr "اجرای اکنون"
+
+msgid "workflow.jobs.runs"
+msgstr "اجراهای کار"
+
+msgid "workflow.jobs.filter.failed"
+msgstr "ناموفق"
+
+msgid "workflow.jobs.filter.running"
+msgstr "در حال اجرا"
+
+msgid "workflow.jobs.filter.succeeded"
+msgstr "موفق"
+
+msgid "workflow.jobs.definitions"
+msgstr "تعریف کارها"
+
+msgid "workflow.jobs.definitions_hint"
+msgstr "کارها روی اپ مالک هستند. ذخیره، بخش jobs: آن اپ را جایگزین می‌کند."
+
+msgid "workflow.jobs.job"
+msgstr "کار"
+
+msgid "workflow.jobs.add"
+msgstr "افزودن کار"
+
+msgid "workflow.jobs.save"
+msgstr "ذخیره"
+
+msgid "workflow.jobs.delete"
+msgstr "حذف"
+
+msgid "workflow.jobs.empty"
+msgstr "این اپ هنوز کاری ندارد."
+
+msgid "workflow.jobs.tree"
+msgstr "کارها"
+
+msgid "workflow.jobs.tree_empty"
+msgstr "هنوز در هیچ اپی کاری نیست."
+
+msgid "workflow.jobs.pick_from_tree"
+msgstr "یک کار را در درخت انتخاب کنید تا در یک زبانه باز شود."
+
+msgid "workflow.jobs.unnamed"
+msgstr "کار بی‌نام"
+
+msgid "workflow.jobs.saved"
+msgstr "کارها ذخیره شد."
+
+msgid "workflow.jobs.ran"
+msgstr "کار شروع شد."
+
+msgid "workflow.jobs.schedule"
+msgstr "زمان‌بندی"
+
+msgid "workflow.jobs.as"
+msgstr "اجرا به‌عنوان"
+
+msgid "workflow.jobs.named"
+msgstr "نام کار"
+
+msgid "workflow.jobs.action_notify"
+msgstr "اعلان"
+
+msgid "workflow.jobs.action_command"
+msgstr "فرمان"
+
+msgid "workflow.jobs.action_query"
+msgstr "کوئری"
+
+msgid "workflow.jobs.action_workflow"
+msgstr "گردش‌کار"
+
+msgid "workflow.jobs.send_mail"
+msgstr "ارسال نامه نیز"

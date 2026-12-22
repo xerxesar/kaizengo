@@ -20,3 +20,6 @@ msgstr "بارگذاری:"
 
 msgid "status.ping"
 msgstr "وضعیت API"
+
+msgid "nav.status"
+msgstr "وضعیت"

@@ -45,6 +45,30 @@ msgstr "خروج"
 msgid "shell.welcome"
 msgstr "خوش آمدید، %s"
 
+msgid "shell.welcome.title"
+msgstr "خوش آمدید — محل کار را انتخاب کنید"
+
+msgid "shell.welcome.subtitle"
+msgstr "شرکت فعال و در صورت تمایل سایت و پروژه را انتخاب کنید. هر زمان از نوار بالا قابل تغییر است."
+
+msgid "shell.welcome.continue"
+msgstr "ادامه"
+
+msgid "shell.placement.company"
+msgstr "شرکت"
+
+msgid "shell.placement.site"
+msgstr "سایت"
+
+msgid "shell.placement.project"
+msgstr "پروژه"
+
+msgid "shell.placement.all"
+msgstr "همه"
+
+msgid "shell.placement.none"
+msgstr "شرکتی در دسترس نیست"
+
 msgid "shell.signed_in"
 msgstr "وارد شده به عنوان %s"
 
@@ -56,6 +80,21 @@ msgstr "منوی برنامه‌ها را باز کنید تا یک ماژول �
 
 msgid "shell.close_menu"
 msgstr "بستن منو"
+
+msgid "keymap.group.navigation"
+msgstr "پیمایش"
+
+msgid "keymap.group.search"
+msgstr "جستجو و فهرست‌ها"
+
+msgid "keymap.group.data"
+msgstr "داده‌ها و فرم‌ها"
+
+msgid "keymap.group.shell"
+msgstr "پوسته"
+
+msgid "keymap.group.general"
+msgstr "عمومی"
 
 msgid "keymap.shell.toggle_apps"
 msgstr "باز کردن منوی برنامه‌ها"
@@ -86,6 +125,15 @@ msgstr "صفحه بعد"
 
 msgid "keymap.shell.sign_out"
 msgstr "خروج"
+
+msgid "keymap.shell.nav_menu_focus"
+msgstr "تمرکز روی منوی برنامه"
+
+msgid "keymap.shell.nav_menu_prev"
+msgstr "صفحه قبلی برنامه"
+
+msgid "keymap.shell.nav_menu_next"
+msgstr "صفحه بعدی برنامه"
 
 msgid "keymap.shell.command_palette"
 msgstr "پالت فرمان"
@@ -275,3 +323,129 @@ msgstr "موردی در دسترس نیست — ابتدا در موجودی، �
 
 msgid "k.relation.clear"
 msgstr "پاک کردن"
+
+msgid "shell.overview"
+msgstr "نمای کلی"
+
+msgid "shell.inbox.context"
+msgstr "رکورد مرتبط"
+
+msgid "shell.inbox.approve_request"
+msgstr "تأیید درخواست"
+
+msgid "shell.inbox.reject_request"
+msgstr "رد درخواست"
+
+msgid "k.relations.creator"
+msgstr "ایجادکننده"
+
+msgid "k.relations.empty"
+msgstr "رکورد مرتبطی نیست"
+
+msgid "k.relations.save_first"
+msgstr "برای دیدن موارد مرتبط، رکورد را ذخیره کنید"
+
+msgid "k.relations.collapse"
+msgstr "بستن پنل مرتبط"
+
+msgid "k.relations.expand"
+msgstr "باز کردن پنل مرتبط"
+
+msgid "k.lines.add"
+msgstr "افزودن ردیف"
+
+msgid "k.lines.empty"
+msgstr "هنوز ردیفی نیست"
+
+msgid "k.lines.save_first"
+msgstr "ابتدا رکورد والد را ذخیره کنید تا بتوانید ردیف اضافه کنید."
+
+msgid "home.create"
+msgstr "ایجاد"
+
+msgid "home.created"
+msgstr "ایجاد شد."
+
+msgid "home.empty"
+msgstr "موردی نیست."
+
+msgid "home.enum.notification.status.critical"
+msgstr "بحرانی"
+
+msgid "home.enum.notification.status.info"
+msgstr "اطلاع"
+
+msgid "home.enum.notification.status.normal"
+msgstr "عادی"
+
+msgid "home.enum.notification.status.warning"
+msgstr "هشدار"
+
+msgid "home.error.mail.internal"
+msgstr "خطای داخلی نامه."
+
+msgid "home.error.notification.internal"
+msgstr "خطای داخلی اعلان."
+
+msgid "home.field.audience"
+msgstr "مخاطب"
+
+msgid "home.field.body"
+msgstr "متن"
+
+msgid "home.field.contextApp"
+msgstr "برنامه زمینه"
+
+msgid "home.field.contextModel"
+msgstr "مدل زمینه"
+
+msgid "home.field.contextRecordId"
+msgstr "شناسه رکورد زمینه"
+
+msgid "home.field.createdAt"
+msgstr "زمان ایجاد"
+
+msgid "home.field.kind"
+msgstr "نوع"
+
+msgid "home.field.links"
+msgstr "پیوندها"
+
+msgid "home.field.message"
+msgstr "پیام"
+
+msgid "home.field.read"
+msgstr "خوانده‌شده"
+
+msgid "home.field.runId"
+msgstr "شناسه اجرا"
+
+msgid "home.field.status"
+msgstr "وضعیت"
+
+msgid "home.field.stepKey"
+msgstr "کلید گام"
+
+msgid "home.field.subject"
+msgstr "موضوع"
+
+msgid "home.new_placeholder"
+msgstr "متن را وارد کنید…"
+
+msgid "home.ping"
+msgstr "وضعیت API"
+
+msgid "home.save"
+msgstr "ذخیره"
+
+msgid "home.saved"
+msgstr "ذخیره شد."
+
+msgid "home.subtitle"
+msgstr "صفحه اصلی، اعلان‌ها و صندوق نامه"
+
+msgid "home.title"
+msgstr "خانه"
+
+msgid "keymap.shell.form"
+msgstr "ذخیره فرم"

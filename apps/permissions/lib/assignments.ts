@@ -25,6 +25,9 @@ export const membershipWriteFields: ModelField[] = [
   { key: 'userId', label: 'User', type: 'string', required: true },
   { key: 'orgUnitId', label: 'Org unit', type: 'string', required: true },
   { key: 'role', label: 'Position', type: 'string' },
+  { key: 'companyId', label: 'Company', type: 'string' },
+  { key: 'siteId', label: 'Site', type: 'string' },
+  { key: 'projectId', label: 'Project', type: 'string' },
   { key: 'effectiveFrom', label: 'From', type: 'string' },
   { key: 'effectiveTo', label: 'To', type: 'string' },
 ]

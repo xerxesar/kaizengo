@@ -326,7 +326,11 @@ fields:
 
 `compute` and `related` are not client input. Stored formulas run after `Before*` hooks and are written with the row. `store: false` is calculated when the row is read. A `compute: hook` field calls `Hooks.Compute[field]`. `depends` orders formulas that read other formulas and is inferred from the expression or the first related hop when omitted. A stored `related` path is copied at write time; renaming the target later does not rewrite existing rows.
 
-`one2many` `inverse` must name a `many2one` on the related model when that model is in the same spec, and that many2one must point back here.
+`one2many` `inverse` must name a `many2one` on the related model when that model is in the same spec, and that many2one must point back here. `inverse: orgId` is allowed for the builtin organization column.
+
+### Default context fields
+
+Every model carries placement context unless disabled per model with `context: {disable: [...]}` (`internal/domain/appspec/context.go`): `createdAt`, `modifiedAt` (alias of `updatedAt`), `organization` (alias of builtin `orgId`), and injected indexed columns `companyId`, `projectId`, `siteId` (aliases `company`/`project`/`site` accepted on input and in filters). Disable names: `createdAt`, `modifiedAt`, `organization`, `company`, `project`, `site`. Declaring e.g. `companyId` as a proper `many2one` replaces the injected plain column. `createdAt`/`organization` stay as storage columns even when disabled (tenancy); only their aliases are hidden. `engine.WithContextScope(ctx, engine.ContextScope{CompanyID, ProjectID, SiteID})` (or the fields on `RequestContext`) stamps missing context fields on create.
 
 ### Database migrations
 

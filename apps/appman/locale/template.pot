@@ -266,6 +266,10 @@ msgstr ""
 msgid "appman.installed_version"
 msgstr ""
 
+#: views/App.page.tsx
+msgid "appman.load_error"
+msgstr ""
+
 #: app.yaml
 msgid "appman.menu.apps"
 msgstr ""

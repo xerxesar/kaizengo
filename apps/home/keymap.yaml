@@ -1,8 +1,34 @@
 bindings:
+  - id: nav_menu_focus
+    action: custom:nav_menu_focus
+    keys: alt+m
+    labelKey: keymap.shell.nav_menu_focus
+    groupKey: keymap.group.navigation
+    scope: global
+    hint: true
+    inForm: true
+
+  - id: nav_menu_prev
+    action: custom:nav_menu_prev
+    keys: alt+[
+    labelKey: keymap.shell.nav_menu_prev
+    groupKey: keymap.group.navigation
+    scope: global
+    hint: true
+
+  - id: nav_menu_next
+    action: custom:nav_menu_next
+    keys: alt+]
+    labelKey: keymap.shell.nav_menu_next
+    groupKey: keymap.group.navigation
+    scope: global
+    hint: true
+
   - id: toggle_apps
     action: element:toggle-apps
     keys: alt+a
     labelKey: keymap.shell.toggle_apps
+    groupKey: keymap.group.navigation
     scope: global
     hint: true
 
@@ -10,29 +36,15 @@ bindings:
     action: element:go-home
     keys: alt+h
     labelKey: keymap.shell.go_home
+    groupKey: keymap.group.navigation
     scope: global
     hint: true
-
-  - id: form_save
-    action: element:form-save
-    keys: alt+s
-    labelKey: keymap.shell.form-save
-    scope: global
-    hint: true
-    inForm: true
-
-  - id: data_refresh
-    action: element:k-data-refresh
-    keys: alt+shift+r
-    labelKey: keymap.shell.data_refresh
-    scope: global
-    hint: true
-    inForm: true
 
   - id: search_focus
     action: element:k-search
     keys: alt+f
     labelKey: keymap.shell.search_focus
+    groupKey: keymap.group.search
     scope: global
     hint: true
     inForm: true
@@ -41,6 +53,7 @@ bindings:
     action: element:k-search-filter
     keys: alt+shift+f
     labelKey: keymap.shell.search_filter
+    groupKey: keymap.group.search
     scope: global
     hint: true
 
@@ -48,6 +61,7 @@ bindings:
     action: element:k-search-group
     keys: alt+g
     labelKey: keymap.shell.search_group
+    groupKey: keymap.group.search
     scope: global
     hint: true
 
@@ -55,6 +69,7 @@ bindings:
     action: element:k-page-prev
     keys: alt+,
     labelKey: keymap.shell.page_prev
+    groupKey: keymap.group.search
     scope: global
     hint: true
 
@@ -62,13 +77,33 @@ bindings:
     action: element:k-page-next
     keys: alt+.
     labelKey: keymap.shell.page_next
+    groupKey: keymap.group.search
     scope: global
     hint: true
+
+  - id: form_save
+    action: element:form-save
+    keys: alt+s
+    labelKey: keymap.shell.form-save
+    groupKey: keymap.group.data
+    scope: global
+    hint: true
+    inForm: true
+
+  - id: data_refresh
+    action: element:k-data-refresh
+    keys: alt+shift+r
+    labelKey: keymap.shell.data_refresh
+    groupKey: keymap.group.data
+    scope: global
+    hint: true
+    inForm: true
 
   - id: command_palette
     action: element:command-palette
     keys: alt+k
     labelKey: keymap.shell.command_palette
+    groupKey: keymap.group.shell
     scope: global
     hint: true
     inForm: true
@@ -77,6 +112,7 @@ bindings:
     action: element:toggle-terminal
     keys: alt+t
     labelKey: keymap.shell.toggle_terminal
+    groupKey: keymap.group.shell
     scope: global
     hint: true
     inForm: true
@@ -85,6 +121,7 @@ bindings:
     action: element:toggle-terminal-fullscreen
     keys: alt+shift+t
     labelKey: keymap.shell.terminal_fullscreen
+    groupKey: keymap.group.shell
     scope: global
     hint: true
     inForm: true
@@ -93,5 +130,6 @@ bindings:
     action: element:sign-out
     keys: alt+q
     labelKey: keymap.shell.sign_out
+    groupKey: keymap.group.shell
     scope: global
     hint: true

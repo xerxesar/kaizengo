@@ -49,25 +49,41 @@ func Load(host *Host, reg *Registry, wanted []string) error {
 		}
 	}
 
+	// Degraded boot: a broken app (e.g. identity not yet upgraded, so its
+	// schema/seed SQL fails) is recorded in host.Failed and skipped, never
+	// fatal — app management (and every other healthy app) must stay usable
+	// so the broken app can be inspected and upgraded.
 	host.Loaded = make([]Manifest, 0, len(apps))
+	host.Failed = nil
+	setup := make([]App, 0, len(apps))
 	for _, a := range apps {
 		mf := a.Manifest()
 		host.Log.Info("setup app", "name", mf.Name, "version", mf.Version)
 		if err := a.Setup(host); err != nil {
-			return fmt.Errorf("setup %s: %w", mf.Name, err)
+			host.RecordFailure(mf.Name, fmt.Errorf("setup %s: %w", mf.Name, err))
+			continue
 		}
+		host.ClearFailure(mf.Name)
 		host.Loaded = append(host.Loaded, mf)
+		setup = append(setup, a)
 	}
 	for _, fn := range host.startup {
 		if err := fn(context.Background()); err != nil {
-			return fmt.Errorf("startup hook: %w", err)
+			host.RecordFailure("", fmt.Errorf("startup hook: %w", err))
 		}
 	}
-	for _, a := range apps {
+	for _, a := range setup {
 		mf := a.Manifest()
 		host.Log.Info("mount app", "name", mf.Name)
 		if err := a.Mount(host); err != nil {
-			return fmt.Errorf("mount %s: %w", mf.Name, err)
+			host.RecordFailure(mf.Name, fmt.Errorf("mount %s: %w", mf.Name, err))
+			// Drop it from Loaded: its routes/GraphQL were not mounted.
+			for i, m := range host.Loaded {
+				if m.Name == mf.Name {
+					host.Loaded = append(host.Loaded[:i], host.Loaded[i+1:]...)
+					break
+				}
+			}
 		}
 	}
 	return nil
@@ -100,6 +116,9 @@ func AppsHandler(host *Host) http.HandlerFunc {
 				deps = "-"
 			}
 			fmt.Fprintf(w, "%s %s  depends=[%s]  %s\n", m.Name, m.Version, deps, m.Summary)
+		}
+		for _, f := range host.Failed {
+			fmt.Fprintf(w, "%s FAILED  %s\n", f.Name, f.Err)
 		}
 	}
 }

@@ -1,5 +1,10 @@
 import type { MenuItem } from './types'
 
+/** A group the spec marks intentionally empty (`placeholder: true`). */
+export function isPlaceholderMenu(item: MenuItem): boolean {
+  return !item.view && !item.model && !item.component && !item.children?.length
+}
+
 /** Flatten a menu tree to leaf items (those with view/route, or nodes without children). */
 export function flattenMenuItems(items: MenuItem[]): MenuItem[] {
   const out: MenuItem[] = []

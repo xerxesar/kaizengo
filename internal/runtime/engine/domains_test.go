@@ -286,8 +286,15 @@ models:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(merged.Models[0].Fields) != 2 {
-		t.Fatalf("overlay merge fields = %+v", merged.Models[0].Fields)
+	// title + amount, plus injected default context fields.
+	names := map[string]bool{}
+	for _, f := range merged.Models[0].Fields {
+		names[f.Name] = true
+	}
+	for _, want := range []string{"title", "amount", "companyId", "projectId", "siteId"} {
+		if !names[want] {
+			t.Fatalf("overlay merge missing %q in %+v", want, merged.Models[0].Fields)
+		}
 	}
 }
 

@@ -410,3 +410,93 @@ msgstr "کاربران بدون نقش"
 
 msgid "permissions.role.everyone_assigned"
 msgstr "همه کاربران این نقش را دارند."
+
+msgid "identity.users.col.status"
+msgstr "وضعیت"
+
+msgid "nav.permissions"
+msgstr "دسترسی‌ها"
+
+msgid "permissions.create"
+msgstr "ایجاد"
+
+msgid "permissions.created"
+msgstr "ایجاد شد."
+
+msgid "permissions.empty"
+msgstr "موردی نیست."
+
+msgid "permissions.enum.acl_entry.effect.allow"
+msgstr "اجازه"
+
+msgid "permissions.enum.acl_entry.effect.deny"
+msgstr "رد"
+
+msgid "permissions.enum.acl_entry.kind.api"
+msgstr "API"
+
+msgid "permissions.enum.acl_entry.kind.app"
+msgstr "برنامه"
+
+msgid "permissions.enum.acl_entry.kind.command"
+msgstr "فرمان"
+
+msgid "permissions.enum.acl_entry.kind.event"
+msgstr "رویداد"
+
+msgid "permissions.enum.acl_entry.kind.menu"
+msgstr "منو"
+
+msgid "permissions.enum.acl_entry.kind.model"
+msgstr "مدل"
+
+msgid "permissions.enum.acl_entry.kind.mutation"
+msgstr "متیشن"
+
+msgid "permissions.enum.acl_entry.kind.nav"
+msgstr "ناوبری"
+
+msgid "permissions.enum.acl_entry.kind.query"
+msgstr "کوئری"
+
+msgid "permissions.enum.acl_entry.kind.view"
+msgstr "نما"
+
+msgid "permissions.error.acl_entry.internal"
+msgstr "خطای داخلی ورودی ACL."
+
+msgid "permissions.error.role.internal"
+msgstr "خطای داخلی نقش."
+
+msgid "permissions.error.user_role.internal"
+msgstr "خطای داخلی نقش کاربر."
+
+msgid "permissions.field.active"
+msgstr "فعال"
+
+msgid "permissions.field.description"
+msgstr "توضیح"
+
+msgid "permissions.field.label"
+msgstr "نام نمایشی"
+
+msgid "permissions.field.roleId"
+msgstr "نقش"
+
+msgid "permissions.field.userId"
+msgstr "کاربر"
+
+msgid "permissions.new_placeholder"
+msgstr "وارد کنید…"
+
+msgid "permissions.ping"
+msgstr "وضعیت API"
+
+msgid "permissions.save"
+msgstr "ذخیره"
+
+msgid "permissions.subtitle"
+msgstr "سیاست‌های یکپارچه RBAC / ACL (نقش‌ها، اختصاص‌ها، acl_entry)"
+
+msgid "permissions.title"
+msgstr "دسترسی‌ها"

@@ -13,15 +13,48 @@ type RecorderState = {
 
 const MODIFIER_KEYS = new Set(['Control', 'Alt', 'Shift', 'Meta'])
 
+const CODE_KEYS: Record<string, string> = {
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  Semicolon: ';',
+  Quote: "'",
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backslash: '\\',
+  Minus: '-',
+  Equal: '=',
+  Backquote: '`',
+  Space: ' ',
+  NumpadAdd: '+',
+  NumpadSubtract: '-',
+  NumpadMultiply: '*',
+  NumpadDivide: '/',
+  NumpadDecimal: '.',
+}
+
+function keyFromEvent(event: KeyboardEvent): string {
+  const code = event.code
+  if (code) {
+    if (/^Key[A-Z]$/.test(code)) return code.slice(3)
+    if (/^Digit[0-9]$/.test(code)) return code.slice(5)
+    if (/^Numpad[0-9]$/.test(code)) return code.slice(6)
+    if (/^F([1-9]|1[0-9]|20)$/.test(code)) return code
+    const mapped = CODE_KEYS[code]
+    if (mapped) return mapped
+  }
+  if (MODIFIER_KEYS.has(event.key) || event.key === 'Dead') return ''
+  return event.key.length === 1 ? event.key.toUpperCase() : event.key
+}
+
 function chordFromEvent(event: KeyboardEvent): string {
   const parts: string[] = []
   if (event.ctrlKey) parts.push('Control')
   if (event.altKey) parts.push('Alt')
   if (event.shiftKey) parts.push('Shift')
   if (event.metaKey) parts.push('Meta')
-  if (!MODIFIER_KEYS.has(event.key) && event.key !== 'Dead') {
-    parts.push(event.key.length === 1 ? event.key.toUpperCase() : event.key)
-  }
+  const key = keyFromEvent(event)
+  if (key) parts.push(key)
   if (parts.length === 0) return ''
   return normalizeHotkey(parts.join('+'))
 }

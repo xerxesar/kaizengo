@@ -1,0 +1,112 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "inventory.menu.catalog"
+msgstr "کاتالوگ"
+
+msgid "inventory.menu.list"
+msgstr "همه اقلام"
+
+msgid "inventory.menu.new"
+msgstr "قلم جدید"
+
+msgid "inventory.menu.drafts"
+msgstr "پیش‌نویس‌های رسید"
+
+msgid "inventory.menu.draft_list"
+msgstr "رسیدهای پیش‌نویس"
+
+msgid "inventory.collection.recent"
+msgstr "اخیر"
+
+msgid "inventory.form.catalog_item"
+msgstr "قلم کاتالوگ"
+
+msgid "inventory.filter.product"
+msgstr "محصولات"
+
+msgid "inventory.filter.service"
+msgstr "خدمات"
+
+msgid "inventory.filter.active"
+msgstr "فعال"
+
+msgid "inventory.create"
+msgstr "ایجاد"
+
+msgid "inventory.created"
+msgstr "ایجاد شد."
+
+msgid "inventory.empty"
+msgstr "هنوز قلمی نیست."
+
+msgid "inventory.enum.catalog_item.kind.product"
+msgstr "محصول"
+
+msgid "inventory.enum.catalog_item.kind.service"
+msgstr "خدمت"
+
+msgid "inventory.error.catalog_item.internal"
+msgstr "خطای داخلی قلم کاتالوگ."
+
+msgid "inventory.error.receipt_draft.internal"
+msgstr "خطای داخلی پیش‌نویس رسید."
+
+msgid "inventory.field.active"
+msgstr "فعال"
+
+msgid "inventory.field.code"
+msgstr "کد"
+
+msgid "inventory.field.companyId"
+msgstr "شرکت"
+
+msgid "inventory.field.description"
+msgstr "توضیح"
+
+msgid "inventory.field.kind"
+msgstr "نوع"
+
+msgid "inventory.field.name"
+msgstr "نام"
+
+msgid "inventory.field.projectId"
+msgstr "پروژه"
+
+msgid "inventory.field.requestId"
+msgstr "شناسه درخواست"
+
+msgid "inventory.field.siteId"
+msgstr "سایت"
+
+msgid "inventory.field.title"
+msgstr "عنوان"
+
+msgid "inventory.field.unit"
+msgstr "واحد"
+
+msgid "inventory.new_placeholder"
+msgstr "نام قلم را وارد کنید…"
+
+msgid "inventory.ping"
+msgstr "وضعیت API"
+
+msgid "inventory.save"
+msgstr "ذخیره"
+
+msgid "inventory.saved"
+msgstr "ذخیره شد."
+
+msgid "inventory.subtitle"
+msgstr "کاتالوگ محصولات و خدمات به همراه پیش‌نویس‌های رسید از خرید"
+
+msgid "inventory.title"
+msgstr "انبار"
+
+msgid "nav.inventory"
+msgstr "انبار"
+
+msgid "inventory.menu.catalog_item_new"
+msgstr "قلم جدید"

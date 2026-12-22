@@ -10,4 +10,7 @@ export type Topic = {
   updatedAt: string
   name: string // required
   greetings: string[]
+  siteId: string | null
+  companyId: string | null
+  projectId: string | null
 }

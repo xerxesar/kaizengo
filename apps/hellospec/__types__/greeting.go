@@ -41,4 +41,7 @@ type Greeting struct {
 	TopicName    string       `json:"topicName"` // computed
 	Shout        string       `json:"shout"`     // computed
 	Preview      string       `json:"preview"`   // computed
+	CompanyId    string       `json:"companyId"`
+	ProjectId    string       `json:"projectId"`
+	SiteId       string       `json:"siteId"`
 }

@@ -17,4 +17,7 @@ export type CatalogItem = {
   unit: string | null
   description: string | null
   active: boolean | null // default=true
+  siteId: string | null
+  companyId: string | null
+  projectId: string | null
 }

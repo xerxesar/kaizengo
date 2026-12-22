@@ -7,6 +7,8 @@ export type KeymapBinding = {
   keys: string
   label?: string
   labelKey?: string
+  group?: string
+  groupKey?: string
   scope: KeymapScope
   hint: boolean
   inForm?: boolean

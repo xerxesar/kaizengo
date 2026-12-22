@@ -19,7 +19,9 @@ import {
 } from '@/components/ui/select'
 import { KAppStatus, KTreeView, useUrlStringParam } from '@/k'
 import { t, type TreeNode, Card, Toolbar, FormActions } from '@/lib'
+import { usePlacement } from '@/lib/placement'
 import { IdentityToolbar } from '../lib/IdentityToolbar'
+import { PlacementSection } from '../lib/PlacementSection'
 import {
   ORG_UNIT_TYPES,
   createOrgUnit,
@@ -41,8 +43,34 @@ export default function Structure() {
   const [newName, setNewName] = useState('')
   const [newType, setNewType] = useState('department')
   const [newParentId, setNewParentId] = useState('')
+  const [newCompanyId, setNewCompanyId] = useState('')
+  const [newProjectId, setNewProjectId] = useState('')
+  const [newSiteId, setNewSiteId] = useState('')
 
+  const placement = usePlacement()
   const org = identity.selectedOrg
+
+  const placementSites = placement.sites.filter(
+    (s) => !newCompanyId || !s.companyId || s.companyId === newCompanyId,
+  )
+  const placementProjects = placement.projects.filter(
+    (p) => !newCompanyId || !p.companyId || p.companyId === newCompanyId,
+  )
+
+  function openAddUnit() {
+    setNewName('')
+    setNewType('department')
+    setNewParentId('')
+    setNewCompanyId(placement.selection.companyId ?? '')
+    setNewProjectId(placement.selection.projectId ?? '')
+    setNewSiteId(placement.selection.siteId ?? '')
+    setShowModal(true)
+  }
+
+  function placementLabel(id: string | null | undefined, nameOf: (id: string) => string) {
+    if (!id) return t('identity.structure.unbound')
+    return nameOf(id) || id
+  }
 
   function toTreeNodes(nodes: OrgUnitNode[]): TreeNode<OrgUnitNode>[] {
     return nodes.map((n) => ({
@@ -80,7 +108,11 @@ export default function Structure() {
     setLoading(true)
     setError('')
     try {
-      await createOrgUnit(org.id, newType, newName.trim(), newParentId || undefined)
+      await createOrgUnit(org.id, newType, newName.trim(), newParentId || undefined, {
+        companyId: newCompanyId,
+        projectId: newProjectId,
+        siteId: newSiteId,
+      })
       setNewName('')
       setShowModal(false)
       await load()
@@ -137,7 +169,7 @@ export default function Structure() {
                 {t('identity.structure.count', flatUnits.length)}
               </span>
             }
-            end={<Button onClick={() => setShowModal(true)}>{t('identity.structure.add')}</Button>}
+            end={<Button onClick={openAddUnit}>{t('identity.structure.add')}</Button>}
           />
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -178,6 +210,18 @@ export default function Structure() {
                       </dd>
                     </div>
                     <div>
+                      <dt>{t('identity.structure.field.company')}</dt>
+                      <dd>{placementLabel(selectedNode.companyId, placement.companyName)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('identity.structure.field.site')}</dt>
+                      <dd>{placementLabel(selectedNode.siteId, placement.siteName)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('identity.structure.field.project')}</dt>
+                      <dd>{placementLabel(selectedNode.projectId, placement.projectName)}</dd>
+                    </div>
+                    <div>
                       <dt>{t('identity.structure.field.created')}</dt>
                       <dd>
                         {selectedNode.createdAt
@@ -189,6 +233,10 @@ export default function Structure() {
                 </Card>
               )}
             </div>
+          </div>
+
+          <div className="mt-5">
+            <PlacementSection />
           </div>
 
           <Dialog open={showModal} onOpenChange={setShowModal} className="max-w-xl">
@@ -253,6 +301,69 @@ export default function Structure() {
                       <p className="text-xxs font-light text-[var(--kg-text-muted)]">
                         {t('identity.structure.parent_hint')}
                       </p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="flex flex-col gap-1">
+                        <Label>{t('identity.structure.field.company')}</Label>
+                        <Select
+                          value={newCompanyId || '__all__'}
+                          onValueChange={(v) => {
+                            setNewCompanyId(v === '__all__' ? '' : v)
+                            setNewProjectId('')
+                            setNewSiteId('')
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('identity.structure.unbound')} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__all__">{t('identity.structure.unbound')}</SelectItem>
+                            {placement.companies.map((c) => (
+                              <SelectItem key={c.id} value={c.id}>
+                                {c.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <Label>{t('identity.structure.field.site')}</Label>
+                        <Select
+                          value={newSiteId || '__all__'}
+                          onValueChange={(v) => setNewSiteId(v === '__all__' ? '' : v)}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('identity.structure.unbound')} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__all__">{t('identity.structure.unbound')}</SelectItem>
+                            {placementSites.map((s) => (
+                              <SelectItem key={s.id} value={s.id}>
+                                {s.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <Label>{t('identity.structure.field.project')}</Label>
+                        <Select
+                          value={newProjectId || '__all__'}
+                          onValueChange={(v) => setNewProjectId(v === '__all__' ? '' : v)}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('identity.structure.unbound')} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__all__">{t('identity.structure.unbound')}</SelectItem>
+                            {placementProjects.map((p) => (
+                              <SelectItem key={p.id} value={p.id}>
+                                {p.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
                     <FormActions>
                       <Button variant="ghost" type="button" onClick={() => setShowModal(false)}>

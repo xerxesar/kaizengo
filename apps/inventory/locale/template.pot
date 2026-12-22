@@ -47,6 +47,10 @@ msgid "inventory.field.code"
 msgstr ""
 
 #: app.yaml
+msgid "inventory.field.companyId"
+msgstr ""
+
+#: app.yaml
 msgid "inventory.field.description"
 msgstr ""
 
@@ -59,7 +63,15 @@ msgid "inventory.field.name"
 msgstr ""
 
 #: app.yaml
+msgid "inventory.field.projectId"
+msgstr ""
+
+#: app.yaml
 msgid "inventory.field.requestId"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.siteId"
 msgstr ""
 
 #: app.yaml
@@ -100,10 +112,6 @@ msgstr ""
 
 #: app-pageComponents.yaml app.yaml
 msgid "inventory.menu.list"
-msgstr ""
-
-#: app.yaml
-msgid "inventory.menu.new"
 msgstr ""
 
 #: app.yaml

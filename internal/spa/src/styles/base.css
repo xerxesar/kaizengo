@@ -39,6 +39,11 @@
   letter-spacing: inherit;
 }
 
+.kg-app button,
+.kg-app select {
+    cursor: pointer;
+}
+
 .kg-app :is(.kg-input, .kg-select, .kg-search-input) {
   min-height: var(--kg-control-height);
   line-height: 1.29;

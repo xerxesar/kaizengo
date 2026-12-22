@@ -46,3 +46,14 @@ Platform shortcuts are **declarative**. Do not add ad-hoc `keydown` listeners fo
 | `command-palette` / `toggle-terminal` | Shell bar: runtime CLI palette (`Alt+K`) and terminal (`Alt+T`) |
 
 Reuse these ids — do not invent parallel shortcut systems in views. Prefer `labelKey` with underscores (`keymap.shell.search_focus`); hyphens truncate in pot codegen.
+
+## App nav menu shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| `Alt+M` | Focus/open current app nav menu (`custom:nav_menu_focus`) |
+| `Alt+[` / `Alt+]` | Previous/next app menu page (`custom:nav_menu_prev` / `custom:nav_menu_next`) |
+| Arrows, `Home`/`End`, `1`–`9` | Navigate while menu is focused; `→`/`←` open/close folders, `Enter` selects, `Esc` restores focus |
+| `Alt+F1` | Toggle the shortcut hints overlay |
+
+Avoid `Alt+Shift+*` — OS language switching uses it.

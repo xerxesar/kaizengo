@@ -83,3 +83,6 @@ msgstr "%d سند بازسازی ایندکس شد."
 
 msgid "typesense.search.reindexed_field"
 msgstr "فیلد %s بازسازی ایندکس شد (%d سند)."
+
+msgid "nav.typesense"
+msgstr "Typesense"

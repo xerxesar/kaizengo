@@ -39,6 +39,10 @@ msgid "nav.inventory"
 msgstr ""
 
 #: app.yaml
+msgid "nav.mines"
+msgstr ""
+
+#: app.yaml
 msgid "nav.permissions"
 msgstr ""
 

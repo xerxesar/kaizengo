@@ -15,33 +15,33 @@ import (
 const PageSuffix = ".page.tsx"
 
 type fileSpec struct {
-	Name        string         `yaml:"name"`
-	Title       string         `yaml:"title"`
-	Summary     string         `yaml:"summary"`
-	Depends     []string       `yaml:"depends"`
-	Provides    []string       `yaml:"provides"`
-	Uses        []string       `yaml:"uses"`
-	Extensions  *bool          `yaml:"extensions"`
-	Schema      string         `yaml:"schema"`
-	Resource    string         `yaml:"resource"`
-	SPA         *bool          `yaml:"spa"`
-	I18n        *bool          `yaml:"i18n"`
-	AutoInstall *bool          `yaml:"autoInstall"`
-	Nav         NavSpec        `yaml:"nav"`
-	Menus       []MenuSpec     `yaml:"menus"`
-	Models      yaml.Node      `yaml:"models"`
-	Queries     []fileCQRS     `yaml:"queries"`
-	Commands    []fileCQRS     `yaml:"commands"`
-	Jobs        []JobSpec      `yaml:"jobs"`
+	Name           string              `yaml:"name"`
+	Title          string              `yaml:"title"`
+	Summary        string              `yaml:"summary"`
+	Depends        []string            `yaml:"depends"`
+	Provides       []string            `yaml:"provides"`
+	Uses           []string            `yaml:"uses"`
+	Extensions     *bool               `yaml:"extensions"`
+	Schema         string              `yaml:"schema"`
+	Resource       string              `yaml:"resource"`
+	SPA            *bool               `yaml:"spa"`
+	I18n           *bool               `yaml:"i18n"`
+	AutoInstall    *bool               `yaml:"autoInstall"`
+	Nav            NavSpec             `yaml:"nav"`
+	Menus          []MenuSpec          `yaml:"menus"`
+	Models         yaml.Node           `yaml:"models"`
+	Queries        []fileCQRS          `yaml:"queries"`
+	Commands       []fileCQRS          `yaml:"commands"`
+	Jobs           []JobSpec           `yaml:"jobs"`
 	Workflows      []WorkflowSpec      `yaml:"workflows"`
 	Pages          []PageSpec          `yaml:"pages"`
 	PageComponents []PageComponentSpec `yaml:"pageComponents"`
 	Views          []ViewSpec          `yaml:"views"` // legacy; normalized into pages on load
 	Locales        []fileLocale        `yaml:"locales"`
-	Extends     []ExtendSpec   `yaml:"extends"`
-	Exports     ExportSpec     `yaml:"exports"`
-	Security    yaml.Node      `yaml:"security"` // list of relative security YAML paths, or an inline mapping
-	Keymap      yaml.Node      `yaml:"keymap"`   // file list, or an inline mapping (dynamic domain documents)
+	Extends        []ExtendSpec        `yaml:"extends"`
+	Exports        ExportSpec          `yaml:"exports"`
+	Security       yaml.Node           `yaml:"security"` // list of relative security YAML paths, or an inline mapping
+	Keymap         yaml.Node           `yaml:"keymap"`   // file list, or an inline mapping (dynamic domain documents)
 }
 
 type fileModel struct {
@@ -53,18 +53,19 @@ type fileModel struct {
 	Filters  []FilterPresetSpec `yaml:"filters"`
 	Charts   []ChartPresetSpec  `yaml:"charts"`
 	Indexes  []IndexSpec        `yaml:"indexes"`
+	Context  ContextSpec        `yaml:"context,omitempty"`
 }
 
 type fileCQRS struct {
-	Name     string             `yaml:"name"`
-	List     string             `yaml:"list"`
-	Get      string             `yaml:"get"`
-	Create   string             `yaml:"create"`
-	Update   string             `yaml:"update"`
-	Delete   string             `yaml:"delete"`
-	Args     []FieldSpec        `yaml:"args"`
-	Returns  string             `yaml:"returns"`
-	Criteria WorkflowCriteria   `yaml:"criteria,omitempty"`
+	Name     string           `yaml:"name"`
+	List     string           `yaml:"list"`
+	Get      string           `yaml:"get"`
+	Create   string           `yaml:"create"`
+	Update   string           `yaml:"update"`
+	Delete   string           `yaml:"delete"`
+	Args     []FieldSpec      `yaml:"args"`
+	Returns  string           `yaml:"returns"`
+	Criteria WorkflowCriteria `yaml:"criteria,omitempty"`
 }
 
 type fileLocale struct {
@@ -274,6 +275,7 @@ func decode(b []byte, appRoot, source string) (AppSpec, error) {
 			Filters:  m.Filters,
 			Charts:   m.Charts,
 			Indexes:  m.Indexes,
+			Context:  m.Context,
 		})
 	}
 	for _, q := range raw.Queries {

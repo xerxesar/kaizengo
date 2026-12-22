@@ -14,4 +14,7 @@ type Topic struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 	Name      string    `json:"name"` // required
 	Greetings []string  `json:"greetings"`
+	SiteId    string    `json:"siteId"`
+	CompanyId string    `json:"companyId"`
+	ProjectId string    `json:"projectId"`
 }

@@ -14,4 +14,5 @@ type Organization struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 	Name      string    `json:"name"` // required
 	Slug      string    `json:"slug"` // required
+	Companies []string  `json:"companies"`
 }

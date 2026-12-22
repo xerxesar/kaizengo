@@ -15,4 +15,7 @@ type InvoiceDraft struct {
 	RequestId string    `json:"requestId"` // required
 	Title     string    `json:"title"`     // required
 	Amount    int       `json:"amount"`    // required
+	CompanyId string    `json:"companyId"`
+	ProjectId string    `json:"projectId"`
+	SiteId    string    `json:"siteId"`
 }

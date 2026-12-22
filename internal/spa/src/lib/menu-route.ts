@@ -41,6 +41,28 @@ export function menuPagePath(app: string, page: string): string {
   return seg ? `${base}/${seg}` : base
 }
 
+const MODEL_ROUTE_PREFIX = '_models'
+
+/** Generic default view route for a model without a dedicated menu screen. */
+export function modelScreenPath(app: string, model: string): string {
+  const name = model.trim()
+  return menuPagePath(app, `${MODEL_ROUTE_PREFIX}/${encodeURIComponent(name)}`)
+}
+
+/** Returns the model name from a generic `_models/{model}` page, or ''. */
+export function modelFromModelPage(page: string): string {
+  const clean = page.trim().replace(/^\/+|\/+$/g, '')
+  const prefix = `${MODEL_ROUTE_PREFIX}/`
+  if (!clean.startsWith(prefix)) return ''
+  const raw = clean.slice(prefix.length)
+  if (!raw || raw.includes('/')) return ''
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
 export function menuItemHref(app: string, item: MenuItem): string {
   return menuPagePath(app, menuRouteOf(item))
 }

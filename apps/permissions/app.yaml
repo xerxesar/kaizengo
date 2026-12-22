@@ -14,6 +14,9 @@ autoInstall: true
 models:
   - name: role
     internal: true
+    # Roles are organization-scoped (not company/site/project).
+    context:
+      disable: [company, project, site]
     fields:
       - name: name
         type: string
@@ -30,6 +33,9 @@ models:
 
   - name: user_role
     internal: true
+    # Role assignments are organization-scoped.
+    context:
+      disable: [company, project, site]
     fields:
       - name: userId
         type: string
@@ -41,6 +47,9 @@ models:
 
   - name: acl_entry
     internal: true
+    # ACL entries are organization-scoped.
+    context:
+      disable: [company, project, site]
     fields:
       - name: name
         type: string

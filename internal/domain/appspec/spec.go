@@ -31,9 +31,9 @@ type AppSpec struct {
 	Commands         []CommandSpec
 	Jobs             []JobSpec
 	Workflows        []WorkflowSpec
-	Pages            []PageSpec            // yaml pages: screen chrome + component slots
-	PageComponents   []PageComponentSpec   // yaml pageComponents: reusable collection/form widgets
-	Views            []ViewSpec            // expanded from pages (runtime / validation)
+	Pages            []PageSpec          // yaml pages: screen chrome + component slots
+	PageComponents   []PageComponentSpec // yaml pageComponents: reusable collection/form widgets
+	Views            []ViewSpec          // expanded from pages (runtime / validation)
 	Locales          []LocaleSpec
 	Extends          []ExtendSpec
 	Exports          ExportSpec
@@ -50,6 +50,15 @@ type ModelSpec struct {
 	Filters  []FilterPresetSpec
 	Charts   []ChartPresetSpec
 	Indexes  []IndexSpec
+	// Context opts out of default context fields (see context.go):
+	// createdAt, modifiedAt, organization, company, project, site.
+	Context ContextSpec `yaml:"context,omitempty"`
+}
+
+// ContextSpec disables individual default context fields for a model,
+// e.g. context: {disable: [company, project, site]} on a user model.
+type ContextSpec struct {
+	Disable []string `yaml:"disable,omitempty"`
 }
 
 // QuerySpec declares a named read on the public GraphQL surface.
@@ -142,30 +151,32 @@ type ViewActionSpec struct {
 // ViewComponentSpec is one collection or form placed on a screen.
 // SpecScreen id matches ID. Span and size apply when layout is only a direction.
 type ViewComponentSpec struct {
-	ID          string             `yaml:"id"`
-	Kind        string             `yaml:"kind"` // collection | table | kanban | chart | form | relations
-	Model       string             `yaml:"model"`
-	Label       string             `yaml:"label,omitempty"`
-	LabelKey    string             `yaml:"labelKey,omitempty"`
-	DefaultView string             `yaml:"defaultView,omitempty"`
-	Views       []string           `yaml:"views,omitempty"`
-	GroupBy     []string           `yaml:"groupBy,omitempty"`
-	Columns     []ViewColumnSpec   `yaml:"columns,omitempty"`
-	FormView    FormViewLayout     `yaml:"view,omitempty"`
-	Filters     []FilterPresetSpec `yaml:"filters,omitempty"`
-	ItemClick   string             `yaml:"itemClick,omitempty"` // openForm | none (default openForm)
-	ItemForm    string             `yaml:"itemForm,omitempty"`  // form component id or catalog view name
-	ItemOpen    string             `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
-	Actions     []ViewActionSpec   `yaml:"actions,omitempty"`
-	Use         string             `yaml:"use,omitempty"`         // app.componentId from depends
-	ParentLink  string             `yaml:"parentLink,omitempty"`  // many2one on child filtered to parent form record
-	LinesAddRow string             `yaml:"linesAddRow,omitempty"` // embedded lines: add-row control start | end (default end)
-	SourceApp       string `yaml:"-"` // set when use: copies from another app
-	SourceComponent string `yaml:"-"` // component id in SourceApp (use: app.componentId)
-	RelationsMode string           `yaml:"relationsMode,omitempty"` // all | explicit
-	Relations    []RelationGroupSpec `yaml:"relations,omitempty"`
-	Span         int                `yaml:"span,omitempty"`
-	Size         string              `yaml:"size,omitempty"`
+	ID              string              `yaml:"id"`
+	Kind            string              `yaml:"kind"` // collection | table | kanban | chart | form | relations
+	Model           string              `yaml:"model"`
+	Label           string              `yaml:"label,omitempty"`
+	LabelKey        string              `yaml:"labelKey,omitempty"`
+	DefaultView     string              `yaml:"defaultView,omitempty"`
+	Views           []string            `yaml:"views,omitempty"`
+	GroupBy         []string            `yaml:"groupBy,omitempty"`
+	Columns         []ViewColumnSpec    `yaml:"columns,omitempty"`
+	FormView        FormViewLayout      `yaml:"view,omitempty"`
+	Filters         []FilterPresetSpec  `yaml:"filters,omitempty"`
+	ItemClick       string              `yaml:"itemClick,omitempty"` // openForm | none (default openForm)
+	ItemForm        string              `yaml:"itemForm,omitempty"`  // form component id or catalog view name
+	ItemOpen        string              `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
+	Actions         []ViewActionSpec    `yaml:"actions,omitempty"`
+	Use             string              `yaml:"use,omitempty"`           // app.componentId from depends
+	ParentLink      string              `yaml:"parentLink,omitempty"`    // many2one on child filtered to parent form record
+	LinesAddRow     string              `yaml:"linesAddRow,omitempty"`   // embedded lines: add-row control start | end (default end)
+	SourceApp       string              `yaml:"-"`                       // set when use: copies from another app
+	SourceComponent string              `yaml:"-"`                       // component id in SourceApp (use: app.componentId)
+	RelationsMode   string              `yaml:"relationsMode,omitempty"` // all | explicit
+	Relations       []RelationGroupSpec `yaml:"relations,omitempty"`
+	Depth           int                 `yaml:"depth,omitempty"`  // default hierarchy levels for relation groups
+	Levels          int                 `yaml:"levels,omitempty"` // alias for depth
+	Span            int                 `yaml:"span,omitempty"`
+	Size            string              `yaml:"size,omitempty"`
 }
 
 // Layout is the catalog view for this component: "{page}.{id}".
@@ -176,9 +187,11 @@ func (c ViewComponentSpec) Layout(page string) ViewSpec {
 		DefaultView: c.DefaultView, Views: c.Views, GroupBy: c.GroupBy,
 		Columns: c.EffectiveColumns(), FormView: c.FormView, Filters: c.Filters,
 		ItemClick: c.ItemClick, ItemForm: c.ItemForm, ItemOpen: c.ItemOpen,
-		Actions: append([]ViewActionSpec(nil), c.Actions...),
+		Actions:       append([]ViewActionSpec(nil), c.Actions...),
 		RelationsMode: c.RelationsMode,
 		Relations:     append([]RelationGroupSpec(nil), c.Relations...),
+		Depth:         c.Depth,
+		Levels:        c.Levels,
 		LinesAddRow:   c.LinesAddRow,
 	}
 }
@@ -187,26 +200,28 @@ func (c ViewComponentSpec) Layout(page string) ViewSpec {
 // Kind plus columns, view (form layout), filters, and groupBy is one editable layout.
 // A page lists several of those under components; each SpecScreen id binds to one.
 type ViewSpec struct {
-	Name        string              `yaml:"name"`
-	Path        string              `yaml:"path,omitempty"` // views/Name.page.tsx — compiled page
-	Type        string              `yaml:"type,omitempty"` // page — discovered or path-backed
-	Kind        string              `yaml:"kind,omitempty"` // collection | table | kanban | chart | form
-	Model       string              `yaml:"model,omitempty"`
-	Label       string              `yaml:"label,omitempty"`
-	LabelKey    string              `yaml:"labelKey,omitempty"`
-	DefaultView string              `yaml:"defaultView,omitempty"`
-	Views       []string            `yaml:"views,omitempty"` // collection modes: table | kanban | …
-	GroupBy     []string            `yaml:"groupBy,omitempty"`
-	Columns     []ViewColumnSpec    `yaml:"columns,omitempty"`
-	FormView    FormViewLayout      `yaml:"-"` // yaml `view` on form-only views; screen chrome uses Layout
-	Filters     []FilterPresetSpec  `yaml:"filters,omitempty"` // when set, replaces the model's presets for this screen
-	ItemClick   string              `yaml:"itemClick,omitempty"` // openForm | none (collections)
-	ItemForm    string              `yaml:"itemForm,omitempty"`  // target form component or catalog view
-	ItemOpen    string              `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
+	Name          string              `yaml:"name"`
+	Path          string              `yaml:"path,omitempty"` // views/Name.page.tsx — compiled page
+	Type          string              `yaml:"type,omitempty"` // page — discovered or path-backed
+	Kind          string              `yaml:"kind,omitempty"` // collection | table | kanban | chart | form
+	Model         string              `yaml:"model,omitempty"`
+	Label         string              `yaml:"label,omitempty"`
+	LabelKey      string              `yaml:"labelKey,omitempty"`
+	DefaultView   string              `yaml:"defaultView,omitempty"`
+	Views         []string            `yaml:"views,omitempty"` // collection modes: table | kanban | …
+	GroupBy       []string            `yaml:"groupBy,omitempty"`
+	Columns       []ViewColumnSpec    `yaml:"columns,omitempty"`
+	FormView      FormViewLayout      `yaml:"-"`                   // yaml `view` on form-only views; screen chrome uses Layout
+	Filters       []FilterPresetSpec  `yaml:"filters,omitempty"`   // when set, replaces the model's presets for this screen
+	ItemClick     string              `yaml:"itemClick,omitempty"` // openForm | none (collections)
+	ItemForm      string              `yaml:"itemForm,omitempty"`  // target form component or catalog view
+	ItemOpen      string              `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
 	Actions       []ViewActionSpec    `yaml:"actions,omitempty"`
 	RelationsMode string              `yaml:"relationsMode,omitempty"`
 	Relations     []RelationGroupSpec `yaml:"relations,omitempty"`
-	Layout        ViewLayoutSpec      `yaml:"-"` // yaml `view` row/col tree on screens; legacy `layout` alias on unmarshal
+	Depth         int                 `yaml:"depth,omitempty"`  // default hierarchy levels for relations views
+	Levels        int                 `yaml:"levels,omitempty"` // alias for depth
+	Layout        ViewLayoutSpec      `yaml:"-"`                // yaml `view` row/col tree on screens; legacy `layout` alias on unmarshal
 	Components    []ViewComponentSpec `yaml:"components,omitempty"`
 	LinesAddRow   string              `yaml:"linesAddRow,omitempty"` // embedded lines table: start | end
 }
@@ -240,6 +255,9 @@ type MenuSpec struct {
 	Route    string     `yaml:"route,omitempty"`
 	Order    int        `yaml:"order,omitempty"`
 	Children []MenuSpec `yaml:"children,omitempty"`
+	// Placeholder marks a group that is intentionally empty for now (the shell
+	// renders it disabled). Without it a menu must set view, model, or children.
+	Placeholder bool `yaml:"placeholder,omitempty"`
 }
 
 type LocaleSpec struct {
@@ -273,6 +291,9 @@ func (s AppSpec) validate(appRoot string) error {
 			return fmt.Errorf("duplicate model name %q", m.Name)
 		}
 		models[m.Name] = struct{}{}
+		if err := m.ValidateContext(); err != nil {
+			return err
+		}
 		fieldSet := map[string]struct{}{}
 		fieldSpecs := map[string]FieldSpec{}
 		for _, f := range m.Fields {
@@ -523,8 +544,11 @@ func validateMenus(items []MenuSpec, views, pages, models, seen map[string]struc
 		if targets > 1 {
 			return fmt.Errorf("menu %q must set only one of view or model", m.ID)
 		}
-		if targets == 0 && len(m.Children) == 0 {
-			return fmt.Errorf("menu %q must set view, model, or children", m.ID)
+		if targets == 0 && len(m.Children) == 0 && !m.Placeholder {
+			return fmt.Errorf("menu %q must set view, model, children, or placeholder", m.ID)
+		}
+		if m.Placeholder && (targets > 0 || len(m.Children) > 0) {
+			return fmt.Errorf("placeholder menu %q must not set view, model, or children", m.ID)
 		}
 		if err := validateMenus(m.Children, views, pages, models, seen, requirePages); err != nil {
 			return err
@@ -552,6 +576,7 @@ func (s *AppSpec) ApplyDefaults() {
 	// }
 	for i := range s.Models {
 		m := &s.Models[i]
+		m.applyContextDefaults()
 		for j := range m.Fields {
 			f := &m.Fields[j]
 			if f.Type == "" {

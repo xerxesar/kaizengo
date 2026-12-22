@@ -43,6 +43,7 @@ func init() {
 		"man":      {"man <command> [domain-sub]", "Detailed manual for a command", cmdMan},
 		"whoami":   {"whoami", "Current user, org, and roles", cmdWhoami},
 		"apps":     {"apps", "Apps with callable operations", cmdApps},
+		"app":      {"app [list|install <name>|upgrade <name>]", "App management (list/install/upgrade apps)", cmdApp},
 		"ls":       {"ls [app]", "List queries and commands", cmdLs},
 		"describe": {"describe <app.op>", "Arguments and return fields of an operation", cmdDescribe},
 		"query":    {"query <app.op> [key=value …] [--fields a,b] [--all] [--json]", "Run a query", cmdInvoke("query", "query")},

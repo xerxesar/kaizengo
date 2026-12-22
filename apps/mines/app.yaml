@@ -1,0 +1,566 @@
+name: mines
+title: Mines
+summary: Mining exploration — boreholes, drilling reports, stops, logsheets, samples, analysis batches and catalogs
+depends:
+  - home
+  - identity
+  - auth
+  - permissions
+autoInstall: true
+
+nav:
+  label: Mines
+  route: mines
+  order: 54
+
+models:
+  - name: sampling_type
+    internal: true
+    fields:
+      - { name: name, type: string, required: true, unique: true }
+      - name: category
+        type: enum
+        required: true
+        default: surface
+        values: [drilling, surface]
+      - { name: isDrilling, type: bool, compute: 'category == "drilling"' }
+      - { name: code, type: string, unique: true }
+      - { name: sequence, type: int, default: 10 }
+      - { name: active, type: bool, default: true }
+
+  - name: sample_origin
+    internal: true
+    fields:
+      - { name: name, type: string, required: true, unique: true }
+      - { name: sequence, type: int, default: 10 }
+      - { name: active, type: bool, default: true }
+
+  - name: rock
+    internal: true
+    fields:
+      - { name: number, type: int, unique: true }
+      - { name: code, type: string, unique: true }
+      - { name: name, type: string, required: true }
+      - { name: sequence, type: int, default: 10 }
+      - { name: active, type: bool, default: true }
+
+  - name: veinlet
+    internal: true
+    fields:
+      - { name: number, type: int, unique: true }
+      - { name: name, type: string, required: true, unique: true }
+      - { name: shortName, type: string, required: true, unique: true }
+      - { name: sequence, type: int, default: 10 }
+      - { name: active, type: bool, default: true }
+
+  - name: alteration
+    internal: true
+    fields:
+      - { name: number, type: int, unique: true }
+      - { name: name, type: string, required: true, unique: true }
+      - { name: shortName, type: string, required: true, unique: true }
+      - { name: sequence, type: int, default: 10 }
+      - { name: active, type: bool, default: true }
+
+  - name: mineral
+    internal: true
+    fields:
+      - { name: number, type: int, unique: true }
+      - { name: code, type: string, unique: true }
+      - { name: name, type: string, required: true }
+      - { name: sequence, type: int, default: 10 }
+      - { name: active, type: bool, default: true }
+
+  - name: color
+    internal: true
+    fields:
+      - { name: number, type: int, unique: true }
+      - { name: name, type: string, required: true, unique: true }
+      - { name: shortName, type: string, required: true, unique: true }
+      - { name: sequence, type: int, default: 10 }
+      - { name: active, type: bool, default: true }
+
+  - name: element
+    internal: true
+    fields:
+      - { name: number, type: int, unique: true }
+      - { name: code, type: string, required: true, unique: true }
+      - { name: name, type: string, required: true }
+      - name: defaultUnitId
+        type: many2one
+        relation: unit
+        onDelete: restrict
+      - { name: sequence, type: int, default: 10 }
+      - { name: active, type: bool, default: true }
+
+  - name: unit
+    internal: true
+    fields:
+      - { name: name, type: string, required: true, unique: true }
+      - { name: sequence, type: int, default: 10 }
+      - { name: active, type: bool, default: true }
+
+  - name: borehole
+    internal: true
+    fields:
+      - name: name
+        type: code
+        readonly: true
+        unique: true
+        prefix: BH
+        padding: 4
+      - { name: holeNumber, type: string, required: true, unique: true }
+      - { name: projectCode, type: string, default: SH }
+      - name: holeType
+        type: enum
+        values: [powder, core]
+      - { name: driller, type: string }
+      - name: coordSystem
+        type: enum
+        required: true
+        default: "32639"
+        values: ["32637", "32638", "32639", "32640", "32641"]
+      - name: latitude
+        type: number
+        required: true
+        validate: { min: -90, max: 90 }
+      - name: longitude
+        type: number
+        required: true
+        validate: { min: -180, max: 180 }
+      - { name: xCollar, type: number, required: true }
+      - { name: yCollar, type: number, required: true }
+      - { name: zCollar, type: number, required: true }
+      - { name: mapLatitude, type: number }
+      - { name: mapLongitude, type: number }
+      - { name: dateStart, type: date }
+      - { name: dateEnd, type: date }
+      - { name: depth, type: number, validate: { min: 0 } }
+      - { name: azimuth, type: number, validate: { min: 0, max: 360 } }
+      - { name: dip, type: number, validate: { min: 0, max: 90 } }
+      - { name: diameterMm, type: number, validate: { min: 0 } }
+      - name: coreDiameter
+        type: enum
+        values: [NQ, HQ, PQ]
+      - { name: diameterDisplay, type: string }
+      - { name: sampleCount, type: int }
+      - { name: notes, type: text }
+      - name: progressIds
+        type: one2many
+        relation: drilling_line
+        inverse: boreholeId
+      - name: logIds
+        type: one2many
+        relation: log
+        inverse: boreholeId
+      - name: sampleIds
+        type: one2many
+        relation: sample
+        inverse: boreholeId
+
+  - name: drilling
+    internal: true
+    fields:
+      - name: name
+        type: code
+        readonly: true
+        unique: true
+        prefix: EXP/
+        padding: 4
+      - { name: reportDate, type: date, required: true }
+      - { name: equipment, type: string, required: true }
+      - { name: equipmentCode, type: string }
+      - name: shiftType
+        type: enum
+        required: true
+        default: day
+        values: [day, night]
+      - { name: driller, type: string }
+      - { name: assistantDrillers, type: string }
+      - name: logIds
+        type: many2many
+        relation: log
+      - name: lineIds
+        type: one2many
+        relation: drilling_line
+        inverse: drillingId
+      - { name: holeCount, type: int }
+      - { name: meters, type: number }
+      - { name: sampleCount, type: int }
+      - { name: startTime, type: number, validate: { min: 0, max: 24 } }
+      - { name: endTime, type: number, validate: { min: 0, max: 24 } }
+      - name: stopIds
+        type: one2many
+        relation: stop
+        inverse: drillingId
+      - { name: stopCount, type: int }
+      - { name: stopHours, type: number }
+      - { name: stopCause, type: string }
+      - { name: notes, type: text }
+    indexes:
+      - name: drilling_equipment_date_shift_unique
+        fields: [reportDate, equipment, shiftType]
+        unique: true
+
+  - name: drilling_line
+    internal: true
+    fields:
+      - name: drillingId
+        type: many2one
+        relation: drilling
+        required: true
+        onDelete: cascade
+      - name: boreholeId
+        type: many2one
+        relation: borehole
+        required: true
+        onDelete: restrict
+      - { name: meterStart, type: number, validate: { min: 0 } }
+      - { name: meterEnd, type: number, validate: { min: 0 } }
+      - { name: meters, type: number, compute: 'meterEnd - meterStart' }
+    indexes:
+      - name: drilling_line_drilling_borehole_unique
+        fields: [drillingId, boreholeId]
+        unique: true
+
+  - name: stop
+    internal: true
+    fields:
+      - name: drillingId
+        type: many2one
+        relation: drilling
+        required: true
+        onDelete: cascade
+      - { name: reportDate, type: date, related: drillingId.reportDate }
+      - { name: equipment, type: string, related: drillingId.equipment }
+      - { name: startTime, type: number }
+      - { name: endTime, type: number }
+      - { name: duration, type: number, compute: 'endTime - startTime' }
+      - name: stopType
+        type: enum
+        required: true
+        values: [WEATHER_CONDITIONS, BLAST_OPERATION, FUEL_SHORTAGE]
+      - { name: description, type: text }
+
+  - name: log
+    internal: true
+    fields:
+      - name: boreholeId
+        type: many2one
+        relation: borehole
+        required: true
+        onDelete: cascade
+      - { name: run, type: int }
+      - { name: meterFrom, type: number, validate: { min: 0 } }
+      - { name: meterTo, type: number, validate: { min: 0 } }
+      - { name: lithologyCode, type: string }
+      - name: rockIds
+        type: many2many
+        relation: rock
+      - { name: rockType, type: string }
+      - { name: analysisSummary, type: text }
+      - name: veinletIds
+        type: many2many
+        relation: veinlet
+      - { name: veinletText, type: string }
+      - name: mineralizationLineIds
+        type: one2many
+        relation: log_mineralization
+        inverse: logId
+      - { name: mineralizationText, type: string }
+      - name: mineralizationIds
+        type: many2many
+        relation: mineral
+      - { name: mineralizationSummary, type: string }
+      - name: alterationIds
+        type: many2many
+        relation: alteration
+      - { name: alterationText, type: string }
+      - name: colorIds
+        type: many2many
+        relation: color
+      - { name: colorText, type: string }
+      - { name: recovery, type: number, validate: { min: 0, max: 100 } }
+      - { name: rqd, type: number, validate: { min: 0, max: 100 } }
+      - { name: box, type: string }
+      - { name: drillingDate, type: date }
+      - { name: driller, type: string }
+      - name: sampleIds
+        type: one2many
+        relation: sample
+        inverse: logId
+      - { name: meterLength, type: number, compute: 'meterTo - meterFrom' }
+      - { name: runLengthCm, type: number, compute: 'meterLength * 100' }
+      - { name: coreLostCm, type: number, compute: 'runLengthCm * (100 - recovery) / 100' }
+      - { name: rqdCm, type: number, compute: 'runLengthCm * rqd / 100' }
+
+  - name: log_mineralization
+    internal: true
+    fields:
+      - name: logId
+        type: many2one
+        relation: log
+        required: true
+        onDelete: cascade
+      - name: mineralId
+        type: many2one
+        relation: mineral
+        required: true
+        onDelete: restrict
+      - { name: mineralCode, type: string, related: mineralId.code }
+      - name: observationLevel
+        type: enum
+        values: [v, v-l, l, l-h, h]
+    indexes:
+      - name: log_mineralization_log_mineral_unique
+        fields: [logId, mineralId]
+        unique: true
+
+  - name: sample
+    internal: true
+    fields:
+      - { name: code, type: string, required: true, unique: true }
+      - name: samplingTypeId
+        type: many2one
+        relation: sampling_type
+        onDelete: restrict
+      - { name: isDrilling, type: bool, related: samplingTypeId.isDrilling }
+      - name: originId
+        type: many2one
+        relation: sample_origin
+        onDelete: restrict
+      - name: logId
+        type: many2one
+        relation: log
+        onDelete: restrict
+      - { name: place, type: string }
+      - { name: boreholeId, type: many2one, relation: borehole, onDelete: set null }
+      - name: holeType
+        type: enum
+        values: [powder, core]
+        related: boreholeId.holeType
+      - { name: latitude, type: number, validate: { min: -90, max: 90 } }
+      - { name: longitude, type: number, validate: { min: -180, max: 180 } }
+      - { name: mapLatitude, type: number }
+      - { name: mapLongitude, type: number }
+      - { name: depthFrom, type: number, validate: { min: 0 } }
+      - { name: depthTo, type: number, validate: { min: 0 } }
+      - { name: run, type: int, related: logId.run }
+      - { name: box, type: string, related: logId.box }
+      - { name: lithology, type: string, related: logId.rockType }
+      - { name: color, type: string }
+      - { name: alteration, type: string }
+      - { name: mineralization, type: string }
+      - { name: recoveredLength, type: number }
+      - { name: intervalLength, type: number, compute: 'depthTo - depthFrom' }
+      - { name: recovery, type: number, validate: { min: 0, max: 100 } }
+      - name: coreFraction
+        type: enum
+        values: [full, half, quarter]
+      - { name: reportDate, type: date, indexed: true }
+      - name: requestedElementIds
+        type: many2many
+        relation: element
+      - name: resultIds
+        type: one2many
+        relation: sample_result
+        inverse: sampleId
+      - { name: resultSummary, type: string }
+      - name: state
+        type: enum
+        required: true
+        default: draft
+        indexed: true
+        values: [draft, submitted, sent, received, completed]
+      - name: batchId
+        type: many2one
+        relation: batch
+        onDelete: set null
+      - { name: notes, type: text }
+
+  - name: sample_result
+    internal: true
+    fields:
+      - name: sampleId
+        type: many2one
+        relation: sample
+        required: true
+        onDelete: cascade
+      - name: elementId
+        type: many2one
+        relation: element
+        onDelete: restrict
+      - { name: element, type: string, related: elementId.code }
+      - { name: value, type: number }
+      - name: unitId
+        type: many2one
+        relation: unit
+        onDelete: restrict
+      - { name: unit, type: string, related: unitId.name }
+    indexes:
+      - name: sample_result_sample_element_unique
+        fields: [sampleId, elementId]
+        unique: true
+
+  - name: batch
+    internal: true
+    fields:
+      - { name: code, type: string, required: true, unique: true }
+      - { name: reportDate, type: date, required: true }
+      - { name: laboratory, type: string }
+      - name: elementIds
+        type: many2many
+        relation: element
+      - name: companyId
+        type: many2one
+        relation: identity.company
+        onDelete: set null
+      - name: state
+        type: enum
+        required: true
+        default: draft
+        values: [draft, submitted, sent, received, completed]
+      - name: sampleIds
+        type: one2many
+        relation: sample
+        inverse: batchId
+      - { name: sampleCount, type: int }
+      - { name: notes, type: text }
+
+queries:
+  - { name: samplingTypes, list: sampling_type }
+  - { name: samplingType, get: sampling_type }
+  - { name: sampleOrigins, list: sample_origin }
+  - { name: sampleOrigin, get: sample_origin }
+  - { name: rocks, list: rock }
+  - { name: rock, get: rock }
+  - { name: veinlets, list: veinlet }
+  - { name: veinlet, get: veinlet }
+  - { name: alterations, list: alteration }
+  - { name: alteration, get: alteration }
+  - { name: minerals, list: mineral }
+  - { name: mineral, get: mineral }
+  - { name: colors, list: color }
+  - { name: color, get: color }
+  - { name: elements, list: element }
+  - { name: element, get: element }
+  - { name: units, list: unit }
+  - { name: unit, get: unit }
+  - { name: boreholes, list: borehole }
+  - { name: borehole, get: borehole }
+  - { name: drillings, list: drilling }
+  - { name: drilling, get: drilling }
+  - { name: drillingLines, list: drilling_line }
+  - { name: drillingLine, get: drilling_line }
+  - { name: stops, list: stop }
+  - { name: stop, get: stop }
+  - { name: logs, list: log }
+  - { name: log, get: log }
+  - { name: logMineralizations, list: log_mineralization }
+  - { name: logMineralization, get: log_mineralization }
+  - { name: samples, list: sample }
+  - { name: sample, get: sample }
+  - { name: sampleResults, list: sample_result }
+  - { name: sampleResult, get: sample_result }
+  - { name: batches, list: batch }
+  - { name: batch, get: batch }
+
+commands:
+  - { name: createSamplingType, create: sampling_type }
+  - { name: updateSamplingType, update: sampling_type }
+  - { name: deleteSamplingType, delete: sampling_type }
+  - { name: createSampleOrigin, create: sample_origin }
+  - { name: updateSampleOrigin, update: sample_origin }
+  - { name: deleteSampleOrigin, delete: sample_origin }
+  - { name: createRock, create: rock }
+  - { name: updateRock, update: rock }
+  - { name: deleteRock, delete: rock }
+  - { name: createVeinlet, create: veinlet }
+  - { name: updateVeinlet, update: veinlet }
+  - { name: deleteVeinlet, delete: veinlet }
+  - { name: createAlteration, create: alteration }
+  - { name: updateAlteration, update: alteration }
+  - { name: deleteAlteration, delete: alteration }
+  - { name: createMineral, create: mineral }
+  - { name: updateMineral, update: mineral }
+  - { name: deleteMineral, delete: mineral }
+  - { name: createColor, create: color }
+  - { name: updateColor, update: color }
+  - { name: deleteColor, delete: color }
+  - { name: createElement, create: element }
+  - { name: updateElement, update: element }
+  - { name: deleteElement, delete: element }
+  - { name: createUnit, create: unit }
+  - { name: updateUnit, update: unit }
+  - { name: deleteUnit, delete: unit }
+  - { name: createBorehole, create: borehole }
+  - { name: updateBorehole, update: borehole }
+  - { name: deleteBorehole, delete: borehole }
+  - { name: createDrilling, create: drilling }
+  - { name: updateDrilling, update: drilling }
+  - { name: deleteDrilling, delete: drilling }
+  - { name: createDrillingLine, create: drilling_line }
+  - { name: updateDrillingLine, update: drilling_line }
+  - { name: deleteDrillingLine, delete: drilling_line }
+  - { name: createStop, create: stop }
+  - { name: updateStop, update: stop }
+  - { name: deleteStop, delete: stop }
+  - { name: createLog, create: log }
+  - { name: updateLog, update: log }
+  - { name: deleteLog, delete: log }
+  - { name: createLogMineralization, create: log_mineralization }
+  - { name: updateLogMineralization, update: log_mineralization }
+  - { name: deleteLogMineralization, delete: log_mineralization }
+  - { name: createSample, create: sample }
+  - { name: updateSample, update: sample }
+  - { name: deleteSample, delete: sample }
+  - { name: createSampleResult, create: sample_result }
+  - { name: updateSampleResult, update: sample_result }
+  - { name: deleteSampleResult, delete: sample_result }
+  - { name: createBatch, create: batch }
+  - { name: updateBatch, update: batch }
+  - { name: deleteBatch, delete: batch }
+
+menus:
+  - id: exploration
+    labelKey: mines.menu.exploration
+    order: 1
+    children:
+      - id: boreholes
+        labelKey: mines.menu.boreholes
+        order: 1
+        children:
+          - { id: borehole_list, labelKey: mines.menu.borehole_list, view: BoreholeList }
+      - id: drilling
+        labelKey: mines.menu.drilling
+        order: 2
+        children:
+          - { id: drilling_list, labelKey: mines.menu.drilling_list, view: DrillingList }
+          - { id: stop_list, labelKey: mines.menu.stop_list, view: StopList }
+      - id: samples
+        labelKey: mines.menu.samples
+        order: 3
+        children:
+          - { id: sample_list, labelKey: mines.menu.sample_list, view: SampleList }
+          - { id: batch_list, labelKey: mines.menu.batch_list, view: BatchList }
+      - id: coding
+        labelKey: mines.menu.coding
+        order: 4
+        children:
+          - { id: rock_list, labelKey: mines.menu.rock_list, view: RockList }
+          - { id: veinlet_list, labelKey: mines.menu.veinlet_list, view: VeinletList }
+          - { id: mineral_list, labelKey: mines.menu.mineral_list, view: MineralList }
+          - { id: alteration_list, labelKey: mines.menu.alteration_list, view: AlterationList }
+          - { id: color_list, labelKey: mines.menu.color_list, view: ColorList }
+          - { id: element_list, labelKey: mines.menu.element_list, view: ElementList }
+          - { id: unit_list, labelKey: mines.menu.unit_list, view: UnitList }
+          - { id: sampling_type_list, labelKey: mines.menu.sampling_type_list, view: SamplingTypeList }
+          - { id: sample_origin_list, labelKey: mines.menu.sample_origin_list, view: SampleOriginList }
+
+locales:
+  - id: en
+    name: English
+    dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

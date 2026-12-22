@@ -1,0 +1,175 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "procure.approval.waiting"
+msgstr "این درخواست در انتظار تأیید شماست."
+
+msgid "procure.approval.request"
+msgstr "درخواست تأیید"
+
+msgid "procure.approval.approve"
+msgstr "تأیید"
+
+msgid "procure.approval.reject"
+msgstr "رد"
+
+msgid "procure.approval.resume"
+msgstr "ادامه"
+
+msgid "procure.purchasing.start"
+msgstr "شروع خرید"
+
+msgid "procure.menu.requests"
+msgstr "درخواست‌های خرید"
+
+msgid "procure.menu.list"
+msgstr "همه درخواست‌ها"
+
+msgid "procure.menu.board"
+msgstr "تابلو"
+
+msgid "procure.menu.purchase_request"
+msgstr "درخواست خرید"
+
+msgid "procure.collection.recent"
+msgstr "اخیر"
+
+msgid "procure.form.request"
+msgstr "درخواست"
+
+msgid "procure.filter.approval"
+msgstr "در انتظار تأیید"
+
+msgid "procure.filter.draft"
+msgstr "پیش‌نویس"
+
+msgid "procure.tab.lines"
+msgstr "ردیف‌ها"
+
+msgid "procure.lines.add"
+msgstr "افزودن ردیف"
+
+msgid "procure.lines.save_first"
+msgstr "ابتدا درخواست را ذخیره کنید، سپس می‌توانید ردیف اضافه کنید."
+
+msgid "procure.tab.catalog"
+msgstr "محصولات و خدمات"
+
+msgid "procure.relations.title"
+msgstr "مرتبط"
+
+msgid "procure.relations.catalog"
+msgstr "اقلام کاتالوگ"
+
+msgid "procure.relations.workflow"
+msgstr "اجراهای گردش‌کار"
+
+msgid "procure.relations.invoices"
+msgstr "صورتحساب‌ها"
+
+msgid "k.relations.creator"
+msgstr "ایجادکننده"
+
+msgid "nav.procure"
+msgstr "خرید"
+
+msgid "procure.create"
+msgstr "ایجاد"
+
+msgid "procure.created"
+msgstr "ایجاد شد."
+
+msgid "procure.empty"
+msgstr "موردی نیست."
+
+msgid "procure.enum.purchase_request.status.approval"
+msgstr "در انتظار تأیید"
+
+msgid "procure.enum.purchase_request.status.approved"
+msgstr "تأییدشده"
+
+msgid "procure.enum.purchase_request.status.done"
+msgstr "انجام‌شده"
+
+msgid "procure.enum.purchase_request.status.draft"
+msgstr "پیش‌نویس"
+
+msgid "procure.enum.purchase_request.status.failed"
+msgstr "ناموفق"
+
+msgid "procure.enum.purchase_request.status.purchasing"
+msgstr "در حال خرید"
+
+msgid "procure.enum.purchase_request.status.rejected"
+msgstr "ردشده"
+
+msgid "procure.error.purchase_request.internal"
+msgstr "خطای داخلی درخواست خرید."
+
+msgid "procure.error.purchase_request_line.internal"
+msgstr "خطای داخلی ردیف درخواست خرید."
+
+msgid "procure.field.amount"
+msgstr "مبلغ"
+
+msgid "procure.field.catalogItemId"
+msgstr "قلم کاتالوگ"
+
+msgid "procure.field.code"
+msgstr "کد"
+
+msgid "procure.field.companyId"
+msgstr "شرکت"
+
+msgid "procure.field.description"
+msgstr "توضیح"
+
+msgid "procure.field.failReceipt"
+msgstr "خطای رسید"
+
+msgid "procure.field.lines"
+msgstr "ردیف‌ها"
+
+msgid "procure.field.projectId"
+msgstr "پروژه"
+
+msgid "procure.field.quantity"
+msgstr "تعداد"
+
+msgid "procure.field.requestId"
+msgstr "شناسه درخواست"
+
+msgid "procure.field.siteId"
+msgstr "سایت"
+
+msgid "procure.field.status"
+msgstr "وضعیت"
+
+msgid "procure.field.title"
+msgstr "عنوان"
+
+msgid "procure.field.workflowRunId"
+msgstr "شناسه اجرای گردش‌کار"
+
+msgid "procure.new_placeholder"
+msgstr "عنوان درخواست را وارد کنید…"
+
+msgid "procure.ping"
+msgstr "وضعیت API"
+
+msgid "procure.save"
+msgstr "ذخیره"
+
+msgid "procure.saved"
+msgstr "ذخیره شد."
+
+msgid "procure.subtitle"
+msgstr "درخواست‌های خرید که گردش‌کار تأیید را آغاز می‌کنند"
+
+msgid "procure.title"
+msgstr "خرید"
+
+msgid "procure.menu.purchase_request_new"
+msgstr "درخواست خرید جدید"

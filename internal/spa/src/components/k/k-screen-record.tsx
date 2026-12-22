@@ -45,6 +45,14 @@ export type ScreenRecordDialog = {
   modelRef: string
   id: string
   view?: string
+  /** Create dialog: empty id and a blank KForm. */
+  mode?: 'create'
+  defaults?: Record<string, unknown>
+}
+
+export type OpenCreateOptions = {
+  view?: string
+  defaults?: Record<string, unknown>
 }
 
 export type RecordDialogFooter = (dialog: ScreenRecordDialog) => ReactNode
@@ -62,6 +70,7 @@ type ScreenRecordContextValue = {
   /** Select into a sibling / screen form and mirror the id in `kgRecord`. */
   selectRecord: (modelRef: string, id: string) => void
   openRecord: (modelRef: string, id: string, options?: OpenRecordOptions) => void
+  openCreate: (modelRef: string, options?: OpenCreateOptions) => void
   clearRecord: (modelRef: string) => void
   registerInlineForm: (modelRef: string, formView?: string) => () => void
   hasInlineForm: (modelRef: string, formView?: string) => boolean
@@ -192,6 +201,18 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const openCreate = useCallback((modelRef: string, options?: OpenCreateOptions) => {
+    const key = modelRef.trim()
+    if (!key) return
+    setDialog({
+      modelRef: key,
+      id: '',
+      view: options?.view?.trim() || undefined,
+      mode: 'create',
+      defaults: options?.defaults,
+    })
+  }, [])
+
   const openRecord = useCallback(
     (modelRef: string, id: string, options?: OpenRecordOptions) => {
       const key = modelRef.trim()
@@ -310,6 +331,7 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
       selectedId,
       selectRecord,
       openRecord,
+      openCreate,
       clearRecord,
       registerInlineForm,
       hasInlineForm,
@@ -321,6 +343,7 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
       selectedId,
       selectRecord,
       openRecord,
+      openCreate,
       clearRecord,
       registerInlineForm,
       hasInlineForm,
@@ -366,9 +389,20 @@ function RecordDialogBody({
     ? parseNamespace(dialog.modelRef).name
     : dialog.modelRef
   const app = isNamespaced(dialog.modelRef) ? parseNamespace(dialog.modelRef).app : ''
+  const creating = dialog.mode === 'create'
   const fallback = humanizeLabel(modelName)
   const [title, setTitle] = useState(fallback)
   useEffect(() => {
+    if (creating) {
+      setTitle(
+        translateOr(
+          i18n.t,
+          [`${app}.menu.${modelName}_new`, 'k.form.new'],
+          `New ${fallback}`,
+        ),
+      )
+      return
+    }
     if (!app) return
     let cancel = false
     void fetchModelViews(app)
@@ -392,8 +426,8 @@ function RecordDialogBody({
     return () => {
       cancel = true
     }
-  }, [app, dialog.view, fallback, modelName, i18n.t])
-  const extra = footer?.(dialog)
+  }, [app, dialog.view, fallback, modelName, i18n.t, creating])
+  const extra = creating ? null : footer?.(dialog)
   const formId = 'k-record-dialog-form'
   return (
     <>
@@ -405,14 +439,16 @@ function RecordDialogBody({
       </DialogHeader>
       <DialogContent className="min-h-0 flex-1 px-5 py-4">
         <KForm
-          key={`${dialog.modelRef}:${dialog.id}:${dialog.view ?? ''}`}
+          key={`${dialog.modelRef}:${dialog.id}:${dialog.view ?? ''}:${creating ? 'create' : 'edit'}`}
           model={dialog.modelRef}
-          id={dialog.id}
+          id={creating ? undefined : dialog.id}
           view={dialog.view}
           formId={formId}
           linkSelection={false}
           chrome="plain"
+          defaults={creating ? dialog.defaults : undefined}
           onCancel={onClose}
+          onsuccess={creating ? () => onClose() : undefined}
         />
       </DialogContent>
       {extra ? (

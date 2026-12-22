@@ -21,4 +21,7 @@ export type Greeting = {
   topicName: string | null // computed
   shout: string | null // computed
   preview: string | null // computed
+  companyId: string | null
+  projectId: string | null
+  siteId: string | null
 }

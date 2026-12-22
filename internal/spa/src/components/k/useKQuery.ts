@@ -120,6 +120,14 @@ export type UseKQueryResult = {
 function knownFieldKeys(view: ModelView, extra: string[]): Set<string> {
   return new Set(
     [
+      'id',
+      'orgId',
+      'authorId',
+      'deleted',
+      'createdAt',
+      'updatedAt',
+      'organization',
+      'modifiedAt',
       ...(view.fields ?? []).map((field) => field.key),
       ...(view.columns ?? []).map((column) => column.key),
       ...extra,
@@ -130,7 +138,13 @@ function knownFieldKeys(view: ModelView, extra: string[]): Set<string> {
 }
 
 function domainUsesKnownFields(domain: Domain, known: Set<string>): boolean {
-  return domain.every((node) => typeof node === 'string' || known.has(String(node[0] ?? '')))
+  return domain.every((node) => {
+    if (typeof node === 'string') return true
+    const field = String(node[0] ?? '').trim()
+    if (known.has(field)) return true
+    const dot = field.indexOf('.')
+    return dot > 0 && known.has(field.slice(0, dot))
+  })
 }
 
 function hasListStateInUrl(): boolean {

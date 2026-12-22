@@ -42,18 +42,18 @@ type Field struct {
 // ViewGroup is one form section from a spec screen.
 // FormItem is one node in a spec form group layout (field, line break, or wrapper box).
 type FormItem struct {
-	Kind     string // field | html | box | row | col | group | notebook | tab | component
-	FieldKey string
-	Label    string
-	LabelKey string
-	HTML     string
-	Tag      string
-	Class    string
-	Span      int
-	SpanTrack string
-	Order     int
-	Columns   int
-	Children  []FormItem
+	Kind          string // field | html | box | row | col | group | notebook | tab | component
+	FieldKey      string
+	Label         string
+	LabelKey      string
+	HTML          string
+	Tag           string
+	Class         string
+	Span          int
+	SpanTrack     string
+	Order         int
+	Columns       int
+	Children      []FormItem
 	Component     string // pageComponent id on the owning page
 	Use           string // app.componentId (authoring)
 	ComponentApp  string // app that owns the catalog view
@@ -97,23 +97,24 @@ type ChartPreset struct {
 // ViewAction is a command button on a list row or form action bar.
 // RelationGroup is one expandable branch on a relations panel.
 type RelationGroup struct {
-	ID           string
-	Label        string
-	LabelKey     string
-	Field        string
-	Kind         string // one2many | many2one | many2many | query | scalar
-	TargetApp    string
-	TargetModel  string
-	ListQuery    string
-	GetQuery     string
-	Domain       string
-	ParentLink   string
-	LabelField   string
-	ItemForm     string
-	ItemList     string
-	ItemOpen     string
-	OpenMode     string
-	DefaultOpen  bool
+	ID          string
+	Label       string
+	LabelKey    string
+	Field       string
+	Kind        string // one2many | many2one | many2many | query | scalar
+	TargetApp   string
+	TargetModel string
+	ListQuery   string
+	GetQuery    string
+	Domain      string
+	ParentLink  string
+	LabelField  string
+	ItemForm    string
+	ItemList    string
+	ItemOpen    string
+	OpenMode    string
+	Depth       int // hierarchy levels shown (1 = direct records only)
+	DefaultOpen bool
 }
 
 type ViewAction struct {
@@ -149,12 +150,12 @@ type View struct {
 	// ItemForm is a sibling component id or catalog form view name when opening a form.
 	ItemForm string
 	// ItemOpen is how openForm presents: auto | inline | dialog | navigate.
-	ItemOpen string
-	Actions       []ViewAction
-	ParentLink      string // embedded collection: filter rows by parent record id
-	LinesAddRow     string // embedded lines: add-row row position start | end
-	RelationGroups  []RelationGroup
-	Groups          []ViewGroup
+	ItemOpen       string
+	Actions        []ViewAction
+	ParentLink     string // embedded collection: filter rows by parent record id
+	LinesAddRow    string // embedded lines: add-row row position start | end
+	RelationGroups []RelationGroup
+	Groups         []ViewGroup
 	// Layout is the nested region tree for a screen view.
 	Layout *LayoutNode
 	// Components are ids of child layouts ("{screen}.{id}") on a screen view.

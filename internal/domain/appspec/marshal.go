@@ -36,7 +36,7 @@ func MarshalDomain(spec AppSpec) ([]byte, error) {
 	for _, m := range spec.Models {
 		om := outModel{
 			Name: m.Name, Internal: m.Internal, Virtual: m.Virtual, Search: m.Search,
-			Filters: m.Filters, Charts: m.Charts, Indexes: m.Indexes,
+			Filters: m.Filters, Charts: m.Charts, Indexes: m.Indexes, Context: m.Context,
 		}
 		for _, f := range m.Fields {
 			om.Fields = append(om.Fields, outFieldOf(f))
@@ -87,28 +87,28 @@ func MarshalDomain(spec AppSpec) ([]byte, error) {
 }
 
 type outSpec struct {
-	Name       string         `yaml:"name"`
-	Title      string         `yaml:"title,omitempty"`
-	Summary    string         `yaml:"summary,omitempty"`
-	Depends    []string       `yaml:"depends,omitempty"`
-	Provides   []string       `yaml:"provides,omitempty"`
-	Uses       []string       `yaml:"uses,omitempty"`
-	Schema     string         `yaml:"schema,omitempty"`
-	Resource   string         `yaml:"resource,omitempty"`
-	Extensions *bool          `yaml:"extensions,omitempty"`
-	Nav        NavSpec        `yaml:"nav,omitempty"`
-	Menus      []MenuSpec     `yaml:"menus,omitempty"`
-	Models     []outModel     `yaml:"models,omitempty"`
-	Queries    []outCQRS      `yaml:"queries,omitempty"`
-	Commands   []outCQRS      `yaml:"commands,omitempty"`
-	Jobs       []JobSpec      `yaml:"jobs,omitempty"`
-	Workflows  []WorkflowSpec `yaml:"workflows,omitempty"`
+	Name           string              `yaml:"name"`
+	Title          string              `yaml:"title,omitempty"`
+	Summary        string              `yaml:"summary,omitempty"`
+	Depends        []string            `yaml:"depends,omitempty"`
+	Provides       []string            `yaml:"provides,omitempty"`
+	Uses           []string            `yaml:"uses,omitempty"`
+	Schema         string              `yaml:"schema,omitempty"`
+	Resource       string              `yaml:"resource,omitempty"`
+	Extensions     *bool               `yaml:"extensions,omitempty"`
+	Nav            NavSpec             `yaml:"nav,omitempty"`
+	Menus          []MenuSpec          `yaml:"menus,omitempty"`
+	Models         []outModel          `yaml:"models,omitempty"`
+	Queries        []outCQRS           `yaml:"queries,omitempty"`
+	Commands       []outCQRS           `yaml:"commands,omitempty"`
+	Jobs           []JobSpec           `yaml:"jobs,omitempty"`
+	Workflows      []WorkflowSpec      `yaml:"workflows,omitempty"`
 	Pages          []PageSpec          `yaml:"pages,omitempty"`
 	PageComponents []PageComponentSpec `yaml:"pageComponents,omitempty"`
-	Locales    []LocaleSpec   `yaml:"locales,omitempty"`
-	Exports    *outExports    `yaml:"exports,omitempty"`
-	Security   *outSecurity   `yaml:"security,omitempty"`
-	Keymap     KeymapSpec     `yaml:"keymap,omitempty"`
+	Locales        []LocaleSpec        `yaml:"locales,omitempty"`
+	Exports        *outExports         `yaml:"exports,omitempty"`
+	Security       *outSecurity        `yaml:"security,omitempty"`
+	Keymap         KeymapSpec          `yaml:"keymap,omitempty"`
 }
 
 type outExports struct {
@@ -124,6 +124,7 @@ type outModel struct {
 	Filters  []FilterPresetSpec `yaml:"filters,omitempty"`
 	Charts   []ChartPresetSpec  `yaml:"charts,omitempty"`
 	Indexes  []IndexSpec        `yaml:"indexes,omitempty"`
+	Context  ContextSpec        `yaml:"context,omitempty"`
 }
 
 type outField struct {
@@ -157,15 +158,15 @@ type outValidate struct {
 }
 
 type outCQRS struct {
-	Name     string             `yaml:"name"`
-	List     string             `yaml:"list,omitempty"`
-	Get      string             `yaml:"get,omitempty"`
-	Create   string             `yaml:"create,omitempty"`
-	Update   string             `yaml:"update,omitempty"`
-	Delete   string             `yaml:"delete,omitempty"`
-	Args     []outField         `yaml:"args,omitempty"`
-	Returns  string             `yaml:"returns,omitempty"`
-	Criteria WorkflowCriteria   `yaml:"criteria,omitempty"`
+	Name     string           `yaml:"name"`
+	List     string           `yaml:"list,omitempty"`
+	Get      string           `yaml:"get,omitempty"`
+	Create   string           `yaml:"create,omitempty"`
+	Update   string           `yaml:"update,omitempty"`
+	Delete   string           `yaml:"delete,omitempty"`
+	Args     []outField       `yaml:"args,omitempty"`
+	Returns  string           `yaml:"returns,omitempty"`
+	Criteria WorkflowCriteria `yaml:"criteria,omitempty"`
 }
 
 type outSecurity struct {

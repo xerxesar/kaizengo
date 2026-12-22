@@ -36,3 +36,30 @@ msgstr "برنامه‌ها"
 
 msgid "nav.inventory"
 msgstr "انبار"
+
+msgid "nav.mines"
+msgstr "معادن"
+
+msgid "nav.audit"
+msgstr "ممیزی"
+
+msgid "nav.auth"
+msgstr "احراز هویت"
+
+msgid "nav.automation"
+msgstr "اتوماسیون"
+
+msgid "nav.billing"
+msgstr "صورتحساب"
+
+msgid "nav.permissions"
+msgstr "دسترسی‌ها"
+
+msgid "nav.procure"
+msgstr "خرید"
+
+msgid "nav.typesense"
+msgstr "Typesense"
+
+msgid "shell.home"
+msgstr "خانه"

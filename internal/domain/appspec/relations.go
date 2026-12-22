@@ -7,21 +7,23 @@ import (
 
 // RelationGroupSpec configures one branch in a form relations tree.
 type RelationGroupSpec struct {
-	ID        string         `yaml:"id,omitempty"`
-	Label     string         `yaml:"label,omitempty"`
-	LabelKey  string         `yaml:"labelKey,omitempty"`
-	Field     string         `yaml:"field,omitempty"`
-	Target    string         `yaml:"target,omitempty"` // app.model for scalar id or query-backed groups
-	Query     string         `yaml:"query,omitempty"`  // list query field name (app-prefixed or local)
-	Domain    any            `yaml:"domain,omitempty"`
-	ParentLink string        `yaml:"parentLink,omitempty"`
-	LabelField string        `yaml:"labelField,omitempty"`
-	ItemForm   string        `yaml:"itemForm,omitempty"`
-	ItemList   string        `yaml:"itemList,omitempty"`
-	ItemOpen   string        `yaml:"itemOpen,omitempty"` // auto | inline | dialog | navigate
-	OpenMode   string        `yaml:"openMode,omitempty"` // auto | form | list
-	DefaultOpen bool         `yaml:"defaultOpen,omitempty"`
-	Hidden     bool          `yaml:"hidden,omitempty"`
+	ID          string `yaml:"id,omitempty"`
+	Label       string `yaml:"label,omitempty"`
+	LabelKey    string `yaml:"labelKey,omitempty"`
+	Field       string `yaml:"field,omitempty"`
+	Target      string `yaml:"target,omitempty"` // app.model for scalar id or query-backed groups
+	Query       string `yaml:"query,omitempty"`  // list query field name (app-prefixed or local)
+	Domain      any    `yaml:"domain,omitempty"`
+	ParentLink  string `yaml:"parentLink,omitempty"`
+	LabelField  string `yaml:"labelField,omitempty"`
+	ItemForm    string `yaml:"itemForm,omitempty"`
+	ItemList    string `yaml:"itemList,omitempty"`
+	ItemOpen    string `yaml:"itemOpen,omitempty"` // auto | inline | dialog | navigate
+	OpenMode    string `yaml:"openMode,omitempty"` // auto | form | list
+	Depth       int    `yaml:"depth,omitempty"`    // hierarchy levels shown for this group
+	Levels      int    `yaml:"levels,omitempty"`   // alias for depth
+	DefaultOpen bool   `yaml:"defaultOpen,omitempty"`
+	Hidden      bool   `yaml:"hidden,omitempty"`
 }
 
 // RelationsMode controls how RelationGroupSpec merges with auto-discovered groups.
@@ -44,6 +46,20 @@ func RelationsModeValue(mode string) RelationsMode {
 
 func (c ViewComponentSpec) relationsMode() RelationsMode {
 	return RelationsModeValue(c.RelationsMode)
+}
+
+// RelationDepth resolves explicit depth/levels with a fallback, minimum 1.
+func RelationDepth(depth, levels, fallback int) int {
+	if depth > 0 {
+		return depth
+	}
+	if levels > 0 {
+		return levels
+	}
+	if fallback > 0 {
+		return fallback
+	}
+	return 1
 }
 
 func validateRelationGroups(view string, groups []RelationGroupSpec) error {
@@ -202,6 +218,12 @@ func overlayRelationGroup(base, layer RelationGroupSpec) RelationGroupSpec {
 	}
 	if layer.OpenMode != "" {
 		out.OpenMode = layer.OpenMode
+	}
+	if layer.Depth > 0 {
+		out.Depth = layer.Depth
+	}
+	if layer.Levels > 0 {
+		out.Levels = layer.Levels
 	}
 	if layer.DefaultOpen {
 		out.DefaultOpen = true

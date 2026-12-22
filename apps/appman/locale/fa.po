@@ -260,3 +260,93 @@ msgstr "هنوز مهاجرت داده لازم است."
 
 msgid "appman.migrate_applied"
 msgstr "تغییرهای دامنه اعمال شد."
+
+msgid "appman.create"
+msgstr "ایجاد"
+
+msgid "appman.created"
+msgstr "ایجاد شد."
+
+msgid "appman.enum.app.status.available"
+msgstr "موجود"
+
+msgid "appman.enum.app.status.conflict"
+msgstr "تعارض"
+
+msgid "appman.enum.app.status.installed"
+msgstr "نصب‌شده"
+
+msgid "appman.enum.app.status.system"
+msgstr "سیستمی"
+
+msgid "appman.enum.app.status.upgrade"
+msgstr "ارتقا"
+
+msgid "appman.error.app.internal"
+msgstr "خطای داخلی برنامه."
+
+msgid "appman.field.autoInstall"
+msgstr "نصب خودکار"
+
+msgid "appman.field.conflictCount"
+msgstr "تعداد تعارض"
+
+msgid "appman.field.conflicts"
+msgstr "تعارض‌ها"
+
+msgid "appman.field.depends"
+msgstr "وابستگی‌ها"
+
+msgid "appman.field.installed"
+msgstr "نصب‌شده"
+
+msgid "appman.field.installedVersion"
+msgstr "نسخه نصب‌شده"
+
+msgid "appman.field.loaded"
+msgstr "بارگذاری‌شده"
+
+msgid "appman.field.migratePending"
+msgstr "مهاجرت‌های مانده"
+
+msgid "appman.field.migrationConflicts"
+msgstr "تعارض‌های مهاجرت"
+
+msgid "appman.field.name"
+msgstr "نام"
+
+msgid "appman.field.pendingMigrations"
+msgstr "مهاجرت‌های مانده"
+
+msgid "appman.field.rebaseStatus"
+msgstr "وضعیت بازپایه"
+
+msgid "appman.field.status"
+msgstr "وضعیت"
+
+msgid "appman.field.summary"
+msgstr "خلاصه"
+
+msgid "appman.field.title"
+msgstr "عنوان"
+
+msgid "appman.field.upgrade"
+msgstr "ارتقا"
+
+msgid "appman.field.version"
+msgstr "نسخه"
+
+msgid "appman.new_placeholder"
+msgstr "نام را وارد کنید…"
+
+msgid "appman.ping"
+msgstr "وضعیت API"
+
+msgid "appman.save"
+msgstr "ذخیره"
+
+msgid "appman.saved"
+msgstr "ذخیره شد."
+
+msgid "appman.load_error"
+msgstr "بارگذاری برنامه ناموفق بود."

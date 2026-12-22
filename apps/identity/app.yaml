@@ -6,6 +6,9 @@ depends:
 provides:
   - identity.users
   - identity.organizations
+  - identity.companies
+  - identity.sites
+  - identity.projects
   - identity.memberships
 uses:
   - platform.i18n
@@ -20,6 +23,9 @@ security:
 models:
   - name: user
     internal: true
+    # Users belong to the organization as a whole, not a company/site/project.
+    context:
+      disable: [company, project, site]
     search:
       collection: identity.user
       fields: [name, email]
@@ -36,6 +42,8 @@ models:
         default: active
   - name: organization
     internal: true
+    context:
+      disable: [company, project, site]
     search:
       collection: identity.organization
       fields: [name, slug]
@@ -46,6 +54,83 @@ models:
       - name: slug
         type: string
         required: true
+      - name: companies
+        type: one2many
+        relation: company
+        inverse: orgId
+  - name: company
+    internal: true
+    # A company is the placement itself: organization context only.
+    context:
+      disable: [company, project, site]
+    search:
+      collection: identity.company
+      fields: [name, slug]
+    fields:
+      - name: name
+        type: string
+        required: true
+      - name: slug
+        type: string
+        required: true
+      # organization placement is the builtin orgId column.
+      - name: sites
+        type: one2many
+        relation: site
+        inverse: companyId
+      - name: projects
+        type: one2many
+        relation: project
+        inverse: companyId
+  - name: site
+    internal: true
+    context:
+      disable: [site]
+    search:
+      collection: identity.site
+      fields: [name, type]
+    fields:
+      - name: name
+        type: string
+        required: true
+      - name: type
+        type: enum
+        values: [office, plant, warehouse, field, other]
+        default: office
+      - name: companyId
+        type: many2one
+        relation: company
+        required: true
+        onDelete: cascade
+      - name: address
+        type: string
+  - name: project
+    internal: true
+    # Exactly one owning company; sites are linked many-to-many (a project
+    # may work on sites of other companies in the same organization).
+    context:
+      disable: [project]
+    search:
+      collection: identity.project
+      fields: [name, code]
+    fields:
+      - name: name
+        type: string
+        required: true
+      - name: code
+        type: string
+      - name: status
+        type: enum
+        values: [planned, active, on_hold, done, cancelled]
+        default: planned
+      - name: companyId
+        type: many2one
+        relation: company
+        required: true
+        onDelete: restrict
+      - name: siteIds
+        type: many2many
+        relation: site
   - name: org_unit
     internal: true
     search:
@@ -63,6 +148,8 @@ models:
         type: string
   - name: membership
     internal: true
+    # Memberships link a user to an org unit; optional placement fields scope
+    # the assignment to a company/site/project (empty = organization-wide).
     fields:
       - name: userId
         type: string
@@ -94,6 +181,18 @@ queries:
     list: membership
   - name: membership
     get: membership
+  - name: companies
+    list: company
+  - name: company
+    get: company
+  - name: sites
+    list: site
+  - name: site
+    get: site
+  - name: projects
+    list: project
+  - name: project
+    get: project
 
 commands:
   - name: postUser
@@ -120,6 +219,24 @@ commands:
     update: membership
   - name: discardMembership
     delete: membership
+  - name: postCompany
+    create: company
+  - name: reviseCompany
+    update: company
+  - name: discardCompany
+    delete: company
+  - name: postSite
+    create: site
+  - name: reviseSite
+    update: site
+  - name: discardSite
+    delete: site
+  - name: postProject
+    create: project
+  - name: reviseProject
+    update: project
+  - name: discardProject
+    delete: project
 
 views:
   - name: Overview

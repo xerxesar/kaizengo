@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "audit.title"
+msgstr "ممیزی"
+
+msgid "audit.subtitle"
+msgstr "گزارش تغییرات بین‌اپی از طریق نقاط افزونه سراسری"
+
+msgid "audit.ping"
+msgstr "وضعیت API"
+
+msgid "nav.audit"
+msgstr "ممیزی"

@@ -62,9 +62,6 @@ menus:
       - id: catalog_list
         labelKey: inventory.menu.list
         view: CatalogList
-      - id: catalog_new
-        labelKey: inventory.menu.new
-        view: CatalogForm
   - id: drafts
     labelKey: inventory.menu.drafts
     children:
@@ -76,3 +73,6 @@ locales:
   - id: en
     name: English
     dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

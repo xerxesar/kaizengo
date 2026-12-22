@@ -250,3 +250,11 @@ menus:
         label: Runs
         view: JobRuns
         order: 2
+
+locales:
+  - id: en
+    name: English
+    dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

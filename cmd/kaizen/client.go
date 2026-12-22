@@ -103,6 +103,15 @@ func (c *client) logout() error {
 }
 
 func (c *client) shell(line string) (*shellResult, error) {
+	// Select the database first (unauthenticated /web/database/use): needed
+	// for degraded-mode `kaizen --db X app …` recovery, where login itself
+	// may be unavailable because the identity app is broken.
+	if c.db != "" {
+		body, _ := json.Marshal(map[string]string{"name": c.db})
+		if _, err := c.post("/web/database/use", body); err != nil {
+			return nil, fmt.Errorf("select database %q: %w", c.db, err)
+		}
+	}
 	body, _ := json.Marshal(map[string]any{
 		"query":     "mutation($line: String!) { platformShell(line: $line) { ok output data } }",
 		"variables": map[string]any{"line": line},

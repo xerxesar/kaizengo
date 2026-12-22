@@ -45,6 +45,30 @@ msgstr "Sign out"
 msgid "shell.welcome"
 msgstr "Welcome, %s"
 
+msgid "shell.welcome.title"
+msgstr "Welcome — choose where to work"
+
+msgid "shell.welcome.subtitle"
+msgstr "Pick your active company, and optionally a site and project. You can change this anytime from the top bar."
+
+msgid "shell.welcome.continue"
+msgstr "Continue"
+
+msgid "shell.placement.company"
+msgstr "Company"
+
+msgid "shell.placement.site"
+msgstr "Site"
+
+msgid "shell.placement.project"
+msgstr "Project"
+
+msgid "shell.placement.all"
+msgstr "All"
+
+msgid "shell.placement.none"
+msgstr "No companies available"
+
 msgid "shell.signed_in"
 msgstr "Signed in as %s"
 
@@ -56,6 +80,21 @@ msgstr "Open the Apps menu to launch a module."
 
 msgid "shell.close_menu"
 msgstr "Close menu"
+
+msgid "keymap.group.navigation"
+msgstr "Navigation"
+
+msgid "keymap.group.search"
+msgstr "Search & lists"
+
+msgid "keymap.group.data"
+msgstr "Data & forms"
+
+msgid "keymap.group.shell"
+msgstr "Shell"
+
+msgid "keymap.group.general"
+msgstr "General"
 
 msgid "keymap.shell.toggle_apps"
 msgstr "Open apps menu"
@@ -86,6 +125,15 @@ msgstr "Next page"
 
 msgid "keymap.shell.sign_out"
 msgstr "Sign out"
+
+msgid "keymap.shell.nav_menu_focus"
+msgstr "Focus app menu"
+
+msgid "keymap.shell.nav_menu_prev"
+msgstr "Previous app page"
+
+msgid "keymap.shell.nav_menu_next"
+msgstr "Next app page"
 
 msgid "keymap.shell.command_palette"
 msgstr "Command palette"

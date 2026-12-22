@@ -40,6 +40,10 @@ type RequestContext struct {
 	Context context.Context
 	OrgID   string
 	UserID  string
+	// Placement scope stamped onto created records' context fields.
+	CompanyID string
+	ProjectID string
+	SiteID    string
 }
 
 type ModelListFunc func(ctx RequestContext) ([]any, error)

@@ -139,6 +139,18 @@ msgid "keymap.shell.go_home"
 msgstr ""
 
 #: keymap.yaml
+msgid "keymap.shell.nav_menu_focus"
+msgstr ""
+
+#: keymap.yaml
+msgid "keymap.shell.nav_menu_next"
+msgstr ""
+
+#: keymap.yaml
+msgid "keymap.shell.nav_menu_prev"
+msgstr ""
+
+#: keymap.yaml
 msgid "keymap.shell.page_next"
 msgstr ""
 

@@ -87,6 +87,10 @@ msgid "procure.field.code"
 msgstr ""
 
 #: app.yaml
+msgid "procure.field.companyId"
+msgstr ""
+
+#: app.yaml
 msgid "procure.field.description"
 msgstr ""
 
@@ -99,11 +103,19 @@ msgid "procure.field.lines"
 msgstr ""
 
 #: app.yaml
+msgid "procure.field.projectId"
+msgstr ""
+
+#: app.yaml
 msgid "procure.field.quantity"
 msgstr ""
 
 #: app.yaml
 msgid "procure.field.requestId"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.siteId"
 msgstr ""
 
 #: app.yaml
@@ -136,10 +148,6 @@ msgstr ""
 
 #: app-pageComponents.yaml app.yaml
 msgid "procure.menu.list"
-msgstr ""
-
-#: app.yaml
-msgid "procure.menu.purchase_request"
 msgstr ""
 
 #: app.yaml

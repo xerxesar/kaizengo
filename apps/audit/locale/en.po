@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "audit.title"
+msgstr "Audit"
+
+msgid "audit.subtitle"
+msgstr "Cross-app mutation audit log via global extension points"
+
+msgid "audit.ping"
+msgstr "API status"
+
+msgid "nav.audit"
+msgstr "Audit"

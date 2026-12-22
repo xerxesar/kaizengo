@@ -11,6 +11,7 @@ func publishRelationsView(spec appspec.AppSpec, sc appspec.ViewSpec, parent apps
 	comp := appspec.ViewComponentSpec{
 		Model: sc.Model, RelationsMode: sc.RelationsMode,
 		Relations: sc.Relations, Label: sc.Label, LabelKey: sc.LabelKey,
+		Depth: sc.Depth, Levels: sc.Levels,
 	}
 	groups := relationGroupsForComponent(spec, parent, comp)
 	return views.View{
@@ -22,15 +23,16 @@ func publishRelationsView(spec appspec.AppSpec, sc appspec.ViewSpec, parent apps
 
 func relationGroupsForComponent(spec appspec.AppSpec, parent appspec.ModelSpec, comp appspec.ViewComponentSpec) []views.RelationGroup {
 	mode := appspec.RelationsModeValue(comp.RelationsMode)
+	defaultDepth := appspec.RelationDepth(comp.Depth, comp.Levels, 1)
 	merged := appspec.MergeRelationGroups(mode, appspec.AutoRelationGroups(spec, parent), comp.Relations)
 	out := make([]views.RelationGroup, 0, len(merged))
 	for _, g := range merged {
-		out = append(out, resolveRelationGroup(spec, parent, g))
+		out = append(out, resolveRelationGroup(spec, parent, g, defaultDepth))
 	}
 	return out
 }
 
-func resolveRelationGroup(spec appspec.AppSpec, parent appspec.ModelSpec, g appspec.RelationGroupSpec) views.RelationGroup {
+func resolveRelationGroup(spec appspec.AppSpec, parent appspec.ModelSpec, g appspec.RelationGroupSpec, defaultDepth int) views.RelationGroup {
 	id := strings.TrimSpace(g.ID)
 	if id == "" {
 		id = strings.TrimSpace(g.Field)
@@ -39,6 +41,7 @@ func resolveRelationGroup(spec appspec.AppSpec, parent appspec.ModelSpec, g apps
 		ID: id, Label: g.Label, LabelKey: g.LabelKey, Field: strings.TrimSpace(g.Field),
 		LabelField: strings.TrimSpace(g.LabelField), ItemForm: g.ItemForm, ItemList: g.ItemList,
 		ItemOpen: g.ItemOpen, OpenMode: g.OpenMode, DefaultOpen: g.DefaultOpen,
+		Depth:      appspec.RelationDepth(g.Depth, g.Levels, defaultDepth),
 		ParentLink: strings.TrimSpace(g.ParentLink),
 	}
 	if target := strings.TrimSpace(g.Target); target != "" {

@@ -31,6 +31,7 @@ import {
   formViewForModel,
   formatNamespace,
   getModelRecord,
+  isNamespaced,
   parseNamespace,
   resolveCqrsRef,
   updateModelRecord,
@@ -639,7 +640,12 @@ export function KForm(props: Props) {
     !createCommand
   const showActions = props.showActions !== false && !readOnlyForm
   const ownerApp =
-    boundApp || (modelKey.includes('.') ? parseNamespace(modelKey).app : parseNamespace(modelRef).app)
+    boundApp ||
+    (isNamespaced(modelKey)
+      ? parseNamespace(modelKey).app
+      : isNamespaced(modelRef)
+        ? parseNamespace(modelRef).app
+        : '')
   const { renderForRecord: renderViewActions, hasForRecord } = useKViewActions(
     ownerApp,
     resolvedViewActions,

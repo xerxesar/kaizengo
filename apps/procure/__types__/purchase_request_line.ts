@@ -12,4 +12,7 @@ export type PurchaseRequestLine = {
   catalogItemId: string // required
   quantity: number // default=1, required
   description: string | null
+  companyId: string | null
+  projectId: string | null
+  siteId: string | null
 }

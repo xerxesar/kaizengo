@@ -10,4 +10,7 @@ export type ReceiptDraft = {
   updatedAt: string
   requestId: string // required
   title: string // required
+  projectId: string | null
+  siteId: string | null
+  companyId: string | null
 }

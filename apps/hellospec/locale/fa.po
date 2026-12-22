@@ -93,3 +93,66 @@ msgstr "یادداشت داخلی (ادمین)"
 msgid "hellospec.acl_hint"
 msgstr "نمونه ACL: کاربر member فقط سلام‌های خودش را ویرایش می‌کند و internalNote را فقط روی ردیف‌های خودش می‌بیند."
 
+
+msgid "hellospec.search"
+msgstr "جستجوی سلام‌ها…"
+
+msgid "hellospec.enum.greeting.mood.formal"
+msgstr "رسمی"
+
+msgid "hellospec.enum.greeting.mood.happy"
+msgstr "شاد"
+
+msgid "hellospec.enum.greeting.mood.neutral"
+msgstr "معمولی"
+
+msgid "hellospec.error.greeting.internal"
+msgstr "خطای داخلی سلام."
+
+msgid "hellospec.error.tag.internal"
+msgstr "خطای داخلی برچسب."
+
+msgid "hellospec.error.topic.internal"
+msgstr "خطای داخلی موضوع."
+
+msgid "hellospec.field.companyId"
+msgstr "شرکت"
+
+msgid "hellospec.field.greetings"
+msgstr "سلام‌ها"
+
+msgid "hellospec.field.label"
+msgstr "برچسب"
+
+msgid "hellospec.field.length"
+msgstr "طول"
+
+msgid "hellospec.field.name"
+msgstr "نام"
+
+msgid "hellospec.field.preview"
+msgstr "پیش‌نمایش"
+
+msgid "hellospec.field.projectId"
+msgstr "پروژه"
+
+msgid "hellospec.field.shout"
+msgstr "فریاد"
+
+msgid "hellospec.field.siteId"
+msgstr "سایت"
+
+msgid "hellospec.field.topicName"
+msgstr "نام موضوع"
+
+msgid "hellospec.greeting.search"
+msgstr "جستجوی سلام‌ها…"
+
+msgid "nav.hellospec"
+msgstr "HelloSpec"
+
+msgid "hellospec.menu.topic_new"
+msgstr "موضوع جدید"
+
+msgid "hellospec.menu.tag_new"
+msgstr "برچسب جدید"

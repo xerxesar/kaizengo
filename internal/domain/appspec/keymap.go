@@ -29,8 +29,10 @@ type KeymapBindingSpec struct {
 	Keys     string `yaml:"keys"`
 	Label    string `yaml:"label,omitempty"`
 	LabelKey string `yaml:"labelKey,omitempty"`
+	Group    string `yaml:"group,omitempty"`
+	GroupKey string `yaml:"groupKey,omitempty"`
 	Scope    string `yaml:"scope,omitempty"`  // global | app | view (default global)
-	Hint     *bool  `yaml:"hint,omitempty"`   // show badge when Alt is held (default true)
+	Hint     *bool  `yaml:"hint,omitempty"`   // show in Alt+F1 shortcut overlay (default true)
 	InForm   *bool  `yaml:"inForm,omitempty"` // allow shortcut while focus is in form fields
 }
 

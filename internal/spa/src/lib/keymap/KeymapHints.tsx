@@ -1,7 +1,5 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { elementIdFromAction } from './actions'
+import { useMemo } from 'react'
 import { t } from '../i18n-context'
-import { KEYMAP_ID_ATTR } from './types'
 import type { KeymapBinding } from './types'
 import './keymap.css'
 
@@ -9,20 +7,31 @@ type Props = {
   bindings: KeymapBinding[]
   effectiveKeys: (id: string, fallback: string) => string
   formatHotkey: (hotkey: string) => string
+  onClose?: () => void
 }
 
-type HintTarget = {
+type Hint = {
   id: string
   keys: string
   label: string
-  rect: DOMRect
-  placement: 'above' | 'below'
 }
 
-type GlobalHint = {
+type HintGroup = {
   id: string
-  keys: string
   label: string
+  hints: Hint[]
+}
+
+const GROUP_ORDER = [
+  'keymap.group.navigation',
+  'keymap.group.search',
+  'keymap.group.data',
+  'keymap.group.shell',
+]
+
+function translate(key: string, fallback: string): string {
+  const translated = t(key)
+  return translated !== key ? translated : fallback
 }
 
 function labelFor(binding: KeymapBinding): string {
@@ -33,104 +42,124 @@ function labelFor(binding: KeymapBinding): string {
   return binding.label || binding.id
 }
 
-function hintPlacement(rect: DOMRect): 'above' | 'below' {
-  const badgeH = 24
-  const pad = 6
-  const spaceAbove = rect.top
-  const spaceBelow = window.innerHeight - rect.bottom
-  if (spaceAbove < badgeH + pad && spaceBelow >= badgeH + pad) return 'below'
-  if (spaceBelow < badgeH + pad && spaceAbove >= badgeH + pad) return 'above'
-  return spaceBelow >= spaceAbove ? 'below' : 'above'
-}
-
-function hintStyle(hint: HintTarget): CSSProperties {
-  const pad = 6
-  if (hint.placement === 'below') {
+function groupFor(binding: KeymapBinding): { id: string; label: string } {
+  if (binding.groupKey) {
     return {
-      top: `${hint.rect.bottom + pad}px`,
-      left: `${hint.rect.right}px`,
+      id: binding.groupKey,
+      label: translate(binding.groupKey, binding.group || binding.groupKey),
     }
   }
-  return {
-    top: `${hint.rect.top - pad}px`,
-    left: `${hint.rect.right}px`,
-    transform: 'translate(-100%, -100%)',
+  if (binding.group) {
+    return { id: binding.group, label: binding.group }
   }
+  if (binding.scope === 'global') {
+    return {
+      id: 'keymap.group.general',
+      label: translate('keymap.group.general', 'General'),
+    }
+  }
+  const suffix = binding.app ? `${binding.app} · ${binding.scope}` : binding.scope
+  return { id: `scope:${suffix}`, label: suffix }
 }
 
-function collectHints(
+function collectGroups(
   bindings: KeymapBinding[],
   effectiveKeys: Props['effectiveKeys'],
-): {
-  elements: HintTarget[]
-  global: GlobalHint[]
-} {
-  const byElementId = new Map<string, { keys: string; label: string }>()
-  const global: GlobalHint[] = []
+): HintGroup[] {
+  const byId = new Map<string, HintGroup>()
 
   for (const binding of bindings) {
     if (!binding.hint) continue
-    const keys = effectiveKeys(binding.id, binding.keys)
-    const label = labelFor(binding)
-    const elementId = elementIdFromAction(binding.action)
-    if (elementId) {
-      byElementId.set(elementId, { keys, label })
-      global.push({ id: binding.id, keys, label })
-      continue
+    const group = groupFor(binding)
+    let bucket = byId.get(group.id)
+    if (!bucket) {
+      bucket = { id: group.id, label: group.label, hints: [] }
+      byId.set(group.id, bucket)
     }
-    global.push({ id: binding.id, keys, label })
-  }
-
-  const elements: HintTarget[] = []
-  const seen = new Set<string>()
-
-  for (const el of document.querySelectorAll(`[${KEYMAP_ID_ATTR}]`)) {
-    const id = el.getAttribute(KEYMAP_ID_ATTR)
-    if (!id || seen.has(id)) continue
-    const meta = byElementId.get(id)
-    if (!meta) continue
-    const rect = el.getBoundingClientRect()
-    if (rect.width === 0 && rect.height === 0) continue
-    seen.add(id)
-    elements.push({
-      id,
-      keys: meta.keys,
-      label: meta.label,
-      rect,
-      placement: hintPlacement(rect),
+    bucket.hints.push({
+      id: binding.id,
+      keys: effectiveKeys(binding.id, binding.keys),
+      label: labelFor(binding),
     })
   }
 
-  return { elements, global }
+  return [...byId.values()].sort((a, b) => {
+    const ai = GROUP_ORDER.indexOf(a.id)
+    const bi = GROUP_ORDER.indexOf(b.id)
+    const ar = ai < 0 ? GROUP_ORDER.length : ai
+    const br = bi < 0 ? GROUP_ORDER.length : bi
+    return ar - br
+  })
 }
 
 export function KeymapHints(props: Props) {
-  const [tick, setTick] = useState(0)
-
-  useEffect(() => {
-    const bump = () => setTick((n) => n + 1)
-    window.addEventListener('scroll', bump, true)
-    window.addEventListener('resize', bump)
-    const id = window.setInterval(bump, 250)
-    return () => {
-      window.removeEventListener('scroll', bump, true)
-      window.removeEventListener('resize', bump)
-      window.clearInterval(id)
-    }
-  }, [])
-
-  const hints = useMemo(() => {
-    void tick
-    return collectHints(props.bindings, props.effectiveKeys)
-  }, [tick, props.bindings, props.effectiveKeys])
+  const groups = useMemo(
+    () => collectGroups(props.bindings, props.effectiveKeys),
+    [props.bindings, props.effectiveKeys],
+  )
+  const total = groups.reduce((sum, group) => sum + group.hints.length, 0)
 
   return (
-    <div className="kg-keymap-hints" aria-hidden="true">
-      {hints.elements.map((hint) => (
-        <div key={hint.id} className="kg-keymap-hint kg-keymap-hint--element" style={hintStyle(hint)}>
-          <kbd>{props.formatHotkey(hint.keys)}</kbd>
+    <div
+      className="kg-keymap-hints"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="kg-keymap-hints-title"
+      onClick={props.onClose}
+    >
+      <div className="kg-keymap-hints-panel" onClick={(e) => e.stopPropagation()}>
+        <header className="kg-keymap-hints-header">
+          <div className="kg-keymap-hints-heading">
+            <span className="kg-keymap-hints-eyebrow">Shortcut reference</span>
+            <h2 id="kg-keymap-hints-title" className="kg-keymap-hints-title">
+              Keyboard shortcuts
+            </h2>
+            <p className="kg-keymap-hints-subtitle">
+              {total} shortcut{total === 1 ? '' : 's'} available in the current context
+            </p>
+          </div>
+          <button
+            type="button"
+            className="kg-keymap-hints-close-btn"
+            aria-label="Close shortcut hints"
+            onClick={props.onClose}
+          >
+            ×
+          </button>
+        </header>
+
+        <div className="kg-keymap-hints-body">
+          {groups.length ? (
+            <div className="kg-keymap-hints-groups">
+              {groups.map((group) => (
+                <section key={group.id} className="kg-keymap-hints-group" aria-label={group.label}>
+                  <div className="kg-keymap-hints-group-head">
+                    <h3 className="kg-keymap-hints-group-title">{group.label}</h3>
+                    <span className="kg-keymap-hints-group-count">{group.hints.length}</span>
+                  </div>
+                  <ul className="kg-keymap-hints-list">
+                    {group.hints.map((hint) => (
+                      <li key={hint.id} className="kg-keymap-hint-row">
+                        <span className="kg-keymap-hint-label">{hint.label}</span>
+                        <kbd>{props.formatHotkey(hint.keys)}</kbd>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div className="kg-keymap-hints-empty">No shortcuts available.</div>
+          )}
         </div>
-      ))}
+
+        <footer className="kg-keymap-hints-footer">
+          <span>
+            Press <kbd>{props.formatHotkey('alt+f1')}</kbd> or <kbd>Esc</kbd> to close
+          </span>
+          <span>Running any shortcut closes this overlay</span>
+        </footer>
+      </div>
     </div>
   )
 }

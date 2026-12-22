@@ -145,6 +145,10 @@ func validateInverses(s AppSpec) error {
 			if !ok {
 				continue
 			}
+			if f.Inverse == "orgId" {
+				// Builtin organization placement column.
+				continue
+			}
 			inv, ok := fieldMap(target)[f.Inverse]
 			if !ok {
 				return fmt.Errorf("model %q field %q inverse %q is not a field on %s", m.Name, f.Name, f.Inverse, target.Name)

@@ -32,3 +32,6 @@ msgstr "Services"
 
 msgid "inventory.filter.active"
 msgstr "Active"
+
+msgid "inventory.menu.catalog_item_new"
+msgstr "New item"

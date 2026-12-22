@@ -333,6 +333,15 @@ export default function AppDetail(props: { name: string; focus?: string }) {
       {message ? <Alert variant="success">{message}</Alert> : null}
       {missing ? <Alert variant="warning">{t('appman.not_found', name)}</Alert> : null}
 
+      {row?.loadError ? (
+        <Alert variant="danger">
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="font-medium">{t('appman.load_error')}</p>
+            <p className="break-words font-mono text-xs">{row.loadError}</p>
+          </div>
+        </Alert>
+      ) : null}
+
       {row ? (
         <section id="overview">
         <Card className="flex flex-col gap-3 p-4">

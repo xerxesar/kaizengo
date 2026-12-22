@@ -39,6 +39,9 @@ func seedDemo(ctx context.Context, m *engine.ModelRegistry) error {
 			return err
 		}
 
+		if _, _, _, err := ensureDefaultPlacement(ctx, m, orgID); err != nil {
+			return err
+		}
 		exploration, err := createOrgUnit(ctx, m, orgID, nil, idtypes.OrgUnitTypeBusinessUnit, "Exploration Division")
 		if err != nil {
 			return err
@@ -92,7 +95,64 @@ func seedDemo(ctx context.Context, m *engine.ModelRegistry) error {
 	}
 
 	orgID := fmt.Sprint(orgs[0]["id"])
+	if _, _, _, err := ensureDefaultPlacement(ctx, m, orgID); err != nil {
+		return err
+	}
 	return ensureDemoUsers(ctx, m, orgID)
+}
+
+// ensureDefaultPlacement seeds the default organization placement chain —
+// company → site + project (project linked to the site) — idempotently by
+// slug (company), name (site), and code (project). Returns their ids.
+func ensureDefaultPlacement(ctx context.Context, m *engine.ModelRegistry, orgID string) (companyID, siteID, projectID string, err error) {
+	findBy := func(model, field, value string) string {
+		rows, e := m.ListAll(ctx, model)
+		if e != nil {
+			return ""
+		}
+		for _, r := range rows {
+			if fmt.Sprint(r[field]) == value && fmt.Sprint(r["orgId"]) == orgID {
+				return fmt.Sprint(r["id"])
+			}
+		}
+		return ""
+	}
+
+	companyID = findBy("company", "slug", "acme-operations")
+	if companyID == "" {
+		rec, e := m.Create(ctx, orgID, seedAuthor, "company", map[string]any{
+			"name": "Acme Mining Operations", "slug": "acme-operations",
+		})
+		if e != nil {
+			return "", "", "", e
+		}
+		companyID = fmt.Sprint(rec["id"])
+	}
+
+	siteID = findBy("site", "name", "Northern Block")
+	if siteID == "" {
+		rec, e := m.Create(ctx, orgID, seedAuthor, "site", map[string]any{
+			"name": "Northern Block", "type": "field", "companyId": companyID,
+			"address": "Northern concession, Block 1",
+		})
+		if e != nil {
+			return "", "", "", e
+		}
+		siteID = fmt.Sprint(rec["id"])
+	}
+
+	projectID = findBy("project", "code", "ALPHA-001")
+	if projectID == "" {
+		rec, e := m.Create(ctx, orgID, seedAuthor, "project", map[string]any{
+			"name": "Project Alpha", "code": "ALPHA-001", "status": "active",
+			"companyId": companyID, "siteIds": []string{siteID},
+		})
+		if e != nil {
+			return "", "", "", e
+		}
+		projectID = fmt.Sprint(rec["id"])
+	}
+	return companyID, siteID, projectID, nil
 }
 
 // ensureDemoUsers creates Jahan/Ali when the org already existed (idempotent re-seed).

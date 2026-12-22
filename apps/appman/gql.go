@@ -163,6 +163,7 @@ func appToRecord(a engine.AppInfo) engine.Record {
 		"migratePending":     a.MigratePending,
 		"conflicts":          conflictsJSON(a.Conflicts),
 		"migrationConflicts": conflictsListJSON(a.MigrationConflicts),
+		"loadError":          a.LoadError,
 	}
 }
 
@@ -210,6 +211,7 @@ func appRecordType() *graphql.Object {
 			"migratePending":     mapNonNullBool("migratePending"),
 			"conflicts":          mapNonNullString("conflicts"),
 			"migrationConflicts": mapNonNullString("migrationConflicts"),
+			"loadError":          mapNonNullString("loadError"),
 		},
 	})
 }

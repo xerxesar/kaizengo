@@ -135,6 +135,24 @@ Rules:
 
 List/form metadata from `{app}Views` drives `SpecScreen` / `KCollection` / `KForm`. After schema or view changes, components must expose `columns` or `fields` and the CQRS bindings for search and pagination.
 
+## Menus
+
+```yaml
+menus:
+  - id: exploration
+    labelKey: myapp.menu.exploration
+    children:
+      - { id: exploration_list, labelKey: myapp.menu.list, view: ItemList }
+  - id: excavation
+    labelKey: myapp.menu.excavation
+    placeholder: true            # intentionally empty group — renders disabled
+```
+
+- A menu needs `view`, `model`, or `children`; `view` and `model` are mutually exclusive.
+- One menu leaf per list/collection screen. Do not add separate `<model>_new` menu items for forms: a collection with `itemForm` (or a model form view + create command) renders its own New button and opens the form in a create dialog. Label it with `<app>.menu.<model>_new` when present, else `New <Model>`.
+- `placeholder: true` marks an intentionally empty group (no view/model/children); the shell renders it as a disabled menubar item. See `apps/mines`.
+- Labels come from `label` or `labelKey`; `order:` sorts siblings.
+
 ## Keymap
 
 ```yaml

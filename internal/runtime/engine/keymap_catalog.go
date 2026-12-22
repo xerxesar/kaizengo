@@ -17,6 +17,8 @@ type KeymapBinding struct {
 	Keys     string `json:"keys"`
 	Label    string `json:"label,omitempty"`
 	LabelKey string `json:"labelKey,omitempty"`
+	Group    string `json:"group,omitempty"`
+	GroupKey string `json:"groupKey,omitempty"`
 	Scope    string `json:"scope"`
 	Hint     bool   `json:"hint"`
 	InForm   bool   `json:"inForm"`
@@ -88,6 +90,8 @@ func BuildKeymapCatalog(host *module.Host) KeymapCatalog {
 				Keys:     b.Keys,
 				Label:    b.Label,
 				LabelKey: b.LabelKey,
+				Group:    b.Group,
+				GroupKey: b.GroupKey,
 				Scope:    scope,
 				Hint:     hint,
 				InForm:   inForm,

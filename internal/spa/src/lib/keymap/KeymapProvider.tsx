@@ -7,6 +7,7 @@ import { runKeymapAction } from './actions'
 import { KeymapContext } from './context'
 import { KeymapHints } from './KeymapHints'
 import { useFormatHotkey, useHotkeys, useHotkeyStore } from './hotkeys'
+import { isKeymapRecording } from './recording'
 import { keymapHotkeyStore } from './store'
 import {
   clearAllKeymapOverrides,
@@ -28,26 +29,12 @@ function scopeActive(scope: KeymapScope, route: string, app: string): boolean {
   }
 }
 
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  return !!target.closest('input, textarea, select, [contenteditable=true]')
-}
-
 function labelFor(binding: KeymapBinding): string {
   if (binding.labelKey) {
     const translated = t(binding.labelKey)
     if (translated !== binding.labelKey) return translated
   }
   return binding.label || binding.id
-}
-
-function isAltKey(event: KeyboardEvent): boolean {
-  return event.key === 'Alt' || event.key === 'AltGraph'
-}
-
-function altActive(event: KeyboardEvent): boolean {
-  if (isEditableTarget(event.target)) return false
-  return isAltKey(event) || event.altKey || event.getModifierState('Alt')
 }
 
 export function KeymapProvider({ children }: { children?: ReactNode }) {
@@ -74,25 +61,23 @@ export function KeymapProvider({ children }: { children?: ReactNode }) {
   }
 
   useEffect(() => {
-    let hideTimer: number | undefined
     const onKeymap = () => reloadOverrides()
     const onRecording = (e: Event) => {
       setRecordingPaused((e as CustomEvent<{ active?: boolean }>).detail?.active ?? false)
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (hideTimer !== undefined) {
-        window.clearTimeout(hideTimer)
-        hideTimer = undefined
+      if (e.key === 'Escape' || e.code === 'Escape') {
+        setHintsVisible(false)
+        return
       }
-      if (altActive(e)) setHintsVisible(true)
-    }
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (isAltKey(e) || !e.getModifierState('Alt')) {
-        hideTimer = window.setTimeout(() => {
-          hideTimer = undefined
-          setHintsVisible(false)
-        }, 150)
+      if ((e.key !== 'F1' && e.code !== 'F1') || !e.altKey || isKeymapRecording()) return
+      if (e.repeat) {
+        e.preventDefault()
+        return
       }
+      e.preventDefault()
+      e.stopPropagation()
+      setHintsVisible((visible) => !visible)
     }
     const hideOnHide = () => {
       if (document.hidden) setHintsVisible(false)
@@ -101,7 +86,6 @@ export function KeymapProvider({ children }: { children?: ReactNode }) {
     window.addEventListener('kaizengo:keymap', onKeymap)
     window.addEventListener('kaizengo:keymap-recording', onRecording)
     window.addEventListener('keydown', onKeyDown, true)
-    window.addEventListener('keyup', onKeyUp, true)
     document.addEventListener('visibilitychange', hideOnHide)
 
     void fetchKeymap()
@@ -109,11 +93,9 @@ export function KeymapProvider({ children }: { children?: ReactNode }) {
       .catch(() => setCatalog({ disable: [], bindings: [] }))
 
     return () => {
-      if (hideTimer !== undefined) window.clearTimeout(hideTimer)
       window.removeEventListener('kaizengo:keymap', onKeymap)
       window.removeEventListener('kaizengo:keymap-recording', onRecording)
       window.removeEventListener('keydown', onKeyDown, true)
-      window.removeEventListener('keyup', onKeyUp, true)
       document.removeEventListener('visibilitychange', hideOnHide)
     }
   }, [])
@@ -132,7 +114,10 @@ export function KeymapProvider({ children }: { children?: ReactNode }) {
         preventDefault: true,
         enableOnFormTags: binding.inForm ? true : false,
       },
-      action: () => runKeymapAction(binding.action),
+      action: () => {
+        setHintsVisible(false)
+        runKeymapAction(binding.action)
+      },
     })),
   })
 
@@ -165,6 +150,7 @@ export function KeymapProvider({ children }: { children?: ReactNode }) {
               bindings={bindings}
               effectiveKeys={effectiveKeys}
               formatHotkey={formatHotkey}
+              onClose={() => setHintsVisible(false)}
             />,
             document.body,
           )

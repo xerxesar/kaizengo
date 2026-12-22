@@ -1,8 +1,10 @@
+import { placementHeaders } from '@/lib/placement-store'
+
 async function gql<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
   const res = await fetch('/graphql', {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...placementHeaders() },
     body: JSON.stringify({ query, variables }),
   })
   if (!res.ok) throw new Error(`GraphQL HTTP ${res.status}`)
@@ -27,6 +29,9 @@ export type OrgUnitNode = {
   type: string
   name: string
   createdAt: string
+  companyId?: string | null
+  projectId?: string | null
+  siteId?: string | null
   children: OrgUnitNode[]
 }
 
@@ -40,7 +45,7 @@ export function fetchOrganizations() {
 
 export function fetchOrgTree(_orgId?: string) {
   return gql<{ identityOrgUnits: Array<Omit<OrgUnitNode, 'children'> & { parentId?: string | null }> }>(
-    `query { identityOrgUnits { id orgId parentId type name createdAt } }`,
+    `query { identityOrgUnits { id orgId parentId type name createdAt companyId projectId siteId } }`,
   ).then((d) => ({ orgTree: nestUnits(d.identityOrgUnits) }))
 }
 
@@ -67,14 +72,40 @@ function nestUnits(
   return roots.map(build)
 }
 
-export function createOrgUnit(orgId: string, type: string, name: string, parentId?: string) {
+export type OrgUnitPlacement = {
+  companyId?: string
+  projectId?: string
+  siteId?: string
+}
+
+export function createOrgUnit(
+  orgId: string,
+  type: string,
+  name: string,
+  parentId?: string,
+  placement?: OrgUnitPlacement,
+) {
   return gql<{ identityPostOrgUnit: { id: string; name: string; type: string } }>(
-    `mutation ($name: String!, $type: String!, $parentId: String) {
-      identityPostOrgUnit(name: $name, type: $type, parentId: $parentId) {
+    `mutation ($name: String!, $type: String!, $parentId: String, $companyId: String, $projectId: String, $siteId: String) {
+      identityPostOrgUnit(
+        name: $name
+        type: $type
+        parentId: $parentId
+        companyId: $companyId
+        projectId: $projectId
+        siteId: $siteId
+      ) {
         id name type
       }
     }`,
-    { name, type, parentId: parentId ?? null },
+    {
+      name,
+      type,
+      parentId: parentId ?? null,
+      companyId: placement?.companyId || '',
+      projectId: placement?.projectId || '',
+      siteId: placement?.siteId || '',
+    },
   )
 }
 

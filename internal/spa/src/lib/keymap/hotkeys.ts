@@ -3,6 +3,7 @@ import {
   createHotkeyStore,
   formatHotkey,
   normalizeHotkey,
+  parseHotkey,
   type HotkeyStore,
 } from '@zag-js/hotkeys'
 
@@ -83,6 +84,54 @@ function shallowEqualRegistration(
   )
 }
 
+function keysEqual(a: string, b: string): boolean {
+  if (a === b) return true
+  return a.length === 1 && b.length === 1 && a.toLowerCase() === b.toLowerCase()
+}
+
+/**
+ * Layout-independent hotkey match. Prefers physical `event.code` so shortcuts
+ * like Alt+A keep working on non-Latin / remapped keyboard layouts where
+ * `event.key` is a different character (or "Dead").
+ */
+function matchesPhysicalHotkey(
+  hotkey: string,
+  event: KeyboardEvent,
+  platform: 'mac' | 'linux' | 'windows',
+): boolean {
+  const parsed = parseHotkey(hotkey, platform)
+  if (parsed.isSequence) return false
+  const altGraph = event.getModifierState?.('AltGraph') ?? false
+  if (altGraph && event.ctrlKey) return false
+  if (parsed.alt !== event.altKey) return false
+  if (parsed.ctrl !== event.ctrlKey) return false
+  if (parsed.meta !== event.metaKey) return false
+  if (parsed.shift !== event.shiftKey) return false
+  if (!parsed.keys.length) return false
+  if (parsed.keys.length === 1 && parsed.codes?.[0] && event.code === parsed.codes[0]) {
+    return true
+  }
+  return parsed.keys.some((key) => keysEqual(key, event.key))
+}
+
+function fallbackShouldTrigger(
+  event: KeyboardEvent,
+  options: Record<string, unknown> | undefined,
+): boolean {
+  const target = event.target
+  if (!(target instanceof Element)) return true
+  const tag = target.localName
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+    const allow = options?.enableOnFormTags
+    if (!allow) return false
+    if (Array.isArray(allow) && !allow.includes(tag)) return false
+  }
+  if (target instanceof HTMLElement && target.isContentEditable && !options?.enableOnContentEditable) {
+    return false
+  }
+  return true
+}
+
 let hotkeyInstanceCounter = 0
 
 export function useHotkeys(props: UseHotkeysProps | (() => UseHotkeysProps)) {
@@ -139,6 +188,34 @@ export function useHotkeys(props: UseHotkeysProps | (() => UseHotkeysProps)) {
       registered.current.set(id, next)
     })
   }, [store, platform, resolved.commands])
+
+  // Physical-key fallback for layouts where the hotkey store does not match:
+  // non-Latin `event.key`, dead keys, IME remaps, etc. Runs after the store's
+  // capture listener and only when no command already handled the event.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return
+      const activeScopes = store.getActiveScopes?.() ?? ['*']
+      for (const command of commandsRef.current) {
+        const enabled =
+          typeof command.enabled === 'function'
+            ? command.enabled()
+            : command.enabled !== false
+        if (!enabled) continue
+        const scopes = command.scopes ?? ['*']
+        if (!scopes.some((scope) => scope === '*' || activeScopes.includes(scope))) continue
+        if (!fallbackShouldTrigger(event, command.options)) continue
+        if (!matchesPhysicalHotkey(command.hotkey, event, platform)) continue
+        const options = command.options ?? {}
+        if (options.preventDefault !== false) event.preventDefault()
+        if (options.stopPropagation === true) event.stopPropagation()
+        command.action(event)
+        return
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [platform, store])
 
   useEffect(
     () => () => {

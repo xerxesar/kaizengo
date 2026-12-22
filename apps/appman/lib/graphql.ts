@@ -32,13 +32,14 @@ export type AppRow = {
   migratePending: boolean
   conflicts: string
   migrationConflicts: string
+  loadError?: string | null
 }
 
 const fields = `
   id name title summary version installedVersion
   installed loaded autoInstall upgrade status depends
   conflictCount pendingMigrations rebaseStatus migratePending
-  conflicts migrationConflicts
+  conflicts migrationConflicts loadError
 `
 
 export function fetchApps() {

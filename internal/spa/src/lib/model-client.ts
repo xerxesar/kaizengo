@@ -1,3 +1,5 @@
+import { placementHeaders } from '@/lib/placement-store'
+
 export type ModelColumn = {
   key: string
   label: string
@@ -72,6 +74,7 @@ export type RelationGroup = {
   itemList?: string | null
   itemOpen?: string | null
   openMode?: string | null
+  depth?: number | null
   defaultOpen?: boolean | null
 }
 
@@ -215,7 +218,7 @@ async function gql<T>(query: string, variables?: Record<string, unknown>): Promi
   const res = await fetch('/graphql', {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...placementHeaders() },
     body: JSON.stringify({ query, variables }),
   })
   if (!res.ok) throw new Error(`GraphQL HTTP ${res.status}`)
@@ -317,7 +320,7 @@ export async function fetchModelViews(app: string): Promise<ModelView[]> {
           listQuery getQuery createCommand updateCommand deleteCommand
           relationGroups {
             id label labelKey field kind targetApp targetModel listQuery getQuery domain
-            parentLink labelField itemForm itemList itemOpen openMode defaultOpen
+            parentLink labelField itemForm itemList itemOpen openMode depth defaultOpen
           }
           actions { id label labelKey command domain variant args }
         }

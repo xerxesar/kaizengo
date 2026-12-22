@@ -1,0 +1,748 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "mines.create"
+msgstr "ایجاد"
+
+msgid "mines.created"
+msgstr "ایجاد شد."
+
+msgid "mines.empty"
+msgstr "موردی نیست."
+
+msgid "mines.enum.batch.state.completed"
+msgstr "تکمیل‌شده"
+
+msgid "mines.enum.batch.state.draft"
+msgstr "پیش‌نویس"
+
+msgid "mines.enum.batch.state.received"
+msgstr "دریافت‌شده"
+
+msgid "mines.enum.batch.state.sent"
+msgstr "ارسال‌شده"
+
+msgid "mines.enum.batch.state.submitted"
+msgstr "ثبت‌شده"
+
+msgid "mines.enum.borehole.coordSystem.32637"
+msgstr "32637"
+
+msgid "mines.enum.borehole.coordSystem.32638"
+msgstr "32638"
+
+msgid "mines.enum.borehole.coordSystem.32639"
+msgstr "32639"
+
+msgid "mines.enum.borehole.coordSystem.32640"
+msgstr "32640"
+
+msgid "mines.enum.borehole.coordSystem.32641"
+msgstr "32641"
+
+msgid "mines.enum.borehole.coreDiameter.HQ"
+msgstr "HQ"
+
+msgid "mines.enum.borehole.coreDiameter.NQ"
+msgstr "NQ"
+
+msgid "mines.enum.borehole.coreDiameter.PQ"
+msgstr "PQ"
+
+msgid "mines.enum.borehole.holeType.core"
+msgstr "مغزه‌گیری (BHD)"
+
+msgid "mines.enum.borehole.holeType.powder"
+msgstr "پودری (DTH)"
+
+msgid "mines.enum.drilling.shiftType.day"
+msgstr "روز"
+
+msgid "mines.enum.drilling.shiftType.night"
+msgstr "شب"
+
+msgid "mines.enum.log_mineralization.observationLevel.h"
+msgstr "h"
+
+msgid "mines.enum.log_mineralization.observationLevel.l"
+msgstr "l"
+
+msgid "mines.enum.log_mineralization.observationLevel.l-h"
+msgstr "l-h"
+
+msgid "mines.enum.log_mineralization.observationLevel.v"
+msgstr "v"
+
+msgid "mines.enum.log_mineralization.observationLevel.v-l"
+msgstr "v-l"
+
+msgid "mines.enum.sample.coreFraction.full"
+msgstr "کامل"
+
+msgid "mines.enum.sample.coreFraction.half"
+msgstr "نصف"
+
+msgid "mines.enum.sample.coreFraction.quarter"
+msgstr "ربع"
+
+msgid "mines.enum.sample.holeType.core"
+msgstr "مغزه‌گیری (BHD)"
+
+msgid "mines.enum.sample.holeType.powder"
+msgstr "پودری (DTH)"
+
+msgid "mines.enum.sample.state.completed"
+msgstr "تکمیل‌شده"
+
+msgid "mines.enum.sample.state.draft"
+msgstr "پیش‌نویس"
+
+msgid "mines.enum.sample.state.received"
+msgstr "دریافت‌شده"
+
+msgid "mines.enum.sample.state.sent"
+msgstr "ارسال‌شده"
+
+msgid "mines.enum.sample.state.submitted"
+msgstr "ثبت‌شده"
+
+msgid "mines.enum.sampling_type.category.drilling"
+msgstr "حفاری"
+
+msgid "mines.enum.sampling_type.category.surface"
+msgstr "سطحی"
+
+msgid "mines.enum.stop.stopType.BLAST_OPERATION"
+msgstr "عملیات آتشباری"
+
+msgid "mines.enum.stop.stopType.FUEL_SHORTAGE"
+msgstr "نبود سوخت"
+
+msgid "mines.enum.stop.stopType.WEATHER_CONDITIONS"
+msgstr "شرایط جوی"
+
+msgid "mines.error.alteration.internal"
+msgstr "internal"
+
+msgid "mines.error.batch.internal"
+msgstr "internal"
+
+msgid "mines.error.borehole.internal"
+msgstr "internal"
+
+msgid "mines.error.color.internal"
+msgstr "internal"
+
+msgid "mines.error.drilling.internal"
+msgstr "internal"
+
+msgid "mines.error.drilling_line.internal"
+msgstr "internal"
+
+msgid "mines.error.element.internal"
+msgstr "internal"
+
+msgid "mines.error.log.internal"
+msgstr "internal"
+
+msgid "mines.error.log_mineralization.internal"
+msgstr "internal"
+
+msgid "mines.error.mineral.internal"
+msgstr "internal"
+
+msgid "mines.error.rock.internal"
+msgstr "internal"
+
+msgid "mines.error.sample.internal"
+msgstr "internal"
+
+msgid "mines.error.sample_origin.internal"
+msgstr "internal"
+
+msgid "mines.error.sample_result.internal"
+msgstr "internal"
+
+msgid "mines.error.sampling_type.internal"
+msgstr "internal"
+
+msgid "mines.error.stop.internal"
+msgstr "internal"
+
+msgid "mines.error.unit.internal"
+msgstr "internal"
+
+msgid "mines.error.veinlet.internal"
+msgstr "internal"
+
+msgid "mines.field.active"
+msgstr "فعال"
+
+msgid "mines.field.alteration"
+msgstr "دگرسانی"
+
+msgid "mines.field.alterationIds"
+msgstr "دگرسانی"
+
+msgid "mines.field.alterationText"
+msgstr "دگرسانی"
+
+msgid "mines.field.analysisSummary"
+msgstr "نتایج آنالیز"
+
+msgid "mines.field.assistantDrillers"
+msgstr "کمک حفارها"
+
+msgid "mines.field.azimuth"
+msgstr "آزیموت (درجه)"
+
+msgid "mines.field.batchId"
+msgstr "دسته آنالیز"
+
+msgid "mines.field.boreholeId"
+msgstr "گمانه"
+
+msgid "mines.field.box"
+msgstr "شماره جعبه"
+
+msgid "mines.field.category"
+msgstr "دسته"
+
+msgid "mines.field.code"
+msgstr "کد"
+
+msgid "mines.field.color"
+msgstr "رنگ نمونه"
+
+msgid "mines.field.colorIds"
+msgstr "رنگ"
+
+msgid "mines.field.colorText"
+msgstr "رنگ"
+
+msgid "mines.field.companyId"
+msgstr "شرکت"
+
+msgid "mines.field.coordSystem"
+msgstr "سیستم مختصات UTM"
+
+msgid "mines.field.coreDiameter"
+msgstr "قطر مغزه"
+
+msgid "mines.field.coreFraction"
+msgstr "بخش مغزه"
+
+msgid "mines.field.coreLostCm"
+msgstr "مغزه ازدست‌رفته (سانتی‌متر)"
+
+msgid "mines.field.dateEnd"
+msgstr "تاریخ پایان"
+
+msgid "mines.field.dateStart"
+msgstr "تاریخ شروع"
+
+msgid "mines.field.defaultUnitId"
+msgstr "واحد پیش‌فرض"
+
+msgid "mines.field.depth"
+msgstr "عمق نهایی (متر)"
+
+msgid "mines.field.depthFrom"
+msgstr "از عمق (متر)"
+
+msgid "mines.field.depthTo"
+msgstr "تا عمق (متر)"
+
+msgid "mines.field.description"
+msgstr "توضیحات"
+
+msgid "mines.field.diameterDisplay"
+msgstr "قطر"
+
+msgid "mines.field.diameterMm"
+msgstr "قطر (میلی‌متر)"
+
+msgid "mines.field.dip"
+msgstr "شیب (درجه)"
+
+msgid "mines.field.driller"
+msgstr "حفار"
+
+msgid "mines.field.drillingDate"
+msgstr "تاریخ حفاری"
+
+msgid "mines.field.drillingId"
+msgstr "گزارش حفاری"
+
+msgid "mines.field.duration"
+msgstr "مدت"
+
+msgid "mines.field.element"
+msgstr "نماد عنصر"
+
+msgid "mines.field.elementId"
+msgstr "عنصر"
+
+msgid "mines.field.elementIds"
+msgstr "عناصر درخواستی"
+
+msgid "mines.field.endTime"
+msgstr "ساعت پایان"
+
+msgid "mines.field.equipment"
+msgstr "دستگاه حفاری"
+
+msgid "mines.field.equipmentCode"
+msgstr "کد دستگاه"
+
+msgid "mines.field.holeCount"
+msgstr "تعداد گمانه"
+
+msgid "mines.field.holeNumber"
+msgstr "شناسه گمانه"
+
+msgid "mines.field.holeType"
+msgstr "نوع گمانه"
+
+msgid "mines.field.intervalLength"
+msgstr "طول نمونه (متر)"
+
+msgid "mines.field.isDrilling"
+msgstr "حفاری"
+
+msgid "mines.field.laboratory"
+msgstr "آزمایشگاه"
+
+msgid "mines.field.latitude"
+msgstr "عرض جغرافیایی"
+
+msgid "mines.field.lineIds"
+msgstr "گمانه‌ها"
+
+msgid "mines.field.lithology"
+msgstr "سنگ‌شناسی"
+
+msgid "mines.field.lithologyCode"
+msgstr "کد سنگ"
+
+msgid "mines.field.logId"
+msgstr "ردیف لاگ"
+
+msgid "mines.field.logIds"
+msgstr "لاگ‌شیت"
+
+msgid "mines.field.longitude"
+msgstr "طول جغرافیایی"
+
+msgid "mines.field.mapLatitude"
+msgstr "عرض روی نقشه"
+
+msgid "mines.field.mapLongitude"
+msgstr "طول روی نقشه"
+
+msgid "mines.field.meterEnd"
+msgstr "متراژ پایان"
+
+msgid "mines.field.meterFrom"
+msgstr "از عمق (متر)"
+
+msgid "mines.field.meterLength"
+msgstr "طول (متر)"
+
+msgid "mines.field.meterStart"
+msgstr "متراژ شروع"
+
+msgid "mines.field.meterTo"
+msgstr "تا عمق (متر)"
+
+msgid "mines.field.meters"
+msgstr "متراژ شیفت"
+
+msgid "mines.field.mineralCode"
+msgstr "کد کانی"
+
+msgid "mines.field.mineralId"
+msgstr "کانی‌سازی"
+
+msgid "mines.field.mineralization"
+msgstr "کانه‌زایی"
+
+msgid "mines.field.mineralizationIds"
+msgstr "کانی‌سازی"
+
+msgid "mines.field.mineralizationLineIds"
+msgstr "کانی‌سازی"
+
+msgid "mines.field.mineralizationSummary"
+msgstr "کانی‌سازی"
+
+msgid "mines.field.mineralizationText"
+msgstr "کانی‌سازی"
+
+msgid "mines.field.name"
+msgstr "نام"
+
+msgid "mines.field.notes"
+msgstr "یادداشت‌ها"
+
+msgid "mines.field.number"
+msgstr "کد عددی"
+
+msgid "mines.field.observationLevel"
+msgstr "سطح مشاهده"
+
+msgid "mines.field.originId"
+msgstr "مبدأ نمونه"
+
+msgid "mines.field.place"
+msgstr "محل برداشت"
+
+msgid "mines.field.progressIds"
+msgstr "پیشرفت حفاری"
+
+msgid "mines.field.projectCode"
+msgstr "پروژه"
+
+msgid "mines.field.projectId"
+msgstr "projectId"
+
+msgid "mines.field.recoveredLength"
+msgstr "طول مغزه بازیافتی (متر)"
+
+msgid "mines.field.recovery"
+msgstr "بازیابی CR٪"
+
+msgid "mines.field.reportDate"
+msgstr "تاریخ"
+
+msgid "mines.field.requestedElementIds"
+msgstr "عناصر درخواستی"
+
+msgid "mines.field.resultIds"
+msgstr "مقادیر آنالیز"
+
+msgid "mines.field.resultSummary"
+msgstr "نتایج"
+
+msgid "mines.field.rockIds"
+msgstr "سنگ‌ها"
+
+msgid "mines.field.rockType"
+msgstr "نوع سنگ"
+
+msgid "mines.field.rqd"
+msgstr "RQD٪"
+
+msgid "mines.field.rqdCm"
+msgstr "RQD (سانتی‌متر)"
+
+msgid "mines.field.run"
+msgstr "ران"
+
+msgid "mines.field.runLengthCm"
+msgstr "طول ران (سانتی‌متر)"
+
+msgid "mines.field.sampleCount"
+msgstr "تعداد نمونه"
+
+msgid "mines.field.sampleId"
+msgstr "نمونه"
+
+msgid "mines.field.sampleIds"
+msgstr "نمونه‌ها"
+
+msgid "mines.field.samplingTypeId"
+msgstr "نوع نمونه‌برداری"
+
+msgid "mines.field.sequence"
+msgstr "ترتیب"
+
+msgid "mines.field.shiftType"
+msgstr "شیفت"
+
+msgid "mines.field.shortName"
+msgstr "نام مخفف"
+
+msgid "mines.field.siteId"
+msgstr "siteId"
+
+msgid "mines.field.startTime"
+msgstr "ساعت شروع"
+
+msgid "mines.field.state"
+msgstr "وضعیت"
+
+msgid "mines.field.stopCause"
+msgstr "علت توقف"
+
+msgid "mines.field.stopCount"
+msgstr "تعداد توقف"
+
+msgid "mines.field.stopHours"
+msgstr "زمان توقف"
+
+msgid "mines.field.stopIds"
+msgstr "توقف‌ها"
+
+msgid "mines.field.stopType"
+msgstr "نوع توقف"
+
+msgid "mines.field.unit"
+msgstr "نام واحد"
+
+msgid "mines.field.unitId"
+msgstr "واحد"
+
+msgid "mines.field.value"
+msgstr "مقدار"
+
+msgid "mines.field.veinletIds"
+msgstr "رگچه"
+
+msgid "mines.field.veinletText"
+msgstr "رگچه"
+
+msgid "mines.field.xCollar"
+msgstr "X دهانه"
+
+msgid "mines.field.yCollar"
+msgstr "Y دهانه"
+
+msgid "mines.field.zCollar"
+msgstr "Z دهانه"
+
+msgid "mines.filter.completed"
+msgstr "تکمیل‌شده"
+
+msgid "mines.filter.core"
+msgstr "مغزه‌گیری (BHD)"
+
+msgid "mines.filter.day"
+msgstr "شیفت روز"
+
+msgid "mines.filter.draft"
+msgstr "پیش‌نویس"
+
+msgid "mines.filter.night"
+msgstr "شیفت شب"
+
+msgid "mines.filter.powder"
+msgstr "پودری (DTH)"
+
+msgid "mines.filter.received"
+msgstr "دریافت‌شده"
+
+msgid "mines.filter.sample_drilling"
+msgstr "نمونه‌های حفاری"
+
+msgid "mines.filter.sample_surface"
+msgstr "نمونه‌های سطحی"
+
+msgid "mines.filter.sent"
+msgstr "ارسال‌شده"
+
+msgid "mines.filter.stop_blast"
+msgstr "عملیات آتشباری"
+
+msgid "mines.filter.stop_fuel"
+msgstr "نبود سوخت"
+
+msgid "mines.filter.stop_weather"
+msgstr "شرایط جوی"
+
+msgid "mines.filter.submitted"
+msgstr "ثبت‌شده"
+
+msgid "mines.form.analysis"
+msgstr "آنالیز"
+
+msgid "mines.form.batch"
+msgstr "دسته آنالیز"
+
+msgid "mines.form.borehole"
+msgstr "گمانه"
+
+msgid "mines.form.catalog"
+msgstr "کاتالوگ"
+
+msgid "mines.form.collar"
+msgstr "مختصات دهانه گمانه"
+
+msgid "mines.form.drilling"
+msgstr "گزارش حفاری"
+
+msgid "mines.form.log"
+msgstr "ردیف لاگ‌شیت"
+
+msgid "mines.form.notes"
+msgstr "یادداشت‌ها"
+
+msgid "mines.form.sample_log"
+msgstr "از لاگ"
+
+msgid "mines.form.sample_pick"
+msgstr "برداشت"
+
+msgid "mines.form.sample_result"
+msgstr "نتیجه آنالیز"
+
+msgid "mines.form.stop"
+msgstr "توقف حفاری"
+
+msgid "mines.menu.alteration_list"
+msgstr "دگرسانی‌ها"
+
+msgid "mines.menu.batch_list"
+msgstr "دسته‌های آنالیز"
+
+msgid "mines.menu.batch_new"
+msgstr "دسته آنالیز جدید"
+
+msgid "mines.menu.borehole_list"
+msgstr "گمانه‌ها"
+
+msgid "mines.menu.borehole_new"
+msgstr "گمانه جدید"
+
+msgid "mines.menu.boreholes"
+msgstr "گمانه‌ها"
+
+msgid "mines.menu.coding"
+msgstr "کدگذاری"
+
+msgid "mines.menu.color_list"
+msgstr "رنگ‌ها"
+
+msgid "mines.menu.drilling"
+msgstr "حفاری"
+
+msgid "mines.menu.drilling_list"
+msgstr "گزارش‌های حفاری"
+
+msgid "mines.menu.drilling_new"
+msgstr "گزارش حفاری جدید"
+
+msgid "mines.menu.element_list"
+msgstr "عناصر آنالیز"
+
+msgid "mines.menu.exploration"
+msgstr "اکتشاف"
+
+msgid "mines.menu.mineral_list"
+msgstr "کانی‌سازی"
+
+msgid "mines.menu.rock_list"
+msgstr "انواع سنگ"
+
+msgid "mines.menu.sample_list"
+msgstr "نمونه‌ها"
+
+msgid "mines.menu.sample_new"
+msgstr "نمونه جدید"
+
+msgid "mines.menu.sample_origin_list"
+msgstr "مبدأ نمونه‌ها"
+
+msgid "mines.menu.samples"
+msgstr "نمونه‌ها"
+
+msgid "mines.menu.sampling_type_list"
+msgstr "انواع نمونه‌برداری"
+
+msgid "mines.menu.stop_list"
+msgstr "توقف‌ها"
+
+msgid "mines.menu.stop_new"
+msgstr "توقف جدید"
+
+msgid "mines.menu.unit_list"
+msgstr "واحدهای آنالیز"
+
+msgid "mines.menu.veinlet_list"
+msgstr "رگچه‌ها"
+
+msgid "mines.new_placeholder"
+msgstr "عنوان را وارد کنید…"
+
+msgid "mines.ping"
+msgstr "وضعیت API"
+
+msgid "mines.relations.batch"
+msgstr "دسته آنالیز"
+
+msgid "mines.relations.borehole"
+msgstr "گمانه"
+
+msgid "mines.relations.log"
+msgstr "ردیف لاگ"
+
+msgid "mines.relations.title"
+msgstr "مرتبط"
+
+msgid "mines.save"
+msgstr "ذخیره"
+
+msgid "mines.saved"
+msgstr "ذخیره شد."
+
+msgid "mines.subtitle"
+msgstr "اکتشاف معدن — گمانه‌ها، گزارش‌های حفاری، لاگ‌شیت‌ها، نمونه‌ها و دسته‌های آنالیز"
+
+msgid "mines.tab.elements"
+msgstr "عناصر درخواستی"
+
+msgid "mines.tab.lines"
+msgstr "متراژ شیفت"
+
+msgid "mines.tab.logs"
+msgstr "لاگ‌شیت"
+
+msgid "mines.tab.mineralization"
+msgstr "سطح مشاهده کانی‌سازی"
+
+msgid "mines.tab.progress"
+msgstr "پیشرفت حفاری"
+
+msgid "mines.tab.results"
+msgstr "نتایج آنالیز"
+
+msgid "mines.tab.samples"
+msgstr "نمونه‌ها"
+
+msgid "mines.tab.stops"
+msgstr "توقف‌ها"
+
+msgid "mines.title"
+msgstr "معادن"
+
+msgid "nav.mines"
+msgstr "معادن"
+
+msgid "mines.menu.rock_new"
+msgstr "سنگ جدید"
+
+msgid "mines.menu.veinlet_new"
+msgstr "رگچه جدید"
+
+msgid "mines.menu.mineral_new"
+msgstr "کانی‌سازی جدید"
+
+msgid "mines.menu.alteration_new"
+msgstr "دگرسانی جدید"
+
+msgid "mines.menu.color_new"
+msgstr "رنگ جدید"
+
+msgid "mines.menu.element_new"
+msgstr "عنصر آنالیز جدید"
+
+msgid "mines.menu.unit_new"
+msgstr "واحد آنالیز جدید"
+
+msgid "mines.menu.sampling_type_new"
+msgstr "نوع نمونه‌برداری جدید"
+
+msgid "mines.menu.sample_origin_new"
+msgstr "مبدأ نمونه جدید"

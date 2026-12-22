@@ -6,8 +6,12 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: views/Structure.page.tsx views/Users.page.tsx
+#: lib/PlacementSection.tsx views/Structure.page.tsx views/Users.page.tsx
 msgid "identity.common.cancel"
+msgstr ""
+
+#: app.yaml
+msgid "identity.company.search"
 msgstr ""
 
 #: app.yaml views/Users.page.tsx
@@ -43,6 +47,46 @@ msgid "identity.enum.org_unit.type.team"
 msgstr ""
 
 #: app.yaml
+msgid "identity.enum.project.status.active"
+msgstr ""
+
+#: app.yaml
+msgid "identity.enum.project.status.cancelled"
+msgstr ""
+
+#: app.yaml
+msgid "identity.enum.project.status.done"
+msgstr ""
+
+#: app.yaml
+msgid "identity.enum.project.status.on_hold"
+msgstr ""
+
+#: app.yaml
+msgid "identity.enum.project.status.planned"
+msgstr ""
+
+#: app.yaml
+msgid "identity.enum.site.type.field"
+msgstr ""
+
+#: app.yaml
+msgid "identity.enum.site.type.office"
+msgstr ""
+
+#: app.yaml
+msgid "identity.enum.site.type.other"
+msgstr ""
+
+#: app.yaml
+msgid "identity.enum.site.type.plant"
+msgstr ""
+
+#: app.yaml
+msgid "identity.enum.site.type.warehouse"
+msgstr ""
+
+#: app.yaml
 msgid "identity.enum.user.status.active"
 msgstr ""
 
@@ -52,6 +96,10 @@ msgstr ""
 
 #: app.yaml
 msgid "identity.enum.user.status.suspended"
+msgstr ""
+
+#: app.yaml
+msgid "identity.error.company.internal"
 msgstr ""
 
 #: app.yaml
@@ -67,7 +115,31 @@ msgid "identity.error.organization.internal"
 msgstr ""
 
 #: app.yaml
+msgid "identity.error.project.internal"
+msgstr ""
+
+#: app.yaml
+msgid "identity.error.site.internal"
+msgstr ""
+
+#: app.yaml
 msgid "identity.error.user.internal"
+msgstr ""
+
+#: app.yaml
+msgid "identity.field.address"
+msgstr ""
+
+#: app.yaml
+msgid "identity.field.code"
+msgstr ""
+
+#: app.yaml
+msgid "identity.field.companies"
+msgstr ""
+
+#: app.yaml
+msgid "identity.field.companyId"
 msgstr ""
 
 #: app.yaml
@@ -95,7 +167,27 @@ msgid "identity.field.parentId"
 msgstr ""
 
 #: app.yaml
+msgid "identity.field.projectId"
+msgstr ""
+
+#: app.yaml
+msgid "identity.field.projects"
+msgstr ""
+
+#: app.yaml
 msgid "identity.field.role"
+msgstr ""
+
+#: app.yaml
+msgid "identity.field.siteId"
+msgstr ""
+
+#: app.yaml
+msgid "identity.field.siteIds"
+msgstr ""
+
+#: app.yaml
+msgid "identity.field.sites"
 msgstr ""
 
 #: app.yaml
@@ -156,6 +248,142 @@ msgstr ""
 
 #: app.yaml
 msgid "identity.ping"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.add"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.companies"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.delete"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.deleted"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.edit"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.empty_companies"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.empty_projects"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.empty_sites"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.field.address"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.field.code"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.field.company"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.field.name"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.field.sites"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.field.slug"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.field.status"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.field.type"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.project_status.active"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.project_status.cancelled"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.project_status.done"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.project_status.on_hold"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.project_status.planned"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.projects"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.save"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.saved"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.select_company"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.site_type.field"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.site_type.office"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.site_type.other"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.site_type.plant"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.site_type.warehouse"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.sites"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.subtitle"
+msgstr ""
+
+#: lib/PlacementSection.tsx
+msgid "identity.placement.title"
+msgstr ""
+
+#: app.yaml
+msgid "identity.project.search"
 msgstr ""
 
 #: app.yaml views/Users.page.tsx
@@ -222,6 +450,10 @@ msgstr ""
 msgid "identity.settings.slug_hint"
 msgstr ""
 
+#: app.yaml
+msgid "identity.site.search"
+msgstr ""
+
 #: lib/IdentityToolbar.tsx views/Overview.page.tsx
 msgid "identity.stat.org"
 msgstr ""
@@ -263,6 +495,10 @@ msgid "identity.structure.details"
 msgstr ""
 
 #: views/Structure.page.tsx
+msgid "identity.structure.field.company"
+msgstr ""
+
+#: views/Structure.page.tsx
 msgid "identity.structure.field.created"
 msgstr ""
 
@@ -272,6 +508,14 @@ msgstr ""
 
 #: views/Structure.page.tsx
 msgid "identity.structure.field.parent"
+msgstr ""
+
+#: views/Structure.page.tsx
+msgid "identity.structure.field.project"
+msgstr ""
+
+#: views/Structure.page.tsx
+msgid "identity.structure.field.site"
 msgstr ""
 
 #: views/Structure.page.tsx
@@ -300,6 +544,10 @@ msgstr ""
 
 #: views/Structure.page.tsx
 msgid "identity.structure.select_hint"
+msgstr ""
+
+#: views/Structure.page.tsx
+msgid "identity.structure.unbound"
 msgstr ""
 
 #: app.yaml
@@ -484,6 +732,22 @@ msgstr ""
 
 #: views/Users.page.tsx
 msgid "identity.users.placeholder.name"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.placement.all"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.placement.company"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.placement.project"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.placement.site"
 msgstr ""
 
 #: views/Users.page.tsx

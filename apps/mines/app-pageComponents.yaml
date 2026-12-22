@@ -1,0 +1,742 @@
+pageComponents:
+  # ---------------------------------------------------------------- Borehole
+  - id: borehole_list
+    kind: collection
+    model: borehole
+    labelKey: mines.menu.borehole_list
+    defaultView: table
+    views: [table]
+    itemForm: BoreholeForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: name, width: 8rem }
+        - { field: holeNumber, width: 10rem }
+        - { field: projectCode, width: 7rem }
+        - { field: holeType, width: 8rem }
+        - { field: driller, width: 10rem }
+        - { field: depth, width: 7rem }
+        - { field: azimuth, width: 7rem }
+        - { field: dip, width: 7rem }
+        - { field: sampleCount, width: 7rem }
+    filters:
+      - id: powder
+        labelKey: mines.filter.powder
+        domain:
+          - [holeType, "=", powder]
+      - id: core
+        labelKey: mines.filter.core
+        domain:
+          - [holeType, "=", core]
+  - id: borehole_form
+    kind: form
+    model: borehole
+    view:
+      col:
+        - group:
+            labelKey: mines.form.borehole
+            col:
+              - { field: name, span: 1/3 }
+              - { field: holeNumber, span: 1/3 }
+              - { field: projectCode, span: 1/3 }
+              - { field: holeType, span: 1/3 }
+              - { field: driller, span: 1/3 }
+              - { field: sampleCount, span: 1/3 }
+              - { field: dateStart, span: 1/2 }
+              - { field: dateEnd, span: 1/2 }
+              - { field: depth, span: 1/3 }
+              - { field: diameterMm, span: 1/3 }
+              - { field: coreDiameter, span: 1/3 }
+              - { field: diameterDisplay, span: 1/3 }
+              - { field: azimuth, span: 1/3 }
+              - { field: dip, span: 1/3 }
+        - group:
+            labelKey: mines.form.collar
+            col:
+              - { field: coordSystem, span: 1/2 }
+              - { field: latitude, span: 1/2 }
+              - { field: longitude, span: 1/2 }
+              - { field: xCollar, span: 1/3 }
+              - { field: yCollar, span: 1/3 }
+              - { field: zCollar, span: 1/3 }
+              - { field: mapLatitude, span: 1/2 }
+              - { field: mapLongitude, span: 1/2 }
+        - group:
+            labelKey: mines.form.notes
+            col:
+              - { field: notes, span: 100%, widget: textarea }
+  - id: borehole_relations
+    kind: relations
+    model: borehole
+    labelKey: mines.relations.title
+    relationsMode: explicit
+    relations:
+      - id: progressIds
+        labelKey: mines.tab.progress
+        field: progressIds
+        labelField: meterStart
+        itemOpen: navigate
+        openMode: form
+      - id: logIds
+        labelKey: mines.tab.logs
+        field: logIds
+        labelField: lithologyCode
+        itemOpen: navigate
+        openMode: form
+      - id: sampleIds
+        labelKey: mines.tab.samples
+        field: sampleIds
+        labelField: code
+        itemOpen: navigate
+        openMode: form
+
+  # ---------------------------------------------------------------- Drilling
+  - id: drilling_list
+    kind: collection
+    model: drilling
+    labelKey: mines.menu.drilling_list
+    defaultView: table
+    views: [table]
+    itemForm: DrillingForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: name, width: 8rem }
+        - { field: reportDate, width: 8rem }
+        - { field: shiftType, width: 7rem }
+        - { field: equipment, width: 12rem }
+        - { field: equipmentCode, width: 8rem }
+        - { field: driller, width: 10rem }
+        - { field: holeCount, width: 6rem }
+        - { field: meters, width: 7rem }
+        - { field: sampleCount, width: 7rem }
+        - { field: stopCount, width: 6rem }
+    filters:
+      - id: day
+        labelKey: mines.filter.day
+        domain:
+          - [shiftType, "=", day]
+      - id: night
+        labelKey: mines.filter.night
+        domain:
+          - [shiftType, "=", night]
+  - id: drilling_form
+    kind: form
+    model: drilling
+    view:
+      col:
+        - group:
+            labelKey: mines.form.drilling
+            col:
+              - { field: name, span: 1/3 }
+              - { field: reportDate, span: 1/3 }
+              - { field: shiftType, span: 1/3 }
+              - { field: equipment, span: 1/2 }
+              - { field: equipmentCode, span: 1/2 }
+              - { field: driller, span: 1/2 }
+              - { field: assistantDrillers, span: 1/2 }
+              - { field: startTime, span: 1/3 }
+              - { field: endTime, span: 1/3 }
+              - { field: stopHours, span: 1/3 }
+              - { field: stopCause, span: 1/2 }
+              - { field: holeCount, span: 1/6 }
+              - { field: meters, span: 1/3 }
+              - { field: sampleCount, span: 1/3 }
+              - { field: stopCount, span: 1/3 }
+              - { field: logIds, span: 100%, widget: relation }
+        - group:
+            labelKey: mines.form.notes
+            col:
+              - { field: notes, span: 100%, widget: textarea }
+  - id: drilling_relations
+    kind: relations
+    model: drilling
+    labelKey: mines.relations.title
+    relationsMode: explicit
+    relations:
+      - id: lineIds
+        labelKey: mines.tab.lines
+        field: lineIds
+        labelField: meterStart
+        itemOpen: navigate
+        openMode: form
+      - id: logIds
+        labelKey: mines.tab.logs
+        field: logIds
+        labelField: lithologyCode
+        itemOpen: navigate
+        openMode: form
+      - id: stopIds
+        labelKey: mines.tab.stops
+        field: stopIds
+        labelField: stopType
+        itemOpen: navigate
+        openMode: form
+
+  # ---------------------------------------------------------------- Stop
+  - id: stop_list
+    kind: collection
+    model: stop
+    labelKey: mines.menu.stop_list
+    defaultView: table
+    views: [table]
+    itemForm: StopForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: reportDate, width: 8rem }
+        - { field: equipment, width: 12rem }
+        - { field: stopType, width: 12rem }
+        - { field: startTime, width: 7rem }
+        - { field: endTime, width: 7rem }
+        - { field: duration, width: 7rem }
+        - { field: description, width: 2fr }
+    filters:
+      - id: weather
+        labelKey: mines.filter.stop_weather
+        domain:
+          - [stopType, "=", WEATHER_CONDITIONS]
+      - id: blast
+        labelKey: mines.filter.stop_blast
+        domain:
+          - [stopType, "=", BLAST_OPERATION]
+      - id: fuel
+        labelKey: mines.filter.stop_fuel
+        domain:
+          - [stopType, "=", FUEL_SHORTAGE]
+  - id: stop_form
+    kind: form
+    model: stop
+    view:
+      col:
+        - group:
+            labelKey: mines.form.stop
+            col:
+              - { field: drillingId, span: 1/2, widget: relation }
+              - { field: equipment, span: 1/2 }
+              - { field: reportDate, span: 1/2 }
+              - { field: stopType, span: 1/2 }
+              - { field: startTime, span: 1/3 }
+              - { field: endTime, span: 1/3 }
+              - { field: duration, span: 1/3 }
+              - { field: description, span: 100%, widget: textarea }
+
+  # ---------------------------------------------------------------- Log
+  - id: log_form
+    kind: form
+    model: log
+    view:
+      col:
+        - group:
+            labelKey: mines.form.log
+            col:
+              - { field: boreholeId, span: 1/2, widget: relation }
+              - { field: run, span: 1/4 }
+              - { field: box, span: 1/4 }
+              - { field: meterFrom, span: 1/3 }
+              - { field: meterTo, span: 1/3 }
+              - { field: meterLength, span: 1/3 }
+              - { field: lithologyCode, span: 1/2 }
+              - { field: rockType, span: 1/2 }
+              - { field: rockIds, span: 100%, widget: relation }
+              - { field: veinletIds, span: 1/2, widget: relation }
+              - { field: veinletText, span: 1/2 }
+              - { field: alterationIds, span: 1/2, widget: relation }
+              - { field: alterationText, span: 1/2 }
+              - { field: colorIds, span: 1/2, widget: relation }
+              - { field: colorText, span: 1/2 }
+              - { field: mineralizationIds, span: 1/2, widget: relation }
+              - { field: mineralizationText, span: 1/2 }
+              - { field: mineralizationSummary, span: 1/2 }
+              - { field: recovery, span: 1/4 }
+              - { field: rqd, span: 1/4 }
+              - { field: runLengthCm, span: 1/4 }
+              - { field: coreLostCm, span: 1/4 }
+              - { field: rqdCm, span: 1/4 }
+              - { field: drillingDate, span: 1/4 }
+              - { field: driller, span: 1/4 }
+              - { field: analysisSummary, span: 100%, widget: textarea }
+  - id: log_relations
+    kind: relations
+    model: log
+    labelKey: mines.relations.title
+    relationsMode: explicit
+    relations:
+      - id: mineralizationLineIds
+        labelKey: mines.tab.mineralization
+        field: mineralizationLineIds
+        labelField: mineralCode
+        itemOpen: navigate
+        openMode: form
+      - id: sampleIds
+        labelKey: mines.tab.samples
+        field: sampleIds
+        labelField: code
+        itemOpen: navigate
+        openMode: form
+
+  # ---------------------------------------------------------------- Sample
+  - id: sample_list
+    kind: collection
+    model: sample
+    labelKey: mines.menu.sample_list
+    defaultView: table
+    views: [table]
+    itemForm: SampleForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: code, width: 9rem }
+        - { field: samplingTypeId, width: 10rem }
+        - { field: originId, width: 10rem }
+        - { field: logId, width: 9rem }
+        - { field: boreholeId, width: 9rem }
+        - { field: reportDate, width: 8rem }
+        - { field: resultSummary, width: 2fr }
+        - { field: state, width: 8rem, widget: status }
+        - { field: batchId, width: 9rem }
+    filters:
+      - id: draft
+        labelKey: mines.filter.draft
+        domain:
+          - [state, "=", draft]
+      - id: submitted
+        labelKey: mines.filter.submitted
+        domain:
+          - [state, "=", submitted]
+      - id: sent
+        labelKey: mines.filter.sent
+        domain:
+          - [state, "=", sent]
+      - id: received
+        labelKey: mines.filter.received
+        domain:
+          - [state, "=", received]
+      - id: completed
+        labelKey: mines.filter.completed
+        domain:
+          - [state, "=", completed]
+      - id: drilling
+        labelKey: mines.filter.sample_drilling
+        domain:
+          - [isDrilling, "=", true]
+      - id: surface
+        labelKey: mines.filter.sample_surface
+        domain:
+          - [isDrilling, "=", false]
+  - id: sample_form
+    kind: form
+    model: sample
+    view:
+      col:
+        - group:
+            labelKey: mines.form.sample_pick
+            col:
+              - { field: code, span: 1/3 }
+              - { field: samplingTypeId, span: 1/3, widget: relation }
+              - { field: isDrilling, span: 1/3 }
+              - { field: originId, span: 1/3, widget: relation }
+              - { field: logId, span: 1/3, widget: relation }
+              - { field: boreholeId, span: 1/3, widget: relation }
+              - { field: place, span: 1/3 }
+              - { field: reportDate, span: 1/3 }
+              - { field: latitude, span: 1/3 }
+              - { field: longitude, span: 1/3 }
+              - { field: mapLatitude, span: 1/3 }
+              - { field: mapLongitude, span: 1/3 }
+        - group:
+            labelKey: mines.form.sample_log
+            col:
+              - { field: holeType, span: 1/4 }
+              - { field: depthFrom, span: 1/4 }
+              - { field: depthTo, span: 1/4 }
+              - { field: intervalLength, span: 1/4 }
+              - { field: run, span: 1/4 }
+              - { field: box, span: 1/4 }
+              - { field: lithology, span: 1/4 }
+              - { field: color, span: 1/4 }
+              - { field: alteration, span: 1/4 }
+              - { field: mineralization, span: 1/4 }
+              - { field: recoveredLength, span: 1/4 }
+              - { field: recovery, span: 1/4 }
+              - { field: coreFraction, span: 1/4 }
+        - group:
+            labelKey: mines.form.analysis
+            col:
+              - { field: state, span: 1/3 }
+              - { field: batchId, span: 1/3, widget: relation }
+              - { field: requestedElementIds, span: 1/3, widget: relation }
+              - { field: resultSummary, span: 100% }
+              - { field: notes, span: 100%, widget: textarea }
+  - id: sample_relations
+    kind: relations
+    model: sample
+    labelKey: mines.relations.title
+    relationsMode: explicit
+    relations:
+      - id: resultIds
+        labelKey: mines.tab.results
+        field: resultIds
+        labelField: element
+        itemOpen: navigate
+        openMode: form
+      - id: batchId
+        labelKey: mines.relations.batch
+        field: batchId
+        labelField: code
+        openMode: form
+      - id: logId
+        labelKey: mines.relations.log
+        field: logId
+        labelField: lithologyCode
+        openMode: form
+      - id: boreholeId
+        labelKey: mines.relations.borehole
+        field: boreholeId
+        labelField: holeNumber
+        openMode: form
+
+  # ---------------------------------------------------------------- Sample result
+  - id: sample_result_form
+    kind: form
+    model: sample_result
+    view:
+      col:
+        - group:
+            labelKey: mines.form.sample_result
+            col:
+              - { field: sampleId, span: 1/2, widget: relation }
+              - { field: elementId, span: 1/2, widget: relation }
+              - { field: element, span: 1/2 }
+              - { field: value, span: 1/2 }
+              - { field: unitId, span: 1/2, widget: relation }
+              - { field: unit, span: 1/2 }
+
+  # ---------------------------------------------------------------- Batch
+  - id: batch_list
+    kind: collection
+    model: batch
+    labelKey: mines.menu.batch_list
+    defaultView: table
+    views: [table]
+    itemForm: BatchForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: code, width: 12rem }
+        - { field: reportDate, width: 8rem }
+        - { field: laboratory, width: 12rem }
+        - { field: sampleCount, width: 7rem }
+        - { field: state, width: 8rem, widget: status }
+    filters:
+      - id: draft
+        labelKey: mines.filter.draft
+        domain:
+          - [state, "=", draft]
+      - id: submitted
+        labelKey: mines.filter.submitted
+        domain:
+          - [state, "=", submitted]
+      - id: sent
+        labelKey: mines.filter.sent
+        domain:
+          - [state, "=", sent]
+      - id: received
+        labelKey: mines.filter.received
+        domain:
+          - [state, "=", received]
+      - id: completed
+        labelKey: mines.filter.completed
+        domain:
+          - [state, "=", completed]
+  - id: batch_form
+    kind: form
+    model: batch
+    view:
+      col:
+        - group:
+            labelKey: mines.form.batch
+            col:
+              - { field: code, span: 1/3 }
+              - { field: reportDate, span: 1/3 }
+              - { field: state, span: 1/3 }
+              - { field: laboratory, span: 1/2 }
+              - { field: companyId, span: 1/2, widget: relation }
+              - { field: elementIds, span: 100%, widget: relation }
+              - { field: sampleCount, span: 1/3 }
+              - { field: notes, span: 100%, widget: textarea }
+  - id: batch_relations
+    kind: relations
+    model: batch
+    labelKey: mines.relations.title
+    relationsMode: explicit
+    relations:
+      - id: sampleIds
+        labelKey: mines.tab.samples
+        field: sampleIds
+        labelField: code
+        itemOpen: navigate
+        openMode: form
+      - id: elementIds
+        labelKey: mines.tab.elements
+        field: elementIds
+        labelField: code
+        openMode: form
+
+  # ---------------------------------------------------------------- Coding catalogs
+  - id: rock_list
+    kind: collection
+    model: rock
+    labelKey: mines.menu.rock_list
+    defaultView: table
+    views: [table]
+    itemForm: RockForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: number, width: 6rem }
+        - { field: code, width: 8rem }
+        - { field: name, width: 2fr }
+        - { field: sequence, width: 6rem }
+        - { field: active, width: 6rem }
+  - id: rock_form
+    kind: form
+    model: rock
+    view:
+      col:
+        - group:
+            labelKey: mines.form.catalog
+            col:
+              - { field: number, span: 1/3 }
+              - { field: code, span: 1/3 }
+              - { field: name, span: 2/3 }
+              - { field: sequence, span: 1/3 }
+              - { field: active, span: 1/3 }
+
+  - id: veinlet_list
+    kind: collection
+    model: veinlet
+    labelKey: mines.menu.veinlet_list
+    defaultView: table
+    views: [table]
+    itemForm: VeinletForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: number, width: 6rem }
+        - { field: shortName, width: 10rem }
+        - { field: name, width: 2fr }
+        - { field: sequence, width: 6rem }
+        - { field: active, width: 6rem }
+  - id: veinlet_form
+    kind: form
+    model: veinlet
+    view:
+      col:
+        - group:
+            labelKey: mines.form.catalog
+            col:
+              - { field: number, span: 1/3 }
+              - { field: shortName, span: 1/3 }
+              - { field: name, span: 2/3 }
+              - { field: sequence, span: 1/3 }
+              - { field: active, span: 1/3 }
+
+  - id: alteration_list
+    kind: collection
+    model: alteration
+    labelKey: mines.menu.alteration_list
+    defaultView: table
+    views: [table]
+    itemForm: AlterationForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: number, width: 6rem }
+        - { field: shortName, width: 10rem }
+        - { field: name, width: 2fr }
+        - { field: sequence, width: 6rem }
+        - { field: active, width: 6rem }
+  - id: alteration_form
+    kind: form
+    model: alteration
+    view:
+      col:
+        - group:
+            labelKey: mines.form.catalog
+            col:
+              - { field: number, span: 1/3 }
+              - { field: shortName, span: 1/3 }
+              - { field: name, span: 2/3 }
+              - { field: sequence, span: 1/3 }
+              - { field: active, span: 1/3 }
+
+  - id: mineral_list
+    kind: collection
+    model: mineral
+    labelKey: mines.menu.mineral_list
+    defaultView: table
+    views: [table]
+    itemForm: MineralForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: number, width: 6rem }
+        - { field: code, width: 8rem }
+        - { field: name, width: 2fr }
+        - { field: sequence, width: 6rem }
+        - { field: active, width: 6rem }
+  - id: mineral_form
+    kind: form
+    model: mineral
+    view:
+      col:
+        - group:
+            labelKey: mines.form.catalog
+            col:
+              - { field: number, span: 1/3 }
+              - { field: code, span: 1/3 }
+              - { field: name, span: 2/3 }
+              - { field: sequence, span: 1/3 }
+              - { field: active, span: 1/3 }
+
+  - id: color_list
+    kind: collection
+    model: color
+    labelKey: mines.menu.color_list
+    defaultView: table
+    views: [table]
+    itemForm: ColorForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: number, width: 6rem }
+        - { field: shortName, width: 10rem }
+        - { field: name, width: 2fr }
+        - { field: sequence, width: 6rem }
+        - { field: active, width: 6rem }
+  - id: color_form
+    kind: form
+    model: color
+    view:
+      col:
+        - group:
+            labelKey: mines.form.catalog
+            col:
+              - { field: number, span: 1/3 }
+              - { field: shortName, span: 1/3 }
+              - { field: name, span: 2/3 }
+              - { field: sequence, span: 1/3 }
+              - { field: active, span: 1/3 }
+
+  - id: element_list
+    kind: collection
+    model: element
+    labelKey: mines.menu.element_list
+    defaultView: table
+    views: [table]
+    itemForm: ElementForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: number, width: 6rem }
+        - { field: code, width: 8rem }
+        - { field: name, width: 2fr }
+        - { field: defaultUnitId, width: 10rem }
+        - { field: sequence, width: 6rem }
+        - { field: active, width: 6rem }
+  - id: element_form
+    kind: form
+    model: element
+    view:
+      col:
+        - group:
+            labelKey: mines.form.catalog
+            col:
+              - { field: number, span: 1/3 }
+              - { field: code, span: 1/3 }
+              - { field: name, span: 2/3 }
+              - { field: defaultUnitId, span: 1/2, widget: relation }
+              - { field: sequence, span: 1/3 }
+              - { field: active, span: 1/3 }
+
+  - id: unit_list
+    kind: collection
+    model: unit
+    labelKey: mines.menu.unit_list
+    defaultView: table
+    views: [table]
+    itemForm: UnitForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: name, width: 2fr }
+        - { field: sequence, width: 6rem }
+        - { field: active, width: 6rem }
+  - id: unit_form
+    kind: form
+    model: unit
+    view:
+      col:
+        - group:
+            labelKey: mines.form.catalog
+            col:
+              - { field: name, span: 1/2 }
+              - { field: sequence, span: 1/4 }
+              - { field: active, span: 1/4 }
+
+  - id: sampling_type_list
+    kind: collection
+    model: sampling_type
+    labelKey: mines.menu.sampling_type_list
+    defaultView: table
+    views: [table]
+    itemForm: SamplingTypeForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: sequence, width: 6rem }
+        - { field: name, width: 2fr }
+        - { field: category, width: 9rem }
+        - { field: isDrilling, width: 7rem }
+        - { field: code, width: 8rem }
+        - { field: active, width: 6rem }
+  - id: sampling_type_form
+    kind: form
+    model: sampling_type
+    view:
+      col:
+        - group:
+            labelKey: mines.form.catalog
+            col:
+              - { field: name, span: 1/2 }
+              - { field: category, span: 1/4 }
+              - { field: code, span: 1/4 }
+              - { field: isDrilling, span: 1/4 }
+              - { field: sequence, span: 1/4 }
+              - { field: active, span: 1/4 }
+
+  - id: sample_origin_list
+    kind: collection
+    model: sample_origin
+    labelKey: mines.menu.sample_origin_list
+    defaultView: table
+    views: [table]
+    itemForm: SampleOriginForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: sequence, width: 6rem }
+        - { field: name, width: 2fr }
+        - { field: active, width: 6rem }
+  - id: sample_origin_form
+    kind: form
+    model: sample_origin
+    view:
+      col:
+        - group:
+            labelKey: mines.form.catalog
+            col:
+              - { field: name, span: 1/2 }
+              - { field: sequence, span: 1/4 }
+              - { field: active, span: 1/4 }

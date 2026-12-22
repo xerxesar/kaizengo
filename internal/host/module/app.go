@@ -8,11 +8,20 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
+// LoadFailure records an app whose Setup/Mount failed at boot. Such apps are
+// skipped (not in Loaded) but must not take the whole platform — and in
+// particular app management — down with them.
+type LoadFailure struct {
+	Name string
+	Err  string
+}
+
 // Host is the shared runtime bag for loaded apps (DB, clients, router, …).
 type Host struct {
 	Router *chi.Mux
 	Log    *slog.Logger
 	Loaded []Manifest
+	Failed []LoadFailure
 
 	servicesMu sync.RWMutex
 	services   map[string]any
@@ -32,6 +41,43 @@ func NewHost(router *chi.Mux, log *slog.Logger) *Host {
 		services: make(map[string]any),
 		GQL:      newGraphQLRegistry(),
 	}
+}
+
+// RecordFailure notes a failed app setup/mount, replacing any prior entry.
+func (h *Host) RecordFailure(name string, err error) {
+	if err == nil {
+		return
+	}
+	for i, f := range h.Failed {
+		if f.Name == name {
+			h.Failed[i].Err = err.Error()
+			return
+		}
+	}
+	h.Failed = append(h.Failed, LoadFailure{Name: name, Err: err.Error()})
+	if h.Log != nil {
+		h.Log.Error("app setup failed; continuing without it", "name", name, "err", err)
+	}
+}
+
+// ClearFailure drops a failure record (e.g. after a successful retry).
+func (h *Host) ClearFailure(name string) {
+	for i, f := range h.Failed {
+		if f.Name == name {
+			h.Failed = append(h.Failed[:i], h.Failed[i+1:]...)
+			return
+		}
+	}
+}
+
+// Failure returns the recorded load error for name, if any.
+func (h *Host) Failure(name string) (string, bool) {
+	for _, f := range h.Failed {
+		if f.Name == name {
+			return f.Err, true
+		}
+	}
+	return "", false
 }
 
 // OnStart registers a lifecycle hook run after all app Setup phases.

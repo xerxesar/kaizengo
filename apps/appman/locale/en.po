@@ -260,3 +260,6 @@ msgstr "A data migration is still required."
 
 msgid "appman.migrate_applied"
 msgstr "Domain changes applied."
+
+msgid "appman.load_error"
+msgstr "The app failed to load."

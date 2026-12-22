@@ -30,6 +30,7 @@ import {
   SearchableCombobox,
 } from '@/lib'
 import { KAppStatus } from '@/k'
+import { usePlacement } from '@/lib/placement'
 import { ChecklistPicker } from '../../permissions/lib/ChecklistPicker'
 import { formatUnitType } from '../lib/graphql'
 import {
@@ -49,6 +50,9 @@ type Membership = {
   userId: string
   orgUnitId: string
   role: string
+  companyId: string
+  siteId: string
+  projectId: string
   effectiveFrom: string
   effectiveTo: string
 }
@@ -76,7 +80,22 @@ export default function Users() {
   const [rolesOpen, setRolesOpen] = useState(false)
   const [pickedRoles, setPickedRoles] = useState<string[]>([])
   const [placeOpen, setPlaceOpen] = useState(false)
-  const [place, setPlace] = useState({ orgUnitId: '', role: '', from: '', to: '' })
+  const [place, setPlace] = useState({
+    orgUnitId: '',
+    role: '',
+    companyId: '',
+    siteId: '',
+    projectId: '',
+    from: '',
+    to: '',
+  })
+  const placement = usePlacement()
+  const placeSites = placement.sites.filter(
+    (s) => !place.companyId || !s.companyId || s.companyId === place.companyId,
+  )
+  const placeProjects = placement.projects.filter(
+    (p) => !place.companyId || !p.companyId || p.companyId === place.companyId,
+  )
 
   const rolesById = useMemo(() => {
     const map: Record<string, Role> = {}
@@ -212,7 +231,16 @@ export default function Users() {
         listModelRecords('permissions', 'role', ['name', 'label', 'description', 'active']),
         listModelRecords('permissions', 'user_role', ['userId', 'roleId']),
         listModelRecords('identity', 'org_unit', ['name', 'type']),
-        listModelRecords('identity', 'membership', ['userId', 'orgUnitId', 'role', 'effectiveFrom', 'effectiveTo']),
+        listModelRecords('identity', 'membership', [
+          'userId',
+          'orgUnitId',
+          'role',
+          'companyId',
+          'siteId',
+          'projectId',
+          'effectiveFrom',
+          'effectiveTo',
+        ]),
       ])
       const nextPeople = (userRows as Array<Record<string, unknown>>)
         .map((row) => ({
@@ -238,6 +266,9 @@ export default function Users() {
           userId: String(row.userId ?? ''),
           orgUnitId: String(row.orgUnitId ?? ''),
           role: String(row.role ?? ''),
+          companyId: String(row.companyId ?? ''),
+          siteId: String(row.siteId ?? ''),
+          projectId: String(row.projectId ?? ''),
           effectiveFrom: String(row.effectiveFrom ?? ''),
           effectiveTo: String(row.effectiveTo ?? ''),
         })),
@@ -391,13 +422,16 @@ export default function Users() {
           userId: selected.id,
           orgUnitId: place.orgUnitId,
           role: place.role.trim(),
+          companyId: place.companyId,
+          siteId: place.siteId,
+          projectId: place.projectId,
           effectiveFrom: place.from ? `${place.from}T00:00:00Z` : '',
           effectiveTo: place.to ? `${place.to}T00:00:00Z` : '',
         },
         'identityPostMembership',
       )
       setPlaceOpen(false)
-      setPlace({ orgUnitId: '', role: '', from: '', to: '' })
+      setPlace({ orgUnitId: '', role: '', companyId: '', siteId: '', projectId: '', from: '', to: '' })
       setNotice(t('identity.users.membership_added'))
       await loadAll(selected.id)
     } catch (e) {
@@ -618,7 +652,15 @@ export default function Users() {
                       variant="secondary"
                       disabled={saving || units.length === 0}
                       onClick={() => {
-                        setPlace({ orgUnitId: '', role: '', from: '', to: '' })
+                        setPlace({
+                          orgUnitId: '',
+                          role: '',
+                          companyId: '',
+                          siteId: '',
+                          projectId: '',
+                          from: '',
+                          to: '',
+                        })
                         setPlaceOpen(true)
                       }}
                     >
@@ -802,6 +844,76 @@ export default function Users() {
                 placeholder={t('identity.users.position_placeholder')}
                 onChange={(event) => setPlace((currentPlace) => ({ ...currentPlace, role: event.target.value }))}
               />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="flex flex-col gap-1">
+                <Label>{t('identity.users.placement.company')}</Label>
+                <Select
+                  value={place.companyId || '__all__'}
+                  onValueChange={(v) =>
+                    setPlace((currentPlace) => ({
+                      ...currentPlace,
+                      companyId: v === '__all__' ? '' : v,
+                      siteId: '',
+                      projectId: '',
+                    }))
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={t('identity.users.placement.all')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">{t('identity.users.placement.all')}</SelectItem>
+                    {placement.companies.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label>{t('identity.users.placement.site')}</Label>
+                <Select
+                  value={place.siteId || '__all__'}
+                  onValueChange={(v) =>
+                    setPlace((currentPlace) => ({ ...currentPlace, siteId: v === '__all__' ? '' : v }))
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={t('identity.users.placement.all')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">{t('identity.users.placement.all')}</SelectItem>
+                    {placeSites.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label>{t('identity.users.placement.project')}</Label>
+                <Select
+                  value={place.projectId || '__all__'}
+                  onValueChange={(v) =>
+                    setPlace((currentPlace) => ({ ...currentPlace, projectId: v === '__all__' ? '' : v }))
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={t('identity.users.placement.all')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">{t('identity.users.placement.all')}</SelectItem>
+                    {placeProjects.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">

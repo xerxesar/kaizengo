@@ -10,4 +10,5 @@ export type Organization = {
   updatedAt: string
   name: string // required
   slug: string // required
+  companies: string[]
 }

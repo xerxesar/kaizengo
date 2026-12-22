@@ -362,3 +362,321 @@ msgstr "جایگاه در %s حذف شود؟"
 
 msgid "identity.users.date_order"
 msgstr "تاریخ پایان باید هم‌زمان با تاریخ شروع یا بعد از آن باشد."
+
+msgid "identity.structure.field.company"
+msgstr "شرکت"
+
+msgid "identity.structure.field.site"
+msgstr "سایت"
+
+msgid "identity.structure.field.project"
+msgstr "پروژه"
+
+msgid "identity.structure.unbound"
+msgstr "مشترک (همه)"
+
+msgid "identity.placement.title"
+msgstr "شرکت‌ها، سایت‌ها و پروژه‌ها"
+
+msgid "identity.placement.subtitle"
+msgstr "شرکت‌ها و سایت‌ها و پروژه‌های عملیاتی را تعریف کنید. فیلد جایگاه خالی یعنی داده مشترک بین همه."
+
+msgid "identity.placement.company"
+msgstr "شرکت"
+
+msgid "identity.placement.site"
+msgstr "سایت"
+
+msgid "identity.placement.project"
+msgstr "پروژه"
+
+msgid "identity.placement.companies"
+msgstr "شرکت‌ها"
+
+msgid "identity.placement.sites"
+msgstr "سایت‌ها"
+
+msgid "identity.placement.projects"
+msgstr "پروژه‌ها"
+
+msgid "identity.placement.add"
+msgstr "افزودن"
+
+msgid "identity.placement.edit"
+msgstr "ویرایش"
+
+msgid "identity.placement.delete"
+msgstr "حذف"
+
+msgid "identity.placement.save"
+msgstr "ذخیره"
+
+msgid "identity.placement.saved"
+msgstr "ذخیره شد."
+
+msgid "identity.placement.deleted"
+msgstr "حذف شد."
+
+msgid "identity.placement.empty_companies"
+msgstr "شرکتی تعریف نشده است."
+
+msgid "identity.placement.empty_sites"
+msgstr "سایتی تعریف نشده است."
+
+msgid "identity.placement.empty_projects"
+msgstr "پروژه‌ای تعریف نشده است."
+
+msgid "identity.placement.field.name"
+msgstr "نام"
+
+msgid "identity.placement.field.slug"
+msgstr "نامک"
+
+msgid "identity.placement.field.type"
+msgstr "نوع"
+
+msgid "identity.placement.field.company"
+msgstr "شرکت"
+
+msgid "identity.placement.field.address"
+msgstr "نشانی"
+
+msgid "identity.placement.field.code"
+msgstr "کد"
+
+msgid "identity.placement.field.status"
+msgstr "وضعیت"
+
+msgid "identity.placement.field.sites"
+msgstr "سایت‌ها"
+
+msgid "identity.placement.select_company"
+msgstr "انتخاب شرکت"
+
+msgid "identity.placement.site_type.office"
+msgstr "دفتر"
+
+msgid "identity.placement.site_type.plant"
+msgstr "کارخانه"
+
+msgid "identity.placement.site_type.warehouse"
+msgstr "انبار"
+
+msgid "identity.placement.site_type.field"
+msgstr "میدان"
+
+msgid "identity.placement.site_type.other"
+msgstr "سایر"
+
+msgid "identity.placement.project_status.planned"
+msgstr "برنامه‌ریزی‌شده"
+
+msgid "identity.placement.project_status.active"
+msgstr "فعال"
+
+msgid "identity.placement.project_status.on_hold"
+msgstr "در انتظار"
+
+msgid "identity.placement.project_status.done"
+msgstr "انجام‌شده"
+
+msgid "identity.placement.project_status.cancelled"
+msgstr "لغوشده"
+
+msgid "identity.users.placement.company"
+msgstr "محدوده شرکت"
+
+msgid "identity.users.placement.site"
+msgstr "محدوده سایت"
+
+msgid "identity.users.placement.project"
+msgstr "محدوده پروژه"
+
+msgid "identity.users.placement.all"
+msgstr "سطح سازمان"
+
+msgid "identity.company.search"
+msgstr "جستجوی شرکت‌ها…"
+
+msgid "identity.empty"
+msgstr "موردی نیست."
+
+msgid "identity.enum.org_unit.type.business_unit"
+msgstr "واحد کسب‌وکار"
+
+msgid "identity.enum.org_unit.type.department"
+msgstr "دپارتمان"
+
+msgid "identity.enum.org_unit.type.location"
+msgstr "مکان / سایت"
+
+msgid "identity.enum.org_unit.type.position"
+msgstr "سمت"
+
+msgid "identity.enum.org_unit.type.team"
+msgstr "تیم"
+
+msgid "identity.enum.project.status.active"
+msgstr "فعال"
+
+msgid "identity.enum.project.status.cancelled"
+msgstr "لغوشده"
+
+msgid "identity.enum.project.status.done"
+msgstr "انجام‌شده"
+
+msgid "identity.enum.project.status.on_hold"
+msgstr "در انتظار"
+
+msgid "identity.enum.project.status.planned"
+msgstr "برنامه‌ریزی‌شده"
+
+msgid "identity.enum.site.type.field"
+msgstr "میدان"
+
+msgid "identity.enum.site.type.office"
+msgstr "دفتر"
+
+msgid "identity.enum.site.type.other"
+msgstr "سایر"
+
+msgid "identity.enum.site.type.plant"
+msgstr "کارخانه"
+
+msgid "identity.enum.site.type.warehouse"
+msgstr "انبار"
+
+msgid "identity.enum.user.status.active"
+msgstr "فعال"
+
+msgid "identity.enum.user.status.invited"
+msgstr "دعوت‌شده"
+
+msgid "identity.enum.user.status.suspended"
+msgstr "معلق"
+
+msgid "identity.error.company.internal"
+msgstr "خطای داخلی شرکت."
+
+msgid "identity.error.membership.internal"
+msgstr "خطای داخلی عضویت."
+
+msgid "identity.error.org_unit.internal"
+msgstr "خطای داخلی واحد سازمانی."
+
+msgid "identity.error.organization.internal"
+msgstr "خطای داخلی سازمان."
+
+msgid "identity.error.project.internal"
+msgstr "خطای داخلی پروژه."
+
+msgid "identity.error.site.internal"
+msgstr "خطای داخلی سایت."
+
+msgid "identity.error.user.internal"
+msgstr "خطای داخلی کاربر."
+
+msgid "identity.field.address"
+msgstr "نشانی"
+
+msgid "identity.field.code"
+msgstr "کد"
+
+msgid "identity.field.companies"
+msgstr "شرکت‌ها"
+
+msgid "identity.field.companyId"
+msgstr "شرکت"
+
+msgid "identity.field.effectiveFrom"
+msgstr "شروع اعتبار"
+
+msgid "identity.field.effectiveTo"
+msgstr "پایان اعتبار"
+
+msgid "identity.field.email"
+msgstr "ایمیل"
+
+msgid "identity.field.name"
+msgstr "نام"
+
+msgid "identity.field.orgUnitId"
+msgstr "واحد سازمانی"
+
+msgid "identity.field.parentId"
+msgstr "والد"
+
+msgid "identity.field.projectId"
+msgstr "پروژه"
+
+msgid "identity.field.projects"
+msgstr "پروژه‌ها"
+
+msgid "identity.field.role"
+msgstr "نقش"
+
+msgid "identity.field.siteId"
+msgstr "سایت"
+
+msgid "identity.field.siteIds"
+msgstr "سایت‌ها"
+
+msgid "identity.field.sites"
+msgstr "سایت‌ها"
+
+msgid "identity.field.slug"
+msgstr "نامک"
+
+msgid "identity.field.status"
+msgstr "وضعیت"
+
+msgid "identity.field.type"
+msgstr "نوع"
+
+msgid "identity.field.userId"
+msgstr "کاربر"
+
+msgid "identity.new_placeholder"
+msgstr "وارد کنید…"
+
+msgid "identity.org_unit.search"
+msgstr "جستجوی واحدهای سازمانی…"
+
+msgid "identity.organization.search"
+msgstr "جستجوی سازمان‌ها…"
+
+msgid "identity.project.search"
+msgstr "جستجوی پروژه‌ها…"
+
+msgid "identity.site.search"
+msgstr "جستجوی سایت‌ها…"
+
+msgid "identity.user.search"
+msgstr "جستجوی کاربران…"
+
+msgid "nav.identity"
+msgstr "سازمان"
+
+msgid "permissions.filter.status_inactive"
+msgstr "غیرفعال"
+
+msgid "permissions.menu.access"
+msgstr "قوانین دسترسی"
+
+msgid "permissions.menu.group"
+msgstr "دسترسی‌ها"
+
+msgid "permissions.menu.roles"
+msgstr "نقش‌ها"
+
+msgid "permissions.refresh"
+msgstr "بازنشانی"
+
+msgid "permissions.role.assign"
+msgstr "اختصاص"
+
+msgid "permissions.role.remove"
+msgstr "حذف"
+
+msgid "permissions.role.unassigned"
+msgstr "کاربران بدون نقش"

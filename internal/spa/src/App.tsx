@@ -19,6 +19,9 @@ import { LayoutMenu } from '@/components/shell/LayoutMenu'
 import { Terminal } from '@/components/shell/Terminal'
 import { ViewHost } from '@/components/shell/ViewHost'
 import { AuthProvider } from '@/lib/auth-context'
+import { PlacementProvider, usePlacement } from '@/lib/placement'
+import { PlacementSwitcher } from '@/components/shell/PlacementSwitcher'
+import { WelcomePlacement } from '@/components/shell/WelcomePlacement'
 import { fetchMe, logout, type AuthUser } from '@/lib/auth'
 import {
   activateStoredDB,
@@ -235,6 +238,8 @@ function Shell() {
 
   return (
     <AuthProvider user={user}>
+      <PlacementProvider>
+        <PlacementGate>
       <KeymapProvider>
         <div className="kg-page kg-app flex min-h-screen w-full flex-col bg-[var(--kg-bg)]">
           <header className="shell-bar">
@@ -264,13 +269,24 @@ function Shell() {
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 {apps.map((a) => (
-                  <DropdownMenuItem key={a.route} asChild>
+                  <DropdownMenuItem
+                    key={a.route}
+                    asChild
+                    onKeyDown={(e) => {
+                      if (e.key === ' ') {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        navigate(`/${a.route}`)
+                      }
+                    }}
+                  >
                     <a
                       href={appPath(a.route)}
                       onClick={(e) => {
                         if (!isPlainLeftClick(e)) return
                         e.preventDefault()
                         navigate(`/${a.route}`)
+                        setAppsMenuOpen(false)
                       }}
                     >
                       {a.title}
@@ -282,6 +298,8 @@ function Shell() {
                 ) : null}
               </DropdownMenuContent>
             </DropdownMenu>
+
+            <PlacementSwitcher />
 
             <div className="user-menu">
               <Inbox />
@@ -369,8 +387,16 @@ function Shell() {
           />
         </div>
       </KeymapProvider>
+        </PlacementGate>
+      </PlacementProvider>
     </AuthProvider>
   )
+}
+
+function PlacementGate({ children }: { children: React.ReactNode }) {
+  const { ready, needsWelcome } = usePlacement()
+  if (ready && needsWelcome) return <WelcomePlacement />
+  return <>{children}</>
 }
 
 export default function App() {

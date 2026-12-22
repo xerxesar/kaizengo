@@ -5,6 +5,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -52,6 +53,20 @@ func run(argv []string) int {
 		return 2
 	}
 	args := fs.Args()
+
+	// help/man are static (see shell.cmdHelp/cmdMan): serve them locally so
+	// they work with the server down or a broken app failing its setup.
+	if len(args) > 0 && (args[0] == "help" || args[0] == "man") {
+		res := shell.Run(context.Background(), nil, joinArgs(args))
+		if res.OK {
+			if res.Output != "" {
+				fmt.Println(res.Output)
+			}
+			return 0
+		}
+		fmt.Fprintln(os.Stderr, res.Output)
+		return 1
+	}
 
 	c, err := newClient(strings.TrimRight(*url, "/"), *db)
 	if err != nil {

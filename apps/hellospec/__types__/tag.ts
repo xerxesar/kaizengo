@@ -9,4 +9,7 @@ export type Tag = {
   createdAt: string
   updatedAt: string
   name: string // required
+  companyId: string | null
+  projectId: string | null
+  siteId: string | null
 }

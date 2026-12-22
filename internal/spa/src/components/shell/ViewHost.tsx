@@ -17,27 +17,26 @@ export function ViewHost({ hostApp, onerror }: Props) {
   const menu = getMenuContext()
   const [reportedError, setReportedError] = useState('')
 
+  const item = menu.selected
   const contentApp = useMemo(() => {
-    if (menu.hasMenus && menu.selected) return contentAppForMenu(menu.selected, hostApp)
+    if (item) return contentAppForMenu(item, hostApp)
     return hostApp
-  }, [menu.hasMenus, menu.selected, hostApp])
+  }, [item, hostApp])
 
   const ViewComponent = useMemo(() => {
     if (!contentApp) return null
-    const item = menu.hasMenus ? menu.selected : null
     return resolveView({
       app: contentApp,
       view: item?.view || undefined,
       component: item?.component || undefined,
       model: item?.model || undefined,
     })
-  }, [contentApp, menu.hasMenus, menu.selected])
+  }, [contentApp, item])
 
   const viewMountKey = useMemo(() => {
     if (!ViewComponent) return ''
-    const item = menu.hasMenus ? menu.selected : null
     return `${contentApp}::${item?.view ?? ''}::${item?.component ?? ''}::${item?.model ?? ''}`
-  }, [ViewComponent, contentApp, menu.hasMenus, menu.selected])
+  }, [ViewComponent, contentApp, item])
 
   useEffect(() => {
     let message: string | null = null

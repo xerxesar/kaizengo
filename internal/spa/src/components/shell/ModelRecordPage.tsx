@@ -6,12 +6,14 @@ import { Progress } from '@/components/ui/progress'
 import { getMenuContext } from '@/lib/layout-context'
 import { fetchModelViews, type ModelView } from '@/lib/model-client'
 import { contentAppForMenu } from '@/lib/spa-mount'
+import { useScreenRecordOptional } from '@/components/k/k-screen-record'
 
 const collectionViews = new Set<KCollectionView>(['table', 'kanban', 'chart', 'pivot'])
 
 /** List/form for a menu that names a model, or a dynamic `views:` entry. */
 export function ModelRecordPage() {
   const menu = getMenuContext()
+  const screenRecord = useScreenRecordOptional()
   const app = menu.selected ? contentAppForMenu(menu.selected, menu.app) : ''
   const viewName = menu.selected?.view?.trim()
   const model = menu.selected?.model?.trim()
@@ -24,9 +26,19 @@ export function ModelRecordPage() {
       </>
     )
   }
+  const modelRef = `${app}.${model}`
+  const selected = screenRecord?.selectedId(modelRef) ?? ''
+  if (selected) {
+    return (
+      <>
+        <KForm model={modelRef} />
+        <KAppStatus app={app} />
+      </>
+    )
+  }
   return (
     <>
-      <KTable model={`${app}.${model}`} paginated searchable />
+      <KTable model={modelRef} paginated searchable />
       <KAppStatus app={app} />
     </>
   )

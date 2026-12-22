@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/internal/host/auth"
 	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/auth"
 )
 
 // modelResource is the default ACL resource id for a spec model: "{app}.{model}".
@@ -137,13 +137,17 @@ func (s *modelService) listWithACL(ctx context.Context, orgID string) ([]Record,
 		return s.listPostFilter(ctx, orgID, authz, res, filter, pc)
 	}
 
-	sql := fmt.Sprintf(`SELECT %s FROM %s WHERE org_id = $1 AND deleted = false`, s.selectList(), s.qtable())
+	parts := []string{"org_id = $1", "deleted = false"}
 	args := []any{orgID}
 	if frag.Clause != "" {
-		sql += " AND (" + s.rewriteRelationSQL(frag.Clause) + ")"
+		parts = append(parts, "("+s.rewriteRelationSQL(frag.Clause)+")")
 		args = append(args, frag.Args...)
 	}
-	sql += " ORDER BY updated_at DESC"
+	pl, plArgs, _ := s.placementSQL(ctx, len(args)+1)
+	parts = append(parts, pl...)
+	args = append(args, plArgs...)
+	sql := fmt.Sprintf(`SELECT %s FROM %s WHERE %s ORDER BY updated_at DESC`,
+		s.selectList(), s.qtable(), strings.Join(parts, " AND "))
 
 	rows, err := s.pool.Query(ctx, sql, args...)
 	if err != nil {
@@ -224,9 +228,14 @@ func recordPassesFilter(rec Record, filter acl.ListFilter, pc acl.PrincipalConte
 }
 
 func (s *modelService) listRaw(ctx context.Context, orgID string) ([]Record, error) {
+	parts := []string{"org_id = $1", "deleted = false"}
+	args := []any{orgID}
+	pl, plArgs, _ := s.placementSQL(ctx, len(args)+1)
+	parts = append(parts, pl...)
+	args = append(args, plArgs...)
 	rows, err := s.pool.Query(ctx, fmt.Sprintf(`
-		SELECT %s FROM %s WHERE org_id = $1 AND deleted = false ORDER BY updated_at DESC
-	`, s.selectList(), s.qtable()), orgID)
+		SELECT %s FROM %s WHERE %s ORDER BY updated_at DESC
+	`, s.selectList(), s.qtable(), strings.Join(parts, " AND ")), args...)
 	if err != nil {
 		return nil, err
 	}

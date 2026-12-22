@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Checkbox } from '@/components/ui/checkbox'
 import { t } from '@/lib'
+import { humanizeLabel } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import { KEYMAP_ID_ATTR } from '@/lib/keymap/types'
 import { KFilterCriteriaDialog } from './search/KFilterCriteriaDialog'
@@ -79,7 +80,15 @@ export type KSearchProps = {
 }
 
 function fieldLabel(fields: SearchField[], key: string) {
-  return fields.find((f) => f.key === key)?.label ?? key
+  const direct = fields.find((f) => f.key === key)
+  if (direct) return direct.label
+  const dot = key.indexOf('.')
+  if (dot > 0) {
+    const base = fields.find((f) => f.key === key.slice(0, dot))
+    const rest = key.slice(dot + 1)
+    if (base && rest) return `${base.label} ${humanizeLabel(rest).toLowerCase()}`
+  }
+  return key
 }
 
 function leafLabel(fields: SearchField[], leaf: DomainLeaf): string {

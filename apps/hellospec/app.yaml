@@ -306,27 +306,18 @@ menus:
       - id: greeting_board
         labelKey: hellospec.menu.board
         view: GreetingBoard
-      - id: greeting_new
-        labelKey: hellospec.menu.new
-        view: GreetingForm
   - id: topics
     labelKey: hellospec.menu.topics
     children:
       - id: topic_list
         labelKey: hellospec.menu.list
         view: TopicList
-      - id: topic_new
-        labelKey: hellospec.menu.new
-        view: TopicForm
   - id: tags
     labelKey: hellospec.menu.tags
     children:
       - id: tag_list
         labelKey: hellospec.menu.list
         view: TagList
-      - id: tag_new
-        labelKey: hellospec.menu.new
-        view: TagForm
 
 locales:
   - id: en

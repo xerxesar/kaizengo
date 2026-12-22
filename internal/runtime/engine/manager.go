@@ -32,6 +32,9 @@ type AppInfo struct {
 	MigratePending     bool
 	Conflicts          []appspec.Conflict
 	MigrationConflicts []string
+	// LoadError is the recorded boot Setup/Mount failure, if any. The app is
+	// not loaded, but app management stays up so it can be upgraded.
+	LoadError string
 }
 
 // UpgradeOptions controls an app-manager upgrade.
@@ -296,6 +299,11 @@ func (m *Manager) Apps(ctx context.Context) ([]AppInfo, error) {
 				info.MigrationConflicts = state.Drift
 			}
 		}
+		if m.host != nil {
+			if msg, failed := m.host.Failure(name); failed {
+				info.LoadError = msg
+			}
+		}
 		if d, found := domains[name]; found {
 			info.applyDomain(d)
 		}
@@ -351,6 +359,14 @@ func (m *Manager) UpgradeWith(ctx context.Context, name string, opts UpgradeOpti
 	}
 	startedLoaded := m.loaded(name)
 	if !startedLoaded {
+		// A boot-failed app (e.g. schema not yet upgraded) gets its pending
+		// migrations applied first, then a fresh Setup/Mount retry — otherwise
+		// upgrade could never repair the very failure blocking it.
+		if _, failed := m.host.Failure(name); failed {
+			if err := app.Migrate(m.host, name); err != nil {
+				return nil, fmt.Errorf("migrate %s: %w", name, err)
+			}
+		}
 		if _, err := m.installLocked(ctx, name); err != nil {
 			return nil, err
 		}
@@ -472,11 +488,20 @@ func (m *Manager) installLocked(ctx context.Context, name string) (*AppInfo, err
 		}
 		m.host.Log.Info("install app", "name", mf.Name, "version", mf.Version)
 		if err := a.Setup(m.host); err != nil {
-			return nil, fmt.Errorf("setup %s: %w", mf.Name, err)
+			m.host.RecordFailure(mf.Name, fmt.Errorf("setup %s: %w", mf.Name, err))
+			if mf.Name == name {
+				return nil, fmt.Errorf("setup %s: %w", mf.Name, err)
+			}
+			continue // a broken dependency must not block the target app
 		}
 		if err := a.Mount(m.host); err != nil {
-			return nil, fmt.Errorf("mount %s: %w", mf.Name, err)
+			m.host.RecordFailure(mf.Name, fmt.Errorf("mount %s: %w", mf.Name, err))
+			if mf.Name == name {
+				return nil, fmt.Errorf("mount %s: %w", mf.Name, err)
+			}
+			continue
 		}
+		m.host.ClearFailure(mf.Name)
 		m.host.Loaded = append(m.host.Loaded, mf)
 		if err := m.store.Upsert(ctx, mf.Name, mf.Version); err != nil {
 			return nil, err
@@ -533,6 +558,9 @@ func (info AppInfo) blocked() bool {
 	if !info.Installed {
 		return false
 	}
+	if info.LoadError != "" {
+		return true
+	}
 	if info.MigratePending || info.ConflictCount > 0 || len(info.MigrationConflicts) > 0 {
 		return true
 	}
@@ -547,6 +575,9 @@ func (info AppInfo) blocked() bool {
 // Lane is the App Manager column for this app.
 // A platform app with a newer version is "upgrade", not "system".
 func (info AppInfo) Lane() string {
+	if info.LoadError != "" {
+		return "conflict"
+	}
 	if info.Installed && (info.ConflictCount > 0 || info.MigratePending || len(info.MigrationConflicts) > 0 || info.RebaseStatus == "conflict" || info.RebaseStatus == "migrate") {
 		return "conflict"
 	}

@@ -32,3 +32,18 @@ msgstr "عمومی"
 
 msgid "settings.menu.keymap"
 msgstr "میانبرهای صفحه‌کلید"
+
+msgid "identity.settings.appearance"
+msgstr "ظاهر"
+
+msgid "identity.settings.theme"
+msgstr "پوسته"
+
+msgid "identity.settings.theme_desc"
+msgstr "یک پوسته بصری برای رابط KaizenGo انتخاب کنید. ترجیح شما به‌صورت محلی ذخیره می‌شود."
+
+msgid "identity.settings.theme_label"
+msgstr "پوسته رنگی"
+
+msgid "nav.settings"
+msgstr "تنظیمات"

@@ -362,3 +362,135 @@ msgstr "Remove the placement in %s?"
 
 msgid "identity.users.date_order"
 msgstr "The end date must be on or after the start date."
+
+msgid "identity.structure.field.company"
+msgstr "Company"
+
+msgid "identity.structure.field.site"
+msgstr "Site"
+
+msgid "identity.structure.field.project"
+msgstr "Project"
+
+msgid "identity.structure.unbound"
+msgstr "Shared (all)"
+
+msgid "identity.placement.title"
+msgstr "Companies, sites & projects"
+
+msgid "identity.placement.subtitle"
+msgstr "Define operating companies and their sites and projects. Leave placement empty for shared data."
+
+msgid "identity.placement.company"
+msgstr "Company"
+
+msgid "identity.placement.site"
+msgstr "Site"
+
+msgid "identity.placement.project"
+msgstr "Project"
+
+msgid "identity.placement.companies"
+msgstr "Companies"
+
+msgid "identity.placement.sites"
+msgstr "Sites"
+
+msgid "identity.placement.projects"
+msgstr "Projects"
+
+msgid "identity.placement.add"
+msgstr "Add"
+
+msgid "identity.placement.edit"
+msgstr "Edit"
+
+msgid "identity.placement.delete"
+msgstr "Delete"
+
+msgid "identity.placement.save"
+msgstr "Save"
+
+msgid "identity.placement.saved"
+msgstr "Saved."
+
+msgid "identity.placement.deleted"
+msgstr "Deleted."
+
+msgid "identity.placement.empty_companies"
+msgstr "No companies defined."
+
+msgid "identity.placement.empty_sites"
+msgstr "No sites defined."
+
+msgid "identity.placement.empty_projects"
+msgstr "No projects defined."
+
+msgid "identity.placement.field.name"
+msgstr "Name"
+
+msgid "identity.placement.field.slug"
+msgstr "Slug"
+
+msgid "identity.placement.field.type"
+msgstr "Type"
+
+msgid "identity.placement.field.company"
+msgstr "Company"
+
+msgid "identity.placement.field.address"
+msgstr "Address"
+
+msgid "identity.placement.field.code"
+msgstr "Code"
+
+msgid "identity.placement.field.status"
+msgstr "Status"
+
+msgid "identity.placement.field.sites"
+msgstr "Sites"
+
+msgid "identity.placement.select_company"
+msgstr "Select company"
+
+msgid "identity.placement.site_type.office"
+msgstr "Office"
+
+msgid "identity.placement.site_type.plant"
+msgstr "Plant"
+
+msgid "identity.placement.site_type.warehouse"
+msgstr "Warehouse"
+
+msgid "identity.placement.site_type.field"
+msgstr "Field"
+
+msgid "identity.placement.site_type.other"
+msgstr "Other"
+
+msgid "identity.placement.project_status.planned"
+msgstr "Planned"
+
+msgid "identity.placement.project_status.active"
+msgstr "Active"
+
+msgid "identity.placement.project_status.on_hold"
+msgstr "On hold"
+
+msgid "identity.placement.project_status.done"
+msgstr "Done"
+
+msgid "identity.placement.project_status.cancelled"
+msgstr "Cancelled"
+
+msgid "identity.users.placement.company"
+msgstr "Company scope"
+
+msgid "identity.users.placement.site"
+msgstr "Site scope"
+
+msgid "identity.users.placement.project"
+msgstr "Project scope"
+
+msgid "identity.users.placement.all"
+msgstr "Organization-wide"

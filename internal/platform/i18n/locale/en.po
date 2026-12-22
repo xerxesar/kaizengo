@@ -36,3 +36,6 @@ msgstr "Apps"
 
 msgid "nav.inventory"
 msgstr "Inventory"
+
+msgid "nav.mines"
+msgstr "Mines"
