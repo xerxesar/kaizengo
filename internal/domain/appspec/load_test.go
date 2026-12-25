@@ -327,4 +327,3 @@ bindings:
 		t.Fatalf("bindings = %+v", km.Bindings)
 	}
 }
-

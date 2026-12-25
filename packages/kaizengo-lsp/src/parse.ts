@@ -48,7 +48,7 @@ export function classify(path: string): NavKind {
   if (/^views\[\d+\]\.path$/.test(path)) return "view-path";
   if (/^views\[\d+\](\.components\[\d+\])?\.model$/.test(path)) return "view-model";
   if (/^views\[\d+\]\.components\[\d+\]\.id$/.test(path)) return "screen-component";
-  if (/^views\[\d+\]\.layout(\.items\[\d+\])*\.component$/.test(path)) return "layout-component";
+  if (/^views\[\d+\](?:\.components\[\d+\])?\.(?:layout|view)(?:\..*)?\.component$/.test(path)) return "layout-component";
   if (/^views\[\d+\](\.components\[\d+\])?\.columns\[\d+\]\.field$/.test(path)) return "view-field";
   if (/^views\[\d+\](\.components\[\d+\])?\.groups\[\d+\]\.fields\[\d+\]\.field$/.test(path)) return "view-field";
   if (/^views\[\d+\](\.components\[\d+\])?\.groupBy\[\d+\]$/.test(path)) return "view-field";

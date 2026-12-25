@@ -46,6 +46,7 @@ type opEntry struct {
 var (
 	opMu         sync.RWMutex
 	opTable      = map[string]*opEntry{}
+	gqlOpAliases = map[string]*opEntry{}
 	commandHooks []func(context.Context, CommandDone)
 	specHooks    []func(*module.Host, appspec.AppSpec)
 )
@@ -71,6 +72,23 @@ func RegisterOp(app, kind, name, resource, action string, host *module.Host, fn 
 	}
 }
 
+func gqlAliasKey(host *module.Host, field string) string {
+	return fmt.Sprintf("%p\x00%s", host, strings.TrimSpace(field))
+}
+
+// RegisterGqlCommandAlias maps a GraphQL root command field to its registered
+// in-process op (e.g. minesCreateLog → mines.createLog).
+func RegisterGqlCommandAlias(host *module.Host, app, field, name string) {
+	if app == "" || field == "" || name == "" {
+		return
+	}
+	opMu.Lock()
+	defer opMu.Unlock()
+	if op := opTable[opKey(host, app, name)]; op != nil {
+		gqlOpAliases[gqlAliasKey(host, field)] = op
+	}
+}
+
 func clearAppOps(host *module.Host, app string) {
 	opMu.Lock()
 	defer opMu.Unlock()
@@ -78,6 +96,11 @@ func clearAppOps(host *module.Host, app string) {
 	for k := range opTable {
 		if strings.HasPrefix(k, prefix) {
 			delete(opTable, k)
+		}
+	}
+	for k, op := range gqlOpAliases {
+		if op.host == host && op.app == app {
+			delete(gqlOpAliases, k)
 		}
 	}
 }
@@ -126,7 +149,6 @@ func invoke(ctx context.Context, host *module.Host, ref string, call Call, args 
 	}
 	opMu.RLock()
 	op := opTable[opKey(host, app, name)]
-	hooks := append([]func(context.Context, CommandDone){}, commandHooks...)
 	opMu.RUnlock()
 	if op == nil {
 		return nil, fmt.Errorf("operation %s is not registered", ref)
@@ -139,24 +161,40 @@ func invoke(ctx context.Context, host *module.Host, ref string, call Call, args 
 	if args == nil {
 		args = map[string]any{}
 	}
-	out, err := op.fn(ctx, call.OrgID, call.UserID, args)
+	out, err := op.fn(WithActor(ctx, call.UserID), call.OrgID, call.UserID, args)
 	if err != nil {
 		return nil, err
 	}
-	if op.kind == KindCommand && !call.FromWorkflow && len(hooks) > 0 {
-		cp := map[string]any{}
-		for k, v := range args {
-			cp[k] = v
-		}
-		ev := CommandDone{
-			Host: host, OrgID: call.OrgID, UserID: call.UserID,
-			App: app, Name: name, Args: cp, Result: out,
-		}
-		for _, hook := range hooks {
-			hook(ctx, ev)
-		}
-	}
+	notifyOpDone(ctx, host, app, op, call, args, out)
 	return out, nil
+}
+
+func notifyOpDone(
+	ctx context.Context,
+	host *module.Host,
+	app string,
+	op *opEntry,
+	call Call,
+	args map[string]any,
+	out any,
+) {
+	opMu.RLock()
+	hooks := append([]func(context.Context, CommandDone){}, commandHooks...)
+	opMu.RUnlock()
+	if op.kind != KindCommand || call.FromWorkflow || len(hooks) == 0 {
+		return
+	}
+	cp := map[string]any{}
+	for k, v := range args {
+		cp[k] = v
+	}
+	ev := CommandDone{
+		Host: host, OrgID: call.OrgID, UserID: call.UserID,
+		App: app, Name: op.name, Args: cp, Result: out,
+	}
+	for _, hook := range hooks {
+		hook(ctx, ev)
+	}
 }
 
 func authorizeOp(ctx context.Context, op *opEntry, call Call) error {

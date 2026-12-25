@@ -24,32 +24,37 @@ func (v DrillingShiftType) Valid() bool {
 
 // Drilling is the generated type for mines.drilling.
 type Drilling struct {
-	ID                string            `json:"id"`
-	OrgID             string            `json:"orgId"`
-	AuthorID          string            `json:"authorId"`
-	Deleted           bool              `json:"deleted"`
-	CreatedAt         time.Time         `json:"createdAt"`
-	UpdatedAt         time.Time         `json:"updatedAt"`
-	Name              string            `json:"name"`       // readonly
-	ReportDate        string            `json:"reportDate"` // required
-	Equipment         string            `json:"equipment"`  // required
-	EquipmentCode     string            `json:"equipmentCode"`
-	ShiftType         DrillingShiftType `json:"shiftType"` // default=day, required
-	Driller           string            `json:"driller"`
-	AssistantDrillers string            `json:"assistantDrillers"`
-	LogIds            []string          `json:"logIds"`
-	LineIds           []string          `json:"lineIds"`
-	HoleCount         int               `json:"holeCount"`
-	Meters            float64           `json:"meters"`
-	SampleCount       int               `json:"sampleCount"`
-	StartTime         float64           `json:"startTime"`
-	EndTime           float64           `json:"endTime"`
-	StopIds           []string          `json:"stopIds"`
-	StopCount         int               `json:"stopCount"`
-	StopHours         float64           `json:"stopHours"`
-	StopCause         string            `json:"stopCause"`
-	Notes             string            `json:"notes"`
-	CompanyId         string            `json:"companyId"`
-	ProjectId         string            `json:"projectId"`
-	SiteId            string            `json:"siteId"`
+	ID                  string            `json:"id"`
+	OrgID               string            `json:"orgId"`
+	AuthorID            string            `json:"authorId"`
+	Deleted             bool              `json:"deleted"`
+	CreatedAt           time.Time         `json:"createdAt"`
+	UpdatedAt           time.Time         `json:"updatedAt"`
+	Name                string            `json:"name"`       // readonly
+	ReportDate          string            `json:"reportDate"` // required
+	Equipment           string            `json:"equipment"`  // required
+	EquipmentId         string            `json:"equipmentId"`
+	EquipmentCode       string            `json:"equipmentCode"`
+	ShiftType           DrillingShiftType `json:"shiftType"` // default=day, required
+	DrillerId           string            `json:"drillerId"`
+	Driller             string            `json:"driller"` // computed
+	AssistantDrillerIds []string          `json:"assistantDrillerIds"`
+	LogIds              []string          `json:"logIds"`
+	UsedLogIds          []string          `json:"usedLogIds"`
+	LineIds             []string          `json:"lineIds"`
+	BoreholeIds         []string          `json:"boreholeIds"`
+	CoveredSampleIds    []string          `json:"coveredSampleIds"`
+	HoleCount           int               `json:"holeCount"`   // computed
+	Meters              float64           `json:"meters"`      // computed
+	SampleCount         int               `json:"sampleCount"` // computed
+	StartTime           float64           `json:"startTime"`
+	EndTime             float64           `json:"endTime"`
+	StopIds             []string          `json:"stopIds"`
+	StopCount           int               `json:"stopCount"` // computed
+	StopHours           float64           `json:"stopHours"` // computed
+	StopCause           string            `json:"stopCause"` // computed
+	Notes               string            `json:"notes"`
+	CompanyId           string            `json:"companyId"`
+	ProjectId           string            `json:"projectId"`
+	SiteId              string            `json:"siteId"`
 }

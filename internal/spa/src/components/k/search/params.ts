@@ -12,6 +12,7 @@ export type KSearchParamsOptions = {
   searchInParam?: string
   domainParam?: string
   groupByParam?: string
+  orderByParam?: string
   url?: boolean
   /** Called when filters change (e.g. reset page to 1). */
   onFilterChange?: () => void
@@ -43,6 +44,7 @@ function readState(
   searchInParam: string,
   domainParam: string,
   groupByParam: string,
+  orderByParam: string,
 ): SearchState {
   const p = readSearch()
   return {
@@ -50,6 +52,7 @@ function readState(
     searchIn: parseCSV(p.get(searchInParam)),
     domain: decodeDomain(p.get(domainParam)),
     groupBy: parseCSV(p.get(groupByParam)),
+    orderBy: parseCSV(p.get(orderByParam)),
     junction: 'and',
   }
 }
@@ -60,6 +63,7 @@ function writeState(
   searchInParam: string,
   domainParam: string,
   groupByParam: string,
+  orderByParam: string,
 ) {
   const p = readSearch()
   if (state.q.trim()) p.set(qParam, state.q.trim())
@@ -75,7 +79,10 @@ function writeState(
   if (state.groupBy.length) p.set(groupByParam, state.groupBy.join(','))
   else p.delete(groupByParam)
 
-  // Changing search resets pagination.
+  if (state.orderBy.length) p.set(orderByParam, state.orderBy.join(','))
+  else p.delete(orderByParam)
+
+  // Changing search/sort resets pagination.
   p.delete('page')
   writeSearch(p)
 }
@@ -87,6 +94,7 @@ export function useKSearchParams(options?: KSearchParamsOptions): SearchState & 
   setSearchIn: (fields: string[]) => void
   setDomain: (domain: Domain) => void
   setGroupBy: (fields: string[]) => void
+  setOrderBy: (fields: string[]) => void
   setJunction: (j: 'and' | 'or') => void
   clear: () => void
   toListOpts: () => {
@@ -94,12 +102,14 @@ export function useKSearchParams(options?: KSearchParamsOptions): SearchState & 
     searchIn?: string[]
     domain?: string
     groupBy?: string[]
+    orderBy?: string[]
   }
 } {
   const qParam = options?.qParam ?? 'q'
   const searchInParam = options?.searchInParam ?? 'searchIn'
   const domainParam = options?.domainParam ?? 'domain'
   const groupByParam = options?.groupByParam ?? 'groupBy'
+  const orderByParam = options?.orderByParam ?? 'sort'
   const useUrl = options?.url !== false
 
   const [locVersion, setLocVersion] = useState(0)
@@ -118,31 +128,31 @@ export function useKSearchParams(options?: KSearchParamsOptions): SearchState & 
 
   void locVersion
   const state = useUrl
-    ? readState(qParam, searchInParam, domainParam, groupByParam)
+    ? readState(qParam, searchInParam, domainParam, groupByParam, orderByParam)
     : local
 
   const commit = useCallback(
     (next: SearchState) => {
       if (useUrl) {
-        writeState(next, qParam, searchInParam, domainParam, groupByParam)
+        writeState(next, qParam, searchInParam, domainParam, groupByParam, orderByParam)
         options?.onFilterChange?.()
       } else {
         setLocal(next)
         options?.onFilterChange?.()
       }
     },
-    [useUrl, qParam, searchInParam, domainParam, groupByParam, options],
+    [useUrl, qParam, searchInParam, domainParam, groupByParam, orderByParam, options],
   )
 
   const setState = useCallback(
     (next: Partial<SearchState> | ((prev: SearchState) => SearchState)) => {
       const prev = useUrl
-        ? readState(qParam, searchInParam, domainParam, groupByParam)
+        ? readState(qParam, searchInParam, domainParam, groupByParam, orderByParam)
         : local
       const resolved = typeof next === 'function' ? next(prev) : { ...prev, ...next }
       commit(resolved)
     },
-    [useUrl, qParam, searchInParam, domainParam, groupByParam, local, commit],
+    [useUrl, qParam, searchInParam, domainParam, groupByParam, orderByParam, local, commit],
   )
 
   return useMemo(
@@ -153,6 +163,7 @@ export function useKSearchParams(options?: KSearchParamsOptions): SearchState & 
       setSearchIn: (searchIn: string[]) => setState({ searchIn }),
       setDomain: (domain: Domain) => setState({ domain }),
       setGroupBy: (groupBy: string[]) => setState({ groupBy }),
+      setOrderBy: (orderBy: string[]) => setState({ orderBy }),
       setJunction: (junction: 'and' | 'or') => setState({ junction }),
       clear: () => commit({ ...EMPTY_SEARCH }),
       toListOpts: () => {
@@ -161,12 +172,14 @@ export function useKSearchParams(options?: KSearchParamsOptions): SearchState & 
           searchIn?: string[]
           domain?: string
           groupBy?: string[]
+          orderBy?: string[]
         } = {}
         if (state.q.trim()) opts.q = state.q.trim()
         if (state.searchIn.length) opts.searchIn = state.searchIn
         const dom = encodeDomain(state.domain)
         if (dom) opts.domain = dom
         if (state.groupBy.length) opts.groupBy = state.groupBy
+        if (state.orderBy.length) opts.orderBy = state.orderBy
         return opts
       },
     }),

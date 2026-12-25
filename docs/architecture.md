@@ -161,7 +161,7 @@ The command grammar is implemented once, on the server (`internal/runtime/shell`
 
 Values are coerced by the argument's GraphQL type (`count=3`, `done=true`, `tags=a,b` or `tags=["a","b"]`, input objects as JSON); quote values with spaces (`message="hello world"`).
 
-The **command palette** (`Alt+K`) lists catalog operations and shell commands; picking one either runs it or opens the **terminal** (`Alt+T`) pre-filled. The **native CLI** (`kaizen`) logs in with email/password, keeps the session cookie, and speaks the same `platformShell` mutation — see [CLI](cli.md).
+The **command palette** (`Alt+K`) lists apps, in-app menu pages, catalog operations, and shell commands; picking a menu page navigates to it, while picking an operation runs it or opens the **terminal** (`Alt+T`) pre-filled. The **native CLI** (`kaizen`) logs in with email/password, keeps the session cookie, and speaks the same `platformShell` mutation — see [CLI](cli.md).
 
 ## External Go apps (gRPC)
 

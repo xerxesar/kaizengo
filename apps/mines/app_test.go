@@ -34,7 +34,7 @@ func TestMinesSpec(t *testing.T) {
 	for _, want := range []string{
 		"BoreholeList", "BoreholeForm", "DrillingList", "DrillingForm",
 		"StopList", "StopForm", "SampleList", "SampleForm", "BatchList",
-		"BatchForm", "RockList", "ElementList", "SamplingTypeList",
+		"BatchForm", "RockList", "ElementList", "SamplingTypeList", "MinesMap",
 	} {
 		if _, ok := pages[want]; !ok {
 			t.Fatalf("page %q missing", want)
@@ -45,21 +45,21 @@ func TestMinesSpec(t *testing.T) {
 		t.Fatalf("menus = %+v, want exploration root", spec.Menus)
 	}
 	root := spec.Menus[0]
-	if root.ID != "exploration" || len(root.Children) != 4 {
-		t.Fatalf("exploration menu = %+v, want 4 groups", root)
+	if root.ID != "exploration" || len(root.Children) != 5 {
+		t.Fatalf("exploration menu = %+v, want 5 entries", root)
 	}
-	for i, want := range []string{"boreholes", "drilling", "samples", "coding"} {
+	for i, want := range []string{"map", "boreholes", "drilling", "samples", "coding"} {
 		if root.Children[i].ID != want {
-			t.Fatalf("menu group %d = %q, want %q", i, root.Children[i].ID, want)
+			t.Fatalf("menu entry %d = %q, want %q", i, root.Children[i].ID, want)
 		}
 	}
-	if got := len(root.Children[1].Children); got != 2 {
+	if got := len(root.Children[2].Children); got != 2 {
 		t.Fatalf("drilling menu children = %d, want 2", got)
 	}
-	if got := len(root.Children[2].Children); got != 2 {
+	if got := len(root.Children[3].Children); got != 2 {
 		t.Fatalf("samples menu children = %d, want 2", got)
 	}
-	if got := len(root.Children[3].Children); got != 9 {
+	if got := len(root.Children[4].Children); got != 9 {
 		t.Fatalf("coding menu children = %d, want 9", got)
 	}
 }

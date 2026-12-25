@@ -1,7 +1,21 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DragEvent as ReactDragEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
+import { Check, GripVertical, Minus, Plus } from 'lucide-react'
 import type { NavClick } from '@/lib/nav-click'
-import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { BulkActionBar } from '@/components/ui/bulk-action-bar'
+import { Progress } from '@/components/ui/progress'
 import { SimpleList, SimpleListItemButton } from '@/components/ui/simple-list'
 import {
   Table,
@@ -17,16 +31,24 @@ import {
   TableHeadRow,
   TableRow,
   TableScrollArea,
+  TableSkeletonRows,
   tableInteractiveRowProps,
+  type TableDensity,
 } from '@/components/ui/table'
 import type { ModelRecord } from '@/lib/model-client'
 import { resolveFieldWidget } from '@/lib/field-widgets'
 import './KStatus'
 import './KContextRecords'
-import { enumBadgeVariant, titleCase } from '@/lib/labels'
+import { enumBadgeVariant, titleCase, translateOr } from '@/lib/labels'
+import { getI18n } from '@/lib/i18n-context'
+import {
+  useTable,
+  type RowSelectionState,
+  type SortingState,
+  type Updater,
+} from '@tanstack/react-table'
 import type { Column } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { buildGroupedTableRows } from './group-by'
 import { KQueryShell } from './KQueryShell'
 import {
   useKQuery,
@@ -39,9 +61,77 @@ import {
 } from './context-menu'
 import { KContextMenu } from './KContextMenu'
 import { useKModelRowContextMenu } from './useKModelRowContextMenu'
+import { useTablePrefs } from './table-prefs'
+import { useFieldValueLabel } from './useRelationLabels'
+import {
+  buildColumnVisibility,
+  buildTableColumnDefs,
+  collectLeafRowIds,
+  flattenVisibleRows,
+  K_TABLE_FEATURES,
+  orderByToSorting,
+  selectionToRowSelection,
+  sortingToOrderBy,
+} from './table-model'
+import { KCollectionSettings } from './KCollectionSettings'
+import { exportTableRows } from './table-export'
+import { recordIdOf, useScreenRecordOptional } from './k-screen-record'
+import { fieldRelation } from './relation'
 
 export type KTablePaginationConfig = KQueryPaginationConfig
 export type KTableSearchConfig = KQuerySearchConfig
+
+export type KTableSelection<T> = {
+  selected: Set<string>
+  onChange: (next: Set<string>) => void
+  selectRowLabel?: string
+  selectAllLabel?: string
+}
+
+export type KTableViewPrefs = {
+  hidden?: Set<string>
+  widths?: Record<string, number>
+  density?: TableDensity
+  onColumnWidthChange?: (columnKey: string, widthPx: number | null) => void
+}
+
+export type KTableEditorContext<T> = {
+  row: T
+  rowKey: string
+  column: Column<T>
+  value: unknown
+  disabled: boolean
+  onCommit: (value: unknown) => void
+  onBlur: () => void
+}
+
+export type KTableViewAddRow = {
+  label: string
+  position?: 'start' | 'end'
+  /** Called on the add-row button and on Enter in the last row's cell. */
+  onClick: (columnKey?: string) => void
+}
+
+export type KTableViewEdit<T> = {
+  /** Override the value shown in a cell editor (e.g. local edits before save). */
+  valueOf?: (row: T, column: Column<T>) => unknown
+  /** Render the inline editor for a cell. */
+  editor: (context: KTableEditorContext<T>) => ReactNode
+  onCellChange?: (row: T, column: Column<T>, value: unknown) => void
+  onCellBlur?: (row: T, column: Column<T>) => void
+  isRowDisabled?: (row: T) => boolean
+  rowError?: (row: T) => string | undefined
+  cellClassName?: (row: T, column: Column<T>) => string | undefined
+  addRow?: KTableViewAddRow
+  loading?: boolean
+}
+
+export type KTableViewReorder<T> = {
+  /** Called when a row is dropped before/after another row, or moved via keyboard. */
+  onReorder: (sourceKey: string, targetKey: string, position: 'before' | 'after') => void
+  canDrag?: (row: T) => boolean
+  label?: string
+}
 
 export type KTableViewProps<T extends Record<string, unknown> = ModelRecord> = {
   columns: Column<T>[]
@@ -50,6 +140,7 @@ export type KTableViewProps<T extends Record<string, unknown> = ModelRecord> = {
   fieldLabel?: (field: string) => string
   emptyMessage?: string
   actions?: (row: T) => ReactNode
+  actionsHeader?: string
   keyField?: string
   keyOf?: (row: T) => string
   onRowClick?: (row: T, event?: NavClick) => void
@@ -58,236 +149,889 @@ export type KTableViewProps<T extends Record<string, unknown> = ModelRecord> = {
   className?: string
   type?: 'full' | 'compact' | 'simple'
   rowContextMenuItems?: (row: T) => KContextMenuItem[]
+  sortable?: boolean
+  orderBy?: string[]
+  onOrderByChange?: (orderBy: string[]) => void
+  prefs?: KTableViewPrefs
+  selection?: KTableSelection<T>
+  relationLabelOf?: (column: Column<T>, value: unknown) => string | null
+  fieldValueLabel?: (field: string, value: string) => string
+  resizeLabel?: string
+  /** Inline editing configuration (editable cells, row errors, inline add row). */
+  edit?: KTableViewEdit<T>
+  /** Row drag-and-drop reordering (e.g. sequence fields). */
+  reorder?: KTableViewReorder<T>
 }
 
 export type { KContextMenuOptions, KContextMenuItem }
 
-function compactColumn(col: { type?: string; key: string }): boolean {
-  const kind = (col.type ?? '').toLowerCase()
-  if (
-    ['date', 'time', 'bool', 'boolean', 'int', 'float', 'number', 'enum', 'selection', 'monetary'].some(
-      (token) => kind.includes(token),
-    )
-  ) {
-    return true
-  }
-  const key = String(col.key).toLowerCase()
+const EMPTY_SELECTED = new Set<string>()
+const NUMERIC_TYPES = new Set(['int', 'number', 'float', 'decimal', 'monetary'])
+const RELATION_TYPES = new Set(['many2one', 'many2many', 'one2many', 'fk', 'relation'])
+const EDITABLE_CONTROL_SELECTOR =
+  'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled])'
+
+function hasCellControl(cell: HTMLElement): boolean {
+  return Boolean(cell.querySelector(EDITABLE_CONTROL_SELECTOR))
+}
+
+function focusCellControl(cell: HTMLElement): boolean {
+  const control = cell.querySelector<HTMLElement>(EDITABLE_CONTROL_SELECTOR)
+  if (!control) return false
+  control.focus()
+  return true
+}
+
+type CellKind = 'numeric' | 'bool' | 'date' | 'datetime' | 'time' | 'code' | 'relation' | 'enum' | 'text'
+
+function cellKind(column: Column<Record<string, unknown>>): CellKind {
+  const type = (column.type ?? '').toLowerCase()
+  if (NUMERIC_TYPES.has(type)) return 'numeric'
+  if (type === 'bool' || type === 'boolean') return 'bool'
+  if (type === 'date') return 'date'
+  if (type === 'datetime' || type === 'timestamp') return 'datetime'
+  if (type === 'time') return 'time'
+  if (type === 'code') return 'code'
+  if (type === 'enum') return 'enum'
+  if (RELATION_TYPES.has(type) || column.widget === 'relation') return 'relation'
+  if (fieldRelation(column.key, column.relation)) return 'relation'
+  return 'text'
+}
+
+function isCompactColumn(column: Column<Record<string, unknown>>): boolean {
+  const kind = cellKind(column)
+  if (kind !== 'text') return true
+  const key = String(column.key).toLowerCase()
   return key.endsWith('_at') || key.endsWith('_date') || key === 'kind'
 }
 
-/** Kaizen table: field widgets, grouping, context menus — uses `@/components/ui/table`. */
+function alignOf(column: Column<Record<string, unknown>>): 'left' | 'center' | 'right' {
+  if (column.align) return column.align
+  return cellKind(column) === 'numeric' ? 'right' : 'left'
+}
+
+function formatNumeric(value: unknown): string {
+  if (value == null || value === '') return ''
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return new Intl.NumberFormat(undefined, {
+      maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    }).format(value)
+  }
+  const numeric = Number(value)
+  if (String(value).trim() !== '' && Number.isFinite(numeric)) {
+    return new Intl.NumberFormat(undefined, {
+      maximumFractionDigits: Number.isInteger(numeric) ? 0 : 2,
+    }).format(numeric)
+  }
+  return String(value)
+}
+
+function isTruthyBool(value: unknown): boolean {
+  return value === true || value === 'true' || value === 1 || value === '1'
+}
+
+function widthStyle(
+  column: Column<Record<string, unknown>>,
+  widths?: Record<string, number>,
+): CSSProperties | undefined {
+  const saved = widths?.[column.key]
+  if (saved) return { width: `${saved}px`, minWidth: `${saved}px`, maxWidth: `${saved}px` }
+  return column.width ? { width: column.width } : undefined
+}
+
+/** Kaizen table: TanStack-powered sorting, grouping, selection, context menus. */
 export function KTableView<T extends Record<string, unknown>>(props: KTableViewProps<T>) {
-  const groupBy = props.groupBy?.filter(Boolean) ?? []
+  const i18n = getI18n()
+  const tr = (key: string, fallback: string) => translateOr(i18n.t, [key], fallback)
+  const groupKey = (props.groupBy ?? []).filter(Boolean).join('\u0000')
+  const groupBy = useMemo(() => (groupKey ? groupKey.split('\u0000') : []), [groupKey])
   const labelOf = props.fieldLabel ?? ((field: string) => field)
-  const density = props.type === 'compact' ? 'compact' : 'default'
+  const density: TableDensity =
+    props.prefs?.density ?? (props.type === 'compact' ? 'compact' : 'default')
+  const [localOrderBy, setLocalOrderBy] = useState<string[]>([])
+  const activeOrderBy = props.orderBy ?? localOrderBy
+  const sortingState = useMemo(() => orderByToSorting(activeOrderBy), [activeOrderBy])
+  const manualSorting = props.orderBy != null || props.onOrderByChange != null
+  const sortable = Boolean(props.sortable) && props.type !== 'simple'
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
+  const [activeRowIndex, setActiveRowIndex] = useState(-1)
+  const [draggingRowKey, setDraggingRowKey] = useState<string | null>(null)
+  const [dropTarget, setDropTarget] = useState<{
+    key: string
+    position: 'before' | 'after'
+  } | null>(null)
+  const gridRef = useRef<HTMLDivElement>(null)
+  const lastSelectedKeyRef = useRef<string | null>(null)
+  const draggingRowKeyRef = useRef<string | null>(null)
 
   function rowKey(row: T, index: number): string {
     return props.keyOf?.(row) ?? String(row[props.keyField ?? 'id'] ?? index)
   }
 
-  const groupedRows = useMemo(
-    () => buildGroupedTableRows(props.rows, groupBy, labelOf, rowKey),
-    [props.rows, groupBy, labelOf, props.keyField, props.keyOf],
+  const hidden = props.prefs?.hidden
+  const columnDefs = useMemo(
+    () => buildTableColumnDefs(props.columns, groupBy, sortable),
+    [props.columns, groupBy, sortable],
   )
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
+  const columnVisibility = useMemo(
+    () => buildColumnVisibility(props.columns, hidden, groupBy),
+    [props.columns, hidden, groupBy],
+  )
+  const selection = props.selection
+  const selectedSet = selection?.selected ?? EMPTY_SELECTED
+  const rowSelectionState = useMemo(() => selectionToRowSelection(selectedSet), [selectedSet])
+
+  function handleSortingChange(updater: Updater<SortingState>) {
+    const next = typeof updater === 'function' ? updater(sortingState) : updater
+    const orderBy = sortingToOrderBy(next)
+    if (props.onOrderByChange) props.onOrderByChange(orderBy)
+    else if (props.orderBy == null) setLocalOrderBy(orderBy)
+  }
+
+  function handleRowSelectionChange(updater: Updater<RowSelectionState>) {
+    if (!selection) return
+    const next = typeof updater === 'function' ? updater(rowSelectionState) : updater
+    selection.onChange(new Set(Object.keys(next).filter((key) => next[key])))
+  }
+
+  const table = useTable({
+    features: K_TABLE_FEATURES,
+    data: props.rows,
+    columns: columnDefs,
+    state: {
+      sorting: sortingState,
+      rowSelection: rowSelectionState,
+      columnVisibility,
+      grouping: groupBy,
+    },
+    onSortingChange: handleSortingChange,
+    onRowSelectionChange: handleRowSelectionChange,
+    manualSorting,
+    groupedColumnMode: false,
+    enableMultiSort: true,
+    enableSortingRemoval: true,
+    enableMultiRemove: true,
+    sortDescFirst: false,
+    enableRowSelection: Boolean(selection),
+    getRowId: (row, index) => rowKey(row, index),
+  })
+
+  if (!props.rows.length && !props.edit) {
+    return (
+      <TableEmptyState
+        className={props.className}
+        title={props.emptyMessage ?? tr('k.table.empty', 'No records found')}
+        hint={tr('k.table.empty_hint', 'Try another search or clear filters.')}
+      />
+    )
+  }
 
   function toggleGroup(key: string) {
-    setCollapsed((prev) => {
-      const next = new Set(prev)
+    setCollapsed((previous) => {
+      const next = new Set(previous)
       if (next.has(key)) next.delete(key)
       else next.add(key)
       return next
     })
   }
 
-  const visibleRows = useMemo(() => {
-    const stack: { key: string; level: number }[] = []
-    const out: typeof groupedRows = []
-    for (const entry of groupedRows) {
-      while (stack.length && stack[stack.length - 1].level >= entry.level) stack.pop()
-      const hidden = stack.some((frame) => collapsed.has(frame.key))
-      if (entry.kind === 'header') stack.push({ key: entry.key, level: entry.level })
-      if (!hidden) out.push(entry)
-    }
-    return out
-  }, [groupedRows, collapsed])
+  const columnByKey = new Map(props.columns.map((column) => [column.key, column]))
+  const visibleColumns = table
+    .getVisibleLeafColumns()
+    .map((column) => columnByKey.get(column.id))
+    .filter((column): column is Column<T> => column != null)
+  const allRowKeys = collectLeafRowIds(table.getSortedRowModel().rows)
+  const allSelected = Boolean(selection) && table.getIsAllRowsSelected()
+  const someSelected = Boolean(selection) && table.getIsSomeRowsSelected()
+  const tableRows = flattenVisibleRows(table.getRowModel().rows, collapsed)
+  const leafRows = tableRows.filter((row) => !row.getIsGrouped())
+  const visibleDataRows = leafRows.map((row) => row.original)
+  const visibleDataKeys = leafRows.map((row) => row.id)
+  const rowIndexByKey = new Map(visibleDataKeys.map((key, index) => [key, index]))
 
-  if (!props.rows.length) {
-    return (
-      <TableEmptyState
-        className={props.className}
-        title={props.emptyMessage ?? 'No records found'}
-        hint="Try another search or clear filters."
-      />
+  function toggleRowSelection(key: string, additive = false) {
+    if (!selection) return
+    const next = new Set(selection.selected)
+    if (additive && lastSelectedKeyRef.current) {
+      const from = allRowKeys.indexOf(lastSelectedKeyRef.current)
+      const to = allRowKeys.indexOf(key)
+      if (from >= 0 && to >= 0) {
+        const [start, end] = from < to ? [from, to] : [to, from]
+        const shouldSelect = !next.has(key)
+        for (let i = start; i <= end; i += 1) {
+          if (shouldSelect) next.add(allRowKeys[i])
+          else next.delete(allRowKeys[i])
+        }
+        lastSelectedKeyRef.current = key
+        selection.onChange(next)
+        return
+      }
+    }
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    lastSelectedKeyRef.current = key
+    selection.onChange(next)
+  }
+
+  function toggleAllSelection() {
+    if (!selection) return
+    table.toggleAllRowsSelected()
+  }
+
+  function focusRow(index: number) {
+    const rows = gridRef.current?.querySelectorAll<HTMLElement>('tbody tr[data-row-index]')
+    const target = rows?.[index]
+    if (!target) return
+    target.focus()
+    setActiveRowIndex(index)
+  }
+
+  function handleGridKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const target = e.target as HTMLElement
+    if (target.closest('input, textarea, select, [contenteditable="true"]')) return
+    const interactive = target.closest('button, a')
+    if (interactive && target !== gridRef.current) return
+
+    const count = visibleDataRows.length
+    if (!count) return
+    const current = activeRowIndex >= 0 && activeRowIndex < count ? activeRowIndex : -1
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && selection) {
+      e.preventDefault()
+      toggleAllSelection()
+      return
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      focusRow(current < 0 ? 0 : Math.min(count - 1, current + 1))
+      return
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      focusRow(current < 0 ? count - 1 : Math.max(0, current - 1))
+      return
+    }
+    if (e.key === 'Home') {
+      e.preventDefault()
+      focusRow(0)
+      return
+    }
+    if (e.key === 'End') {
+      e.preventDefault()
+      focusRow(count - 1)
+      return
+    }
+    if (e.key === 'Escape' && selection && selection.selected.size > 0) {
+      e.preventDefault()
+      table.resetRowSelection(true)
+      return
+    }
+    if (e.key === ' ' && selection) {
+      if (current < 0) return
+      e.preventDefault()
+      toggleRowSelection(visibleDataKeys[current], e.shiftKey)
+      return
+    }
+    if (e.key === 'Enter' && current >= 0 && props.onRowClick) {
+      e.preventDefault()
+      const navEvent: NavClick = {
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        shiftKey: e.shiftKey,
+        altKey: e.altKey,
+        preventDefault: () => e.preventDefault(),
+      }
+      props.onRowClick(visibleDataRows[current], navEvent)
+    }
+  }
+
+  function editableCells(): HTMLElement[] {
+    return Array.from(
+      gridRef.current?.querySelectorAll<HTMLElement>('[data-table-cell]') ?? [],
+    ).filter(hasCellControl)
+  }
+
+  function columnEditableCells(columnKey: string): HTMLElement[] {
+    return Array.from(
+      gridRef.current?.querySelectorAll<HTMLElement>(
+        `[data-table-cell][data-col-key="${CSS.escape(columnKey)}"]`,
+      ) ?? [],
+    ).filter(hasCellControl)
+  }
+
+  function handleEditKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const editConfig = props.edit
+    if (!editConfig) return
+    const target = e.target as HTMLElement
+    if (target.closest('[role="combobox"]')) return
+    const cell = target.closest<HTMLElement>('[data-table-cell]')
+    if (!cell) return
+    const columnKey = cell.getAttribute('data-col-key') ?? ''
+    if (!columnKey) return
+
+    if (e.key === 'Tab') {
+      if (e.altKey || e.ctrlKey || e.metaKey) return
+      const cells = editableCells()
+      const currentIndex = cells.indexOf(cell)
+      if (currentIndex < 0) return
+      const nextCell = cells[currentIndex + (e.shiftKey ? -1 : 1)]
+      if (!nextCell) return
+      e.preventDefault()
+      e.stopPropagation()
+      focusCellControl(nextCell)
+      return
+    }
+
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      if (e.altKey || e.ctrlKey || e.metaKey) return
+      const cells = columnEditableCells(columnKey)
+      const currentIndex = cells.indexOf(cell)
+      if (currentIndex < 0) return
+      e.preventDefault()
+      e.stopPropagation()
+      const nextCell = cells[currentIndex + (e.key === 'ArrowDown' ? 1 : -1)]
+      if (nextCell) focusCellControl(nextCell)
+      return
+    }
+
+    if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) {
+      return
+    }
+    e.preventDefault()
+    e.stopPropagation()
+    const cells = columnEditableCells(columnKey)
+    const currentIndex = cells.indexOf(cell)
+    const nextCell = currentIndex >= 0 ? cells[currentIndex + 1] : undefined
+    if (nextCell && focusCellControl(nextCell)) return
+    if (!editConfig.addRow) return
+    target.blur()
+    editConfig.addRow.onClick(columnKey)
+  }
+
+  function dragRowStart(event: ReactDragEvent<HTMLSpanElement>, rowKey: string) {
+    if (!props.reorder) return
+    event.stopPropagation()
+    draggingRowKeyRef.current = rowKey
+    setDraggingRowKey(rowKey)
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', rowKey)
+  }
+
+  function dragRowEnd() {
+    draggingRowKeyRef.current = null
+    setDraggingRowKey(null)
+    setDropTarget(null)
+  }
+
+  function rowDropPosition(event: ReactDragEvent<HTMLTableRowElement>): 'before' | 'after' {
+    const rect = event.currentTarget.getBoundingClientRect()
+    return event.clientY < rect.top + rect.height / 2 ? 'before' : 'after'
+  }
+
+  function dragRowOver(event: ReactDragEvent<HTMLTableRowElement>, rowKey: string) {
+    const source = draggingRowKeyRef.current
+    if (!props.reorder || !source || source === rowKey) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'move'
+    const position = rowDropPosition(event)
+    setDropTarget((previous) =>
+      previous?.key === rowKey && previous.position === position
+        ? previous
+        : { key: rowKey, position },
     )
   }
 
-  function cellText(row: T, col: Column<T>): string {
-    if (col.render) return col.render(row)
-    const val = row[col.key]
-    return val == null ? '' : String(val)
+  function dropRow(event: ReactDragEvent<HTMLTableRowElement>, rowKey: string) {
+    const reorder = props.reorder
+    const source = draggingRowKeyRef.current ?? event.dataTransfer.getData('text/plain')
+    if (!reorder || !source) return
+    event.preventDefault()
+    const position = rowDropPosition(event)
+    dragRowEnd()
+    if (source !== rowKey) reorder.onReorder(source, rowKey, position)
   }
 
-  function renderTableCell(row: T, col: Column<T>): ReactNode {
-    const Widget = resolveFieldWidget(col.widget)
+  function handleReorderKeyDown(event: KeyboardEvent<HTMLSpanElement>, rowKey: string) {
+    const reorder = props.reorder
+    if (!reorder || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
+    event.preventDefault()
+    event.stopPropagation()
+    const index = visibleDataKeys.indexOf(rowKey)
+    if (index < 0) return
+    const nextKey = visibleDataKeys[index + (event.key === 'ArrowDown' ? 1 : -1)]
+    if (!nextKey) return
+    reorder.onReorder(rowKey, nextKey, event.key === 'ArrowDown' ? 'after' : 'before')
+  }
+
+  function cellText(row: T, column: Column<T>): string {
+    if (column.render) return column.render(row)
+    const value = row[column.key]
+    return value == null ? '' : String(value)
+  }
+
+  function renderTableCell(row: T, column: Column<T>): ReactNode {
+    const Widget = resolveFieldWidget(column.widget)
     if (Widget) {
       return (
         <Widget
-          value={row[col.key]}
+          value={row[column.key]}
           record={row}
-          field={{ key: col.key, label: col.label, type: col.type, values: col.values }}
+          field={{
+            key: column.key,
+            label: column.label,
+            type: column.type,
+            values: column.values,
+          }}
           surface="collection"
           readOnly
         />
       )
     }
-    if (col.cell) return col.cell(row)
-    const kind = (col.type ?? '').toLowerCase()
+    if (column.cell) return column.cell(row)
+    const kind = cellKind(column as Column<Record<string, unknown>>)
+    const raw = row[column.key]
     if (kind === 'enum') {
-      const raw = row[col.key]
       if (raw == null || raw === '') return ''
       const text = titleCase(String(raw))
       return <Badge variant={enumBadgeVariant(String(raw))}>{text}</Badge>
     }
-    return cellText(row, col)
+    if (kind === 'bool') {
+      if (raw == null) return <span className="text-[var(--kg-text-muted)]">—</span>
+      const truthy = isTruthyBool(raw)
+      const label = truthy ? tr('k.table.yes', 'Yes') : tr('k.table.no', 'No')
+      return (
+        <span
+          className="inline-flex items-center"
+          title={label}
+          aria-label={label}
+          role="img"
+        >
+          {truthy ? (
+            <Check className="h-4 w-4 text-[var(--kg-success)]" aria-hidden />
+          ) : (
+            <Minus className="h-4 w-4 text-[var(--kg-text-muted)]" aria-hidden />
+          )}
+        </span>
+      )
+    }
+    if (kind === 'relation') {
+      const relationText = props.relationLabelOf?.(column, raw)
+      if (relationText != null) {
+        if (!relationText) return ''
+        return <span className="truncate">{relationText}</span>
+      }
+    }
+    if (kind === 'code') {
+      const text = cellText(row, column)
+      if (!text) return ''
+      return <span className="font-mono text-xs text-[var(--kg-text)]">{text}</span>
+    }
+    if (kind === 'numeric') {
+      const source = raw !== undefined && raw !== null ? raw : cellText(row, column)
+      return <span className="tabular-nums">{formatNumeric(source)}</span>
+    }
+    if (kind === 'date' || kind === 'datetime' || kind === 'time') {
+      const text = cellText(row, column)
+      if (!text) return ''
+      return <span title={raw == null ? undefined : String(raw)}>{text}</span>
+    }
+    return cellText(row, column)
   }
 
-  const colSpan = props.columns.length + (props.actions ? 1 : 0)
-
   if (props.type === 'simple') {
-    const [title, ...meta] = props.columns
+    const [title, ...meta] = visibleColumns
+    const simpleRows = table.getCoreRowModel().rows
     return (
-      <SimpleList className={props.className}>
-        {props.rows.map((row, index) => {
-          const key = rowKey(row, index)
-          const selected = props.selectedRowKey === key
-          const menuItems = props.rowContextMenuItems?.(row) ?? []
-          const rowButton = (
-            <SimpleListItemButton
-              selected={selected}
-              interactive={Boolean(props.onRowClick)}
-              className={props.rowClassName?.(row)}
-              onClick={(e) => props.onRowClick?.(row, e)}
-              onAuxClick={(e) => props.onRowClick?.(row, e)}
-            >
-              {title ? (
-                <span className="truncate text-sm font-medium text-[var(--kg-text)]">
-                  {renderTableCell(row, title)}
-                </span>
-              ) : null}
-              {meta.length ? (
-                <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--kg-text-muted)]">
-                  {meta.map((col) => (
-                    <span key={col.key} className="truncate">
-                      {renderTableCell(row, col)}
-                    </span>
-                  ))}
-                </span>
-              ) : null}
-            </SimpleListItemButton>
-          )
-          return (
-            <li key={key}>
-              <KContextMenu items={menuItems}>{rowButton}</KContextMenu>
-            </li>
-          )
-        })}
-      </SimpleList>
+      <div ref={gridRef} className="min-w-0">
+        <SimpleList className={props.className}>
+          {simpleRows.map((tableRow, index) => {
+            const row = tableRow.original
+            const key = tableRow.id
+            const selectedRow = props.selectedRowKey === key
+            const checked = tableRow.getIsSelected()
+            const menuItems = props.rowContextMenuItems?.(row) ?? []
+            const rowButton = (
+              <SimpleListItemButton
+                selected={selectedRow}
+                interactive={Boolean(props.onRowClick)}
+                className={props.rowClassName?.(row)}
+                onClick={(e) => {
+                  setActiveRowIndex(index)
+                  props.onRowClick?.(row, e)
+                }}
+                onAuxClick={(e) => props.onRowClick?.(row, e)}
+              >
+                {title ? (
+                  <span className="truncate text-sm font-medium text-[var(--kg-text)]">
+                    {renderTableCell(row, title)}
+                  </span>
+                ) : null}
+                {meta.length ? (
+                  <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--kg-text-muted)]">
+                    {meta.map((column) => (
+                      <span key={column.key} className="truncate">
+                        {renderTableCell(row, column)}
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
+              </SimpleListItemButton>
+            )
+            return (
+              <li key={key} className="flex items-center gap-2">
+                {selection ? (
+                  <Checkbox
+                    checked={checked}
+                    onCheckedChange={(next) => {
+                      if (next === true && !checked) toggleRowSelection(key)
+                      else if (next === false && checked) toggleRowSelection(key)
+                    }}
+                    aria-label={selection.selectRowLabel ?? tr('k.table.select_row', 'Select row')}
+                    className="ms-3"
+                  />
+                ) : null}
+                <div className="min-w-0 flex-1">
+                  <KContextMenu items={menuItems}>{rowButton}</KContextMenu>
+                </div>
+              </li>
+            )
+          })}
+        </SimpleList>
+      </div>
+    )
+  }
+
+  const colSpan =
+    visibleColumns.length +
+    (props.actions ? 1 : 0) +
+    (selection ? 1 : 0) +
+    (props.reorder ? 1 : 0)
+  const sortCount = sortingState.length
+  const edit = props.edit
+  const addRowPosition = edit?.addRow?.position ?? 'end'
+  const reorder = props.reorder
+  const reorderLabel =
+    reorder?.label ?? tr('k.table.reorder_row', 'Drag to reorder row')
+
+  function groupValueLabel(field: string, value: string): string {
+    const formatted = props.fieldValueLabel?.(field, value)
+    if (formatted != null && formatted !== '') return formatted
+    return value || tr('k.table.empty_value', '(empty)')
+  }
+
+  function groupLeafCount(row: (typeof tableRows)[number]): number {
+    return row.getLeafRows().filter((leaf) => !leaf.getIsGrouped()).length
+  }
+
+  function renderAddRow() {
+    const addRow = edit?.addRow
+    if (!addRow) return null
+    return (
+      <TableRow
+        className={cn(
+          'hover:bg-[var(--kg-surface-hover)]/60',
+          addRowPosition === 'end'
+            ? 'border-t border-dashed border-[var(--kg-border)]'
+            : 'border-b border-dashed border-[var(--kg-border)]',
+        )}
+      >
+        <TableCell colSpan={colSpan} className="p-0.5 align-middle">
+          <button
+            type="button"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[var(--kg-radius-sm)] px-2 text-sm text-[var(--kg-primary)] hover:bg-[var(--kg-surface-hover)]"
+            aria-label={addRow.label}
+            onClick={() => addRow.onClick()}
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="text-[var(--kg-text-muted)]">{addRow.label}</span>
+          </button>
+        </TableCell>
+      </TableRow>
     )
   }
 
   return (
-    <TableContainer className={props.className}>
-      <TableScrollArea>
-        <Table>
-          <TableHeader>
-            <TableHeadRow>
-              {props.columns.map((col) => (
-                <TableHead
-                  key={col.key}
-                  sticky
-                  density={density}
-                  style={{ width: col.width, textAlign: col.align ?? 'left' }}
-                >
-                  {col.label}
-                </TableHead>
-              ))}
-              {props.actions ? <TableActionsHead density={density} /> : null}
-            </TableHeadRow>
-          </TableHeader>
-          <TableBody>
-            {visibleRows.map((entry) => {
-              if (entry.kind === 'header') {
-                return (
-                  <TableGroupHeaderRow
-                    key={entry.key}
-                    colSpan={colSpan}
-                    level={entry.level}
-                    fieldLabel={entry.fieldLabel}
-                    value={entry.value}
-                    count={entry.count}
-                    open={!collapsed.has(entry.key)}
-                    onToggle={() => toggleGroup(entry.key)}
-                  />
-                )
-              }
-              const row = entry.data
-              const key = entry.key
-              const selected = Boolean(props.selectedRowKey && props.selectedRowKey === key)
-              const menuItems = props.rowContextMenuItems?.(row) ?? []
-              const dataRow = (
-                <TableRow
-                  selected={selected}
-                  className={props.rowClassName?.(row)}
-                  {...(props.onRowClick
-                    ? tableInteractiveRowProps((e) => props.onRowClick?.(row, e))
-                    : {})}
-                >
-                  {props.columns.map((col, colIndex) => (
-                    <TableCell
-                      key={col.key}
+    <div
+      ref={gridRef}
+      tabIndex={0}
+      role="group"
+      aria-label={tr('k.table.grid', 'Records table')}
+      className="min-w-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--kg-primary)]"
+      onKeyDownCapture={handleEditKeyDown}
+      onKeyDown={handleGridKeyDown}
+    >
+      <TableContainer className={props.className}>
+        <TableScrollArea>
+          <Table>
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableHeadRow key={headerGroup.id}>
+                  {reorder ? (
+                    <TableHead
                       density={density}
-                      emphasize={colIndex === 0}
-                      mono={col.mono}
-                      truncate={false}
-                      className={cn(
-                        !compactColumn(col) && 'max-w-[20rem]',
-                        compactColumn(col) && 'whitespace-nowrap tabular-nums',
-                      )}
-                      style={{
-                        textAlign: col.align ?? 'left',
-                        paddingLeft: colIndex === 0 ? 12 + entry.level * 28 : undefined,
-                      }}
-                    >
-                      {compactColumn(col) ? (
-                        renderTableCell(row, col)
-                      ) : (
-                        <span className="block truncate" title={cellText(row, col)}>
-                          {renderTableCell(row, col)}
-                        </span>
-                      )}
-                    </TableCell>
-                  ))}
-                  {props.actions ? (
-                    <TableActionsCell onClick={(e) => e.stopPropagation()}>
-                      {props.actions(row)}
-                    </TableActionsCell>
+                      sticky
+                      className="w-8 px-2"
+                      resizable={false}
+                      aria-label={reorderLabel}
+                    />
                   ) : null}
+                  {selection ? (
+                    <TableHead
+                      density={density}
+                      sticky
+                      className="w-10 px-3"
+                      resizable={false}
+                    >
+                      <Checkbox
+                        checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                        onCheckedChange={() => toggleAllSelection()}
+                        aria-label={
+                          selection.selectAllLabel ??
+                          tr('k.table.select_all', 'Select all rows on this page')
+                        }
+                      />
+                    </TableHead>
+                  ) : null}
+                  {headerGroup.headers.map((header) => {
+                    if (header.isPlaceholder) return null
+                    const column = columnByKey.get(header.column.id)
+                    if (!column) return null
+                    const typed = column as Column<Record<string, unknown>>
+                    const sortDirection = header.column.getIsSorted()
+                    const sortIndex = header.column.getSortIndex()
+                    const canSort = sortable && header.column.getCanSort()
+                    return (
+                      <TableHead
+                        key={header.id}
+                        sticky
+                        density={density}
+                        style={{
+                          ...widthStyle(typed, props.prefs?.widths),
+                          textAlign: alignOf(typed),
+                        }}
+                        sortable={canSort}
+                        sortDirection={sortDirection || undefined}
+                        sortIndex={sortCount > 1 && sortIndex >= 0 ? sortIndex : -1}
+                        onSort={
+                          canSort
+                            ? (options) =>
+                                header.column.toggleSorting(undefined, options.additive)
+                            : undefined
+                        }
+                        resizable={Boolean(props.prefs?.onColumnWidthChange)}
+                        onResize={(width) => props.prefs?.onColumnWidthChange?.(column.key, width)}
+                        onResetWidth={() => props.prefs?.onColumnWidthChange?.(column.key, null)}
+                        resizeLabel={
+                          props.resizeLabel ?? tr('k.table.resize_column', 'Resize column')
+                        }
+                      >
+                        {column.label}
+                      </TableHead>
+                    )
+                  })}
+                  {props.actions ? (
+                    <TableActionsHead density={density}>
+                      {props.actionsHeader ?? tr('k.table.actions', 'Actions')}
+                    </TableActionsHead>
+                  ) : null}
+                </TableHeadRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {edit?.loading && !tableRows.length ? (
+                <TableRow>
+                  <TableCell colSpan={colSpan}>
+                    <div className="flex justify-center py-6">
+                      <Progress indeterminate className="w-40 max-w-full" />
+                    </div>
+                  </TableCell>
                 </TableRow>
-              )
-              return (
-                <KContextMenu key={entry.key} items={menuItems}>
-                  {dataRow}
-                </KContextMenu>
-              )
-            })}
-          </TableBody>
-        </Table>
-      </TableScrollArea>
-    </TableContainer>
+              ) : null}
+              {addRowPosition === 'start' ? renderAddRow() : null}
+              {tableRows.map((tableRow) => {
+                if (tableRow.getIsGrouped()) {
+                  const field = tableRow.groupingColumnId ?? ''
+                  const rawValue =
+                    tableRow.groupingValue == null ? '' : String(tableRow.groupingValue)
+                  return (
+                    <TableGroupHeaderRow
+                      key={tableRow.id}
+                      colSpan={colSpan}
+                      level={tableRow.depth}
+                      fieldLabel={labelOf(field)}
+                      value={groupValueLabel(field, rawValue)}
+                      count={groupLeafCount(tableRow)}
+                      open={!collapsed.has(tableRow.id)}
+                      onToggle={() => toggleGroup(tableRow.id)}
+                    />
+                  )
+                }
+                const row = tableRow.original
+                const key = tableRow.id
+                const selected = Boolean(props.selectedRowKey && props.selectedRowKey === key)
+                const checked = tableRow.getIsSelected()
+                const menuItems = props.rowContextMenuItems?.(row) ?? []
+                const dataIndex = rowIndexByKey.get(key) ?? -1
+                const active = dataIndex >= 0 && activeRowIndex === dataIndex
+                const dropPosition = dropTarget?.key === key ? dropTarget.position : null
+                const dataRow = (
+                  <TableRow
+                    selected={selected}
+                    tabIndex={-1}
+                    data-row-index={dataIndex >= 0 ? dataIndex : undefined}
+                    data-row-key={key}
+                    onFocus={() => {
+                      if (dataIndex >= 0) setActiveRowIndex(dataIndex)
+                    }}
+                    className={cn(
+                      props.rowClassName?.(row),
+                      active && !selected && 'bg-[var(--kg-surface-hover)]',
+                      draggingRowKey === key && 'opacity-50',
+                      dropPosition === 'before' &&
+                        'border-t-2 border-[var(--kg-primary)]',
+                      dropPosition === 'after' &&
+                        'border-b-2 border-[var(--kg-primary)]',
+                      'outline-none',
+                    )}
+                    {...(reorder
+                      ? {
+                          onDragOver: (event: ReactDragEvent<HTMLTableRowElement>) =>
+                            dragRowOver(event, key),
+                          onDrop: (event: ReactDragEvent<HTMLTableRowElement>) =>
+                            dropRow(event, key),
+                        }
+                      : {})}
+                    {...(props.onRowClick
+                      ? tableInteractiveRowProps((e) => props.onRowClick?.(row, e))
+                      : {})}
+                  >
+                    {reorder ? (
+                      <TableCell density={density} className="w-8 px-2 align-middle">
+                        {reorder.canDrag?.(row) === false ? null : (
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            draggable
+                            aria-label={reorderLabel}
+                            title={reorderLabel}
+                            className="inline-flex cursor-grab touch-none items-center justify-center rounded p-0.5 text-[var(--kg-text-muted)] hover:bg-[var(--kg-surface-hover)] hover:text-[var(--kg-text)] active:cursor-grabbing"
+                            onDragStart={(event) => dragRowStart(event, key)}
+                            onDragEnd={dragRowEnd}
+                            onKeyDown={(event) => handleReorderKeyDown(event, key)}
+                          >
+                            <GripVertical className="h-4 w-4" aria-hidden />
+                          </span>
+                        )}
+                      </TableCell>
+                    ) : null}
+                    {selection ? (
+                      <TableCell density={density} className="w-10 px-3 align-middle">
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={(next) => {
+                            if (next === true && !checked) toggleRowSelection(key)
+                            else if (next === false && checked) toggleRowSelection(key)
+                          }}
+                          aria-label={
+                            selection.selectRowLabel ??
+                            tr('k.table.select_row', 'Select row')
+                          }
+                        />
+                      </TableCell>
+                    ) : null}
+                    {tableRow.getVisibleCells().map((cell, columnIndex) => {
+                      const column = columnByKey.get(cell.column.id)
+                      if (!column) return null
+                      const typed = column as Column<Record<string, unknown>>
+                      const compact = isCompactColumn(typed)
+                      const editProps = edit
+                        ? {
+                            'data-table-cell': '',
+                            'data-row-key': key,
+                            'data-col-key': column.key,
+                          }
+                        : {}
+                      return (
+                        <TableCell
+                          key={cell.id}
+                          density={density}
+                          emphasize={!edit && columnIndex === 0}
+                          mono={edit ? false : column.mono}
+                          truncate={false}
+                          className={cn(
+                            edit ? 'align-middle' : !compact && 'max-w-[20rem]',
+                            !edit && compact && 'whitespace-nowrap tabular-nums',
+                            edit?.cellClassName?.(row, column),
+                          )}
+                          style={{
+                            ...widthStyle(typed, props.prefs?.widths),
+                            textAlign: alignOf(typed),
+                            paddingLeft:
+                              columnIndex === 0 && tableRow.depth > 0
+                                ? 12 + tableRow.depth * 28
+                                : undefined,
+                          }}
+                          {...editProps}
+                        >
+                          {edit
+                            ? edit.editor({
+                                row,
+                                rowKey: key,
+                                column,
+                                value: edit.valueOf
+                                  ? edit.valueOf(row, column)
+                                  : row[column.key],
+                                disabled: Boolean(edit.isRowDisabled?.(row)),
+                                onCommit: (next) => edit.onCellChange?.(row, column, next),
+                                onBlur: () => edit.onCellBlur?.(row, column),
+                              })
+                            : compact ? (
+                                renderTableCell(row, column)
+                              ) : (
+                                <span className="block truncate" title={cellText(row, column)}>
+                                  {renderTableCell(row, column)}
+                                </span>
+                              )}
+                        </TableCell>
+                      )
+                    })}
+                    {props.actions ? (
+                      <TableActionsCell density={density} onClick={(e) => e.stopPropagation()}>
+                        {props.actions(row)}
+                      </TableActionsCell>
+                    ) : null}
+                  </TableRow>
+                )
+                const rowError = edit?.rowError?.(row)
+                if (rowError) {
+                  return (
+                    <Fragment key={key}>
+                      <KContextMenu items={menuItems}>{dataRow}</KContextMenu>
+                      <TableRow className="bg-[var(--kg-danger-bg)]/40">
+                        <TableCell
+                          colSpan={colSpan}
+                          className="px-2 py-1 text-xs text-[var(--kg-danger)]"
+                        >
+                          {rowError}
+                        </TableCell>
+                      </TableRow>
+                    </Fragment>
+                  )
+                }
+                return (
+                  <KContextMenu key={key} items={menuItems}>
+                    {dataRow}
+                  </KContextMenu>
+                )
+              })}
+              {addRowPosition === 'end' ? renderAddRow() : null}
+            </TableBody>
+          </Table>
+        </TableScrollArea>
+      </TableContainer>
+    </div>
   )
 }
-
 type Props = {
   query?: string
   model?: string
@@ -312,32 +1056,167 @@ export function KTable(props: Props) {
     refreshToken: props.refreshToken,
     onerror: props.onerror,
   })
-
+  const i18n = getI18n()
+  const tr = (key: string, fallback: string) => translateOr(i18n.t, [key], fallback)
   const rowContextMenuItems = useKModelRowContextMenu(kq, { contextMenu: props.contextMenu })
   const deletable = props.deletable ?? true
+  const canDelete = deletable && Boolean(kq.deleteCommand?.trim())
   const className = props.className ?? props.class
+  const defaultDensity: TableDensity = props.type === 'compact' ? 'compact' : 'default'
+  const viewKey =
+    kq.view?.name ?? (kq.modelRef ? `${kq.modelRef}:list` : props.query ?? props.model ?? 'ktable')
+  const prefs = useTablePrefs(viewKey, defaultDensity)
+  const { formatValue, fieldValueLabel } = useFieldValueLabel({
+    app: kq.app,
+    items: kq.items,
+    columns: kq.columns as Column<Record<string, unknown>>[],
+    fields: kq.searchFields,
+    tr,
+    enabled: Boolean(kq.app),
+  })
 
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set())
+  const screenRecord = useScreenRecordOptional()
+  const listRecordIds = useMemo(
+    () => kq.items.map((row) => recordIdOf(row) ?? '').filter(Boolean),
+    [kq.items],
+  )
+  const registerRecordList = screenRecord?.registerRecordList
+  useEffect(() => {
+    if (!registerRecordList || !kq.modelRef) return
+    return registerRecordList(kq.modelRef, listRecordIds)
+  }, [registerRecordList, kq.modelRef, listRecordIds])
+  const keyOfRow = (row: ModelRecord) => recordIdOf(row) ?? String(row.id ?? '')
+  const selectedRows = kq.items.filter((row) => selectedKeys.has(keyOfRow(row)))
+  const selectedValid = new Set(selectedRows.map(keyOfRow))
+  const visibleColumns = kq.columns.filter((column) => !prefs.hidden.has(column.key))
+  const exportColumns = visibleColumns.length ? visibleColumns : kq.columns
+
+  function exportRows(format: 'csv' | 'json', rows: ModelRecord[], suffix?: string) {
+    if (!rows.length) return
+    exportTableRows({
+      format,
+      filename: `${kq.modelRef || 'records'}${suffix ? `-${suffix}` : ''}`,
+      columns: exportColumns,
+      rows,
+      formatRelation: (column, value) =>
+        formatValue(column as Column<Record<string, unknown>>, value),
+      tr,
+    })
+  }
+
+  async function bulkDelete() {
+    const ids = selectedRows.map((row) => String(row.id ?? '').trim()).filter(Boolean)
+    if (!ids.length) return
+    await kq.removeMany(ids)
+    setSelectedKeys(new Set())
+  }
+
+  const selectedCount = selectedRows.length
+  const selectedLabel = tr('k.table.selected_count', '{count} selected').replace(
+    '{count}',
+    String(selectedCount),
+  )
   return (
-    <KQueryShell query={kq} emptyMessage={props.emptyMessage} className={className}>
-      <KTableView
-        type={props.type}
-        columns={kq.columns}
-        rows={kq.items}
-        groupBy={kq.groupByFields}
-        fieldLabel={(field) =>
-          kq.searchFields.find((f) => f.key === field)?.label ?? field
-        }
-        rowContextMenuItems={rowContextMenuItems}
-        actions={
-          deletable
-            ? (row) => (
-                <Button variant="ghost" size="sm" onClick={() => void kq.remove(String(row.id))}>
-                  Delete
-                </Button>
-              )
-            : undefined
-        }
-      />
+    <KQueryShell
+      query={kq}
+      emptyMessage={props.emptyMessage}
+      className={className}
+      skeleton={
+        <TableSkeletonRows
+          columns={kq.columns.length + (canDelete ? 1 : 0)}
+          ariaLabel={tr('k.table.loading', 'Loading records…')}
+        />
+      }
+      toolbar={
+        <div className="flex items-center justify-end">
+          <KCollectionSettings
+            columns={kq.columns}
+            hidden={prefs.hidden}
+            onToggleColumn={prefs.toggleColumn}
+            density={prefs.density}
+            onDensityChange={prefs.setDensity}
+            onReset={prefs.reset}
+            hasCustomizations={prefs.hasCustomizations}
+            onExportCsv={kq.items.length ? () => exportRows('csv', kq.items) : undefined}
+            onExportJson={kq.items.length ? () => exportRows('json', kq.items) : undefined}
+          />
+        </div>
+      }
+    >
+      <>
+        <KTableView
+          type={props.type}
+          columns={kq.columns}
+          rows={kq.items}
+          groupBy={kq.groupByFields}
+          fieldLabel={(field) =>
+            kq.searchFields.find((item) => item.key === field)?.label ?? field
+          }
+          sortable={kq.sortable}
+          orderBy={kq.orderBy}
+          onOrderByChange={kq.setOrderBy}
+          prefs={{
+            hidden: prefs.hidden,
+            widths: prefs.widths,
+            density: prefs.density,
+            onColumnWidthChange: prefs.setColumnWidth,
+          }}
+          selection={{
+            selected: selectedValid,
+            onChange: setSelectedKeys,
+            selectRowLabel: tr('k.table.select_row', 'Select row'),
+            selectAllLabel: tr('k.table.select_all', 'Select all rows on this page'),
+          }}
+          relationLabelOf={(column, value) =>
+            formatValue(column as Column<Record<string, unknown>>, value)
+          }
+          fieldValueLabel={fieldValueLabel}
+          rowContextMenuItems={rowContextMenuItems}
+          actionsHeader={tr('k.table.actions', 'Actions')}
+          actions={
+            canDelete
+              ? (row) => (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void kq.remove(String(row.id))}
+                  >
+                    {tr('k.context.delete', 'Delete')}
+                  </Button>
+                )
+              : undefined
+          }
+        />
+        {canDelete ? (
+          <BulkActionBar
+            count={selectedCount}
+            label={selectedLabel}
+            onClear={() => setSelectedKeys(new Set())}
+            clearLabel={tr('k.table.clear_selection', 'Clear selection')}
+          >
+            <Button type="button" size="sm" variant="danger" onClick={() => void bulkDelete()}>
+              {tr('k.table.delete_selected', 'Delete selected')}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => exportRows('csv', selectedRows, 'selected')}
+            >
+              {tr('k.table.export_csv', 'Export CSV')}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => exportRows('json', selectedRows, 'selected')}
+            >
+              {tr('k.table.export_json', 'Export JSON')}
+            </Button>
+          </BulkActionBar>
+        ) : null}
+      </>
     </KQueryShell>
   )
 }

@@ -13,5 +13,5 @@ export type User = {
   updatedAt: string
   name: string // required
   email: string // required
-  status: UserStatus | null // default=active
+  status: UserStatus | null // readonly, default=active
 }

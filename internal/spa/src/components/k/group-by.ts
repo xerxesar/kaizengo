@@ -58,6 +58,7 @@ export function buildGroupedTableRows<T extends Record<string, unknown>>(
   groupBy: string[],
   labelOf: (field: string) => string,
   keyOf: (row: T, index: number) => string,
+  valueLabelOf?: (field: string, value: string) => string,
 ): GroupedTableRow<T>[] {
   if (!groupBy.length) {
     return items.map((data, i) => ({ kind: 'row', key: keyOf(data, i), level: 0, data }))
@@ -92,7 +93,7 @@ export function buildGroupedTableRows<T extends Record<string, unknown>>(
         level,
         field,
         fieldLabel: labelOf(field),
-        value: val || '(empty)',
+        value: valueLabelOf ? valueLabelOf(field, val) : val || '(empty)',
         count: groupRows.length,
       })
       walk(groupRows, rest, level + 1, groupKey)

@@ -27,21 +27,24 @@ func (v BatchState) Valid() bool {
 
 // Batch is the generated type for mines.batch.
 type Batch struct {
-	ID          string     `json:"id"`
-	OrgID       string     `json:"orgId"`
-	AuthorID    string     `json:"authorId"`
-	Deleted     bool       `json:"deleted"`
-	CreatedAt   time.Time  `json:"createdAt"`
-	UpdatedAt   time.Time  `json:"updatedAt"`
-	Code        string     `json:"code"`       // required
-	ReportDate  string     `json:"reportDate"` // required
-	Laboratory  string     `json:"laboratory"`
-	ElementIds  []string   `json:"elementIds"`
-	CompanyId   string     `json:"companyId"`
-	State       BatchState `json:"state"` // default=draft, required
-	SampleIds   []string   `json:"sampleIds"`
-	SampleCount int        `json:"sampleCount"`
-	Notes       string     `json:"notes"`
-	ProjectId   string     `json:"projectId"`
-	SiteId      string     `json:"siteId"`
+	ID                    string     `json:"id"`
+	OrgID                 string     `json:"orgId"`
+	AuthorID              string     `json:"authorId"`
+	Deleted               bool       `json:"deleted"`
+	CreatedAt             time.Time  `json:"createdAt"`
+	UpdatedAt             time.Time  `json:"updatedAt"`
+	Code                  string     `json:"code"`       // readonly, default=
+	ReportDate            string     `json:"reportDate"` // required
+	Laboratory            string     `json:"laboratory"`
+	LaboratoryId          string     `json:"laboratoryId"`
+	ElementIds            []string   `json:"elementIds"`
+	AnalysisAttachmentIds []string   `json:"analysisAttachmentIds"`
+	CompanyId             string     `json:"companyId"`
+	State                 BatchState `json:"state"` // readonly, default=draft, required
+	SampleIds             []string   `json:"sampleIds"`
+	SampleCount           int        `json:"sampleCount"` // computed
+	ShowMap               bool       `json:"showMap"`     // computed
+	Notes                 string     `json:"notes"`
+	SiteId                string     `json:"siteId"`
+	ProjectId             string     `json:"projectId"`
 }

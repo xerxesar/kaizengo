@@ -46,13 +46,11 @@ func evaluateMatched(matched []Entry, check Check, p PrincipalContext) Decision 
 		if check.Record != nil && len(e.Domain) > 0 && !e.Domain.Match(check.Record, p) {
 			continue
 		}
-		// Without a record, domain-restricted entries still count for create/model grant
-		// only when domain is empty; otherwise skip for field-mask grants on create.
-		if check.Record == nil && len(e.Domain) > 0 && check.Action != ActCreate {
-			// List/get without record uses ListDomain separately; here skip domain rules.
-			continue
-		}
-		if check.Record == nil && len(e.Domain) > 0 && check.Action == ActCreate {
+		// Without a record, domain-restricted entries cannot be evaluated against
+		// a row for writes. For reads they still grant collection-level access
+		// here; ListDomain applies the domain as a row filter, and per-record
+		// reads (Get/maskRead) pass the record and match the domain exactly.
+		if check.Record == nil && len(e.Domain) > 0 && check.Action != ActRead {
 			continue
 		}
 

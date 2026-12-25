@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Progress } from '@/components/ui/progress'
+import { ToastHost } from '@/components/ui/toast'
 import {
   LayoutContext,
   MenuContext,
@@ -91,7 +92,7 @@ export function Layout(props: Props) {
     <LayoutContext.Provider value={registry}>
       <MenuContext.Provider value={menu}>
         <div
-          className={`kg-layout flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-[var(--kg-bg)] ${
+          className={`kg-layout flex min-h-0 w-full flex-[1_0_auto] flex-col bg-[var(--kg-bg)] ${
             props.variant === 'centered' ? 'min-h-[calc(100vh-3rem)] justify-center' : ''
           }`}
         >
@@ -118,24 +119,25 @@ export function Layout(props: Props) {
           ) : null}
 
           {props.fullWidth ? (
-            <main className="kg-layout-main flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-auto">
+            <main className="kg-layout-main flex min-h-0 w-full min-w-0 flex-[1_0_auto] flex-col overflow-visible">
               <MainBody loading={props.loading}>{props.children}</MainBody>
             </main>
           ) : (
             <Container
               size={props.containerSize ?? 'fluid'}
               align={pageAlign}
-              className="flex min-h-0 flex-1 flex-col"
+              className="flex min-h-0 flex-[1_0_auto] flex-col"
             >
-              <div className="kg-layout-page flex min-h-0 w-full min-w-0 flex-1 flex-col gap-[var(--kg-layout-gap)] py-[var(--kg-page-padding-y)]">
+              <div className="kg-layout-page flex min-h-0 w-full min-w-0 flex-[1_0_auto] flex-col gap-[var(--kg-layout-gap)] py-[var(--kg-page-padding-y)]">
                 {slotAlerts ? <div className="kg-layout-alerts w-full shrink-0">{slotAlerts}</div> : null}
-                <main className="kg-layout-main flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-auto">
+                <main className="kg-layout-main flex min-h-0 w-full min-w-0 flex-[1_0_auto] flex-col overflow-visible">
                   <MainBody loading={props.loading}>{props.children}</MainBody>
                 </main>
               </div>
             </Container>
           )}
         </div>
+        <ToastHost />
       </MenuContext.Provider>
     </LayoutContext.Provider>
   )
@@ -152,7 +154,7 @@ function MainBody({ children, loading }: { children?: ReactNode; loading?: boole
     )
   }
   return (
-    <div className="kg-layout-body flex min-h-0 w-full min-w-0 flex-1 flex-col gap-[var(--kg-layout-gap)]">
+    <div className="kg-layout-body flex min-h-0 w-full min-w-0 flex-[1_0_auto] flex-col gap-[var(--kg-layout-gap)]">
       {children}
     </div>
   )

@@ -28,16 +28,17 @@ const (
 type ViewFormItem struct {
 	Kind ViewFormItemKind
 	ViewColumnSpec
-	HTML     string
-	Tag      string
-	Class    string
-	Columns  int
-	Label      string
-	LabelKey   string
-	Resizable  bool
-	Children   []ViewFormItem
-	Component  string // local pageComponent id
-	Use        string // app.componentId
+	HTML      string
+	Tag       string
+	Class     string
+	Columns   int
+	Label     string
+	LabelKey  string
+	FullWidth bool
+	Resizable bool
+	Children  []ViewFormItem
+	Component string // local pageComponent id
+	Use       string // app.componentId
 }
 
 // FormField builds a field layout item for tests and Go literals.
@@ -49,21 +50,21 @@ func FormField(field string) ViewFormItem {
 func (item ViewFormItem) MarshalYAML() (any, error) {
 	switch item.Kind {
 	case FormItemField:
-		if strings.TrimSpace(item.Field) == "" {
-			return nil, fmt.Errorf("form field item has no field")
-		}
-		return item.ViewColumnSpec, nil
+		return marshalFormField(item)
 	case FormItemHTML:
 		if err := validateFormHTML(item.HTML); err != nil {
 			return nil, err
 		}
-		return map[string]string{"html": item.HTML}, nil
+		body := map[string]any{"html": item.HTML}
+		addFormLayoutAttrs(body, item)
+		return body, nil
 	case FormItemRow:
-		return marshalFormRegion("row", item.Resizable, item.Children)
+		return marshalFormRegion("row", item.Resizable, item.Children, item)
 	case FormItemCol:
-		return marshalFormRegion("col", item.Resizable, item.Children)
+		return marshalFormRegion("col", item.Resizable, item.Children, item)
 	case FormItemGroup:
-		if item.LabelKey == "" && item.Label == "" {
+		if !item.FullWidth && item.LabelKey == "" && item.Label == "" &&
+			item.Span.IsZero() && item.Class == "" && item.Order == 0 {
 			if len(item.Children) == 1 && item.Children[0].Kind == FormItemField {
 				return map[string]any{"group": item.Children}, nil
 			}
@@ -78,6 +79,10 @@ func (item ViewFormItem) MarshalYAML() (any, error) {
 		if item.Label != "" {
 			body["label"] = item.Label
 		}
+		if item.FullWidth {
+			body["fullWidth"] = true
+		}
+		addFormLayoutAttrs(body, item)
 		if len(item.Children) == 1 && item.Children[0].Kind == FormItemCol {
 			body["col"] = item.Children[0].Children
 		} else if len(item.Children) == 1 && item.Children[0].Kind == FormItemRow {
@@ -87,7 +92,9 @@ func (item ViewFormItem) MarshalYAML() (any, error) {
 		}
 		return map[string]any{"group": body}, nil
 	case FormItemNotebook:
-		return map[string]any{"notebook": map[string]any{"tabs": item.Children}}, nil
+		notebook := map[string]any{"tabs": item.Children}
+		addFormLayoutAttrs(notebook, item)
+		return map[string]any{"notebook": notebook}, nil
 	case FormItemTab:
 		body := map[string]any{}
 		if item.LabelKey != "" {
@@ -102,6 +109,7 @@ func (item ViewFormItem) MarshalYAML() (any, error) {
 		if item.Use != "" {
 			body["use"] = item.Use
 		}
+		addFormLayoutAttrs(body, item)
 		if len(item.Children) == 1 && item.Children[0].Kind == FormItemCol {
 			body["col"] = item.Children[0].Children
 		} else if len(item.Children) > 0 {
@@ -109,10 +117,14 @@ func (item ViewFormItem) MarshalYAML() (any, error) {
 		}
 		return body, nil
 	case FormItemComponent:
+		body := map[string]any{}
 		if item.Use != "" {
-			return map[string]string{"use": item.Use}, nil
+			body["use"] = item.Use
+		} else {
+			body["component"] = item.Component
 		}
-		return map[string]string{"component": item.Component}, nil
+		addFormLayoutAttrs(body, item)
+		return body, nil
 	case FormItemBox:
 		box := map[string]any{"tag": item.Tag}
 		if item.Class != "" {
@@ -133,9 +145,59 @@ func (item ViewFormItem) MarshalYAML() (any, error) {
 		return map[string]any{"html": box}, nil
 	default:
 		if strings.TrimSpace(item.Field) != "" {
-			return item.ViewColumnSpec, nil
+			return marshalFormField(item)
 		}
 		return nil, fmt.Errorf("invalid form item")
+	}
+}
+
+func marshalFormField(item ViewFormItem) (any, error) {
+	if strings.TrimSpace(item.Field) == "" {
+		return nil, fmt.Errorf("form field item has no field")
+	}
+	body := map[string]any{"field": item.Field}
+	if item.Width != "" {
+		body["width"] = item.Width
+	}
+	if item.Align != "" {
+		body["align"] = item.Align
+	}
+	if item.Widget != "" {
+		body["widget"] = item.Widget
+	}
+	if item.Autocomplete {
+		body["autocomplete"] = true
+	}
+	if item.CandidateMode != "" {
+		body["candidateMode"] = item.CandidateMode
+	}
+	if len(item.AutoCompleteFields) > 0 {
+		body["autoCompleteFields"] = append([]string(nil), item.AutoCompleteFields...)
+	}
+	if !item.Span.IsZero() {
+		body["span"] = item.Span
+	}
+	if item.Order != 0 {
+		body["order"] = item.Order
+	}
+	if item.Hidden {
+		body["hidden"] = true
+	}
+	if item.Class != "" {
+		body["class"] = item.Class
+	}
+	return body, nil
+}
+
+func addFormLayoutAttrs(body map[string]any, item ViewFormItem) {
+	if !item.Span.IsZero() {
+		body["span"] = item.Span
+	}
+	if item.Order != 0 {
+		body["order"] = item.Order
+	}
+	if item.Class != "" {
+		body["class"] = item.Class
 	}
 }
 
@@ -166,12 +228,16 @@ func decodeFormRegionChildren(node *yaml.Node) ([]ViewFormItem, bool, error) {
 	return nil, false, fmt.Errorf("row/col mapping requires items")
 }
 
-func marshalFormRegion(key string, resizable bool, children []ViewFormItem) (any, error) {
+func marshalFormRegion(key string, resizable bool, children []ViewFormItem, item ViewFormItem) (any, error) {
 	if resizable {
 		body := map[string]any{"items": children, "resizable": true}
-		return map[string]any{key: body}, nil
+		out := map[string]any{key: body}
+		addFormLayoutAttrs(out, item)
+		return out, nil
 	}
-	return map[string]any{key: children}, nil
+	out := map[string]any{key: children}
+	addFormLayoutAttrs(out, item)
+	return out, nil
 }
 
 // UnmarshalYAML accepts field maps, `{ html: "<br />" }`, `{ html: br }`, and `{ html: { tag, class, children } }`.
@@ -183,10 +249,13 @@ func (item *ViewFormItem) UnmarshalYAML(value *yaml.Node) error {
 	if err := value.Decode(&raw); err != nil {
 		return err
 	}
-	if htmlNode, ok := raw["html"]; ok {
-		return item.unmarshalHTML(htmlNode)
-	}
-	if rowNode, ok := raw["row"]; ok {
+	var derivErr error
+	switch {
+	case rawHasKey(raw, "html"):
+		htmlNode := raw["html"]
+		derivErr = item.unmarshalHTML(htmlNode)
+	case rawHasKey(raw, "row"):
+		rowNode := raw["row"]
 		children, resizable, err := decodeFormRegionChildren(&rowNode)
 		if err != nil {
 			return err
@@ -194,9 +263,17 @@ func (item *ViewFormItem) UnmarshalYAML(value *yaml.Node) error {
 		item.Kind = FormItemRow
 		item.Resizable = resizable
 		item.Children = children
-		return nil
-	}
-	if colNode, ok := raw["col"]; ok {
+		if rowNode.Kind == yaml.MappingNode {
+			var region map[string]yaml.Node
+			if err := rowNode.Decode(&region); err != nil {
+				return err
+			}
+			if err := applyFormItemBoxProps(region, item); err != nil {
+				return err
+			}
+		}
+	case rawHasKey(raw, "col"):
+		colNode := raw["col"]
 		children, resizable, err := decodeFormRegionChildren(&colNode)
 		if err != nil {
 			return err
@@ -204,48 +281,100 @@ func (item *ViewFormItem) UnmarshalYAML(value *yaml.Node) error {
 		item.Kind = FormItemCol
 		item.Resizable = resizable
 		item.Children = children
-		return nil
-	}
-	if groupNode, ok := raw["group"]; ok {
-		return item.unmarshalGroup(&groupNode)
-	}
-	if notebookNode, ok := raw["notebook"]; ok {
-		return item.unmarshalNotebook(&notebookNode)
-	}
-	if compNode, ok := raw["component"]; ok {
+		if colNode.Kind == yaml.MappingNode {
+			var region map[string]yaml.Node
+			if err := colNode.Decode(&region); err != nil {
+				return err
+			}
+			if err := applyFormItemBoxProps(region, item); err != nil {
+				return err
+			}
+		}
+	case rawHasKey(raw, "group"):
+		groupNode := raw["group"]
+		derivErr = item.unmarshalGroup(&groupNode)
+	case rawHasKey(raw, "notebook"):
+		notebookNode := raw["notebook"]
+		derivErr = item.unmarshalNotebook(&notebookNode)
+	case rawHasKey(raw, "component"):
+		compNode := raw["component"]
 		if compNode.Kind == yaml.ScalarNode {
 			item.Kind = FormItemComponent
 			item.Component = strings.TrimSpace(compNode.Value)
 			if item.Component == "" {
 				return fmt.Errorf("component requires an id")
 			}
-			return nil
+		} else {
+			return fmt.Errorf("component must be a scalar id")
 		}
-		return fmt.Errorf("component must be a scalar id")
-	}
-	if useNode, ok := raw["use"]; ok {
+	case rawHasKey(raw, "use"):
+		useNode := raw["use"]
 		if useNode.Kind == yaml.ScalarNode {
 			item.Kind = FormItemComponent
 			item.Use = strings.TrimSpace(useNode.Value)
 			if item.Use == "" {
 				return fmt.Errorf("use requires app.componentId")
 			}
-			return nil
+		} else {
+			return fmt.Errorf("use must be a scalar")
 		}
-		return fmt.Errorf("use must be a scalar")
+	case rawHasKey(raw, "tag"):
+		tagNode := raw["tag"]
+		if tagNode.Kind == yaml.ScalarNode {
+			derivErr = item.unmarshalBox(value)
+		} else {
+			return fmt.Errorf("html box requires tag")
+		}
+	default:
+		var col ViewColumnSpec
+		if err := value.Decode(&col); err != nil {
+			return err
+		}
+		if strings.TrimSpace(col.Field) == "" {
+			return fmt.Errorf("form item requires field or html")
+		}
+		item.Kind = FormItemField
+		item.ViewColumnSpec = col
 	}
-	if tag, ok := raw["tag"]; ok && tag.Kind == yaml.ScalarNode {
-		return item.unmarshalBox(value)
+	if derivErr != nil {
+		return derivErr
 	}
-	var col ViewColumnSpec
-	if err := value.Decode(&col); err != nil {
-		return err
+	return applyFormItemBoxProps(raw, item)
+}
+
+func rawHasKey(raw map[string]yaml.Node, key string) bool {
+	_, ok := raw[key]
+	return ok
+}
+
+func applyFormItemBoxProps(raw map[string]yaml.Node, item *ViewFormItem) error {
+	if node, ok := raw["span"]; ok {
+		var span LayoutTrack
+		if err := node.Decode(&span); err != nil {
+			return err
+		}
+		item.Span = span
 	}
-	if strings.TrimSpace(col.Field) == "" {
-		return fmt.Errorf("form item requires field or html")
+	if node, ok := raw["class"]; ok {
+		var class string
+		if err := node.Decode(&class); err != nil {
+			return err
+		}
+		item.Class = strings.TrimSpace(class)
+	} else if node, ok := raw["className"]; ok {
+		var class string
+		if err := node.Decode(&class); err != nil {
+			return err
+		}
+		item.Class = strings.TrimSpace(class)
 	}
-	item.Kind = FormItemField
-	item.ViewColumnSpec = col
+	if node, ok := raw["order"]; ok {
+		var order int
+		if err := node.Decode(&order); err != nil {
+			return err
+		}
+		item.Order = order
+	}
 	return nil
 }
 
@@ -288,23 +417,38 @@ func (item *ViewFormItem) unmarshalBox(node *yaml.Node) error {
 	item.Order = box.Order
 	item.Columns = box.Columns
 	item.Children = append([]ViewFormItem(nil), box.Children...)
+	var raw map[string]yaml.Node
+	if err := node.Decode(&raw); err == nil {
+		if err := applyFormItemBoxProps(raw, item); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
 func (item *ViewFormItem) unmarshalNotebook(node *yaml.Node) error {
 	item.Kind = FormItemNotebook
 	type tabBlock struct {
-		Label    string         `yaml:"label"`
-		LabelKey string         `yaml:"labelKey"`
-		Component string        `yaml:"component"`
-		Use      string         `yaml:"use"`
-		Col      []ViewFormItem `yaml:"col"`
+		Label     string         `yaml:"label"`
+		LabelKey  string         `yaml:"labelKey"`
+		Component string         `yaml:"component"`
+		Use       string         `yaml:"use"`
+		Span      LayoutTrack    `yaml:"span,omitempty"`
+		Class     string         `yaml:"class,omitempty"`
+		Order     int            `yaml:"order,omitempty"`
+		Col       []ViewFormItem `yaml:"col"`
 	}
 	var wrapper struct {
 		Tabs []tabBlock `yaml:"tabs"`
 	}
 	if err := node.Decode(&wrapper); err != nil {
 		return err
+	}
+	var raw map[string]yaml.Node
+	if err := node.Decode(&raw); err == nil {
+		if err := applyFormItemBoxProps(raw, item); err != nil {
+			return err
+		}
 	}
 	if len(wrapper.Tabs) == 0 {
 		return fmt.Errorf("notebook requires tabs")
@@ -313,7 +457,10 @@ func (item *ViewFormItem) unmarshalNotebook(node *yaml.Node) error {
 		t := ViewFormItem{
 			Kind: FormItemTab, Label: strings.TrimSpace(tab.Label), LabelKey: strings.TrimSpace(tab.LabelKey),
 			Component: strings.TrimSpace(tab.Component), Use: strings.TrimSpace(tab.Use),
+			Class: strings.TrimSpace(tab.Class),
 		}
+		t.Span = tab.Span
+		t.Order = tab.Order
 		if t.Component != "" && t.Use != "" {
 			return fmt.Errorf("notebook tab cannot set both component and use")
 		}
@@ -337,7 +484,14 @@ func (item *ViewFormItem) unmarshalGroup(node *yaml.Node) error {
 		}
 		item.Label = strings.TrimSpace(g.Label)
 		item.LabelKey = strings.TrimSpace(g.LabelKey)
+		item.FullWidth = g.IsFullWidth()
 		item.Children = append([]ViewFormItem(nil), g.LayoutItems()...)
+		var raw map[string]yaml.Node
+		if err := node.Decode(&raw); err == nil {
+			if err := applyFormItemBoxProps(raw, item); err != nil {
+				return err
+			}
+		}
 		if len(item.Children) == 0 {
 			return fmt.Errorf("group requires col, fields, or layout children")
 		}
@@ -353,6 +507,7 @@ func (item *ViewFormItem) unmarshalGroup(node *yaml.Node) error {
 			if section {
 				item.Label = strings.TrimSpace(g.Label)
 				item.LabelKey = strings.TrimSpace(g.LabelKey)
+				item.FullWidth = g.IsFullWidth()
 				item.Children = append([]ViewFormItem(nil), g.LayoutItems()...)
 				return nil
 			}
@@ -373,19 +528,43 @@ func (item *ViewFormItem) unmarshalGroup(node *yaml.Node) error {
 
 var (
 	formHTMLBreakRe = regexp.MustCompile(`(?i)^(<br\s*/?>|br)$`)
-	formClassRe     = regexp.MustCompile(`^[\w\-.:/\[\]% ]{0,120}$`)
 	formBoxTagRe    = regexp.MustCompile(`(?i)^(div|span|section)$`)
 )
 
+func validateFormItemLayout(item ViewFormItem) error {
+	if err := item.Span.Validate(); err != nil {
+		return err
+	}
+	if item.Class != "" && !validFormItemClass(item.Class) {
+		return fmt.Errorf("invalid class")
+	}
+	if err := validateCandidateMode(item.CandidateMode); err != nil {
+		return err
+	}
+	return nil
+}
+
+func validFormItemClass(class string) bool {
+	if len(class) > 500 {
+		return false
+	}
+	for _, r := range class {
+		if r < 0x20 || r == 0x7f {
+			return false
+		}
+	}
+	return true
+}
+
 func validateFormGroupFields(view string, items []ViewFormItem, fields map[string]struct{}, seen map[string]struct{}) error {
 	for _, item := range items {
+		if err := validateFormItemLayout(item); err != nil {
+			return fmt.Errorf("view %q: %w", view, err)
+		}
 		switch item.Kind {
 		case FormItemField:
 			if _, ok := fields[item.Field]; !ok {
 				return fmt.Errorf("view %q references unknown field %q", view, item.Field)
-			}
-			if err := item.Span.Validate(); err != nil {
-				return fmt.Errorf("view %q field %q has invalid span", view, item.Field)
 			}
 			switch item.Align {
 			case "", "left", "center", "right":
@@ -414,9 +593,6 @@ func validateFormGroupFields(view string, items []ViewFormItem, fields map[strin
 				return err
 			}
 		case FormItemRow, FormItemCol, FormItemGroup:
-			if err := item.Span.Validate(); err != nil {
-				return fmt.Errorf("view %q layout node has invalid span", view)
-			}
 			if len(item.Children) == 0 {
 				return fmt.Errorf("view %q %s requires children", view, formItemSortKey(item))
 			}
@@ -426,12 +602,6 @@ func validateFormGroupFields(view string, items []ViewFormItem, fields map[strin
 		case FormItemBox:
 			if !formBoxTagRe.MatchString(strings.TrimSpace(item.Tag)) {
 				return fmt.Errorf("view %q html box has unsupported tag %q", view, item.Tag)
-			}
-			if item.Class != "" && !formClassRe.MatchString(item.Class) {
-				return fmt.Errorf("view %q html box has invalid class", view)
-			}
-			if err := item.Span.Validate(); err != nil {
-				return fmt.Errorf("view %q html box has invalid span", view)
 			}
 			if item.Columns < 0 {
 				return fmt.Errorf("view %q html box has invalid columns", view)
@@ -541,24 +711,28 @@ func NotebookComponentIDs(formView FormViewLayout) []string {
 	var out []string
 	seen := map[string]struct{}{}
 	var walk func([]ViewFormItem)
+	addID := func(raw string) {
+		id := strings.TrimSpace(raw)
+		if id == "" {
+			return
+		}
+		if _, ok := seen[id]; ok {
+			return
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
 	walk = func(items []ViewFormItem) {
 		for _, item := range items {
 			switch item.Kind {
 			case FormItemNotebook:
 				for _, tab := range item.Children {
-					if tab.Kind != FormItemTab {
-						continue
+					if tab.Kind == FormItemTab {
+						addID(tab.Component)
 					}
-					id := strings.TrimSpace(tab.Component)
-					if id == "" {
-						continue
-					}
-					if _, ok := seen[id]; ok {
-						continue
-					}
-					seen[id] = struct{}{}
-					out = append(out, id)
 				}
+			case FormItemComponent:
+				addID(item.Component)
 			}
 			if len(item.Children) > 0 {
 				walk(item.Children)

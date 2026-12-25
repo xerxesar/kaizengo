@@ -260,6 +260,7 @@ export function ChartCanvas(props: {
   measure?: ChartMeasure
   type?: ChartType
   fieldLabel?: (field: string) => string
+  valueLabel?: (field: string, value: string) => string
   emptyMessage?: string
   height?: number | string
   className?: string
@@ -275,9 +276,10 @@ export function ChartCanvas(props: {
             yField: props.yField,
             measure,
             seriesField: props.seriesField,
+            labelValue: props.valueLabel,
           })
         : [],
-    [props.rows, props.xField, props.yField, measure, props.seriesField],
+    [props.rows, props.xField, props.yField, measure, props.seriesField, props.valueLabel],
   )
 
   const option = useMemo(

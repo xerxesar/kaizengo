@@ -9,34 +9,32 @@ export type Log = {
   createdAt: string
   updatedAt: string
   boreholeId: string // required
+  sequence: number | null // default=0
   run: number | null
   meterFrom: number | null
   meterTo: number | null
-  lithologyCode: string | null
   rockIds: string[]
-  rockType: string | null
-  analysisSummary: string | null
+  analysisSummary: string | null // computed
   veinletIds: string[]
-  veinletText: string | null
   mineralizationLineIds: string[]
-  mineralizationText: string | null
   mineralizationIds: string[]
-  mineralizationSummary: string | null
+  mineralizationSummary: string | null // computed
   alterationIds: string[]
-  alterationText: string | null
   colorIds: string[]
-  colorText: string | null
   recovery: number | null
   rqd: number | null
   box: string | null
   drillingDate: string | null
-  driller: string | null
+  drillerId: string | null
+  driller: string | null // computed
+  assistantDrillerIds: string[]
+  expertIds: string[]
   sampleIds: string[]
   meterLength: number | null // computed
   runLengthCm: number | null // computed
   coreLostCm: number | null // computed
   rqdCm: number | null // computed
-  siteId: string | null
   companyId: string | null
   projectId: string | null
+  siteId: string | null
 }

@@ -42,6 +42,8 @@ Platform shortcuts are **declarative**. Do not add ad-hoc `keydown` listeners fo
 | `k-search-group` | Group button |
 | `k-page-prev` / `k-page-next` | Pagination |
 | `form-save` | KForm submit |
+| `form-discard` | KForm discard unsaved changes |
+| `k-record-prev` / `k-record-next` | Record pager in forms/dialogs (`Alt+P` / `Alt+N`) |
 | `k-data-refresh` | Refresh form / collection data |
 | `command-palette` / `toggle-terminal` | Shell bar: runtime CLI palette (`Alt+K`) and terminal (`Alt+T`) |
 

@@ -28,8 +28,8 @@ func TestEncodeFilterDomainFlatAndNested(t *testing.T) {
 
 func TestValidateFilterPresets(t *testing.T) {
 	spec := AppSpec{
-		Name:  "appman",
-		Title: "App Manager",
+		Name:    "appman",
+		Title:   "App Manager",
 		Summary: "x",
 		Models: []ModelSpec{{
 			Name: "app",

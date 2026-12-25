@@ -7,14 +7,21 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 var ensureMu sync.Mutex
 
+// Querier is the subset of pool/transaction used by sequence counters.
+type Querier interface {
+	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 // Next returns the next formatted document number for key within orgID.
 // prefix is prepended verbatim; padding zero-fills the numeric suffix (default 5).
-func Next(ctx context.Context, pool *pgxpool.Pool, orgID, key, prefix string, padding int) (string, error) {
+func Next(ctx context.Context, pool Querier, orgID, key, prefix string, padding int) (string, error) {
 	if pool == nil {
 		return "", fmt.Errorf("sequence: pool required")
 	}
@@ -46,7 +53,7 @@ func Next(ctx context.Context, pool *pgxpool.Pool, orgID, key, prefix string, pa
 	return strings.TrimSpace(prefix) + num, nil
 }
 
-func ensure(ctx context.Context, pool *pgxpool.Pool) error {
+func ensure(ctx context.Context, pool Querier) error {
 	ensureMu.Lock()
 	defer ensureMu.Unlock()
 	_, err := pool.Exec(ctx, `

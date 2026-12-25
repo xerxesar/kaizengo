@@ -1,4 +1,4 @@
-.PHONY: spa-build generate build run debug spa-dev dev tidy cli kaizen plugins proto new-app db-up db-down db-logs docs docs-build vscode-ext vscode-ext-test vscode-ext-vsix
+.PHONY: spa-build generate build run debug spa-dev dev tidy cli kaizen plugins proto new-app db-up db-down db-logs docs docs-build lsp lsp-test vscode-ext vscode-ext-test vscode-ext-vsix zed-ext
 
 # DEBUG=1: disable inlining/optimizations so breakpoints behave (make build|run|dev-server DEBUG=1).
 DEBUG ?= 0
@@ -79,9 +79,12 @@ dev-apps: generate
 
 # DEV_AUTO_RELOAD=1 — browser reloads when the Go API restarts (off by default).
 DEV_AUTO_RELOAD ?= 0
+# SPEC_AUTO_RELOAD=0 — disable watching app YAML (no gen-types/API reload on save).
+SPEC_AUTO_RELOAD ?= 1
 dev: generate
 	@reload_args=; \
 	if [ "$(DEV_AUTO_RELOAD)" = "1" ]; then reload_args=--auto-reload; fi; \
+	if [ "$(SPEC_AUTO_RELOAD)" = "0" ]; then reload_args="$$reload_args --spec-auto-reload=false"; fi; \
 	go run ./cmd/kaizengo dev $$reload_args
 
 cli:
@@ -132,14 +135,26 @@ docs:
 docs-build:
 	$(ZENSICAL) build
 
-# VS Code / Cursor extension (app.yaml navigation). F5 → "Run KaizenGo Extension".
-vscode-ext:
+# KaizenGo language server (used by Zed and the VS Code/Cursor extension).
+lsp:
+	cd packages/kaizengo-lsp && npm install --prefer-offline --no-audit --no-fund && npm run compile
+
+lsp-test: lsp
+	cd packages/kaizengo-lsp && npm test && npm run check
+
+# VS Code / Cursor extension (LSP client + Vis view). F5 → "Run KaizenGo Extension".
+vscode-ext: lsp
 	cd packages/vscode-kaizengo && npm install --prefer-offline --no-audit --no-fund && npm run compile
 
 vscode-ext-test: vscode-ext
-	cd packages/vscode-kaizengo && npm test && npm run check
+	cd packages/kaizengo-lsp && npm test && npm run check
+	cd packages/vscode-kaizengo && npm run check
 
 # Build a .vsix, then: cursor --install-extension packages/vscode-kaizengo/kaizengo-*.vsix
 vscode-ext-vsix: vscode-ext
 	cd packages/vscode-kaizengo && npm run package
+
+# Build the server, then in Zed: Extensions → Install Dev Extension → packages/zed-kaizengo
+zed-ext: lsp
+	@echo "Server built at packages/kaizengo-lsp/out/server.js. Install packages/zed-kaizengo in Zed."
 

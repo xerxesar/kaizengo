@@ -28,6 +28,13 @@ models:
         type: enum
         readonly: true
         values: [running, waiting, failed, succeeded, dismissed]
+        lifecycle:
+          transitions:
+            - { id: wait, from: [running], to: [waiting], system: true }
+            - { id: resume, from: [waiting], to: [running], system: true }
+            - { id: succeed, from: [running, waiting], to: [succeeded], system: true }
+            - { id: fail, from: [running, waiting], to: [failed], system: true }
+            - { id: dismiss, from: [running, waiting], to: [dismissed], system: true }
       - { name: error, type: text, readonly: true }
       - { name: createdAt, type: datetime, readonly: true }
       - { name: stepsSummary, type: text, readonly: true }
@@ -66,6 +73,11 @@ models:
         type: enum
         readonly: true
         values: [running, succeeded, failed, dismissed]
+        lifecycle:
+          transitions:
+            - { id: succeed, from: [running], to: [succeeded], system: true }
+            - { id: fail, from: [running], to: [failed], system: true }
+            - { id: dismiss, from: [running, failed], to: [dismissed], system: true }
       - { name: error, type: text, readonly: true }
       - { name: scheduledFor, type: datetime, readonly: true }
       - { name: manual, type: bool, readonly: true }

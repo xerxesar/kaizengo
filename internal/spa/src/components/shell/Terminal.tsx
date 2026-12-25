@@ -9,6 +9,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react'
 import { Maximize2, Minimize2, X } from 'lucide-react'
 import { t } from '@/lib'
+import { showToast } from '@/components/ui/toast'
 import { navigateApp } from '@/lib/menu-route'
 import {
   TERMINAL_EVENT,
@@ -25,9 +26,18 @@ import {
   type ShellCommand,
   type TerminalRequest,
 } from '@/lib/platform-shell'
+import { collectUiActions, runUiAction, type UiAction } from '@/lib/ui-actions'
 import { TerminalTedEditor, type TedSession } from './TerminalTedEditor'
 
-type Entry = { id: number; line: string; output: string; ok: boolean; pending?: boolean; data?: unknown }
+type Entry = {
+  id: number
+  line: string
+  output: string
+  ok: boolean
+  pending?: boolean
+  data?: unknown
+  actions?: UiAction[]
+}
 
 const DOMAIN_SUBS = [
   'list',
@@ -356,7 +366,15 @@ export function Terminal() {
     let result: Entry
     try {
       const r = await runShellLine(trimmed)
-      result = { id, line: trimmed, output: r.output, ok: r.ok, data: r.data }
+      const actions = collectUiActions(r.data)
+      result = {
+        id,
+        line: trimmed,
+        output: r.output,
+        ok: r.ok,
+        data: r.data,
+        ...(actions.length ? { actions } : {}),
+      }
     } catch (e) {
       result = { id, line: trimmed, output: e instanceof Error ? e.message : String(e), ok: false }
     }
@@ -612,6 +630,30 @@ export function Terminal() {
                     <pre className={entry.ok ? 'kg-terminal-output' : 'kg-terminal-output kg-terminal-error'}>
                       {entry.output}
                     </pre>
+                  ) : null}
+                  {!entry.pending && entry.actions?.length ? (
+                    <div className="kg-terminal-actions">
+                      {entry.actions.map((action, index) => (
+                        <button
+                          key={`${entry.id}:${index}:${action.type === 'download' ? action.filename : action.label ?? ''}`}
+                          type="button"
+                          className="kg-ai-tool-open"
+                          onClick={() => {
+                            void runUiAction(action, { fromClick: true }).then((res) => {
+                              if (!res.ok && !res.blocked) {
+                                showToast(res.error || 'Could not open page', 'danger')
+                              }
+                            })
+                          }}
+                        >
+                          {action.type === 'download'
+                            ? `Download${action.format ? ` ${action.format.toUpperCase()}` : ''}`
+                            : action.newTab
+                              ? 'Open in new tab'
+                              : 'Open'}
+                        </button>
+                      ))}
+                    </div>
                   ) : null}
                 </motion.div>
               ))}

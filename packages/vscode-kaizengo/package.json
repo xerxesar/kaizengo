@@ -2,7 +2,7 @@
   "name": "kaizengo",
   "displayName": "KaizenGo",
     "description": "Navigate KaizenGo specs, complete models and view layouts, and open a visual spec view.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "kaizengo",
   "repository": {
     "type": "git",
@@ -61,13 +61,16 @@
     }
   },
   "scripts": {
-    "compile": "esbuild src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node --sourcemap",
-    "watch": "npm run compile -- --watch",
+    "compile": "npm run compile:server && npm run compile:extension",
+    "compile:extension": "esbuild src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node --sourcemap",
+    "compile:server": "esbuild ../kaizengo-lsp/src/server.ts --bundle --outfile=out/server.js --format=cjs --platform=node --sourcemap",
+    "watch": "npm run compile:server && npm run compile:extension -- --watch",
     "check": "tsc --noEmit",
-    "test": "tsx --test src/*.test.ts",
+    "test": "cd ../kaizengo-lsp && npm test",
     "package": "npm run compile && vsce package --no-dependencies --allow-missing-repository"
   },
   "dependencies": {
+    "vscode-languageclient": "^9.0.1",
     "yaml": "^2.8.0"
   },
   "devDependencies": {

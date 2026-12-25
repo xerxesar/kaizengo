@@ -1,0 +1,23 @@
+{
+  "name": "kaizengo-lsp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KaizenGo language server: spec navigation, completion, hover and diagnostics over LSP.",
+  "scripts": {
+    "compile": "esbuild src/server.ts --bundle --outfile=out/server.js --format=cjs --platform=node --sourcemap",
+    "watch": "npm run compile -- --watch",
+    "check": "tsc --noEmit",
+    "test": "tsx --test src/*.test.ts"
+  },
+  "dependencies": {
+    "vscode-languageserver": "^9.0.1",
+    "vscode-languageserver-textdocument": "^1.0.11",
+    "yaml": "^2.8.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "esbuild": "^0.25.9",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}

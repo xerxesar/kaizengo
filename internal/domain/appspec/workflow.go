@@ -12,7 +12,7 @@ const (
 	StepCommand   = "command"
 	StepQuery     = "query"
 	StepCondition = "condition"
-	StepJob = "job"
+	StepJob       = "job"
 )
 
 // WorkflowSpec is a durable process owned by one app.
@@ -51,17 +51,17 @@ type WorkflowTriggerSpec struct {
 // hold waits until a CQRS command succeeds, then continues (like a per-run command trigger).
 // Args values are literals, or paths: $.input.field and $.steps.stepId.field.
 type WorkflowStepSpec struct {
-	ID        string         `yaml:"id"`
-	Title     string         `yaml:"title,omitempty"`
-	Type    string         `yaml:"type"`
-	To      string         `yaml:"to,omitempty"`
-	Command string         `yaml:"command,omitempty"`
-	Query     string         `yaml:"query,omitempty"`
-	Message   string         `yaml:"message,omitempty"`
+	ID      string `yaml:"id"`
+	Title   string `yaml:"title,omitempty"`
+	Type    string `yaml:"type"`
+	To      string `yaml:"to,omitempty"`
+	Command string `yaml:"command,omitempty"`
+	Query   string `yaml:"query,omitempty"`
+	Message string `yaml:"message,omitempty"`
 	// Level is inbox severity: critical, warning, normal, or info.
-	Level     string         `yaml:"level,omitempty"`
-	Status    string         `yaml:"status,omitempty"`
-	Args      map[string]any `yaml:"args,omitempty"`
+	Level  string         `yaml:"level,omitempty"`
+	Status string         `yaml:"status,omitempty"`
+	Args   map[string]any `yaml:"args,omitempty"`
 	// condition: left-hand path, operator, and literal or path on the right.
 	Field string `yaml:"field,omitempty"`
 	Op    string `yaml:"op,omitempty"`
@@ -203,6 +203,9 @@ func validateWorkflows(s AppSpec) error {
 			default:
 				return fmt.Errorf("workflow %q step %q: type must be notify, hold, command, query, condition, or job", w.Name, step.ID)
 			}
+		}
+		if err := validateWorkflowLifecycle(s, w); err != nil {
+			return err
 		}
 		if err := validateFlow(w); err != nil {
 			return err

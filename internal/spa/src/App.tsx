@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useState } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useNavigate, useParams } from 'react-router'
+import { startTransition, useCallback, useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
 import { ChevronDownIcon, Eye, EyeOff, LayoutGrid, LayoutGridIcon, Search, SquareTerminal } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { SparklesIcon } from '@/components/ui/sparkles-icon'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { AiChatDock } from '@/components/shell/AiChatDock'
 import { ConfirmHost } from '@/components/shell/ConfirmHost'
 import { CommandPalette } from '@/components/shell/CommandPalette'
 import { Inbox } from '@/components/shell/Inbox'
@@ -30,12 +32,19 @@ import {
   syncPrefsFromURL,
   syncURLFromPrefs,
 } from '@/lib/db-prefs'
-import { setI18nLocale, syncDocumentLocale, t } from '@/lib'
+import { invalidateModelViews, setI18nLocale, syncDocumentLocale, t } from '@/lib'
 import { KeymapProvider } from '@/lib/keymap'
+import {
+  AI_PANEL_STATE_EVENT,
+  loadAiPanelState,
+  setAiPanelOpen,
+  setAiPanelPosition,
+  toggleAiPanel,
+} from '@/lib/ai-panel'
 import { openTerminal } from '@/lib/platform-shell'
 import { getTheme, themeIconHref, type ThemeId } from '@/lib/theme'
 import type { NavEntry } from '@/lib/nav'
-import { homeAppPath, homeShellPath, isPlainLeftClick, appPath } from '@/lib/menu-route'
+import { homeAppPath, homeShellPath, isPlainLeftClick, appPath, navigateApp } from '@/lib/menu-route'
 import { Login } from '@/pages/Login'
 
 function DebugBar() {
@@ -121,10 +130,29 @@ function DebugBar() {
   )
 }
 
+const AI_RETURN_KEY = 'kaizengo:ai.return'
+
+function readAiReturnPath(): string {
+  try {
+    const raw = sessionStorage.getItem(AI_RETURN_KEY)
+    if (raw && raw.startsWith('/') && raw !== '/ai' && !raw.startsWith('/ai?') && !raw.startsWith('/ai/')) {
+      return raw
+    }
+  } catch {
+    /* ignore private mode storage failures */
+  }
+  return homeShellPath()
+}
+
 function Shell() {
   const params = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const appRoute = params.app ?? ''
+  const isAiPage = location.pathname.replace(/\/+$/, '') === '/ai'
+  const [lastPagePath, setLastPagePath] = useState(readAiReturnPath)
+  const [aiPanel, setAiPanel] = useState(() => loadAiPanelState())
+  const aiPanelOpen = aiPanel.open
 
   const [apps, setApps] = useState<NavEntry[]>([])
   const [error, setError] = useState('')
@@ -136,6 +164,7 @@ function Shell() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [dbReady, setDbReady] = useState(false)
   const [i18nReady, setI18nReady] = useState(false)
+  const [viewRevision, setViewRevision] = useState(0)
 
   const brandIcon = themeIconHref(theme)
   const activeEntry = apps.find((a) => a.route === appRoute)
@@ -172,6 +201,26 @@ function Shell() {
   }
 
   useEffect(() => {
+    const onAiPanel = () => {
+      setAiPanel(loadAiPanelState())
+    }
+    window.addEventListener(AI_PANEL_STATE_EVENT, onAiPanel)
+    return () => window.removeEventListener(AI_PANEL_STATE_EVENT, onAiPanel)
+  }, [])
+
+  useEffect(() => {
+    if (isAiPage) return
+    const next = location.pathname + location.search
+    if (!next || next === '/ai' || next.startsWith('/ai?') || next.startsWith('/ai/')) return
+    setLastPagePath(next)
+    try {
+      sessionStorage.setItem(AI_RETURN_KEY, next)
+    } catch {
+      /* ignore private mode storage failures */
+    }
+  }, [isAiPage, location.pathname, location.search])
+
+  useEffect(() => {
     const onSettings = (e: Event) => {
       const detail = (e as CustomEvent<{ shellTitle?: string; locale?: string }>).detail
       if (detail?.shellTitle) setShellTitle(String(detail.shellTitle))
@@ -185,12 +234,19 @@ function Shell() {
     const onApps = () => void loadApps()
     const onToggleApps = () => setAppsMenuOpen(true)
     const onSignOut = () => void handleLogout()
+    const onAppUpdated = () => {
+      invalidateModelViews()
+      setError('')
+      startTransition(() => setViewRevision((value) => value + 1))
+      void loadApps().catch(() => {})
+    }
 
     window.addEventListener('kaizengo:settings', onSettings)
     window.addEventListener('kaizengo:theme', onTheme)
     window.addEventListener('kaizengo:apps', onApps)
     window.addEventListener('kaizengo:shell.toggleApps', onToggleApps)
     window.addEventListener('kaizengo:shell.signOut', onSignOut)
+    window.addEventListener('kaizengo:app-updated', onAppUpdated)
 
     void (async () => {
       syncPrefsFromURL()
@@ -220,6 +276,7 @@ function Shell() {
       window.removeEventListener('kaizengo:apps', onApps)
       window.removeEventListener('kaizengo:shell.toggleApps', onToggleApps)
       window.removeEventListener('kaizengo:shell.signOut', onSignOut)
+      window.removeEventListener('kaizengo:app-updated', onAppUpdated)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkAuth, loadApps])
@@ -241,7 +298,7 @@ function Shell() {
       <PlacementProvider>
         <PlacementGate>
       <KeymapProvider>
-        <div className="kg-page kg-app flex min-h-screen w-full flex-col bg-[var(--kg-bg)]">
+        <div className="kg-page kg-app kg-shell-root flex w-full flex-col bg-[var(--kg-bg)]">
           <header className="shell-bar">
             <a
               className="brand"
@@ -323,6 +380,22 @@ function Shell() {
               >
                 <SquareTerminal size={16} />
               </button>
+
+              <button
+                type="button"
+                className={`shell-tool`}
+                data-keymap-id="open-ai"
+                aria-current={isAiPage ? 'page' : undefined}
+                aria-pressed={isAiPage ? undefined : aiPanelOpen}
+                title={t('shell.ai.open')}
+                aria-label={t('shell.ai.open')}
+                onClick={() => {
+                  if (isAiPage) navigate(lastPagePath)
+                  else toggleAiPanel()
+                }}
+              >
+                    <SparklesIcon size={16} shimmer={!isAiPage && !aiPanelOpen} className={`h-full w-full shell-tool-ai${isAiPage || aiPanelOpen ? ' shell-tool-active' : ''}`} />
+              </button>
               <button
                 type="button"
                 className="sr-only"
@@ -346,44 +419,83 @@ function Shell() {
             </div>
           </header>
 
-          <div className="shell-body">
-            {!appRoute ? (
-              <Layout title={t('shell.not_found')}>
-                <LayoutMain>
-                  <Alert variant="warning">{t('shell.app_not_found')}</Alert>
-                </LayoutMain>
-              </Layout>
-            ) : !activeEntry ? (
-              <Layout title={t('shell.apps')}>
-                <LayoutMain>
-                  <Alert variant="danger">{t('shell.no_apps')}</Alert>
-                </LayoutMain>
-              </Layout>
-            ) : (
-              <motion.div
-                key={appRoute}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.18 }}
-                className="flex min-h-0 w-full flex-1 flex-col"
-              >
-                <Layout title={activeEntry.title}>
-                  <LayoutMenu app={appRoute} />
-                  <LayoutMain>
-                    {error ? <Alert variant="danger">{error}</Alert> : null}
-                    <ViewHost hostApp={appRoute} onerror={(message) => setError(message)} />
-                  </LayoutMain>
-                </Layout>
-              </motion.div>
-            )}
+          <div
+            className="kg-shell-workspace"
+            data-ai-mode={isAiPage ? 'page' : 'panel'}
+            data-ai-position={aiPanel.position}
+          >
+            <div className="kg-shell-main">
+              {isAiPage ? null : (
+                <div className="shell-body">
+                  {!appRoute ? (
+                    <Layout title={t('shell.not_found')}>
+                      <LayoutMain>
+                        <Alert variant="warning">{t('shell.app_not_found')}</Alert>
+                      </LayoutMain>
+                    </Layout>
+                  ) : !activeEntry ? (
+                    <Layout title={t('shell.apps')}>
+                      <LayoutMain>
+                        <Alert variant="danger">{t('shell.no_apps')}</Alert>
+                      </LayoutMain>
+                    </Layout>
+                  ) : (
+                    <motion.div
+                      key={appRoute}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.18 }}
+                      className="flex min-h-0 w-full flex-1 flex-col"
+                    >
+                      <Layout title={activeEntry.title}>
+                        <LayoutMenu app={appRoute} refreshRevision={viewRevision} />
+                        <LayoutMain>
+                          {error ? <Alert variant="danger">{error}</Alert> : null}
+                          <ViewHost
+                            hostApp={appRoute}
+                            refreshRevision={viewRevision}
+                            onerror={(message) => setError(message)}
+                          />
+                        </LayoutMain>
+                      </Layout>
+                    </motion.div>
+                  )}
+                </div>
+              )}
+              <Terminal />
+            </div>
+            <AiChatDock
+              mode={isAiPage ? 'page' : aiPanelOpen ? 'panel' : 'hidden'}
+              position={aiPanel.position}
+              onPositionChange={setAiPanelPosition}
+              contextPath={isAiPage ? lastPagePath : location.pathname + location.search}
+              apps={apps}
+              onOpenFullPage={() => navigate('/ai')}
+              onBackToPage={() => navigate(lastPagePath)}
+              onDockToPanel={() => {
+                setAiPanelOpen(true)
+                navigate(lastPagePath)
+              }}
+              onClose={() => setAiPanelOpen(false)}
+              onOpenSettings={() => {
+                setAiPanelOpen(false)
+                navigate('/settings/ai')
+              }}
+            />
           </div>
-          <Terminal />
           <ConfirmHost />
           <CommandPalette
             open={paletteOpen}
             onOpenChange={setPaletteOpen}
             apps={apps}
-            onNavigate={(route) => navigate(`/${route}`)}
+            onNavigate={(route) => {
+              const targetApp = route.split('/')[0]
+              if (appRoute && targetApp === appRoute) {
+                navigateApp(appPath(route))
+                return
+              }
+              navigate(`/${route}`)
+            }}
           />
         </div>
       </KeymapProvider>
@@ -404,6 +516,7 @@ export default function App() {
     <BrowserRouter basename="/app">
       <Routes>
         <Route path="/" element={<Navigate to={homeShellPath()} replace />} />
+        <Route path="/ai" element={<Shell />} />
         <Route path="/:app/*" element={<Shell />} />
         <Route path="/:app" element={<Shell />} />
         <Route path="*" element={<Navigate to={homeShellPath()} replace />} />

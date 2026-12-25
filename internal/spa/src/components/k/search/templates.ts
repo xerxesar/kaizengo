@@ -53,6 +53,7 @@ function fromServer(p: ListViewPreset): SearchTemplate {
     isDefault: p.isDefault,
     predefined: p.predefined,
     pageSize: p.pageSize && p.pageSize > 0 ? p.pageSize : undefined,
+    mapState: p.mapState?.trim() ? p.mapState : undefined,
     ownerId: p.ownerId,
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
@@ -91,6 +92,7 @@ export async function saveSearchTemplate(input: {
   isDefault?: boolean
   predefined?: boolean
   pageSize?: number
+  mapState?: string
 }): Promise<SearchTemplate> {
   try {
     const saved = await saveListViewPreset({
@@ -105,6 +107,7 @@ export async function saveSearchTemplate(input: {
       isDefault: input.isDefault,
       predefined: input.predefined,
       pageSize: input.pageSize,
+      mapState: input.mapState,
     })
     return fromServer(saved)
   } catch {
@@ -124,6 +127,7 @@ export async function saveSearchTemplate(input: {
       isDefault: input.isDefault,
       predefined: input.predefined,
       pageSize: input.pageSize,
+      mapState: input.mapState,
       createdAt: existing >= 0 ? items[existing].createdAt : now,
       updatedAt: now,
     }

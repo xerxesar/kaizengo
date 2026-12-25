@@ -7,7 +7,7 @@ msgid "settings.title"
 msgstr "تنظیمات"
 
 msgid "settings.subtitle"
-msgstr "پیکربندی زبان، تقویم و عنوان پوسته"
+msgstr "پیکربندی زبان، تقویم، عنوان پوسته و دستیار هوش مصنوعی"
 
 msgid "settings.locale"
 msgstr "زبان"
@@ -47,3 +47,103 @@ msgstr "پوسته رنگی"
 
 msgid "nav.settings"
 msgstr "تنظیمات"
+
+
+msgid "settings.menu.ai"
+msgstr "دستیار هوش مصنوعی"
+
+msgid "settings.ai.heading"
+msgstr "دستیار هوش مصنوعی"
+
+msgid "settings.ai.provider"
+msgstr "ارائه‌دهنده"
+
+msgid "settings.ai.provider_hint"
+msgstr "OpenAI، OpenRouter و OpenCode Go از سرویس‌های میزبان خود استفاده می‌کنند. برای Ollama، vLLM یا هر سرور /v1 دیگر، سازگار با OpenAI را انتخاب کنید."
+
+msgid "settings.ai.provider_openai"
+msgstr "OpenAI"
+
+msgid "settings.ai.provider_openrouter"
+msgstr "OpenRouter"
+
+msgid "settings.ai.provider_custom"
+msgstr "سازگار با OpenAI"
+
+msgid "settings.ai.base_url"
+msgstr "نشانی پایه"
+
+msgid "settings.ai.base_url_placeholder"
+msgstr "https://example.com/v1"
+
+msgid "settings.ai.base_url_hint"
+msgstr "برای استفاده از پیش‌فرض ارائه‌دهنده (%s) خالی بگذارید."
+
+msgid "settings.ai.base_url_custom_hint"
+msgstr "برای سرور سازگار با OpenAI الزامی است، مثلاً http://localhost:11434/v1."
+
+msgid "settings.ai.model"
+msgstr "مدل"
+
+msgid "settings.ai.model_placeholder"
+msgstr "شناسه مدل"
+
+msgid "settings.ai.model_hint"
+msgstr "برای استفاده از پیش‌فرض ارائه‌دهنده (%s) خالی بگذارید."
+
+msgid "settings.ai.model_custom_hint"
+msgstr "شناسه مدل برای سرور سازگار با OpenAI الزامی است."
+
+msgid "settings.ai.max_steps"
+msgstr "حداکثر مراحل ابزار"
+
+msgid "settings.ai.max_steps_hint"
+msgstr "حداکثر تکرارهای مدل/ابزار برای هر درخواست (۱ تا ۲۰)."
+
+msgid "settings.ai.max_steps_error"
+msgstr "حداکثر مراحل ابزار باید بین ۱ و ۲۰ باشد."
+
+msgid "settings.ai.api_key"
+msgstr "کلید API"
+
+msgid "settings.ai.api_key_keep"
+msgstr "پیکربندی‌شده (%s) — برای حفظ، خالی بگذارید"
+
+msgid "settings.ai.api_key_placeholder"
+msgstr "کلید API را وارد کنید"
+
+msgid "settings.ai.api_key_set"
+msgstr "کلید API پیکربندی شده است (%s). برای حفظ آن خالی بگذارید."
+
+msgid "settings.ai.api_key_missing"
+msgstr "کلید API پیکربندی نشده است."
+
+msgid "settings.ai.key_will_clear"
+msgstr "با ذخیره، کلید API ذخیره‌شده حذف می‌شود."
+
+msgid "settings.ai.clear_key"
+msgstr "حذف کلید API ذخیره‌شده"
+
+msgid "settings.ai.keep_key"
+msgstr "نگه داشتن کلید ذخیره‌شده"
+
+msgid "settings.ai.save"
+msgstr "ذخیره تنظیمات هوش مصنوعی"
+
+msgid "settings.ai.saved"
+msgstr "تنظیمات هوش مصنوعی ذخیره شد."
+
+msgid "settings.ai.configured"
+msgstr "دستیار هوش مصنوعی پیکربندی شده است"
+
+msgid "settings.ai.not_configured"
+msgstr "دستیار هوش مصنوعی پیکربندی نشده است."
+
+msgid "settings.ai.open_assistant"
+msgstr "باز کردن دستیار هوش مصنوعی"
+
+msgid "settings.ai.storage_note"
+msgstr "تنظیمات در سرور در .kaizengo/ai.json ذخیره می‌شود (مجوز فایل کلید API: 0600). متغیرهای محیطی به‌عنوان جایگزین استفاده می‌شوند."
+
+msgid "settings.ai.provider_opencode_go"
+msgstr "OpenCode Go"

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { NavClick } from '@/lib/nav-click'
 import type { ModelRecord } from '@/lib/model-client'
+import type { Column } from '@/lib/types'
 import {
   KanbanBoard,
   KanbanCard,
@@ -15,6 +16,9 @@ import {
   type KQueryPaginationConfig,
   type KQuerySearchConfig,
 } from './useKQuery'
+import { getI18n } from '@/lib/i18n-context'
+import { translateOr } from '@/lib/labels'
+import { useFieldValueLabel } from './useRelationLabels'
 
 export type KKanbanColumn = {
   id: string
@@ -174,8 +178,22 @@ function KKanbanQuery(props: QueryProps) {
     onerror: props.onerror,
   })
 
-  const columns = props.columns ?? kq.groupColumns
   const columnField = kq.columnField
+  const i18n = getI18n()
+  const tr = (key: string, fallback: string) => translateOr(i18n.t, [key], fallback)
+  const { fieldValueLabel } = useFieldValueLabel({
+    app: kq.app,
+    items: kq.items,
+    columns: kq.columns as Column<Record<string, unknown>>[],
+    fields: kq.searchFields,
+    tr,
+    enabled: Boolean(kq.app),
+  })
+  const columns = (props.columns ?? kq.groupColumns).map((column) =>
+    column.id === 'all' || !columnField
+      ? column
+      : { ...column, label: fieldValueLabel(columnField, column.id) },
+  )
 
   return (
     <KQueryShell
@@ -190,7 +208,8 @@ function KKanbanQuery(props: QueryProps) {
         nestedGroupField={kq.nestedGroupField || undefined}
         nestedGroupLabel={(value) => {
           const field = kq.searchFields.find((f) => f.key === kq.nestedGroupField)
-          return field ? `${field.label}: ${value}` : value
+          const label = fieldValueLabel(kq.nestedGroupField || '', value)
+          return field ? `${field.label}: ${label}` : label
         }}
         card={props.card}
         keyOf={props.keyOf}

@@ -50,6 +50,8 @@ type ModelSpec struct {
 	Filters  []FilterPresetSpec
 	Charts   []ChartPresetSpec
 	Indexes  []IndexSpec
+	// History disables automatic history recording when explicitly false.
+	History *bool `yaml:"history,omitempty"`
 	// Context opts out of default context fields (see context.go):
 	// createdAt, modifiedAt, organization, company, project, site.
 	Context ContextSpec `yaml:"context,omitempty"`
@@ -96,25 +98,29 @@ type SearchSpec struct {
 }
 
 type FieldSpec struct {
-	Name     string       `yaml:"name"`
-	Type     string       `yaml:"type"` // see CanonicalFieldType
-	Required bool         `yaml:"required"`
-	Indexed  bool         `yaml:"indexed"`
-	Unique   bool         `yaml:"unique,omitempty"`
-	Readonly bool         `yaml:"readonly"`
-	Default  any          `yaml:"default"`
-	Values   []string     `yaml:"values"`             // required when type is enum
-	Relation string       `yaml:"relation"`           // app.model or model (relation types)
-	Inverse  string       `yaml:"inverse"`            // one2many: field name on the related model
-	OnDelete string       `yaml:"onDelete,omitempty"` // many2one: restrict | set null | cascade
-	Compute  string       `yaml:"compute,omitempty"`  // expression, or "hook" for Hooks.Compute
-	Related  string       `yaml:"related,omitempty"`  // many2one path, e.g. topicId.name
-	Depends  []string     `yaml:"depends,omitempty"`  // fields that feed compute / related
-	Store    *bool        `yaml:"store,omitempty"`    // computed fields default to stored
-	Validate ValidateSpec `yaml:"validate"`
-	Prefix   string       `yaml:"prefix,omitempty"`   // code: literal prefix before the number
-	Padding  int          `yaml:"padding,omitempty"`  // code: zero-pad width (default 5)
-	Sequence string       `yaml:"sequence,omitempty"` // code: counter key (default app.model[.field])
+	Name       string         `yaml:"name"`
+	Type       string         `yaml:"type"` // see CanonicalFieldType
+	Required   bool           `yaml:"required"`
+	Indexed    bool           `yaml:"indexed"`
+	Unique     bool           `yaml:"unique,omitempty"`
+	Readonly   bool           `yaml:"readonly"`
+	Default    any            `yaml:"default"`
+	Values     []string       `yaml:"values"`             // required when type is enum
+	Relation   string         `yaml:"relation"`           // app.model or model (relation types)
+	Inverse    string         `yaml:"inverse"`            // one2many: field name on the related model
+	OnDelete   string         `yaml:"onDelete,omitempty"` // many2one: restrict | set null | cascade
+	Compute    string         `yaml:"compute,omitempty"`  // expression, or "hook" for Hooks.Compute
+	Related    string         `yaml:"related,omitempty"`  // many2one path, e.g. topicId.name
+	Depends    []string       `yaml:"depends,omitempty"`  // fields that feed compute / related
+	Store      *bool          `yaml:"store,omitempty"`    // computed fields default to stored
+	Validate   ValidateSpec   `yaml:"validate"`
+	Prefix     string         `yaml:"prefix,omitempty"`   // code: literal prefix before the number
+	Padding    int            `yaml:"padding,omitempty"`  // code: zero-pad width (default 5)
+	Sequence   string         `yaml:"sequence,omitempty"` // code: counter key (default app.model[.field])
+	Lifecycle  *LifecycleSpec `yaml:"lifecycle,omitempty"`
+	EditableIn []string       `yaml:"editableIn,omitempty,flow"`
+	// History disables change tracking for this field when explicitly false.
+	History *bool `yaml:"history,omitempty"`
 }
 
 // IsEnum reports whether the field is an enumeration.
@@ -152,7 +158,7 @@ type ViewActionSpec struct {
 // SpecScreen id matches ID. Span and size apply when layout is only a direction.
 type ViewComponentSpec struct {
 	ID              string              `yaml:"id"`
-	Kind            string              `yaml:"kind"` // collection | table | kanban | chart | form | relations
+	Kind            string              `yaml:"kind"` // collection | table | kanban | chart | form | relations | history
 	Model           string              `yaml:"model"`
 	Label           string              `yaml:"label,omitempty"`
 	LabelKey        string              `yaml:"labelKey,omitempty"`
@@ -166,11 +172,12 @@ type ViewComponentSpec struct {
 	ItemForm        string              `yaml:"itemForm,omitempty"`  // form component id or catalog view name
 	ItemOpen        string              `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
 	Actions         []ViewActionSpec    `yaml:"actions,omitempty"`
-	Use             string              `yaml:"use,omitempty"`           // app.componentId from depends
-	ParentLink      string              `yaml:"parentLink,omitempty"`    // many2one on child filtered to parent form record
-	LinesAddRow     string              `yaml:"linesAddRow,omitempty"`   // embedded lines: add-row control start | end (default end)
-	SourceApp       string              `yaml:"-"`                       // set when use: copies from another app
-	SourceComponent string              `yaml:"-"`                       // component id in SourceApp (use: app.componentId)
+	Use             string              `yaml:"use,omitempty"`         // app.componentId from depends
+	ParentLink      string              `yaml:"parentLink,omitempty"`  // many2one on child filtered to parent form record
+	LinesAddRow     string              `yaml:"linesAddRow,omitempty"` // embedded lines: add-row control start | end (default end)
+	SourceApp       string              `yaml:"-"`                     // set when use: copies from another app
+	SourceComponent string              `yaml:"-"`                     // component id in SourceApp (use: app.componentId)
+	Map             *MapSpec            `yaml:"map,omitempty"`
 	RelationsMode   string              `yaml:"relationsMode,omitempty"` // all | explicit
 	Relations       []RelationGroupSpec `yaml:"relations,omitempty"`
 	Depth           int                 `yaml:"depth,omitempty"`  // default hierarchy levels for relation groups
@@ -188,6 +195,7 @@ func (c ViewComponentSpec) Layout(page string) ViewSpec {
 		Columns: c.EffectiveColumns(), FormView: c.FormView, Filters: c.Filters,
 		ItemClick: c.ItemClick, ItemForm: c.ItemForm, ItemOpen: c.ItemOpen,
 		Actions:       append([]ViewActionSpec(nil), c.Actions...),
+		Map:           c.Map,
 		RelationsMode: c.RelationsMode,
 		Relations:     append([]RelationGroupSpec(nil), c.Relations...),
 		Depth:         c.Depth,
@@ -217,6 +225,7 @@ type ViewSpec struct {
 	ItemForm      string              `yaml:"itemForm,omitempty"`  // target form component or catalog view
 	ItemOpen      string              `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
 	Actions       []ViewActionSpec    `yaml:"actions,omitempty"`
+	Map           *MapSpec            `yaml:"map,omitempty"`
 	RelationsMode string              `yaml:"relationsMode,omitempty"`
 	Relations     []RelationGroupSpec `yaml:"relations,omitempty"`
 	Depth         int                 `yaml:"depth,omitempty"`  // default hierarchy levels for relations views
@@ -348,6 +357,9 @@ func (s AppSpec) validate(appRoot string) error {
 				return err
 			}
 		}
+		if err := validateModelLifecycle(m); err != nil {
+			return err
+		}
 		if err := validateComputes(s, m, fieldSpecs); err != nil {
 			return err
 		}
@@ -376,6 +388,9 @@ func (s AppSpec) validate(appRoot string) error {
 		modelSpecs[m.Name] = m
 	}
 	if err := validateQueriesCommands(s, models, modelSpecs); err != nil {
+		return err
+	}
+	if err := validateLifecycleCommands(s, modelSpecs); err != nil {
 		return err
 	}
 	if err := validateJobs(s); err != nil {

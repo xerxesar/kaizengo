@@ -3,6 +3,18 @@ msgstr ""
 "Language: fa\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "mines.action.submit"
+msgstr "ثبت"
+
+msgid "mines.action.send"
+msgstr "ارسال"
+
+msgid "mines.action.receive"
+msgstr "دریافت"
+
+msgid "mines.action.complete"
+msgstr "تکمیل"
+
 msgid "mines.create"
 msgstr "ایجاد"
 
@@ -26,6 +38,12 @@ msgstr "ارسال‌شده"
 
 msgid "mines.enum.batch.state.submitted"
 msgstr "ثبت‌شده"
+
+msgid "mines.enum.borehole.coordFormat.latlon"
+msgstr "عرض و طول جغرافیایی"
+
+msgid "mines.enum.borehole.coordFormat.utm"
+msgstr "UTM (X / Y)"
 
 msgid "mines.enum.borehole.coordSystem.32637"
 msgstr "32637"
@@ -225,6 +243,9 @@ msgstr "رنگ"
 msgid "mines.field.companyId"
 msgstr "شرکت"
 
+msgid "mines.field.coordFormat"
+msgstr "فرمت مختصات"
+
 msgid "mines.field.coordSystem"
 msgstr "سیستم مختصات UTM"
 
@@ -268,6 +289,9 @@ msgid "mines.field.dip"
 msgstr "شیب (درجه)"
 
 msgid "mines.field.driller"
+msgstr "حفار"
+
+msgid "mines.field.drillerId"
 msgstr "حفار"
 
 msgid "mines.field.drillingDate"
@@ -576,6 +600,9 @@ msgstr "گزارش حفاری"
 msgid "mines.form.log"
 msgstr "ردیف لاگ‌شیت"
 
+msgid "mines.form.people"
+msgstr "افراد"
+
 msgid "mines.form.notes"
 msgstr "یادداشت‌ها"
 
@@ -818,3 +845,102 @@ msgstr "زمین‌شناسی، شرایط حفاری، مشاهدات…"
 
 msgid "mines.name_placeholder"
 msgstr "هنگام ذخیره به‌طور خودکار تولید می‌شود"
+
+msgid "mines.menu.map"
+msgstr "نقشه"
+
+msgid "mines.map.title"
+msgstr "نقشه اکتشاف"
+
+msgid "mines.map.layer.boreholes"
+msgstr "گمانه‌ها"
+
+msgid "mines.action.prepare_results"
+msgstr "آماده‌سازی نتایج"
+
+msgid "mines.action.reset_draft"
+msgstr "بازگشت به پیش‌نویس"
+
+msgid "mines.action.return_draft"
+msgstr "بازگشت به پیش‌نویس"
+
+msgid "mines.action.return_in_progress"
+msgstr "بازگشت به در حال انجام"
+
+msgid "mines.action.return_received"
+msgstr "بازگشت به دریافت‌شده"
+
+msgid "mines.action.return_sent"
+msgstr "بازگشت به ارسال‌شده"
+
+msgid "mines.action.return_submitted"
+msgstr "بازگشت به ثبت‌شده"
+
+msgid "mines.action.start"
+msgstr "شروع"
+
+msgid "mines.enum.borehole.state.completed"
+msgstr "تکمیل‌شده"
+
+msgid "mines.enum.borehole.state.draft"
+msgstr "پیش‌نویس"
+
+msgid "mines.enum.borehole.state.in_progress"
+msgstr "در حال انجام"
+
+msgid "mines.enum.borehole.state.submitted"
+msgstr "ثبت‌شده"
+
+msgid "mines.enum.sample.state.in_process"
+msgstr "در حال انجام"
+
+msgid "mines.field.assistantDrillerIds"
+msgstr "کمک حفارها"
+
+msgid "mines.field.batchCount"
+msgstr "تعداد دسته‌ها"
+
+msgid "mines.field.batchIds"
+msgstr "دسته‌های آنالیز"
+
+msgid "mines.field.boreholeIds"
+msgstr "گمانه‌ها"
+
+msgid "mines.field.coveredSampleIds"
+msgstr "نمونه‌های پوشش‌داده‌شده"
+
+msgid "mines.field.expertIds"
+msgstr "کارشناسان ناظر"
+
+msgid "mines.field.resultByBatchHtml"
+msgstr "نتایج به تفکیک دسته"
+
+msgid "mines.field.showPeople"
+msgstr "نمایش افراد"
+
+msgid "mines.field.usedLogIds"
+msgstr "ران‌های ثبت‌شده"
+
+msgid "mines.filter.in_process"
+msgstr "در حال انجام"
+
+msgid "mines.filter.in_progress"
+msgstr "در حال انجام"
+
+msgid "mines.field.showMap"
+msgstr "نمایش روی نقشه"
+
+msgid "mines.field.laboratoryId"
+msgstr "شرکت آزمایشگاه"
+
+msgid "mines.field.analysisAttachmentIds"
+msgstr "فایل‌های نتیجه آنالیز"
+
+
+msgid "mines.field.attachmentIds"
+msgstr "تصاویر و پیوست‌ها"
+
+
+msgid "mines.field.equipmentId"
+msgstr "شناسه دستگاه"
+

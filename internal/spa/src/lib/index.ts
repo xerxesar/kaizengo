@@ -3,10 +3,14 @@
 export { cn } from './cn'
 export { confirmDelete, requestConfirm, type ConfirmRequest } from './confirm'
 export {
+  RECORD_LABEL_FIELDS,
+  cleanRecordLabel,
   enumBadgeVariant,
   formatFieldValue,
   humanizeLabel,
   looksLikeMessageKey,
+  recordLabel,
+  recordLabelFields,
   titleCase,
   translateOr,
 } from './labels'
@@ -48,14 +52,18 @@ export { registerFieldWidget, resolveFieldWidget, type FieldWidgetProps } from '
 export { firstMenuLeaf, flattenMenuItems, isPlaceholderMenu } from './menu'
 export { fetchAppMenus } from './menu-client'
 export {
+  buildDeleteChange,
+  buildWriteChange,
   createModelRecord,
   deleteModelRecord,
   fetchAppPing,
   fetchACLActions,
   fetchModelViews,
+  fetchRecordHistory,
   fetchResources,
   fetchViewSlots,
   formViewForModel,
+  invalidateModelViews,
   formatNamespace,
   getModelRecord,
   isNamespaced,
@@ -67,9 +75,13 @@ export {
   formViewForCommand,
   parseNamespace,
   resolveCqrsRef,
+  saveBatch,
   updateModelRecord,
+  updateRecordHistoryReason,
+  type BatchChange,
   type CqrsRef,
   type GroupBucket,
+  type FieldValidate,
   type ModelColumn,
   type ModelField,
   type ModelListPage,
@@ -77,6 +89,8 @@ export {
   type ModelRecord,
   type ModelView,
   type Namespace,
+  type RecordHistoryChange,
+  type RecordHistoryEntry,
   type SecuredResource,
   type ViewSlot,
 } from './model-client'

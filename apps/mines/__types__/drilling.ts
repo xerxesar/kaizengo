@@ -14,21 +14,26 @@ export type Drilling = {
   name: string | null // readonly
   reportDate: string // required
   equipment: string // required
+  equipmentId: string | null
   equipmentCode: string | null
   shiftType: DrillingShiftType // default=day, required
-  driller: string | null
-  assistantDrillers: string | null
+  drillerId: string | null
+  driller: string | null // computed
+  assistantDrillerIds: string[]
   logIds: string[]
+  usedLogIds: string[]
   lineIds: string[]
-  holeCount: number | null
-  meters: number | null
-  sampleCount: number | null
+  boreholeIds: string[]
+  coveredSampleIds: string[]
+  holeCount: number | null // computed
+  meters: number | null // computed
+  sampleCount: number | null // computed
   startTime: number | null
   endTime: number | null
   stopIds: string[]
-  stopCount: number | null
-  stopHours: number | null
-  stopCause: string | null
+  stopCount: number | null // computed
+  stopHours: number | null // computed
+  stopCause: string | null // computed
   notes: string | null
   companyId: string | null
   projectId: string | null

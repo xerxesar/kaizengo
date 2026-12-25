@@ -1,11 +1,13 @@
 package engine
 
 import (
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"sort"
 	"strings"
 
+	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/domain/views"
 )
@@ -33,19 +35,28 @@ func appendDeclaredViews(spec appspec.AppSpec, out []views.View) []views.View {
 }
 
 func publishScreen(out []views.View, sc appspec.ViewSpec) []views.View {
-	ids := make([]string, len(sc.Components))
-	for i, c := range sc.Components {
-		ids[i] = c.ID
+	injection := newHistoryInjection(sc)
+	root := layoutNode(sc.ResolvedLayout())
+	expanded := injection.expand(root, "column")
+	tree := expanded[0]
+	ids := make([]string, 0, len(sc.Components)+len(injection.addedIDs))
+	for _, c := range sc.Components {
+		ids = append(ids, c.ID)
 	}
-	tree := layoutNode(sc.ResolvedLayout())
+	ids = append(ids, injection.addedIDs...)
 	next := views.View{Name: sc.Name, Kind: views.ScreenView, Layout: &tree, Components: ids}
+	replaced := false
 	for i := range out {
 		if out[i].Name == sc.Name {
 			out[i] = next
-			return out
+			replaced = true
+			break
 		}
 	}
-	return append(out, next)
+	if !replaced {
+		out = append(out, next)
+	}
+	return append(out, injection.addedViews...)
 }
 
 func layoutNode(n appspec.ViewLayoutSpec) views.LayoutNode {
@@ -59,21 +70,27 @@ func layoutNode(n appspec.ViewLayoutSpec) views.LayoutNode {
 }
 
 func publishLayout(spec appspec.AppSpec, out []views.View, sc appspec.ViewSpec) []views.View {
-	m, ok := modelByName(spec, sc.Model)
-	if !ok {
-		return out
-	}
 	var next views.View
-	if sc.Kind == "relations" {
-		next = publishRelationsView(spec, sc, m)
+	if sc.Kind == "map" {
+		next = buildMapView(sc)
 	} else {
-		var base views.View
-		if sc.Kind == "form" {
-			base = buildFormView(spec, m)
-		} else {
-			base = buildListView(spec, m)
+		m, ok := modelByName(spec, sc.Model)
+		if !ok {
+			return out
 		}
-		next = overlayView(spec, base, sc, m)
+		if sc.Kind == "relations" {
+			next = publishRelationsView(spec, sc, m)
+		} else if sc.Kind == "history" {
+			next = publishHistoryView(sc)
+		} else {
+			var base views.View
+			if sc.Kind == "form" {
+				base = buildFormView(spec, m)
+			} else {
+				base = buildListView(spec, m)
+			}
+			next = overlayView(spec, base, sc, m)
+		}
 	}
 	for i := range out {
 		if out[i].Name == sc.Name && out[i].Kind == next.Kind {
@@ -82,6 +99,58 @@ func publishLayout(spec appspec.AppSpec, out []views.View, sc appspec.ViewSpec) 
 		}
 	}
 	return append(out, next)
+}
+
+func buildMapView(sc appspec.ViewSpec) views.View {
+	return views.View{
+		Name:      sc.Name,
+		Model:     sc.Model,
+		Kind:      views.MapView,
+		Label:     sc.Label,
+		LabelKey:  sc.LabelKey,
+		ItemClick: sc.ItemClick,
+		ItemForm:  sc.ItemForm,
+		ItemOpen:  sc.ItemOpen,
+		Map:       mapViewFromSpec(sc.Map),
+	}
+}
+
+func mapViewFromSpec(spec *appspec.MapSpec) *views.Map {
+	if spec == nil {
+		return nil
+	}
+
+	out := &views.Map{
+		Center:      append([]float64(nil), spec.Center...),
+		Zoom:        spec.Zoom,
+		Height:      spec.Height,
+		TileURL:     spec.TileURL,
+		Attribution: spec.Attribution,
+		Layers:      make([]views.MapLayer, 0, len(spec.Layers)),
+	}
+
+	for _, layer := range spec.Layers {
+		visible := layer.Visible == nil || *layer.Visible
+		domain, _ := appspec.EncodeFilterDomain(layer.Domain)
+		out.Layers = append(out.Layers, views.MapLayer{
+			ID:          layer.ID,
+			Label:       layer.Label,
+			LabelKey:    layer.LabelKey,
+			Model:       layer.Model,
+			Query:       layer.Query,
+			LatField:    layer.LatField,
+			LonField:    layer.LonField,
+			LabelField:  layer.LabelField,
+			TitleField:  layer.TitleField,
+			PopupFields: append([]string(nil), layer.PopupFields...),
+			Color:       layer.Color,
+			Shape:       appspec.NormalizeMapShape(layer.Shape),
+			Visible:     visible,
+			Domain:      domain,
+		})
+	}
+
+	return out
 }
 
 func overlayView(spec appspec.AppSpec, v views.View, sc appspec.ViewSpec, m appspec.ModelSpec) views.View {
@@ -106,30 +175,92 @@ func overlayView(spec appspec.AppSpec, v views.View, sc appspec.ViewSpec, m apps
 	v.ItemClick = sc.ItemClick
 	v.ItemForm = sc.ItemForm
 	v.ItemOpen = sc.ItemOpen
-	v.Actions = actionsFromView(sc.Actions)
+	v.Actions = actionsFromView(spec, m, sc.Actions)
+	if lf, ok := m.LifecycleField(); ok {
+		v.LifecycleField = lf.Name
+	}
 	v.Label = sc.Label
 	v.LabelKey = sc.LabelKey
 	v.LinesAddRow = sc.LinesAddRow
+	v.Map = mapViewFromSpec(sc.Map)
 	return v
 }
 
-func actionsFromView(actions []appspec.ViewActionSpec) []views.ViewAction {
+func actionsFromView(spec appspec.AppSpec, m appspec.ModelSpec, actions []appspec.ViewActionSpec) []views.ViewAction {
 	if len(actions) == 0 {
 		return nil
 	}
+
 	out := make([]views.ViewAction, 0, len(actions))
 	for _, a := range actions {
-		domain, _ := appspec.EncodeFilterDomain(a.Domain)
+		domain, err := actionDomain(m, a)
+		if err != nil {
+			domain, _ = appspec.EncodeFilterDomain(a.Domain)
+		}
+
 		args := map[string]any{}
 		for k, v := range a.Args {
 			args[k] = v
 		}
+
 		out = append(out, views.ViewAction{
 			ID: a.ID, Label: a.Label, LabelKey: a.LabelKey, Command: a.Command,
-			Args: args, Domain: domain, Variant: a.Variant,
+			Resource: actionCommandResource(spec.Name, a.Command),
+			Args:     args, Domain: domain, Variant: a.Variant,
 		})
 	}
+
 	return out
+}
+
+func actionDomain(m appspec.ModelSpec, action appspec.ViewActionSpec) (string, error) {
+	raw, err := appspec.EncodeFilterDomain(action.Domain)
+	if err != nil {
+		return "", err
+	}
+
+	lifecycle, transition, ok := m.LifecycleTransitionForCommand(action.Command)
+	if !ok {
+		return raw, nil
+	}
+
+	derived := []any{lifecycle.Name, "in", transition.From}
+	if strings.TrimSpace(raw) == "" {
+		encoded, err := json.Marshal([]any{derived})
+		if err != nil {
+			return "", err
+		}
+
+		return string(encoded), nil
+	}
+
+	var clauses []any
+	if err := json.Unmarshal([]byte(raw), &clauses); err != nil {
+		return raw, nil
+	}
+
+	clauses = append(clauses, derived)
+	merged, err := json.Marshal(clauses)
+	if err != nil {
+		return "", err
+	}
+
+	return string(merged), nil
+}
+
+func actionCommandResource(ownerApp, command string) string {
+	app := strings.TrimSpace(ownerApp)
+	name := strings.TrimSpace(command)
+	if app == "" || name == "" {
+		return ""
+	}
+
+	if dot := strings.Index(name, "."); dot > 0 && dot < len(name)-1 {
+		app = strings.TrimSpace(name[:dot])
+		name = strings.TrimSpace(name[dot+1:])
+	}
+
+	return acl.CommandResource(app, cqrsFieldName(app, name))
 }
 
 func columnsFromView(m appspec.ModelSpec, cols []appspec.ViewColumnSpec) []views.Column {
@@ -143,7 +274,10 @@ func columnsFromView(m appspec.ModelSpec, cols []appspec.ViewColumnSpec) []views
 		}
 		out = append(out, views.Column{
 			Key: c.Field, Label: label, Width: c.Width, Align: c.Align,
-			Hidden: c.Hidden, Widget: c.Widget, Span: c.Span.Int(), Order: c.Order,
+			Hidden: c.Hidden, VisibleWhen: c.VisibleWhen, Widget: c.Widget,
+			Autocomplete: c.Autocomplete, CandidateMode: c.CandidateMode,
+			AutoCompleteFields: append([]string(nil), c.AutoCompleteFields...),
+			Span:               c.Span.Int(), Order: c.Order,
 		})
 	}
 	return out
@@ -247,8 +381,10 @@ func resolveFormComponent(ctx formItemCtx, componentID, use string) (app, view, 
 		}
 		appName := ctx.spec.Name
 		cat := ctx.page + "." + componentID
-		if v := appspec.CatalogViewForComponent(ctx.spec.Pages, componentID); v != "" {
-			cat = v
+		if !appspec.PageHasComponent(ctx.spec.Pages, ctx.page, componentID) {
+			if v := appspec.CatalogViewForComponent(ctx.spec.Pages, componentID); v != "" {
+				cat = v
+			}
 		}
 		return appName, cat, strings.TrimSpace(c.ParentLink), nil
 	}
@@ -275,46 +411,61 @@ func fillComponentItem(out *views.FormItem, ctx formItemCtx, componentID, use st
 }
 
 func formItemFromSpec(item appspec.ViewFormItem, ctx formItemCtx) views.FormItem {
+	out := views.FormItem{
+		Kind: "field", FieldKey: item.Field,
+		Span: item.Span.Int(), SpanTrack: item.Span.String(),
+		Order: item.Order, Class: item.Class,
+	}
 	switch item.Kind {
 	case appspec.FormItemHTML:
-		return views.FormItem{Kind: "html", HTML: item.HTML, Order: item.Order, Span: item.Span.Int(), SpanTrack: item.Span.String()}
+		out.Kind = "html"
+		out.FieldKey = ""
+		out.HTML = item.HTML
 	case appspec.FormItemRow:
-		return views.FormItem{Kind: "row", Order: item.Order, SpanTrack: item.Span.String(), Children: formItemsFromSpec(item.Children, ctx)}
+		out.Kind = "row"
+		out.FieldKey = ""
+		out.Children = formItemsFromSpec(item.Children, ctx)
 	case appspec.FormItemCol:
-		return views.FormItem{Kind: "col", Order: item.Order, SpanTrack: item.Span.String(), Children: formItemsFromSpec(item.Children, ctx)}
+		out.Kind = "col"
+		out.FieldKey = ""
+		out.Children = formItemsFromSpec(item.Children, ctx)
 	case appspec.FormItemGroup:
-		return views.FormItem{
-			Kind: "group", Label: item.Label, LabelKey: item.LabelKey,
-			Order: item.Order, SpanTrack: item.Span.String(),
-			Children: formItemsFromSpec(item.Children, ctx),
-		}
+		out.Kind = "group"
+		out.FieldKey = ""
+		out.Label = item.Label
+		out.LabelKey = item.LabelKey
+		out.FullWidth = item.FullWidth
+		out.Children = formItemsFromSpec(item.Children, ctx)
 	case appspec.FormItemNotebook:
-		return views.FormItem{Kind: "notebook", Children: formItemsFromSpec(item.Children, ctx)}
+		out.Kind = "notebook"
+		out.FieldKey = ""
+		out.Children = formItemsFromSpec(item.Children, ctx)
 	case appspec.FormItemTab:
-		out := views.FormItem{
-			Kind: "tab", Label: item.Label, LabelKey: item.LabelKey,
-			Component: item.Component, Use: item.Use,
-			Children: formItemsFromSpec(item.Children, ctx),
-		}
+		out.Kind = "tab"
+		out.FieldKey = ""
+		out.Label = item.Label
+		out.LabelKey = item.LabelKey
+		out.Component = item.Component
+		out.Use = item.Use
+		out.Children = formItemsFromSpec(item.Children, ctx)
 		if item.Component != "" || item.Use != "" {
 			fillComponentItem(&out, ctx, item.Component, item.Use)
 		}
-		return out
 	case appspec.FormItemComponent:
-		out := views.FormItem{Kind: "component", Component: item.Component, Use: item.Use}
+		out.Kind = "component"
+		out.FieldKey = ""
+		out.Component = item.Component
+		out.Use = item.Use
 		fillComponentItem(&out, ctx, item.Component, item.Use)
-		return out
 	case appspec.FormItemBox:
-		children := formItemsFromSpec(item.Children, ctx)
-		return views.FormItem{
-			Kind: "box", Tag: item.Tag, Class: item.Class,
-			Span: item.Span.Int(), SpanTrack: item.Span.String(), Order: item.Order, Columns: item.Columns, Children: children,
-		}
-	default:
-		return views.FormItem{
-			Kind: "field", FieldKey: item.Field, Span: item.Span.Int(), SpanTrack: item.Span.String(), Order: item.Order,
-		}
+		out.Kind = "box"
+		out.FieldKey = ""
+		out.Tag = item.Tag
+		out.Class = item.Class
+		out.Columns = item.Columns
+		out.Children = formItemsFromSpec(item.Children, ctx)
 	}
+	return out
 }
 
 func viewFields(m appspec.ModelSpec, group string, cols []appspec.ViewColumnSpec) []views.Field {
@@ -325,16 +476,20 @@ func viewFields(m appspec.ModelSpec, group string, cols []appspec.ViewColumnSpec
 		f, ok := fieldByName(m, c.Field)
 		item := views.Field{
 			Key: c.Field, Label: pascal(c.Field), Span: c.Span.Int(), Widget: c.Widget,
-			Group: group, Order: c.Order, Width: c.Width, Align: c.Align,
+			Autocomplete: c.Autocomplete, CandidateMode: c.CandidateMode,
+			AutoCompleteFields: append([]string(nil), c.AutoCompleteFields...),
+			Group:              group, Order: c.Order, Width: c.Width, Align: c.Align, Hidden: c.Hidden,
 		}
 		if ok {
 			item.Label = pascal(f.Name)
 			item.Type = f.CanonicalType()
 			item.Required = f.Required
 			item.Readonly = f.Readonly
+			item.EditableIn = append([]string{}, f.EditableIn...)
 			item.Relation = f.Relation
 			item.Inverse = f.Inverse
 			item.Values = append([]string{}, f.Values...)
+			item.Validate = fieldValidateFromSpec(f.Validate)
 			if f.Default != nil {
 				item.Default = strings.TrimSpace(fmt.Sprint(f.Default))
 			}

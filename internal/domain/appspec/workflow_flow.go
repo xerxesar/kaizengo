@@ -6,20 +6,20 @@ import (
 )
 
 const (
-	EdgeWhenYes      = "yes"
-	EdgeWhenNo       = "no"
-	EdgeJobRun       = "run"
-	EdgeJobRelease   = "release"
-	JoinAll          = "all"
-	JoinAny          = "any"
-	TriggerNode      = "trigger"
+	EdgeWhenYes    = "yes"
+	EdgeWhenNo     = "no"
+	EdgeJobRun     = "run"
+	EdgeJobRelease = "release"
+	JoinAll        = "all"
+	JoinAny        = "any"
+	TriggerNode    = "trigger"
 )
 
 // WorkflowFlowSpec is optional graph metadata for a workflow.
 // When Edges is empty, the runner uses a linear chain in step order (trigger → first step → …).
 type WorkflowFlowSpec struct {
-	Edges  []WorkflowEdgeSpec       `yaml:"edges,omitempty"`
-	Layout map[string]LayoutPoint   `yaml:"layout,omitempty"`
+	Edges  []WorkflowEdgeSpec     `yaml:"edges,omitempty"`
+	Layout map[string]LayoutPoint `yaml:"layout,omitempty"`
 }
 
 // WorkflowEdgeSpec connects two nodes. From is trigger or a step id.

@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/internal/host/module"
-	sdkgql "kaizengo/internal/runtime/gql"
 	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/domain/views"
+	"kaizengo/internal/host/module"
+	sdkgql "kaizengo/internal/runtime/gql"
 
 	"github.com/graphql-go/graphql"
 )
@@ -25,8 +25,9 @@ func registerRegisteredModelGQL(host *module.Host, spec appspec.AppSpec, m Regis
 	specCRUD := sdkgql.CRUDSpec{ListName: listFieldName}
 
 	specCRUD.ListField = &graphql.Field{
-		Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(obj))),
-		Args: listPageArgs(),
+		Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(obj))),
+		Args:        listPageArgs(),
+		Description: fmt.Sprintf("List %s records. Supports quick search (q/searchIn), domain filters, groupBy, orderBy, page/pageSize.", model.Name),
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			pr, err := sdkgql.RequireAction(host, acl.ServiceName, p, resource, acl.ActRead)
 			if err != nil {
@@ -139,8 +140,9 @@ func registerRegisteredModelGQL(host *module.Host, spec appspec.AppSpec, m Regis
 
 	sdkgql.RegisterCRUD(host.GQL, specCRUD)
 	host.GQL.RegisterQuery(listFieldName+"Count", &graphql.Field{
-		Type: graphql.NewNonNull(graphql.Int),
-		Args: listFilterArgs(),
+		Type:        graphql.NewNonNull(graphql.Int),
+		Args:        listFilterArgs(),
+		Description: fmt.Sprintf("Count %s records matching q/searchIn/domain filters.", model.Name),
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			pr, err := sdkgql.RequireAction(host, acl.ServiceName, p, resource, acl.ActRead)
 			if err != nil {
@@ -152,6 +154,27 @@ func registerRegisteredModelGQL(host *module.Host, spec appspec.AppSpec, m Regis
 			}
 			list = filterAnyRecords(list, parseListPageOpts(p.Args))
 			return len(list), nil
+		},
+	})
+	host.GQL.RegisterQuery(listFieldName+"Groups", &graphql.Field{
+		Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(groupBucketType(spec.Name)))),
+		Args:        listPageArgs(),
+		Description: fmt.Sprintf("Group %s records by groupBy fields (matching q/searchIn/domain); returns values and count buckets.", model.Name),
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			pr, err := sdkgql.RequireAction(host, acl.ServiceName, p, resource, acl.ActRead)
+			if err != nil {
+				return nil, err
+			}
+			opts := parseListPageOpts(p.Args)
+			if len(opts.GroupBy) == 0 {
+				return nil, nil
+			}
+			list, err := m.List(RequestContext{Context: p.Context, OrgID: pr.OrgID, UserID: pr.UserID})
+			if err != nil {
+				return nil, err
+			}
+			list = filterAnyRecords(list, opts)
+			return groupAnyRecords(list, opts.GroupBy), nil
 		},
 	})
 }
@@ -240,9 +263,10 @@ func buildFormViewFromRegistered(m RegisteredModel) views.View {
 		Kind:  views.FormView,
 	}
 	for _, f := range m.Fields {
-        item.Fields = append(item.Fields, views.Field{
+		item.Fields = append(item.Fields, views.Field{
 			Key: f.Name, Label: pascal(f.Name), Type: f.CanonicalType(), Required: f.Required, Readonly: f.Readonly,
 			Relation: f.Relation, Inverse: f.Inverse, Values: append([]string{}, f.Values...),
+			Validate: fieldValidateFromSpec(f.Validate),
 		})
 	}
 	return item

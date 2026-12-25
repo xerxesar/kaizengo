@@ -1,0 +1,41 @@
+# Map attachments are shared across all maps in the organization.
+
+roles:
+  - name: member
+    label: Member
+
+entries:
+  - name: maps-member-query-attachments
+    role: member
+    effect: allow
+    kind: query
+    resource: maps.query.mapsAttachments
+  - name: maps-member-query-attachment
+    role: member
+    effect: allow
+    kind: query
+    resource: maps.query.mapsAttachment
+
+  - name: maps-member-cmd-create-attachment
+    role: member
+    effect: allow
+    kind: command
+    resource: maps.command.mapsCreateAttachment
+  - name: maps-member-cmd-update-attachment
+    role: member
+    effect: allow
+    kind: command
+    resource: maps.command.mapsUpdateAttachment
+  - name: maps-member-cmd-delete-attachment
+    role: member
+    effect: allow
+    kind: command
+    resource: maps.command.mapsDeleteAttachment
+
+  - name: maps-member-model-attachment
+    role: member
+    effect: allow
+    kind: model
+    resource: maps.attachment
+    actions: [read, create, update, delete]
+    fields: "*"

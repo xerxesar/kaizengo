@@ -148,13 +148,16 @@ msgid "shell.palette.open"
 msgstr "Command palette"
 
 msgid "shell.palette.placeholder"
-msgstr "Search apps, queries, commands… or type a shell line"
+msgstr "Search apps, app menus, queries, commands… or type a shell line"
 
 msgid "shell.palette.empty"
 msgstr "No matches. Press Enter to run it in the terminal."
 
 msgid "shell.palette.group_apps"
 msgstr "Apps"
+
+msgid "shell.palette.group_menus"
+msgstr "App menus"
 
 msgid "shell.palette.group_queries"
 msgstr "Queries"
@@ -348,6 +351,87 @@ msgstr "Collapse related panel"
 msgid "k.relations.expand"
 msgstr "Expand related panel"
 
+msgid "k.history.title"
+msgstr "History"
+
+msgid "k.history.empty"
+msgstr "No history yet"
+
+msgid "k.history.save_first"
+msgstr "Save the record to see its history"
+
+msgid "k.history.empty_hint"
+msgstr "Changes will appear here as the record is edited."
+
+msgid "k.history.save_first_hint"
+msgstr "History appears after the first save."
+
+msgid "k.history.loading"
+msgstr "Loading history"
+
+msgid "k.history.error"
+msgstr "Could not load history"
+
+msgid "k.history.retry"
+msgstr "Retry"
+
+msgid "k.history.refresh"
+msgstr "Refresh history"
+
+msgid "k.history.show"
+msgstr "Show history panel"
+
+msgid "k.history.hide"
+msgstr "Hide history panel"
+
+msgid "k.history.action.create"
+msgstr "Created"
+
+msgid "k.history.action.update"
+msgstr "Updated"
+
+msgid "k.history.action.delete"
+msgstr "Deleted"
+
+msgid "k.history.action.related_create"
+msgstr "Added"
+
+msgid "k.history.action.related_update"
+msgstr "Updated"
+
+msgid "k.history.action.related_delete"
+msgstr "Removed"
+
+msgid "k.history.actor_system"
+msgstr "System"
+
+msgid "k.history.reason_add"
+msgstr "Add a reason"
+
+msgid "k.history.reason_edit"
+msgstr "Edit reason"
+
+msgid "k.history.reason_placeholder"
+msgstr "Optional: why did this happen?"
+
+msgid "k.history.reason_save"
+msgstr "Save"
+
+msgid "k.history.reason_cancel"
+msgstr "Cancel"
+
+msgid "k.history.reason_saved"
+msgstr "Reason saved"
+
+msgid "k.history.empty_value"
+msgstr "(empty)"
+
+msgid "k.history.yes"
+msgstr "Yes"
+
+msgid "k.history.no"
+msgstr "No"
+
 msgid "k.lines.add"
 msgstr "Add a line"
 
@@ -356,3 +440,705 @@ msgstr "No lines yet"
 
 msgid "k.lines.save_first"
 msgstr "Save the parent record first to add lines."
+
+msgid "k.lines.pending_hint"
+msgstr "Lines will be saved with the record."
+
+msgid "k.lines.select_placeholder"
+msgstr "Select…"
+
+msgid "k.table.settings"
+msgstr "Columns & view"
+
+msgid "k.table.columns"
+msgstr "Columns"
+
+msgid "k.table.density"
+msgstr "Density"
+
+msgid "k.table.density.compact"
+msgstr "Compact"
+
+msgid "k.table.density.default"
+msgstr "Default"
+
+msgid "k.table.density.comfortable"
+msgstr "Comfortable"
+
+msgid "k.table.reset"
+msgstr "Reset view"
+
+msgid "k.table.export"
+msgstr "Export visible rows"
+
+msgid "k.table.export_csv"
+msgstr "Export CSV"
+
+msgid "k.table.export_json"
+msgstr "Export JSON"
+
+msgid "k.table.select_row"
+msgstr "Select row"
+
+msgid "k.table.select_all"
+msgstr "Select all rows on this page"
+
+msgid "k.table.selected_count"
+msgstr "{count} selected"
+
+msgid "k.table.clear_selection"
+msgstr "Clear selection"
+
+msgid "k.table.delete_selected"
+msgstr "Delete selected"
+
+msgid "k.table.confirm_bulk_delete_title"
+msgstr "Delete selected records?"
+
+msgid "k.table.confirm_bulk_delete"
+msgstr "Delete {count} records? This cannot be undone."
+
+msgid "k.table.actions"
+msgstr "Actions"
+
+msgid "k.table.resize_column"
+msgstr "Resize column"
+
+msgid "k.table.empty"
+msgstr "No records found"
+
+msgid "k.table.empty_hint"
+msgstr "Try another search or clear filters."
+
+msgid "k.table.empty_plain"
+msgstr "Nothing here yet."
+
+msgid "k.table.loading"
+msgstr "Loading records…"
+
+msgid "k.table.yes"
+msgstr "Yes"
+
+msgid "k.table.no"
+msgstr "No"
+
+msgid "k.table.grid"
+msgstr "Records table"
+
+msgid "k.form.unsaved"
+msgstr "Unsaved changes"
+
+msgid "k.form.discard"
+msgstr "Discard"
+
+msgid "k.form.unsaved_title"
+msgstr "Unsaved changes"
+
+msgid "k.form.unsaved_message"
+msgstr "Discard unsaved changes?"
+
+msgid "k.form.fix_errors_title"
+msgstr "Please fix the highlighted fields."
+
+msgid "k.form.no_changes"
+msgstr "No changes to save"
+
+msgid "k.form.prev_record"
+msgstr "Previous record"
+
+msgid "k.form.next_record"
+msgstr "Next record"
+
+msgid "k.form.tab_errors"
+msgstr "Contains errors"
+
+msgid "k.validate.required"
+msgstr "{label} is required."
+
+msgid "k.validate.min_length"
+msgstr "{label} must be at least {min} characters."
+
+msgid "k.validate.max_length"
+msgstr "{label} must be at most {max} characters."
+
+msgid "k.validate.pattern"
+msgstr "{label} has an invalid format."
+
+msgid "k.validate.number"
+msgstr "{label} must be a number."
+
+msgid "k.validate.integer"
+msgstr "{label} must be a whole number."
+
+msgid "k.validate.min"
+msgstr "{label} must be at least {min}."
+
+msgid "k.validate.max"
+msgstr "{label} must be at most {max}."
+
+msgid "k.filter.title"
+msgstr "Custom criteria"
+
+msgid "k.filter.preview"
+msgstr "Generated query"
+
+msgid "k.filter.no_conditions"
+msgstr "No conditions yet"
+
+msgid "k.filter.field"
+msgstr "Field"
+
+msgid "k.filter.operator"
+msgstr "Operator"
+
+msgid "k.filter.value"
+msgstr "Value"
+
+msgid "k.filter.junction"
+msgstr "Junction"
+
+msgid "k.filter.add_condition"
+msgstr "Condition"
+
+msgid "k.filter.add_group"
+msgstr "Group"
+
+msgid "k.filter.remove_group"
+msgstr "Remove group"
+
+msgid "k.filter.remove_condition"
+msgstr "Remove condition"
+
+msgid "k.filter.save"
+msgstr "Save criteria…"
+
+msgid "k.filter.clear_all"
+msgstr "Clear all"
+
+msgid "k.filter.apply"
+msgstr "Apply filters"
+
+msgid "k.filter.unknown_field"
+msgstr "Unknown field"
+
+msgid "k.filter.op.eq"
+msgstr "equals"
+
+msgid "k.filter.op.neq"
+msgstr "not equal"
+
+msgid "k.filter.op.gt"
+msgstr "greater than"
+
+msgid "k.filter.op.lt"
+msgstr "less than"
+
+msgid "k.filter.op.gte"
+msgstr "at least"
+
+msgid "k.filter.op.lte"
+msgstr "at most"
+
+msgid "k.filter.op.contains"
+msgstr "contains"
+
+msgid "k.filter.op.in"
+msgstr "is any of"
+
+msgid "k.filter.op.not_in"
+msgstr "is none of"
+
+msgid "k.filter.op.is_set"
+msgstr "is set"
+
+msgid "k.filter.op.is_not_set"
+msgstr "is not set"
+
+msgid "k.relation.open"
+msgstr "Open record"
+
+msgid "k.relation.selected"
+msgstr "{count} selected"
+
+msgid "k.relation.remove"
+msgstr "Remove {name}"
+
+msgid "k.relation.create"
+msgstr "Create “{term}”"
+
+msgid "k.relation.creating"
+msgstr "Creating…"
+
+msgid "keymap.shell.form_discard"
+msgstr "Discard changes"
+
+msgid "keymap.shell.record_prev"
+msgstr "Previous record"
+
+msgid "keymap.shell.record_next"
+msgstr "Next record"
+
+msgid "k.table.empty_value"
+msgstr "(empty)"
+
+msgid "k.search.placeholder"
+msgstr "Search…"
+
+msgid "k.search.aria_search"
+msgstr "Search"
+
+msgid "k.search.filter"
+msgstr "Filter"
+
+msgid "k.search.filters"
+msgstr "Filters"
+
+msgid "k.search.custom_criteria"
+msgstr "Custom criteria…"
+
+msgid "k.search.clear_filters"
+msgstr "Clear filters"
+
+msgid "k.search.group"
+msgstr "Group"
+
+msgid "k.search.group_by_nested"
+msgstr "Group by (nested order)"
+
+msgid "k.search.saved"
+msgstr "Saved"
+
+msgid "k.search.templates"
+msgstr "Filter templates"
+
+msgid "k.search.shared"
+msgstr "Shared"
+
+msgid "k.search.default"
+msgstr "Default"
+
+msgid "k.search.predefined"
+msgstr "Filter menu"
+
+msgid "k.search.private"
+msgstr "Private"
+
+msgid "k.search.edit"
+msgstr "Edit"
+
+msgid "k.search.delete"
+msgstr "Delete"
+
+msgid "k.search.no_saved"
+msgstr "No saved criteria"
+
+msgid "k.search.save_current"
+msgstr "Save current criteria…"
+
+msgid "k.search.clear"
+msgstr "Clear"
+
+msgid "k.search.label_search"
+msgstr "Search"
+
+msgid "k.search.label_filter"
+msgstr "Filter"
+
+msgid "k.search.label_group"
+msgstr "Group"
+
+msgid "k.search.in"
+msgstr "in"
+
+msgid "k.search.all_fields"
+msgstr "All fields"
+
+msgid "k.search.remove"
+msgstr "Remove"
+
+msgid "k.search.remove_group"
+msgstr "Remove group {label}"
+
+msgid "shell.ai.open"
+msgstr "AI assistant"
+
+msgid "shell.ai.title"
+msgstr "AI Assistant"
+
+msgid "shell.ai.name"
+msgstr "KaizenGo Assistant"
+
+msgid "shell.ai.context"
+msgstr "Context"
+
+msgid "shell.ai.record"
+msgstr "Record"
+
+msgid "shell.ai.back"
+msgstr "Back to page"
+
+msgid "shell.ai.loading"
+msgstr "Loading AI assistant"
+
+msgid "shell.ai.not_configured"
+msgstr "The AI assistant is not configured."
+
+msgid "shell.ai.welcome_title"
+msgstr "How can I help?"
+
+msgid "shell.ai.welcome_desc"
+msgstr "I can inspect and act on KaizenGo data through the platform CLI. Current context: %s."
+
+msgid "shell.ai.suggestion_page"
+msgstr "What's on this page?"
+
+msgid "shell.ai.suggestion_ops"
+msgstr "List available apps and operations"
+
+msgid "shell.ai.suggestion_help"
+msgstr "Show me what you can do"
+
+msgid "shell.ai.placeholder"
+msgstr "Ask about your data, attach an image, or run a platform command…"
+
+msgid "shell.ai.send"
+msgstr "Send"
+
+msgid "shell.ai.stop"
+msgstr "Stop"
+
+msgid "shell.ai.copy"
+msgstr "Copy response"
+
+msgid "shell.ai.error"
+msgstr "The assistant request failed."
+
+msgid "shell.ai.tool_cli"
+msgstr "Platform CLI"
+
+msgid "shell.ai.tool_running"
+msgstr "Running…"
+
+msgid "shell.ai.open_settings"
+msgstr "Open AI settings"
+
+msgid "shell.ai.provider_custom"
+msgstr "OpenAI-compatible"
+
+msgid "shell.ai.full_page"
+msgstr "Open full page"
+
+msgid "shell.ai.dock"
+msgstr "Dock to panel"
+
+msgid "shell.ai.close"
+msgstr "Close AI assistant"
+
+msgid "shell.ai.resize"
+msgstr "Resize AI assistant"
+
+msgid "shell.ai.position"
+msgstr "Assistant pane position"
+
+msgid "shell.ai.dock_bottom"
+msgstr "Dock at bottom"
+
+msgid "shell.ai.dock_left"
+msgstr "Dock at left side"
+
+msgid "shell.ai.dock_right"
+msgstr "Dock at right side"
+
+msgid "shell.ai.new_chat"
+msgstr "New chat"
+
+msgid "shell.ai.sessions"
+msgstr "Sessions"
+
+msgid "shell.ai.sessions_title"
+msgstr "Saved sessions"
+
+msgid "shell.ai.close_sessions"
+msgstr "Close sessions"
+
+msgid "shell.ai.loading_sessions"
+msgstr "Loading sessions"
+
+msgid "shell.ai.no_sessions"
+msgstr "No saved sessions yet"
+
+msgid "shell.ai.untitled"
+msgstr "Untitled"
+
+msgid "shell.ai.messages"
+msgstr "messages"
+
+msgid "shell.ai.delete_session"
+msgstr "Delete session"
+
+msgid "shell.ai.session_save_failed"
+msgstr "Session not saved"
+
+msgid "shell.ai.tool_no_output"
+msgstr "(no output)"
+
+msgid "shell.ai.result_rows"
+msgstr "%s rows"
+
+msgid "shell.ai.result_empty"
+msgstr "No results"
+
+msgid "shell.ai.approval_title"
+msgstr "Command approval required"
+
+msgid "shell.ai.approval_desc"
+msgstr "The assistant wants to run this command. Approve it to continue or deny it."
+
+msgid "shell.ai.approve"
+msgstr "Approve"
+
+msgid "shell.ai.deny"
+msgstr "Deny"
+
+msgid "shell.ai.approval_needed"
+msgstr "Approval needed"
+
+msgid "shell.ai.approved"
+msgstr "Approved"
+
+msgid "shell.ai.denied"
+msgstr "Denied"
+
+msgid "shell.ai.approval_error"
+msgstr "Could not record your decision."
+
+msgid "shell.ai.approval_review"
+msgstr "Review the change and approve it to run as you, or deny it."
+
+msgid "shell.ai.raw_command"
+msgstr "Raw command"
+
+msgid "shell.ai.app_arg"
+msgstr "App"
+
+msgid "shell.ai.target_arg"
+msgstr "Target"
+
+msgid "shell.ai.argument_n"
+msgstr "Argument %s"
+
+msgid "shell.ai.commands_n"
+msgstr "%s commands"
+
+msgid "shell.ai.command_n"
+msgstr "Command %s"
+
+msgid "shell.ai.approval_review_batch"
+msgstr "Review the %s changes and approve them to run as you, or deny them."
+
+msgid "shell.ai.batch_changes"
+msgstr "Atomic save · %s changes"
+
+msgid "shell.ai.attach_image"
+msgstr "Attach images"
+
+msgid "shell.ai.remove_attachment"
+msgstr "Remove image"
+
+msgid "shell.ai.image_attachment"
+msgstr "Attached image"
+
+msgid "shell.ai.image_too_large"
+msgstr "Image is too large. Maximum size is 5 MB."
+
+msgid "shell.ai.unsupported_image"
+msgstr "Only PNG, JPEG, WebP, and GIF images are supported."
+
+msgid "shell.ai.image_read_failed"
+msgstr "Could not read the image."
+
+msgid "k.map.layers"
+msgstr "Layers"
+
+msgid "k.map.loading"
+msgstr "Loading…"
+
+msgid "k.map.error"
+msgstr "Layer failed to load"
+
+msgid "k.map.zoom_in"
+msgstr "Zoom in"
+
+msgid "k.map.zoom_out"
+msgstr "Zoom out"
+
+msgid "k.map.no_layers"
+msgstr "Map has no layers configured."
+
+msgid "k.map.groups"
+msgstr "Groups"
+
+msgid "k.map.reset_view"
+msgstr "Reset view"
+
+msgid "k.map.import"
+msgstr "Import layer"
+
+msgid "k.map.import.title"
+msgstr "Import map layer"
+
+msgid "k.map.import.name"
+msgstr "Layer name"
+
+msgid "k.map.import.name_required"
+msgstr "Layer name is required."
+
+msgid "k.map.import.color"
+msgstr "Color"
+
+msgid "k.map.import.shape"
+msgstr "Shape"
+
+msgid "k.map.import.bounds"
+msgstr "Image bounds (WGS84)"
+
+msgid "k.map.import.bounds_invalid"
+msgstr "Enter valid image bounds (north > south, east > west)."
+
+msgid "k.map.import.north"
+msgstr "North"
+
+msgid "k.map.import.south"
+msgstr "South"
+
+msgid "k.map.import.east"
+msgstr "East"
+
+msgid "k.map.import.west"
+msgstr "West"
+
+msgid "k.map.import.points_found"
+msgstr "%s points"
+
+msgid "k.map.import.cancel"
+msgstr "Cancel"
+
+msgid "k.map.import.save"
+msgstr "Save layer"
+
+msgid "k.map.remove_layer"
+msgstr "Remove imported layer"
+
+msgid "k.map.image"
+msgstr "Image"
+
+msgid "k.map.reorder_layer"
+msgstr "Drag to reorder"
+
+msgid "k.map.change_color"
+msgstr "Change color"
+
+msgid "k.map.resize_legend"
+msgstr "Resize legend"
+
+msgid "k.map.edit_layer"
+msgstr "Edit imported layer"
+
+msgid "k.map.edit.title"
+msgstr "Edit map layer"
+
+msgid "k.map.edit.name"
+msgstr "Layer name"
+
+msgid "k.map.edit.color"
+msgstr "Color"
+
+msgid "k.map.edit.shape"
+msgstr "Shape"
+
+msgid "k.map.edit.opacity"
+msgstr "Opacity"
+
+msgid "k.map.edit.cancel"
+msgstr "Cancel"
+
+msgid "k.map.edit.save"
+msgstr "Save"
+
+msgid "k.map.edit.georef.title"
+msgstr "Georeferencer"
+
+msgid "k.map.edit.georef.image"
+msgstr "Source image (click to set pixel)"
+
+msgid "k.map.edit.georef.map"
+msgstr "Reference map (click to set coordinates)"
+
+msgid "k.map.edit.georef.hint"
+msgstr "Select a control point, then click the source image for its pixel and the reference map for its coordinates. Ctrl+click moves the selected point there; values can also be edited directly in the table. Three or more points calculate affine bounds."
+
+msgid "k.map.edit.georef.add"
+msgstr "Add control point"
+
+msgid "k.map.edit.georef.apply"
+msgstr "Apply calculated bounds"
+
+msgid "k.map.edit.georef.computed"
+msgstr "Calculated bounds"
+
+msgid "k.map.edit.georef.insufficient"
+msgstr "Add at least 3 valid control points."
+
+msgid "k.map.edit.georef.point"
+msgstr "Control point"
+
+msgid "k.map.edit.georef.pixel"
+msgstr "Image pixel"
+
+msgid "k.map.edit.georef.lat"
+msgstr "Latitude"
+
+msgid "k.map.edit.georef.lng"
+msgstr "Longitude"
+
+msgid "k.map.edit.georef.remove"
+msgstr "Remove control point"
+
+msgid "k.map.edit.georef.empty"
+msgstr "No control points yet."
+
+msgid "k.map.change_shape"
+msgstr "Shape"
+
+msgid "k.map.change_color_shape"
+msgstr "Change color and shape"
+
+msgid "k.map.reset_legend"
+msgstr "Reset legend colors, shapes, and order"
+
+msgid "k.map.delete_all"
+msgstr "Delete all custom layers"
+
+msgid "k.map.delete_all.title"
+msgstr "Delete all custom layers?"
+
+msgid "k.map.delete_all.message"
+msgstr "All imported layers for this map will be removed."
+
+msgid "k.map.delete_all.confirm"
+msgstr "Delete all"
+
+msgid "k.map.edit.zoom_in"
+msgstr "Zoom in"
+
+msgid "k.map.edit.zoom_out"
+msgstr "Zoom out"
+
+msgid "k.map.edit.zoom_fit"
+msgstr "Fit image"
+
+msgid "k.map.edit.georef.zoom_hint"
+msgstr "Wheel to zoom · drag to pan · click to place the active point · Ctrl+click to move the selected point"
+
+msgid "k.map.point_scale"
+msgstr "Point scale"

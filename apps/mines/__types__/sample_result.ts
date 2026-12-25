@@ -9,6 +9,7 @@ export type SampleResult = {
   createdAt: string
   updatedAt: string
   sampleId: string // required
+  batchId: string | null
   elementId: string | null
   element: string | null // computed
   value: number | null

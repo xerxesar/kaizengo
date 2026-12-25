@@ -47,15 +47,14 @@ type SampleState string
 const (
 	SampleStateDraft     SampleState = "draft"
 	SampleStateSubmitted SampleState = "submitted"
-	SampleStateSent      SampleState = "sent"
-	SampleStateReceived  SampleState = "received"
+	SampleStateInProcess SampleState = "in_process"
 	SampleStateCompleted SampleState = "completed"
 )
 
 // Valid reports whether v is a known SampleState value.
 func (v SampleState) Valid() bool {
 	switch v {
-	case SampleStateDraft, SampleStateSubmitted, SampleStateSent, SampleStateReceived, SampleStateCompleted:
+	case SampleStateDraft, SampleStateSubmitted, SampleStateInProcess, SampleStateCompleted:
 		return true
 	default:
 		return false
@@ -64,44 +63,48 @@ func (v SampleState) Valid() bool {
 
 // Sample is the generated type for mines.sample.
 type Sample struct {
-	ID                  string             `json:"id"`
-	OrgID               string             `json:"orgId"`
-	AuthorID            string             `json:"authorId"`
-	Deleted             bool               `json:"deleted"`
-	CreatedAt           time.Time          `json:"createdAt"`
-	UpdatedAt           time.Time          `json:"updatedAt"`
-	Code                string             `json:"code"` // required
-	SamplingTypeId      string             `json:"samplingTypeId"`
-	IsDrilling          bool               `json:"isDrilling"` // computed
-	OriginId            string             `json:"originId"`
-	LogId               string             `json:"logId"`
-	Place               string             `json:"place"`
-	BoreholeId          string             `json:"boreholeId"`
-	HoleType            SampleHoleType     `json:"holeType"` // computed, default=powder
-	Latitude            float64            `json:"latitude"`
-	Longitude           float64            `json:"longitude"`
-	MapLatitude         float64            `json:"mapLatitude"`
-	MapLongitude        float64            `json:"mapLongitude"`
-	DepthFrom           float64            `json:"depthFrom"`
-	DepthTo             float64            `json:"depthTo"`
-	Run                 int                `json:"run"`       // computed
-	Box                 string             `json:"box"`       // computed
-	Lithology           string             `json:"lithology"` // computed
-	Color               string             `json:"color"`
-	Alteration          string             `json:"alteration"`
-	Mineralization      string             `json:"mineralization"`
-	RecoveredLength     float64            `json:"recoveredLength"`
-	IntervalLength      float64            `json:"intervalLength"` // computed
-	Recovery            float64            `json:"recovery"`
-	CoreFraction        SampleCoreFraction `json:"coreFraction"` // default=full
-	ReportDate          string             `json:"reportDate"`
-	RequestedElementIds []string           `json:"requestedElementIds"`
-	ResultIds           []string           `json:"resultIds"`
-	ResultSummary       string             `json:"resultSummary"`
-	State               SampleState        `json:"state"` // default=draft, required
-	BatchId             string             `json:"batchId"`
-	Notes               string             `json:"notes"`
-	CompanyId           string             `json:"companyId"`
-	ProjectId           string             `json:"projectId"`
-	SiteId              string             `json:"siteId"`
+	ID                string             `json:"id"`
+	OrgID             string             `json:"orgId"`
+	AuthorID          string             `json:"authorId"`
+	Deleted           bool               `json:"deleted"`
+	CreatedAt         time.Time          `json:"createdAt"`
+	UpdatedAt         time.Time          `json:"updatedAt"`
+	Code              string             `json:"code"` // readonly, default=
+	SamplingTypeId    string             `json:"samplingTypeId"`
+	IsDrilling        bool               `json:"isDrilling"` // computed
+	OriginId          string             `json:"originId"`
+	LogId             string             `json:"logId"`
+	Place             string             `json:"place"`
+	BoreholeId        string             `json:"boreholeId"`
+	HoleType          SampleHoleType     `json:"holeType"` // computed, default=powder
+	Latitude          float64            `json:"latitude"`
+	Longitude         float64            `json:"longitude"`
+	MapLatitude       float64            `json:"mapLatitude"`  // computed
+	MapLongitude      float64            `json:"mapLongitude"` // computed
+	DepthFrom         float64            `json:"depthFrom"`
+	DepthTo           float64            `json:"depthTo"`
+	Run               int                `json:"run"`             // computed
+	Box               string             `json:"box"`             // computed
+	Lithology         string             `json:"lithology"`       // computed
+	Color             string             `json:"color"`           // computed
+	Alteration        string             `json:"alteration"`      // computed
+	Mineralization    string             `json:"mineralization"`  // computed
+	RecoveredLength   float64            `json:"recoveredLength"` // computed
+	IntervalLength    float64            `json:"intervalLength"`  // computed
+	Recovery          float64            `json:"recovery"`        // computed
+	CoreFraction      SampleCoreFraction `json:"coreFraction"`    // default=full
+	ReportDate        string             `json:"reportDate"`
+	AttachmentIds     []string           `json:"attachmentIds"`
+	ResultIds         []string           `json:"resultIds"`
+	ResultSummary     string             `json:"resultSummary"`     // computed
+	ResultByBatchHtml string             `json:"resultByBatchHtml"` // computed
+	ShowMap           bool               `json:"showMap"`           // computed
+	BatchCount        int                `json:"batchCount"`        // computed
+	ElementIds        []string           `json:"elementIds"`
+	BatchIds          []string           `json:"batchIds"`
+	State             SampleState        `json:"state"` // readonly, default=draft, required
+	Notes             string             `json:"notes"`
+	CompanyId         string             `json:"companyId"`
+	ProjectId         string             `json:"projectId"`
+	SiteId            string             `json:"siteId"`
 }

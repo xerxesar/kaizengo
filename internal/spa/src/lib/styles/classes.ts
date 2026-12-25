@@ -19,6 +19,14 @@ export const buttonVariants = {
   ghost:
     'bg-transparent text-[var(--kg-text)] hover:bg-[var(--kg-surface-hover)] disabled:opacity-50',
   danger: 'bg-[var(--kg-danger)] text-[var(--kg-text-on-color)] hover:opacity-90 disabled:opacity-50',
+  'danger-soft':
+    'border border-[var(--kg-danger-border)] bg-[var(--kg-danger-bg)] text-[var(--kg-danger)] hover:bg-[var(--kg-danger)] hover:text-[var(--kg-text-on-color)]',
+  success:
+    'border border-[var(--kg-success-border)] bg-[var(--kg-success-bg)] text-[var(--kg-success)] hover:bg-[var(--kg-success)] hover:text-[var(--kg-text-on-color)]',
+  warning:
+    'border border-[var(--kg-warning-border)] bg-[var(--kg-warning-bg)] text-[var(--kg-warning)] hover:bg-[var(--kg-warning)] hover:text-[var(--kg-text-on-color)]',
+  info:
+    'border border-[var(--kg-info-border)] bg-[var(--kg-info-bg)] text-[var(--kg-info)] hover:bg-[var(--kg-info)] hover:text-[var(--kg-text-on-color)]',
 } as const
 
 export const buttonSizes = {

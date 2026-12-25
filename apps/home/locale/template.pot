@@ -135,6 +135,10 @@ msgid "keymap.shell.form"
 msgstr ""
 
 #: keymap.yaml
+msgid "keymap.shell.form_discard"
+msgstr ""
+
+#: keymap.yaml
 msgid "keymap.shell.go_home"
 msgstr ""
 
@@ -156,6 +160,14 @@ msgstr ""
 
 #: keymap.yaml
 msgid "keymap.shell.page_prev"
+msgstr ""
+
+#: keymap.yaml
+msgid "keymap.shell.record_next"
+msgstr ""
+
+#: keymap.yaml
+msgid "keymap.shell.record_prev"
 msgstr ""
 
 #: keymap.yaml

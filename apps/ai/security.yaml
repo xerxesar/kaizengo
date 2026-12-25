@@ -1,0 +1,65 @@
+# AI assistant sessions: each user can only read/update/delete their own.
+
+roles:
+  - name: member
+    label: Member
+
+entries:
+  - name: ai-member-query-sessions
+    role: member
+    effect: allow
+    kind: query
+    resource: ai.query.aiSessions
+  - name: ai-member-query-session
+    role: member
+    effect: allow
+    kind: query
+    resource: ai.query.aiSession
+
+  - name: ai-member-cmd-create-session
+    role: member
+    effect: allow
+    kind: command
+    resource: ai.command.aiCreateSession
+  - name: ai-member-cmd-update-session
+    role: member
+    effect: allow
+    kind: command
+    resource: ai.command.aiUpdateSession
+  - name: ai-member-cmd-delete-session
+    role: member
+    effect: allow
+    kind: command
+    resource: ai.command.aiDeleteSession
+
+  - name: ai-member-read-own-session
+    role: member
+    effect: allow
+    kind: model
+    resource: ai.session
+    actions: [read]
+    fields: "*"
+    domain: [[authorId, "=", "$user.id"]]
+  - name: ai-member-create-session
+    role: member
+    effect: allow
+    kind: model
+    resource: ai.session
+    actions: [create]
+    fields: "*"
+  - name: ai-member-update-own-session
+    role: member
+    effect: allow
+    kind: model
+    resource: ai.session
+    actions: [update]
+    fields: "*"
+    domain: [[authorId, "=", "$user.id"]]
+  - name: ai-member-delete-own-session
+    role: member
+    effect: allow
+    kind: model
+    resource: ai.session
+    actions: [delete]
+    fields: "*"
+    domain: [[authorId, "=", "$user.id"]]

@@ -15,8 +15,9 @@ import {
   type ModelView,
 } from '@/lib/model-client'
 import type { Column } from '@/lib/types'
-import { confirmDelete } from '@/lib/confirm'
-import { formatFieldValue, humanizeLabel } from '@/lib/labels'
+import { confirmDelete, requestConfirm } from '@/lib/confirm'
+import { formatFieldValue, humanizeLabel, translateOr } from '@/lib/labels'
+import { t } from '@/lib/i18n-context'
 import {
   DEFAULT_PAGE_SIZE,
   usePaginationParams,
@@ -25,12 +26,14 @@ import {
 import { decodeDomain, encodeDomain, type Domain } from './search/types'
 import { fetchDefaultSearchTemplate, listSearchTemplates } from './search/templates'
 import { useKSearchParams } from './search/params'
-import type { SearchField, SearchTemplate } from './search/types'
+import { applyMapLegendState } from './map-url'
+import type { SearchField, SearchFilterPreset, SearchTemplate } from './search/types'
 import type { KPaginationProps } from './KPagination'
 import type { KSearchProps } from './KSearch'
 import { topLevelGroupColumns } from './group-by'
 import { domainFieldsFromActions } from '@/lib/record-domain'
 import { useScreenRecordOptional } from './k-screen-record'
+import { fieldRelation } from './relation'
 
 export type KQueryPaginationConfig = {
   pageSize?: number
@@ -50,6 +53,21 @@ export type KQuerySearchConfig = {
   placeholder?: string
 }
 
+export type KQuerySortConfig = {
+  /** Sync `?sort=` to URL (default true) */
+  url?: boolean
+  /** URL param name (default `sort`) */
+  param?: string
+}
+
+type ListFilterOpts = {
+  q?: string
+  searchIn?: string[]
+  domain?: string
+  groupBy?: string[]
+  orderBy?: string[]
+}
+
 export type UseKQueryOptions = {
   query?: string
   model?: string
@@ -63,6 +81,8 @@ export type UseKQueryOptions = {
    * Pass `true` for defaults, or a config object.
    */
   searchable?: boolean | KQuerySearchConfig
+  /** Server-side column sorting (default true). Pass false to disable, or `{ url: false }`. */
+  sortable?: boolean | KQuerySortConfig
   /**
    * Also fetch group buckets (for kanban columns).
    * Defaults to search.groupBy[0] when searchable; override with an explicit field.
@@ -103,8 +123,14 @@ export type UseKQueryResult = {
   nestedGroupField: string
   refresh: () => Promise<void>
   remove: (id: string) => Promise<void>
+  /** Bulk delete with one confirmation; refreshes once after deleting. */
+  removeMany: (ids: string[]) => Promise<void>
   paginated: boolean
   searchable: boolean
+  /** Active sort tokens (`field`, `field:asc`, `field:desc`). */
+  orderBy: string[]
+  setOrderBy: (orderBy: string[]) => void
+  sortable: boolean
   page: number
   pageSize: number
   setPage: (page: number) => void
@@ -135,6 +161,24 @@ function knownFieldKeys(view: ModelView, extra: string[]): Set<string> {
       .map((key) => key.trim())
       .filter(Boolean),
   )
+}
+
+function mapSelectionFields(view: ModelView): string[] {
+  const fields: string[] = []
+
+  for (const layer of view.map?.layers ?? []) {
+    if (layer.model && layer.model !== view.model) continue
+
+    fields.push(
+      layer.latField,
+      layer.lonField,
+      layer.labelField ?? '',
+      layer.titleField ?? '',
+      ...(layer.popupFields ?? []),
+    )
+  }
+
+  return fields.map((field) => field.trim()).filter(Boolean)
 }
 
 function domainUsesKnownFields(domain: Domain, known: Set<string>): boolean {
@@ -170,10 +214,15 @@ function toSearchFields(
       label: humanizeLabel(f.label || f.key),
       type: f.type,
       values: f.values,
-      relation: f.relation,
+      relation: fieldRelation(f.key, f.relation),
     }))
   }
-  return columns.map((c) => ({ key: c.key, label: humanizeLabel(c.label || c.key), type: 'string' }))
+  return columns.map((c) => ({
+    key: c.key,
+    label: humanizeLabel(c.label || c.key),
+    type: 'string',
+    relation: fieldRelation(c.key),
+  }))
 }
 
 function deleteConfirmSubject(
@@ -191,7 +240,17 @@ function deleteConfirmSubject(
 }
 
 function buildColumns(
-  keys: { key: string; label: string; width?: string; align?: string; widget?: string | null }[],
+  keys: {
+    key: string
+    label: string
+    width?: string
+    align?: string
+    widget?: string | null
+    autocomplete?: boolean | null
+    candidateMode?: string | null
+    autoCompleteFields?: string[] | null
+    visibleWhen?: string | null
+  }[],
   fields?: ModelField[],
 ): Column<ModelRecord>[] {
   const byKey = new Map((fields ?? []).map((field) => [field.key, field]))
@@ -204,8 +263,19 @@ function buildColumns(
       width: col.width,
       align: (col.align as 'left' | 'center' | 'right' | undefined) ?? 'left',
       widget: col.widget?.trim() || undefined,
+      autocomplete: Boolean(
+        col.autocomplete || field?.autocomplete || col.candidateMode || field?.candidateMode,
+      ),
+      candidateMode:
+        (col.candidateMode || field?.candidateMode) === 'shadow' ? 'shadow' : 'list',
+      autoCompleteFields:
+        (field?.autoCompleteFields?.length
+          ? field.autoCompleteFields
+          : col.autoCompleteFields) ?? undefined,
       type,
       values: field?.values,
+      relation: fieldRelation(col.key, field?.relation),
+      visibleWhen: col.visibleWhen?.trim() || undefined,
       render: (row: ModelRecord) => formatFieldValue(col.key, row[col.key], type),
     }
   })
@@ -257,6 +327,11 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
     () => enableConfig<KQuerySearchConfig>(options.searchable),
     [options.searchable],
   )
+  const sorting = useMemo(
+    () => enableConfig<KQuerySortConfig>(options.sortable === undefined ? true : options.sortable),
+    [options.sortable],
+  )
+  const sortable = sorting !== null
   const enabled = options.enabled !== false
 
   const pageOpts: PaginationParamsOptions = {
@@ -269,8 +344,12 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
   const pagination = usePaginationParams(pageOpts)
   const resetPage = useCallback(() => pagination.setPage(1), [pagination.setPage])
 
+  const useSearchUrl = searching
+    ? searching.url !== false && (sorting?.url !== false)
+    : sorting?.url !== false
   const search = useKSearchParams({
-    url: searching ? searching.url !== false : false,
+    url: useSearchUrl,
+    orderByParam: sorting?.param,
     onFilterChange: resetPage,
   })
 
@@ -291,6 +370,8 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
   const [groups, setGroups] = useState<GroupBucket[]>([])
   const [savedTemplates, setSavedTemplates] = useState<SearchTemplate[]>([])
   const defaultAppliedRef = useRef(false)
+  const mountedRef = useRef(true)
+  const refreshSeqRef = useRef(0)
   const itemsRef = useRef(items)
   const columnsRef = useRef(columns)
   const viewRef = useRef(view)
@@ -298,17 +379,30 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
   columnsRef.current = columns
   viewRef.current = view
 
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
   const groupByFields = searching ? search.groupBy.map((f) => f.trim()).filter(Boolean) : []
   const columnField = groupByFields[0] || options.groupByField?.trim() || ''
   const nestedGroupField = groupByFields[1] ?? ''
 
   const searchOptsKey = searching
-    ? `${search.q}|${search.searchIn.join(',')}|${JSON.stringify(search.domain)}|${search.groupBy.join(',')}`
-    : ''
+    ? `${search.q}|${search.searchIn.join(',')}|${JSON.stringify(search.domain)}|${search.groupBy.join(',')}|${sortable ? search.orderBy.join(',') : ''}`
+    : sortable
+      ? search.orderBy.join(',')
+      : ''
 
-  const listFilterOpts = searching ? search.toListOpts() : {}
+  const listFilterOpts: ListFilterOpts = searching
+    ? { ...search.toListOpts(), orderBy: sortable ? search.orderBy : undefined }
+    : sortable && search.orderBy.length
+      ? { orderBy: search.orderBy }
+      : {}
   const searchGroupBy = searching ? search.groupBy : []
-  const listFilterOptsRef = useRef(listFilterOpts)
+  const listFilterOptsRef = useRef<ListFilterOpts>(listFilterOpts)
   const searchGroupByRef = useRef(searchGroupBy)
   listFilterOptsRef.current = listFilterOpts
   searchGroupByRef.current = searchGroupBy
@@ -329,14 +423,13 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
   }, [modelRef])
 
   const refresh = useCallback(async () => {
-    if (!enabled) {
-      setLoading(false)
-      return
-    }
+    const seq = ++refreshSeqRef.current
+    const isCurrent = () => mountedRef.current && refreshSeqRef.current === seq
     setError('')
     setLoading(true)
     try {
       const resolved = await resolveListView(options.query, options.model, options.screen)
+      if (!isCurrent()) return
       const { app: nextApp, view: nextView } = resolved
       setApp(nextApp)
       setModel(nextView.model)
@@ -346,12 +439,20 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
       setColumns(buildColumns(nextView.columns ?? [], nextView.fields))
       setSearchFields(toSearchFields(nextView.fields, nextView.columns ?? []))
 
+      if (!enabled) {
+        setItems([])
+        setTotal(0)
+        setGroups([])
+        return
+      }
+
       const modelKey = `${nextApp}.${nextView.model}`
       if (searching && !defaultAppliedRef.current) {
         defaultAppliedRef.current = true
         const useUrl = searching.url !== false
         if (!useUrl || !hasListStateInUrl()) {
           const tpl = await fetchDefaultSearchTemplate(modelKey)
+          if (!isCurrent()) return
           if (tpl) {
             search.setState({
               q: tpl.q,
@@ -360,11 +461,13 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
               groupBy: tpl.groupBy,
             })
             if (paging && tpl.pageSize) pagination.setPageSize(tpl.pageSize)
+            applyMapLegendState(tpl.mapState)
             listFilterOptsRef.current = {
               q: tpl.q.trim() || undefined,
               searchIn: tpl.searchIn.length ? tpl.searchIn : undefined,
               domain: encodeDomain(tpl.domain) || undefined,
               groupBy: tpl.groupBy.length ? tpl.groupBy : undefined,
+              orderBy: listFilterOptsRef.current.orderBy,
             }
             searchGroupByRef.current = tpl.groupBy
           }
@@ -381,6 +484,11 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
         ...(options.fields ?? []),
         options.groupByField ?? '',
       ])
+      const rawOrderBy = sortable ? (listFilterOptsRef.current.orderBy ?? []) : []
+      const orderBy = rawOrderBy.filter(
+        (token) => known.size === 0 || known.has(token.split(':')[0]?.trim() ?? ''),
+      )
+      const orderChanged = orderBy.length !== rawOrderBy.length
       if (searching && known.size > 0) {
         const groupBy = searchGroupByRef.current.filter((key) => known.has(key))
         const searchIn = (listFilterOptsRef.current.searchIn ?? []).filter((key) => known.has(key))
@@ -388,11 +496,14 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
         const changed =
           groupBy.length !== searchGroupByRef.current.length ||
           searchIn.length !== (listFilterOptsRef.current.searchIn ?? []).length ||
-          !domainOk
+          !domainOk ||
+          orderChanged
         if (changed) {
+          const nextOrderBy = sortable ? orderBy : []
           search.setState({
             groupBy,
             searchIn,
+            orderBy: nextOrderBy,
             domain: domainOk ? search.domain : [],
           })
           searchGroupByRef.current = groupBy
@@ -401,7 +512,14 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
             groupBy: groupBy.length ? groupBy : undefined,
             searchIn: searchIn.length ? searchIn : undefined,
             domain: domainOk ? listFilterOptsRef.current.domain : undefined,
+            orderBy: nextOrderBy.length ? nextOrderBy : undefined,
           }
+        }
+      } else if (orderChanged) {
+        search.setState({ orderBy })
+        listFilterOptsRef.current = {
+          ...listFilterOptsRef.current,
+          orderBy: orderBy.length ? orderBy : undefined,
         }
       }
 
@@ -412,6 +530,7 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
         ...(nextView.columns ?? []).map((c) => c.key),
         ...domainFieldsFromActions(nextView.actions),
         ...(options.fields ?? []),
+        ...mapSelectionFields(nextView),
         ...activeGroupBy,
         ...(options.groupByField ? [options.groupByField] : []),
       ])
@@ -427,14 +546,23 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
         ...filters,
         domain: encodeDomain(domain) || undefined,
       }
-      const listOpts =
-        paging || searching
-          ? {
-              page: paging ? pagination.page : 1,
-              pageSize: paging ? pagination.pageSize : 100_000,
-              ...mergedFilters,
-            }
-          : undefined
+      const hasSort = sortable && (filters.orderBy?.length ?? 0) > 0
+      const hasFilters = Boolean(
+        mergedFilters.q ||
+          (mergedFilters.searchIn?.length ?? 0) > 0 ||
+          mergedFilters.domain ||
+          (mergedFilters.groupBy?.length ?? 0) > 0 ||
+          (mergedFilters.orderBy?.length ?? 0) > 0,
+      )
+      const needsListOpts = Boolean(paging || searching || hasSort || hasFilters)
+      const listOpts = needsListOpts
+        ? {
+            page: paging ? pagination.page : 1,
+            pageSize: paging ? pagination.pageSize : 100_000,
+            ...(paging || searching ? {} : { includeCount: false }),
+            ...mergedFilters,
+          }
+        : undefined
 
       const page = await listModelRecordsPage(
         nextApp,
@@ -443,32 +571,41 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
         listOpts,
         listQuery,
       )
+      if (!isCurrent()) return
       setItems(page.items)
       setTotal(page.total)
 
       const groupKeys =
-        activeGroupBy.length > 0 ? activeGroupBy : columnField ? [columnField] : []
+        activeGroupBy.length > 0
+          ? activeGroupBy
+          : columnField && (known.size === 0 || known.has(columnField))
+            ? [columnField]
+            : []
       if (groupKeys.length) {
         const buckets = await listModelGroups(
           nextApp,
           nextView.model,
           {
-            groupBy: groupKeys,
             ...mergedFilters,
+            groupBy: groupKeys,
           },
           listQuery,
         )
+        if (!isCurrent()) return
         setGroups(buckets)
       } else {
         setGroups([])
       }
 
       await fetchViewSlots(nextApp, nextView.name)
-      void listSearchTemplates(modelKey).then(setSavedTemplates)
+      if (!isCurrent()) return
+      void listSearchTemplates(modelKey).then((items) => {
+        if (isCurrent()) setSavedTemplates(items)
+      })
     } catch (e) {
-      reportError(e instanceof Error ? e.message : String(e))
+      if (isCurrent()) reportError(e instanceof Error ? e.message : String(e))
     } finally {
-      setLoading(false)
+      if (isCurrent()) setLoading(false)
     }
   }, [
     enabled,
@@ -479,6 +616,7 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
     columnField,
     Boolean(paging),
     Boolean(searching),
+    sortable,
     pagination.page,
     pagination.pageSize,
     searchOptsKey,
@@ -505,6 +643,47 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
         } else {
           setItems((prev) => prev.filter((row) => String(row.id) !== id))
           setTotal((n) => Math.max(0, n - 1))
+        }
+      } catch (e) {
+        reportError(e instanceof Error ? e.message : String(e))
+      }
+    },
+    [app, model, deleteCommand, paging, searching, refresh, reportError, screenRecord],
+  )
+
+  const removeMany = useCallback(
+    async (ids: string[]) => {
+      const unique = [...new Set(ids.map(String).filter(Boolean))]
+      if (!unique.length) return
+      if (!deleteCommand?.trim()) {
+        reportError('Delete is not available for this view.')
+        return
+      }
+      const message = translateOr(
+        t,
+        ['k.table.confirm_bulk_delete'],
+        `Delete ${unique.length} records? This cannot be undone.`,
+      ).replace('{count}', String(unique.length))
+      const ok = await requestConfirm({
+        title: translateOr(t, ['k.table.confirm_bulk_delete_title'], 'Delete selected records?'),
+        message,
+        confirmLabel: translateOr(t, ['k.context.delete', 'k.confirm.delete_confirm'], 'Delete'),
+        cancelLabel: translateOr(t, ['k.form.cancel'], 'Cancel'),
+        destructive: true,
+      })
+      if (!ok) return
+      setError('')
+      try {
+        for (const id of unique) {
+          await deleteModelRecord(app, model, id, deleteCommand)
+        }
+        if (screenRecord) {
+          screenRecord.notifyDataChanged()
+        } else if (paging || searching) {
+          await refresh()
+        } else {
+          setItems((prev) => prev.filter((row) => !unique.includes(String(row.id))))
+          setTotal((n) => Math.max(0, n - unique.length))
         }
       } catch (e) {
         reportError(e instanceof Error ? e.message : String(e))
@@ -544,17 +723,25 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
       }
     : null
 
-  const mergedFilterPresets = useMemo(() => {
-    const spec = view?.filterPresets ?? []
-    const user = savedTemplates
-      .filter((t) => t.predefined)
-      .map((t) => ({
-        id: `user:${t.id}`,
-        label: t.name,
-        domain: encodeDomain(t.domain),
-        q: t.q,
-        searchIn: t.searchIn,
-        groupBy: t.groupBy,
+  const mergedFilterPresets = useMemo<SearchFilterPreset[]>(() => {
+    const spec: SearchFilterPreset[] = (view?.filterPresets ?? []).map((preset) => ({
+      id: preset.id,
+      label: preset.label ?? undefined,
+      labelKey: preset.labelKey ?? undefined,
+      domain: preset.domain ?? undefined,
+      q: preset.q ?? undefined,
+      searchIn: preset.searchIn ?? undefined,
+      groupBy: preset.groupBy ?? undefined,
+    }))
+    const user: SearchFilterPreset[] = savedTemplates
+      .filter((template) => template.predefined)
+      .map((template) => ({
+        id: `user:${template.id}`,
+        label: template.name,
+        domain: encodeDomain(template.domain),
+        q: template.q,
+        searchIn: template.searchIn,
+        groupBy: template.groupBy,
       }))
     return [...spec, ...user]
   }, [view?.filterPresets, savedTemplates])
@@ -583,6 +770,8 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
         }
       : null
 
+  const orderByFields = sortable ? search.orderBy : []
+
   return {
     items,
     total,
@@ -602,8 +791,12 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
     nestedGroupField,
     refresh,
     remove,
+    removeMany,
     paginated: Boolean(paging),
     searchable: Boolean(searching),
+    orderBy: orderByFields,
+    setOrderBy: search.setOrderBy,
+    sortable,
     page: pagination.page,
     pageSize: pagination.pageSize,
     setPage: pagination.setPage,

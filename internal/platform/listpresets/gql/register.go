@@ -93,6 +93,12 @@ func Register(host *module.Host) {
 					return p.Source.(presetSource).GroupBy, nil
 				},
 			},
+			"mapState": &graphql.Field{
+				Type: graphql.String,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(presetSource).MapState, nil
+				},
+			},
 			"createdAt": &graphql.Field{
 				Type: graphql.NewNonNull(graphql.String),
 				Resolve: func(p graphql.ResolveParams) (any, error) {
@@ -117,9 +123,10 @@ func Register(host *module.Host) {
 	}
 
 	host.GQL.RegisterQuery("listViewPresets", &graphql.Field{
-		Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(presetType))),
+		Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(presetType))),
+		Description: "List saved search/filter/group presets visible to the signed-in user for a model (own + shared).",
 		Args: graphql.FieldConfigArgument{
-			"model": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+			"model": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String), Description: "Model key, e.g. crm.lead"},
 		},
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			pr, err := auth.MustPrincipal(p.Context)
@@ -136,9 +143,10 @@ func Register(host *module.Host) {
 	})
 
 	host.GQL.RegisterQuery("defaultListViewPreset", &graphql.Field{
-		Type: presetType,
+		Type:        presetType,
+		Description: "Return the signed-in user's default saved list preset for a model, if any.",
 		Args: graphql.FieldConfigArgument{
-			"model": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+			"model": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String), Description: "Model key, e.g. crm.lead"},
 		},
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			pr, err := auth.MustPrincipal(p.Context)
@@ -155,26 +163,29 @@ func Register(host *module.Host) {
 	})
 
 	saveInput := graphql.NewInputObject(graphql.InputObjectConfig{
-		Name: "SaveListViewPresetInput",
+		Name:        "SaveListViewPresetInput",
+		Description: "Saved list search/filter/group preset. Pass as JSON to the input argument; domain is a JSON domain string.",
 		Fields: graphql.InputObjectConfigFieldMap{
-			"id":         &graphql.InputObjectFieldConfig{Type: graphql.String},
-			"model":      &graphql.InputObjectFieldConfig{Type: graphql.NewNonNull(graphql.String)},
-			"name":       &graphql.InputObjectFieldConfig{Type: graphql.NewNonNull(graphql.String)},
-			"shared":     &graphql.InputObjectFieldConfig{Type: graphql.Boolean},
-			"isDefault":  &graphql.InputObjectFieldConfig{Type: graphql.Boolean},
-			"predefined": &graphql.InputObjectFieldConfig{Type: graphql.Boolean},
-			"pageSize":   &graphql.InputObjectFieldConfig{Type: graphql.Int},
-			"q":          &graphql.InputObjectFieldConfig{Type: graphql.String},
-			"searchIn":   &graphql.InputObjectFieldConfig{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},
-			"domain":     &graphql.InputObjectFieldConfig{Type: graphql.String},
-			"groupBy":    &graphql.InputObjectFieldConfig{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},
+			"id":         &graphql.InputObjectFieldConfig{Type: graphql.String, Description: "Existing preset id to update; omit to create."},
+			"model":      &graphql.InputObjectFieldConfig{Type: graphql.NewNonNull(graphql.String), Description: "Model key, e.g. crm.lead."},
+			"name":       &graphql.InputObjectFieldConfig{Type: graphql.NewNonNull(graphql.String), Description: "Preset display name."},
+			"shared":     &graphql.InputObjectFieldConfig{Type: graphql.Boolean, Description: "Visible to other users in the org."},
+			"isDefault":  &graphql.InputObjectFieldConfig{Type: graphql.Boolean, Description: "Apply automatically when opening this model."},
+			"predefined": &graphql.InputObjectFieldConfig{Type: graphql.Boolean, Description: "Show in the Filters menu alongside app presets."},
+			"pageSize":   &graphql.InputObjectFieldConfig{Type: graphql.Int, Description: "Rows per page for this preset."},
+			"q":          &graphql.InputObjectFieldConfig{Type: graphql.String, Description: "Quick search text."},
+			"searchIn":   &graphql.InputObjectFieldConfig{Type: graphql.NewList(graphql.NewNonNull(graphql.String)), Description: "Field names for q."},
+			"domain":     &graphql.InputObjectFieldConfig{Type: graphql.String, Description: `JSON filter domain, e.g. '[["stage","=","won"]]'.`},
+			"groupBy":    &graphql.InputObjectFieldConfig{Type: graphql.NewList(graphql.NewNonNull(graphql.String)), Description: "Group fields in nested order."},
+			"mapState":   &graphql.InputObjectFieldConfig{Type: graphql.String, Description: "Optional JSON map legend state (visibility/colors/shapes/order)."},
 		},
 	})
 
 	host.GQL.RegisterMutation("saveListViewPreset", &graphql.Field{
-		Type: graphql.NewNonNull(presetType),
+		Type:        graphql.NewNonNull(presetType),
+		Description: "Create or update a saved list search/filter/group preset for the signed-in user.",
 		Args: graphql.FieldConfigArgument{
-			"input": &graphql.ArgumentConfig{Type: graphql.NewNonNull(saveInput)},
+			"input": &graphql.ArgumentConfig{Type: graphql.NewNonNull(saveInput), Description: "Preset fields as a JSON object."},
 		},
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			pr, err := auth.MustPrincipal(p.Context)
@@ -222,6 +233,9 @@ func Register(host *module.Host) {
 			}
 			in.SearchIn = stringSliceArg(raw["searchIn"])
 			in.GroupBy = stringSliceArg(raw["groupBy"])
+			if v, ok := raw["mapState"].(string); ok {
+				in.MapState = v
+			}
 			rec, err := listpresets.Save(p.Context, in)
 			if err != nil {
 				return nil, err
@@ -231,9 +245,10 @@ func Register(host *module.Host) {
 	})
 
 	host.GQL.RegisterMutation("deleteListViewPreset", &graphql.Field{
-		Type: graphql.NewNonNull(graphql.Boolean),
+		Type:        graphql.NewNonNull(graphql.Boolean),
+		Description: "Delete a saved list search/filter/group preset by id.",
 		Args: graphql.FieldConfigArgument{
-			"id": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+			"id": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String), Description: "Preset id from listViewPresets."},
 		},
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			pr, err := auth.MustPrincipal(p.Context)

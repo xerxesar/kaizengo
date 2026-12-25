@@ -3,6 +3,7 @@ package shell
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -17,16 +18,25 @@ type operation struct {
 	Returns      string   `json:"returns"`
 	ReturnFields []string `json:"returnFields"`
 	Dynamic      bool     `json:"dynamic"`
+	Description  string   `json:"description"`
+	Model        string   `json:"model"`
 }
 
 type opArg struct {
-	Name     string `json:"name"`
-	Type     string `json:"type"`
-	Required bool   `json:"required"`
+	Name        string   `json:"name"`
+	Type        string   `json:"type"`
+	Required    bool     `json:"required"`
+	Description string   `json:"description"`
+	Values      []string `json:"values"`
+	Default     string   `json:"default"`
+	InputFields []opArg  `json:"inputFields"`
 }
 
 const catalogQuery = `query($app:String){ platformCatalog(app:$app) {
-	app kind name field operation returns returnFields dynamic args { name type required }
+	app kind name field operation returns returnFields dynamic description model
+	args { name type required description values default
+		inputFields { name type required description values default }
+	}
 } }`
 
 func (s *session) catalog(app string) ([]operation, error) {
@@ -64,7 +74,123 @@ func (s *session) resolve(target string) (operation, error) {
 			return op, nil
 		}
 	}
+	if hints := suggestOperations(name, ops); len(hints) > 0 {
+		return operation{}, fmt.Errorf("unknown operation %q (try ls %s; did you mean %s?)", target, app, strings.Join(hints, ", "))
+	}
 	return operation{}, fmt.Errorf("unknown operation %q (try ls %s)", target, app)
+}
+
+func suggestOperations(name string, ops []operation) []string {
+	query := normalizeOpName(name)
+	if query == "" {
+		return nil
+	}
+	type candidate struct {
+		score int
+		label string
+	}
+	seen := map[string]bool{}
+	var candidates []candidate
+	for _, op := range ops {
+		label := op.App + "." + op.Name
+		if op.App == "" {
+			label = op.Name
+		}
+		if seen[label] {
+			continue
+		}
+		seen[label] = true
+		score := nameSimilarity(query, normalizeOpName(op.Name))
+		if op.Field != "" {
+			if s := nameSimilarity(query, normalizeOpName(op.Field)); s > score {
+				score = s
+			}
+		}
+		if op.Model != "" {
+			if s := nameSimilarity(query, normalizeOpName(op.Model)); s > score {
+				score = s
+			}
+		}
+		if score < 45 {
+			continue
+		}
+		candidates = append(candidates, candidate{score: score, label: label})
+	}
+	sort.Slice(candidates, func(i, j int) bool {
+		if candidates[i].score != candidates[j].score {
+			return candidates[i].score > candidates[j].score
+		}
+		return candidates[i].label < candidates[j].label
+	})
+	if len(candidates) > 5 {
+		candidates = candidates[:5]
+	}
+	out := make([]string, 0, len(candidates))
+	for _, c := range candidates {
+		out = append(out, c.label)
+	}
+	return out
+}
+
+func normalizeOpName(s string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(strings.TrimSpace(s)) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+func nameSimilarity(a, b string) int {
+	if a == "" || b == "" {
+		return 0
+	}
+	if a == b {
+		return 100
+	}
+	dist := levenshtein(a, b)
+	maxLen := len(a)
+	if len(b) > maxLen {
+		maxLen = len(b)
+	}
+	score := 100 * (maxLen - dist) / maxLen
+	if strings.Contains(a, b) || strings.Contains(b, a) {
+		if score < 55 {
+			score = 55
+		}
+	}
+	return score
+}
+
+func levenshtein(a, b string) int {
+	ar, br := []rune(a), []rune(b)
+	prev := make([]int, len(br)+1)
+	cur := make([]int, len(br)+1)
+	for j := range prev {
+		prev[j] = j
+	}
+	for i := 1; i <= len(ar); i++ {
+		cur[0] = i
+		for j := 1; j <= len(br); j++ {
+			cost := 1
+			if ar[i-1] == br[j-1] {
+				cost = 0
+			}
+			del := prev[j] + 1
+			ins := cur[j-1] + 1
+			sub := prev[j-1] + cost
+			if ins < del {
+				del = ins
+			}
+			if sub < del {
+				del = sub
+			}
+			cur[j] = del
+		}
+		prev, cur = cur, prev
+	}
+	return prev[len(br)]
 }
 
 func argSummary(op operation) string {
@@ -88,9 +214,9 @@ type invocation struct {
 
 func parseInvocation(op operation, tokens []string) (*invocation, error) {
 	inv := &invocation{values: map[string]any{}}
-	types := map[string]string{}
+	argsByName := map[string]opArg{}
 	for _, a := range op.Args {
-		types[a.Name] = a.Type
+		argsByName[a.Name] = a
 	}
 	for i := 0; i < len(tokens); i++ {
 		tok := tokens[i]
@@ -100,39 +226,114 @@ func parseInvocation(op operation, tokens []string) (*invocation, error) {
 		case tok == "--json":
 			inv.json = true
 		case tok == "--fields" || strings.HasPrefix(tok, "--fields="):
-			val := strings.TrimPrefix(tok, "--fields=")
-			if tok == "--fields" {
-				if i+1 >= len(tokens) {
-					return nil, fmt.Errorf("--fields needs a value")
+			var vals []string
+			if tok != "--fields" {
+				vals = append(vals, splitList(strings.TrimPrefix(tok, "--fields="))...)
+			}
+			// Accept both `--fields a,b` and space-separated `--fields a b c`.
+			for i+1 < len(tokens) {
+				next := tokens[i+1]
+				if strings.HasPrefix(next, "--") || strings.Contains(next, "=") {
+					break
 				}
 				i++
-				val = tokens[i]
+				vals = append(vals, splitList(next)...)
 			}
-			inv.fields = splitList(val)
+			if len(vals) == 0 {
+				return nil, fmt.Errorf("--fields needs a field or comma-separated list (e.g. --fields code,place)")
+			}
+			inv.fields = vals
 		case strings.HasPrefix(tok, "--"):
-			return nil, fmt.Errorf("unknown flag %s", tok)
+			name, raw, hasValue := strings.Cut(strings.TrimPrefix(tok, "--"), "=")
+			if _, ok := argsByName[name]; ok {
+				example := name + "=<value>"
+				if hasValue {
+					example = name + "=" + raw
+				}
+				return nil, fmt.Errorf("unknown flag %s: %s is an operation argument; use %s (flags: --fields, --all, --json)", tok, name, example)
+			}
+			return nil, fmt.Errorf("unknown flag %s (flags: --fields, --all, --json)", tok)
 		default:
 			key, raw, ok := strings.Cut(tok, "=")
 			if !ok {
 				return nil, fmt.Errorf("expected key=value, got %q", tok)
 			}
-			typ, known := types[key]
+			a, known := argsByName[key]
 			if !known {
 				return nil, fmt.Errorf("unknown arg %q for %s.%s (args: %s)", key, op.App, op.Name, argSummary(op))
 			}
-			v, err := coerce(typ, raw)
+			v, err := coerce(a.Type, raw)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", key, err)
+			}
+			if err := validateArgValue(a, raw); err != nil {
+				return nil, err
 			}
 			inv.values[key] = v
 		}
 	}
 	for _, a := range op.Args {
 		if _, ok := inv.values[a.Name]; a.Required && !ok {
-			return nil, fmt.Errorf("missing required arg %s (%s)", a.Name, a.Type)
+			return nil, fmt.Errorf("missing required arg %s (%s)%s", a.Name, a.Type, argValuesHint(a))
 		}
 	}
+	if err := validateSelection(op, inv.fields); err != nil {
+		return nil, err
+	}
 	return inv, nil
+}
+
+func validateArgValue(a opArg, raw string) error {
+	if len(a.Values) == 0 {
+		return nil
+	}
+	got := strings.TrimSpace(raw)
+	for _, allowed := range a.Values {
+		if got == allowed {
+			return nil
+		}
+	}
+	return fmt.Errorf("%s must be one of [%s] (got %q)%s", a.Name, strings.Join(a.Values, " "), got, defaultHint(a))
+}
+
+func argValuesHint(a opArg) string {
+	var b strings.Builder
+	if len(a.Values) > 0 {
+		b.WriteString("; allowed: ")
+		b.WriteString(strings.Join(a.Values, ", "))
+	}
+	if a.Default != "" {
+		b.WriteString("; default: ")
+		b.WriteString(a.Default)
+	}
+	return b.String()
+}
+
+func defaultHint(a opArg) string {
+	if a.Default == "" {
+		return ""
+	}
+	return "; default: " + a.Default
+}
+
+func validateSelection(op operation, fields []string) error {
+	if len(fields) == 0 {
+		return nil
+	}
+	target := op.App + "." + op.Name
+	if len(op.ReturnFields) == 0 {
+		return fmt.Errorf("--fields: %s returns %s with no selectable fields", target, op.Returns)
+	}
+	known := make(map[string]struct{}, len(op.ReturnFields))
+	for _, f := range op.ReturnFields {
+		known[f] = struct{}{}
+	}
+	for _, f := range fields {
+		if _, ok := known[f]; !ok {
+			return fmt.Errorf("unknown field %q for %s (available: %s)", f, target, strings.Join(op.ReturnFields, ", "))
+		}
+	}
+	return nil
 }
 
 func (inv *invocation) document(op operation) (string, map[string]any) {

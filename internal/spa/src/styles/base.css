@@ -90,6 +90,11 @@
   color: var(--kg-text-muted);
 }
 
+.kg-control[aria-invalid='true'],
+.kg-control[aria-invalid='true']:hover:not(:disabled) {
+  border-color: var(--kg-danger);
+}
+
 /* Writing direction is set on <html dir="…"> via applyLocale / syncDocumentLocale. */
 html[dir='rtl'] .kg-app {
   letter-spacing: 0;

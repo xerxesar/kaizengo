@@ -25,21 +25,20 @@ describe("parseSpec", () => {
     assert.equal(list.layout.direction, "column");
     assert.equal(list.layout.items[0]?.componentId, "list");
     const columns = list.components[0]?.columns.map((column) => column.name) ?? [];
-    assert.equal(columns[0], "message");
-    assert.ok(columns.includes("mood"));
-    assert.ok(columns.includes("updatedAt"));
+    assert.equal(columns[0], "mood");
+    assert.ok(columns.includes("message"));
+    assert.ok(columns.includes("topicName"));
     assert.ok(list.layout.directionRange);
     assert.equal(hello.slice(list.layout.directionRange.start, list.layout.directionRange.end), "column");
 
     const form = spec.views[1];
-    assert.equal(form.layout.direction, "column");
-    const row = form.layout.items[0];
-    assert.equal(row?.direction, "row");
-    assert.equal(row?.items[0]?.componentId, "form");
-    assert.equal(row?.items[0]?.span, 2);
-    assert.equal(row?.items[1]?.componentId, "recent");
-    assert.equal(row?.items[1]?.size, "18rem");
-    assert.equal(form.components.find((c) => c.id === "form")?.groups[0]?.fields[0]?.span, 2);
+    assert.equal(form.layout.direction, "row");
+    const row = form.layout;
+    assert.equal(row.items[0]?.componentId, "form");
+    assert.equal(row.items[0]?.span, 5);
+    assert.equal(row.items[1]?.componentId, "recent");
+    assert.equal(row.items[1]?.span, 3);
+    assert.equal(form.components.find((c) => c.id === "form")?.groups[0]?.label, "hellospec.form.greeting");
 
     const board = spec.views[2];
     assert.equal(board.path, "views/GreetingBoard.page.tsx");
@@ -49,7 +48,7 @@ describe("parseSpec", () => {
 
     assert.equal(spec.queries[0]?.detail, "list greeting");
     assert.equal(spec.commands[0]?.detail, "create greeting");
-    assert.equal(spec.menus[0]?.children[0]?.children[0]?.detail, "GreetingList");
+    assert.equal(spec.menus[0]?.children[0]?.detail, "GreetingList");
     assert.deepEqual(
       spec.depends.map((item) => item.label),
       ["home", "identity", "auth", "permissions"],

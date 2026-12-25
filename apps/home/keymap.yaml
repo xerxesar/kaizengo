@@ -90,6 +90,33 @@ bindings:
     hint: true
     inForm: true
 
+  - id: form_discard
+    action: element:form-discard
+    keys: alt+d
+    labelKey: keymap.shell.form_discard
+    groupKey: keymap.group.data
+    scope: global
+    hint: true
+    inForm: true
+
+  - id: record_prev
+    action: element:k-record-prev
+    keys: alt+p
+    labelKey: keymap.shell.record_prev
+    groupKey: keymap.group.data
+    scope: global
+    hint: false
+    inForm: true
+
+  - id: record_next
+    action: element:k-record-next
+    keys: alt+n
+    labelKey: keymap.shell.record_next
+    groupKey: keymap.group.data
+    scope: global
+    hint: false
+    inForm: true
+
   - id: data_refresh
     action: element:k-data-refresh
     keys: alt+shift+r

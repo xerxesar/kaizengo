@@ -11,15 +11,18 @@ export type Batch = {
   deleted: boolean
   createdAt: string
   updatedAt: string
-  code: string // required
+  code: string | null // readonly, default=
   reportDate: string // required
   laboratory: string | null
+  laboratoryId: string | null
   elementIds: string[]
+  analysisAttachmentIds: string[]
   companyId: string | null
-  state: BatchState // default=draft, required
+  state: BatchState // readonly, default=draft, required
   sampleIds: string[]
-  sampleCount: number | null
+  sampleCount: number | null // computed
+  showMap: boolean | null // computed
   notes: string | null
-  projectId: string | null
   siteId: string | null
+  projectId: string | null
 }

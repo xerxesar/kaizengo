@@ -18,6 +18,7 @@ import {
   cn,
   createModelRecord,
   deleteModelRecord,
+  gqlFetch,
   listModelRecords,
   t,
   updateModelRecord,
@@ -59,6 +60,18 @@ type Membership = {
 type StatusFilter = 'all' | 'active' | 'suspended' | 'invited' | 'unassigned'
 
 const STATUSES = ['active', 'suspended', 'invited'] as const
+
+const USER_STATUS_COMMANDS: Record<string, string> = {
+  active: 'identityActivateUser',
+  suspended: 'identitySuspendUser',
+  invited: 'identityInviteUser',
+}
+
+async function setUserStatus(id: string, status: string) {
+  const field = USER_STATUS_COMMANDS[status]
+  if (!field) throw new Error(`unknown user status ${status}`)
+  await gqlFetch(`mutation($id: ID!) { ${field}(id: $id) { id status } }`, { id })
+}
 
 export default function Users() {
   const { user: current } = useAuth()
@@ -302,14 +315,18 @@ export default function Users() {
     setSaving(true)
     setError('')
     try {
+      const previousStatus = selected.status || 'active'
       await updateModelRecord(
         'identity',
         'user',
         selected.id,
         userWriteFields,
-        { name, email, status: draft.status },
+        { name, email },
         'identityReviseUser',
       )
+      if (draft.status !== previousStatus) {
+        await setUserStatus(selected.id, draft.status)
+      }
       setNotice(t('identity.users.saved'))
       await loadAll(selected.id)
     } catch (e) {
@@ -330,9 +347,12 @@ export default function Users() {
         'identity',
         'user',
         userWriteFields,
-        { name, email, status: createDraft.status },
+        { name, email },
         'identityPostUser',
       )
+      if (createDraft.status !== 'active') {
+        await setUserStatus(created.id, createDraft.status)
+      }
       for (const roleId of createDraft.roles) {
         await createModelRecord(
           'permissions',

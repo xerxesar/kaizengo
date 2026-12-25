@@ -2,14 +2,16 @@ package engine
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"sort"
 	"strings"
 
-	"kaizengo/internal/host/auth"
-	sdkgql "kaizengo/internal/runtime/gql"
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/auth"
+	"kaizengo/internal/host/module"
+	sdkgql "kaizengo/internal/runtime/gql"
 
 	"github.com/graphql-go/graphql"
 )
@@ -27,13 +29,31 @@ type Operation struct {
 	Returns      string
 	ReturnFields []string
 	Dynamic      bool
+	Description  string
+	Model        string
 }
 
-// OperationArg is one GraphQL argument with its printed type (e.g. "String!").
+// OperationArg is one GraphQL argument with its printed type (e.g. "String!"),
+// plus metadata discovered from the live GraphQL schema and app spec so new
+// apps/fields/enums are exposed to the CLI and AI assistant automatically.
 type OperationArg struct {
-	Name     string
-	Type     string
-	Required bool
+	Name        string
+	Type        string
+	Required    bool
+	Description string
+	Values      []string
+	Default     string
+	InputFields []OperationInputField
+}
+
+// OperationInputField describes one field of a GraphQL input object argument.
+type OperationInputField struct {
+	Name        string
+	Type        string
+	Required    bool
+	Description string
+	Values      []string
+	Default     string
 }
 
 // Catalog lists callable operations of loaded engine apps (compiled-in and dynamic)
@@ -61,7 +81,7 @@ func Catalog(ctx context.Context, host *module.Host, appFilter string) ([]Operat
 			if appFilter != "" && mf.Name != appFilter {
 				continue
 			}
-			describeField(&op, field)
+			describeField(&op, field, &spec)
 			op.Dynamic = isDynamic
 			if authz != nil && pr != nil {
 				allowed, err := authz.Can(ctx, acl.Check{OrgID: pr.OrgID, Resource: op.Resource, Action: op.Action})
@@ -125,7 +145,7 @@ func unclaimedOperations(host *module.Host, claimed map[string]bool) []Operation
 		}
 		app, name := owner(field)
 		op := Operation{App: app, Kind: kind, Name: name, Field: field, Operation: operation}
-		describeField(&op, f)
+		describeField(&op, f, nil)
 		out = append(out, op)
 	}
 	for _, name := range queries {
@@ -146,16 +166,27 @@ func specOperations(spec appspec.AppSpec) []Operation {
 	if spec.HasCQRS() {
 		for _, q := range spec.Queries {
 			field := cqrsFieldName(spec.Name, q.Name)
+			model := strings.TrimSpace(q.List)
+			if model == "" {
+				model = strings.TrimSpace(q.Get)
+			}
 			ops = append(ops, Operation{
 				App: spec.Name, Kind: KindQuery, Name: q.Name, Field: field, Operation: "query",
-				Resource: acl.QueryResource(spec.Name, field), Action: acl.ActRead,
+				Resource: acl.QueryResource(spec.Name, field), Action: acl.ActRead, Model: model,
 			})
 		}
 		for _, c := range spec.Commands {
 			field := cqrsFieldName(spec.Name, c.Name)
+			model := strings.TrimSpace(c.Create)
+			if model == "" {
+				model = strings.TrimSpace(c.Update)
+			}
+			if model == "" {
+				model = strings.TrimSpace(c.Delete)
+			}
 			ops = append(ops, Operation{
 				App: spec.Name, Kind: KindCommand, Name: c.Name, Field: field, Operation: "mutation",
-				Resource: acl.CommandResource(spec.Name, field), Action: acl.ActExecute,
+				Resource: acl.CommandResource(spec.Name, field), Action: acl.ActExecute, Model: model,
 			})
 		}
 		return ops
@@ -167,16 +198,16 @@ func specOperations(spec appspec.AppSpec) []Operation {
 		res := modelResource(spec.Name, m.Name)
 		model := pascal(m.Name)
 		ops = append(ops,
-			Operation{App: spec.Name, Kind: KindQuery, Name: "list" + model, Field: listName(spec, m), Operation: "query", Resource: res, Action: acl.ActRead},
-			Operation{App: spec.Name, Kind: KindQuery, Name: "get" + model, Field: getName(spec, m), Operation: "query", Resource: res, Action: acl.ActRead},
+			Operation{App: spec.Name, Kind: KindQuery, Name: "list" + model, Field: listName(spec, m), Operation: "query", Resource: res, Action: acl.ActRead, Model: m.Name},
+			Operation{App: spec.Name, Kind: KindQuery, Name: "get" + model, Field: getName(spec, m), Operation: "query", Resource: res, Action: acl.ActRead, Model: m.Name},
 		)
 		if m.Internal {
 			continue
 		}
 		ops = append(ops,
-			Operation{App: spec.Name, Kind: KindCommand, Name: "create" + model, Field: createName(spec, m), Operation: "mutation", Resource: res, Action: acl.ActCreate},
-			Operation{App: spec.Name, Kind: KindCommand, Name: "update" + model, Field: updateName(spec, m), Operation: "mutation", Resource: res, Action: acl.ActUpdate},
-			Operation{App: spec.Name, Kind: KindCommand, Name: "delete" + model, Field: deleteName(spec, m), Operation: "mutation", Resource: res, Action: acl.ActDelete},
+			Operation{App: spec.Name, Kind: KindCommand, Name: "create" + model, Field: createName(spec, m), Operation: "mutation", Resource: res, Action: acl.ActCreate, Model: m.Name},
+			Operation{App: spec.Name, Kind: KindCommand, Name: "update" + model, Field: updateName(spec, m), Operation: "mutation", Resource: res, Action: acl.ActUpdate, Model: m.Name},
+			Operation{App: spec.Name, Kind: KindCommand, Name: "delete" + model, Field: deleteName(spec, m), Operation: "mutation", Resource: res, Action: acl.ActDelete, Model: m.Name},
 		)
 	}
 	return ops
@@ -189,21 +220,164 @@ func lookupField(host *module.Host, op Operation) (*graphql.Field, bool) {
 	return host.GQL.QueryField(op.Field)
 }
 
-func describeField(op *Operation, f *graphql.Field) {
+func describeField(op *Operation, f *graphql.Field, spec *appspec.AppSpec) {
 	names := make([]string, 0, len(f.Args))
 	for name := range f.Args {
 		names = append(names, name)
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		t := f.Args[name].Type
+		cfg := f.Args[name]
+		t := cfg.Type
 		_, required := t.(*graphql.NonNull)
-		op.Args = append(op.Args, OperationArg{Name: name, Type: t.String(), Required: required})
+		arg := OperationArg{
+			Name:        name,
+			Type:        t.String(),
+			Required:    required,
+			Description: cfg.Description,
+			Values:      enumArgValues(t),
+			Default:     defaultValueString(cfg.DefaultValue),
+			InputFields: inputFieldsOf(t),
+		}
+		applySpecArgMeta(spec, *op, &arg)
+		op.Args = append(op.Args, arg)
 	}
 	if f.Type != nil {
 		op.Returns = f.Type.String()
 		op.ReturnFields = leafFieldNames(f.Type)
 	}
+	op.Description = f.Description
+}
+
+// applySpecArgMeta enriches GraphQL arg metadata with appspec constraints.
+// Model enum fields are exposed as GraphQL String args, so their allowed values
+// and defaults are not visible in the GraphQL type itself; custom command/query
+// args work the same way. This keeps new apps and runtime-added fields automatic.
+func applySpecArgMeta(spec *appspec.AppSpec, op Operation, arg *OperationArg) {
+	if spec == nil {
+		return
+	}
+	f, ok := specArgField(*spec, op, arg.Name)
+	if !ok {
+		return
+	}
+	if len(arg.Values) == 0 && len(f.Values) > 0 {
+		arg.Values = append([]string(nil), f.Values...)
+	}
+	if arg.Default == "" && f.Default != nil {
+		arg.Default = defaultValueString(f.Default)
+	}
+}
+
+func specArgField(spec appspec.AppSpec, op Operation, argName string) (appspec.FieldSpec, bool) {
+	switch op.Kind {
+	case KindCommand:
+		if c, ok := commandByName(spec, op.Name); ok {
+			if f, ok := fieldSpecByName(c.Args, argName); ok {
+				return f, true
+			}
+			if c.Create != "" {
+				if m, ok := modelByName(spec, c.Create); ok {
+					if f, ok := fieldByName(m, argName); ok {
+						return f, true
+					}
+				}
+			}
+			if c.Update != "" && len(c.Args) == 0 {
+				if m, ok := modelByName(spec, c.Update); ok {
+					if f, ok := fieldByName(m, argName); ok {
+						return f, true
+					}
+				}
+			}
+			return appspec.FieldSpec{}, false
+		}
+		// Implicit model CRUD commands for specs without CQRS declarations.
+		for _, m := range spec.Models {
+			if op.Field == createName(spec, m) || op.Field == updateName(spec, m) {
+				if f, ok := fieldByName(m, argName); ok {
+					return f, true
+				}
+			}
+		}
+	case KindQuery:
+		for _, q := range spec.Queries {
+			if q.Name != op.Name {
+				continue
+			}
+			if f, ok := fieldSpecByName(q.Args, argName); ok {
+				return f, true
+			}
+			return appspec.FieldSpec{}, false
+		}
+	}
+	return appspec.FieldSpec{}, false
+}
+
+func fieldSpecByName(fields []appspec.FieldSpec, name string) (appspec.FieldSpec, bool) {
+	for _, f := range fields {
+		if f.Name == name {
+			return f, true
+		}
+	}
+	return appspec.FieldSpec{}, false
+}
+
+func enumArgValues(t graphql.Type) []string {
+	e, ok := unwrapType(t).(*graphql.Enum)
+	if !ok {
+		return nil
+	}
+	vals := e.Values()
+	out := make([]string, 0, len(vals))
+	for _, v := range vals {
+		out = append(out, v.Name)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// inputFieldsOf describes input-object arguments (e.g. saveListViewPreset
+// input: SaveListViewPresetInput) so the CLI and AI can discover their JSON
+// shape from the live schema without app-specific prompt text.
+func inputFieldsOf(t graphql.Type) []OperationInputField {
+	obj, ok := unwrapType(t).(*graphql.InputObject)
+	if !ok {
+		return nil
+	}
+	fields := obj.Fields()
+	names := make([]string, 0, len(fields))
+	for name := range fields {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	out := make([]OperationInputField, 0, len(names))
+	for _, name := range names {
+		f := fields[name]
+		_, required := f.Type.(*graphql.NonNull)
+		out = append(out, OperationInputField{
+			Name:        name,
+			Type:        f.Type.String(),
+			Required:    required,
+			Description: f.Description(),
+			Values:      enumArgValues(f.Type),
+			Default:     defaultValueString(f.DefaultValue),
+		})
+	}
+	return out
+}
+
+func defaultValueString(v any) string {
+	if v == nil {
+		return ""
+	}
+	if s, ok := v.(string); ok {
+		return s
+	}
+	if b, err := json.Marshal(v); err == nil {
+		return string(b)
+	}
+	return fmt.Sprint(v)
 }
 
 // leafFieldNames returns scalar/enum fields of an object return type (the

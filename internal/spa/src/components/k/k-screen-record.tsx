@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useSpecRevision } from '@/lib/spec-refresh'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,8 +17,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { getI18n } from '@/lib/i18n-context'
+import { getI18n, t as translate } from '@/lib/i18n-context'
 import { humanizeLabel, translateOr } from '@/lib/labels'
+import { requestConfirm } from '@/lib/confirm'
 import { isNamespaced, parseNamespace } from '@/lib/namespace'
 import { fetchAppMenus } from '@/lib/menu-client'
 import {
@@ -41,6 +43,7 @@ import {
 } from '@/lib/open-record'
 import type { KCollectionItemOpen } from './k-collection-click'
 import { KForm } from './KForm'
+import { KRecordPager } from './KRecordPager'
 
 export type ScreenRecordDialog = {
   modelRef: string
@@ -80,6 +83,20 @@ type ScreenRecordContextValue = {
   notifyDataChanged: () => void
   /** Extra controls rendered under the record dialog for this model. */
   registerDialogFooter: (modelRef: string, render: RecordDialogFooter) => () => void
+  /** Ordered record ids from the active collection (record prev/next pager). */
+  registerRecordList: (modelRef: string, ids: string[]) => () => void
+  recordNav: (modelRef: string, id: string) => RecordNav | null
+  /** Register/unregister a mounted form's dirty state for navigation guards. */
+  setFormDirty: (key: string, dirty: boolean) => void
+  /** Reactive aggregate of registered dirty forms (for disabled link buttons). */
+  hasDirtyForms: boolean
+}
+
+export type RecordNav = {
+  index: number
+  total: number
+  prevId?: string
+  nextId?: string
 }
 
 function inlineFormKey(modelRef: string, formView?: string): string {
@@ -150,12 +167,23 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
   const [dialog, setDialog] = useState<ScreenRecordDialog | null>(null)
   const [dataRevision, setDataRevision] = useState(0)
   const [footers, setFooters] = useState<Record<string, RecordDialogFooter>>({})
+  const [recordLists, setRecordLists] = useState<Record<string, string[]>>({})
   const inlineFormsRef = useRef(new Set<string>())
+  const dirtyKeysRef = useRef(new Set<string>())
+  const [hasDirtyForms, setHasDirtyForms] = useState(false)
   const [, bump] = useState(0)
+  const specRevision = useSpecRevision()
+  const lastSpecRevision = useRef(specRevision)
 
   const notifyDataChanged = useCallback(() => {
     setDataRevision((n) => n + 1)
   }, [])
+
+  useEffect(() => {
+    if (specRevision === lastSpecRevision.current) return
+    lastSpecRevision.current = specRevision
+    notifyDataChanged()
+  }, [specRevision, notifyDataChanged])
 
   const registerInlineForm = useCallback((modelRef: string, formView?: string) => {
     const key = inlineFormKey(modelRef, formView)
@@ -175,26 +203,79 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
     return hasAnyInlineForm(keys, modelRef)
   }, [])
 
+  const registerRecordList = useCallback((modelRef: string, ids: string[]) => {
+    const key = modelRef.trim()
+    if (!key) return () => {}
+    setRecordLists((prev) => {
+      const current = prev[key]
+      if (
+        current &&
+        current.length === ids.length &&
+        current.every((id, index) => id === ids[index])
+      ) {
+        return prev
+      }
+      return { ...prev, [key]: ids }
+    })
+    return () => {
+      setRecordLists((prev) => {
+        if (prev[key] !== ids) return prev
+        const next = { ...prev }
+        delete next[key]
+        return next
+      })
+    }
+  }, [])
+
+  const recordNav = useCallback(
+    (modelRef: string, id: string): RecordNav | null => {
+      const list = recordLists[modelRef.trim()]
+      if (!list?.length || !id) return null
+      const index = list.indexOf(id)
+      if (index < 0) return null
+      return {
+        index,
+        total: list.length,
+        prevId: index > 0 ? list[index - 1] : undefined,
+        nextId: index < list.length - 1 ? list[index + 1] : undefined,
+      }
+    },
+    [recordLists],
+  )
+
+  const setFormDirty = useCallback((key: string, dirty: boolean) => {
+    const trimmed = key.trim()
+    if (!trimmed) return
+    if (dirty) dirtyKeysRef.current.add(trimmed)
+    else dirtyKeysRef.current.delete(trimmed)
+    setHasDirtyForms(dirtyKeysRef.current.size > 0)
+  }, [])
+
+  const guardDirtyAction = useCallback((run: () => void) => {
+    if (dirtyKeysRef.current.size === 0) {
+      run()
+      return
+    }
+    void requestConfirm({
+      title: translateOr(translate, ['k.form.unsaved_title'], 'Unsaved changes'),
+      message: translateOr(translate, ['k.form.unsaved_message'], 'Discard unsaved changes?'),
+      confirmLabel: translateOr(translate, ['k.form.discard'], 'Discard'),
+      cancelLabel: translateOr(translate, ['k.form.cancel'], 'Cancel'),
+      destructive: true,
+    }).then((accepted) => {
+      if (!accepted) return
+      dirtyKeysRef.current.clear()
+      setHasDirtyForms(false)
+      run()
+    })
+  }, [])
+
   const selectedId = useCallback(
     (modelRef: string) => selected[modelRef.trim()] ?? '',
     [selected],
   )
 
-  const clearRecord = useCallback((modelRef: string) => {
-    const key = modelRef.trim()
-    if (!key) return
-    setSelected((prev) => {
-      if (!prev[key]) return prev
-      const next = { ...prev }
-      delete next[key]
-      return next
-    })
-    setDialog((prev) => (prev?.modelRef === key ? null : prev))
-    const fromUrl = readRecordFromUrl()
-    if (fromUrl[key]) syncRecordInUrl(key, '')
-  }, [])
-
-  const selectRecord = useCallback((modelRef: string, recordId: string) => {
+  const applySelectRecord = useCallback((modelRef: string, recordId: string) => {
     const key = modelRef.trim()
     if (!key || !recordId) return
     setSelected((prev) => ({ ...prev, [key]: recordId }))
@@ -202,25 +283,62 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
     syncRecordInUrl(key, recordId)
   }, [])
 
-  const openDialog = useCallback((modelRef: string, recordId: string, view?: string) => {
-    setDialog({
-      modelRef: modelRef.trim(),
-      id: recordId,
-      view: view?.trim() || undefined,
-    })
-  }, [])
+  const clearRecord = useCallback(
+    (modelRef: string) => {
+      const key = modelRef.trim()
+      if (!key) return
+      guardDirtyAction(() => {
+        setSelected((prev) => {
+          if (!prev[key]) return prev
+          const next = { ...prev }
+          delete next[key]
+          return next
+        })
+        setDialog((prev) => (prev?.modelRef === key ? null : prev))
+        const fromUrl = readRecordFromUrl()
+        if (fromUrl[key]) syncRecordInUrl(key, '')
+      })
+    },
+    [guardDirtyAction],
+  )
 
-  const openCreate = useCallback((modelRef: string, options?: OpenCreateOptions) => {
-    const key = modelRef.trim()
-    if (!key) return
-    setDialog({
-      modelRef: key,
-      id: '',
-      view: options?.view?.trim() || undefined,
-      mode: 'create',
-      defaults: options?.defaults,
-    })
-  }, [])
+  const selectRecord = useCallback(
+    (modelRef: string, recordId: string) => {
+      const key = modelRef.trim()
+      const id = recordId.trim()
+      if (!key || !id) return
+      guardDirtyAction(() => applySelectRecord(key, id))
+    },
+    [applySelectRecord, guardDirtyAction],
+  )
+
+  const setDialogRecord = useCallback(
+    (modelRef: string, recordId: string, view?: string) => {
+      setDialog({
+        modelRef: modelRef.trim(),
+        id: recordId.trim(),
+        view: view?.trim() || undefined,
+      })
+    },
+    [],
+  )
+
+  const openCreate = useCallback(
+    (modelRef: string, options?: OpenCreateOptions) => {
+      const key = modelRef.trim()
+      if (!key) return
+      guardDirtyAction(() => {
+        setDialog({
+          modelRef: key,
+          id: '',
+          view: options?.view?.trim() || undefined,
+          mode: 'create',
+          defaults: options?.defaults,
+        })
+      })
+    },
+    [guardDirtyAction],
+  )
 
   const openRecord = useCallback(
     (modelRef: string, id: string, options?: OpenRecordOptions) => {
@@ -255,57 +373,72 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      if (open === 'inline') {
-        if (inlineAvailable) selectRecord(key, recordId)
-        return
-      }
-
-      if (open === 'navigate') {
-        const app = options?.app?.trim()
-        const screen =
-          formScreenFromCatalogView(viewName) ?? formScreenFromCatalogView(options?.view)
-        if (!app || !screen) {
-          selectRecord(key, recordId)
-          openDialog(key, recordId, viewName)
+      guardDirtyAction(() => {
+        if (open === 'inline') {
+          if (inlineAvailable) applySelectRecord(key, recordId)
           return
         }
-        void fetchModelViews(app).then((views) => {
-          const screenPage = views.some((v) => v.kind === 'screen' && v.name === screen)
-          if (screenPage) {
-            const href = withRecordParam(modelFormScreenPath(app, screen), key, recordId)
-            queueOpenRecord(key, recordId, viewName, { notify: false })
-            navigateApp(href)
+
+        if (open === 'navigate') {
+          const app = options?.app?.trim()
+          const screen =
+            formScreenFromCatalogView(viewName) ?? formScreenFromCatalogView(options?.view)
+          if (!app || !screen) {
+            applySelectRecord(key, recordId)
+            setDialogRecord(key, recordId, viewName)
             return
           }
-          void fetchAppMenus(app).then((menus) => {
-            const item = findMenuByView(menus, screen)
-            if (!item) {
-              selectRecord(key, recordId)
-              openDialog(key, recordId, viewName)
+          void fetchModelViews(app).then((views) => {
+            const screenPage = views.some((v) => v.kind === 'screen' && v.name === screen)
+            if (screenPage) {
+              const href = withRecordParam(modelFormScreenPath(app, screen), key, recordId)
+              queueOpenRecord(key, recordId, viewName, { notify: false })
+              navigateApp(href)
               return
             }
-            const href = withRecordParam(menuItemHref(app, item), key, recordId)
-            queueOpenRecord(key, recordId, viewName, { notify: false })
-            navigateApp(href)
+            void fetchAppMenus(app).then((menus) => {
+              const item = findMenuByView(menus, screen)
+              if (!item) {
+                applySelectRecord(key, recordId)
+                setDialogRecord(key, recordId, viewName)
+                return
+              }
+              const href = withRecordParam(menuItemHref(app, item), key, recordId)
+              queueOpenRecord(key, recordId, viewName, { notify: false })
+              navigateApp(href)
+            })
           })
-        })
-        return
-      }
+          return
+        }
 
-      if (open === 'dialog') {
-        openDialog(key, recordId, viewName)
-        return
-      }
+        if (open === 'dialog') {
+          setDialogRecord(key, recordId, viewName)
+          return
+        }
 
-      // auto: inline when a sibling form is mounted, else dialog
-      if (inlineAvailable) {
-        selectRecord(key, recordId)
-        return
-      }
-      openDialog(key, recordId, viewName)
+        // auto: inline when a sibling form is mounted, else dialog
+        if (inlineAvailable) {
+          applySelectRecord(key, recordId)
+          return
+        }
+        setDialogRecord(key, recordId, viewName)
+      })
     },
-    [hasInlineForm, openDialog, selectRecord],
+    [
+      applySelectRecord,
+      guardDirtyAction,
+      hasInlineForm,
+      setDialogRecord,
+    ],
   )
+
+  const requestDialogClose = useCallback(() => {
+    guardDirtyAction(() => setDialog(null))
+  }, [guardDirtyAction])
+
+  const forceDialogClose = useCallback(() => {
+    setDialog(null)
+  }, [])
 
   const registerDialogFooter = useCallback((modelRef: string, render: RecordDialogFooter) => {
     const key = modelRef.trim()
@@ -356,6 +489,10 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
       dataRevision,
       notifyDataChanged,
       registerDialogFooter,
+      registerRecordList,
+      recordNav,
+      setFormDirty,
+      hasDirtyForms,
     }),
     [
       selectedId,
@@ -368,6 +505,10 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
       dataRevision,
       notifyDataChanged,
       registerDialogFooter,
+      registerRecordList,
+      recordNav,
+      setFormDirty,
+      hasDirtyForms,
     ],
   )
 
@@ -377,7 +518,7 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
       <Dialog
         open={Boolean(dialog)}
         onOpenChange={(open) => {
-          if (!open) setDialog(null)
+          if (!open) requestDialogClose()
         }}
         className="max-w-3xl"
       >
@@ -385,7 +526,8 @@ export function ScreenRecordProvider({ children }: { children: ReactNode }) {
           <RecordDialogBody
             dialog={dialog}
             footer={footers[dialog.modelRef]}
-            onClose={() => setDialog(null)}
+            onClose={requestDialogClose}
+            onDismiss={forceDialogClose}
           />
         ) : null}
       </Dialog>
@@ -397,11 +539,14 @@ function RecordDialogBody({
   dialog,
   footer,
   onClose,
+  onDismiss,
 }: {
   dialog: ScreenRecordDialog
   footer?: RecordDialogFooter
   onClose: () => void
+  onDismiss: () => void
 }) {
+  const screenRecord = useScreenRecord()
   const i18n = getI18n()
   const modelName = isNamespaced(dialog.modelRef)
     ? parseNamespace(dialog.modelRef).name
@@ -447,10 +592,20 @@ function RecordDialogBody({
   }, [app, dialog.view, fallback, modelName, i18n.t, creating])
   const extra = creating ? null : footer?.(dialog)
   const formId = 'k-record-dialog-form'
+  const nav = creating ? null : screenRecord.recordNav(dialog.modelRef, dialog.id)
   return (
     <>
       <DialogHeader className="flex shrink-0 flex-row items-center gap-2">
         <DialogTitle className="min-w-0 flex-1 truncate">{title}</DialogTitle>
+        <KRecordPager
+          nav={nav}
+          onNavigate={(id) =>
+            screenRecord.openRecord(dialog.modelRef, id, {
+              view: dialog.view,
+              open: 'dialog',
+            })
+          }
+        />
         <Button type="button" variant="ghost" size="sm" className="px-2" onClick={onClose} aria-label="Close">
           <X className="h-4 w-4" />
         </Button>
@@ -465,8 +620,8 @@ function RecordDialogBody({
           linkSelection={false}
           chrome="plain"
           defaults={creating ? dialog.defaults : undefined}
-          onCancel={onClose}
-          onsuccess={creating ? () => onClose() : undefined}
+          onCancel={onDismiss}
+          onsuccess={creating ? () => onDismiss() : undefined}
         />
       </DialogContent>
       {extra ? (

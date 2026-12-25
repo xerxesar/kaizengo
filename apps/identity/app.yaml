@@ -38,8 +38,14 @@ models:
         required: true
       - name: status
         type: enum
+        readonly: true
         values: [active, suspended, invited]
         default: active
+        lifecycle:
+          transitions:
+            - { id: activateUser, from: [suspended, invited], to: [active], command: activateUser }
+            - { id: suspendUser, from: [active, invited], to: [suspended], command: suspendUser }
+            - { id: inviteUser, from: [active, suspended], to: [invited], command: inviteUser }
   - name: organization
     internal: true
     context:
@@ -127,8 +133,16 @@ models:
         type: string
       - name: status
         type: enum
+        readonly: true
         values: [planned, active, on_hold, done, cancelled]
         default: planned
+        lifecycle:
+          transitions:
+            - { id: planProject, from: [active, on_hold, done, cancelled], to: [planned], command: planProject }
+            - { id: activateProject, from: [planned, on_hold, done, cancelled], to: [active], command: activateProject }
+            - { id: holdProject, from: [planned, active], to: [on_hold], command: holdProject }
+            - { id: completeProject, from: [active, on_hold], to: [done], command: completeProject }
+            - { id: cancelProject, from: [planned, active, on_hold], to: [cancelled], command: cancelProject }
       - name: companyId
         type: many2one
         relation: company
@@ -246,6 +260,46 @@ commands:
     update: project
   - name: discardProject
     delete: project
+  - name: activateUser
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: active, values: [active] }
+    returns: user
+  - name: suspendUser
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: suspended, values: [suspended] }
+    returns: user
+  - name: inviteUser
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: invited, values: [invited] }
+    returns: user
+  - name: planProject
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: planned, values: [planned] }
+    returns: project
+  - name: activateProject
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: active, values: [active] }
+    returns: project
+  - name: holdProject
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: on_hold, values: [on_hold] }
+    returns: project
+  - name: completeProject
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: done, values: [done] }
+    returns: project
+  - name: cancelProject
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: cancelled, values: [cancelled] }
+    returns: project
 
 views:
   - name: Overview

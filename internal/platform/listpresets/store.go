@@ -33,6 +33,7 @@ type Preset struct {
 	SearchIn   []string
 	Domain     string
 	GroupBy    []string
+	MapState   string
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 }
@@ -51,6 +52,7 @@ type SaveInput struct {
 	SearchIn   []string
 	Domain     string
 	GroupBy    []string
+	MapState   string
 }
 
 func tableName() string {
@@ -80,11 +82,18 @@ func EnsureBootstrap(ctx context.Context, pool *pgxpool.Pool) error {
 		search_in TEXT NOT NULL DEFAULT '',
 		domain TEXT NOT NULL DEFAULT '',
 		group_by TEXT NOT NULL DEFAULT '',
+		map_state TEXT NOT NULL DEFAULT '',
 		created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 		updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 	)`, tableName()))
 	if err != nil {
 		return fmt.Errorf("list_view_presets bootstrap: %w", err)
+	}
+	if _, err = pool.Exec(ctx, fmt.Sprintf(
+		`ALTER TABLE %s ADD COLUMN IF NOT EXISTS map_state TEXT NOT NULL DEFAULT ''`,
+		tableName(),
+	)); err != nil {
+		return fmt.Errorf("list_view_presets bootstrap map_state: %w", err)
 	}
 	_, err = pool.Exec(ctx, fmt.Sprintf(
 		`CREATE INDEX IF NOT EXISTS list_view_presets_org_model_idx ON %s (org_id, model)`,
@@ -126,7 +135,7 @@ func scanPreset(row pgx.Row) (Preset, error) {
 	err := row.Scan(
 		&rec.ID, &rec.OrgID, &rec.Model, &rec.Name, &rec.OwnerID,
 		&rec.Shared, &rec.IsDefault, &rec.Predefined, &rec.PageSize,
-		&rec.Q, &searchIn, &rec.Domain, &groupBy,
+		&rec.Q, &searchIn, &rec.Domain, &groupBy, &rec.MapState,
 		&rec.CreatedAt, &rec.UpdatedAt,
 	)
 	if err != nil {
@@ -137,7 +146,7 @@ func scanPreset(row pgx.Row) (Preset, error) {
 	return rec, nil
 }
 
-const selectCols = `id, org_id, model, name, owner_id, shared, is_default, predefined, page_size, q, search_in, domain, group_by, created_at, updated_at`
+const selectCols = `id, org_id, model, name, owner_id, shared, is_default, predefined, page_size, q, search_in, domain, group_by, map_state, created_at, updated_at`
 
 // List returns presets visible to the user for a model (own + shared in org).
 func List(ctx context.Context, orgID, model, ownerID string) ([]Preset, error) {
@@ -218,6 +227,13 @@ func Save(ctx context.Context, in SaveInput) (Preset, error) {
 			return Preset{}, fmt.Errorf("domain: invalid JSON")
 		}
 	}
+	mapState := strings.TrimSpace(in.MapState)
+	if mapState != "" {
+		var probe any
+		if err := json.Unmarshal([]byte(mapState), &probe); err != nil {
+			return Preset{}, fmt.Errorf("mapState: invalid JSON")
+		}
+	}
 
 	tx, err := pool.Begin(ctx)
 	if err != nil {
@@ -249,21 +265,21 @@ func Save(ctx context.Context, in SaveInput) (Preset, error) {
 		rec, err = scanPreset(tx.QueryRow(ctx, fmt.Sprintf(`
 			INSERT INTO %s (
 				id, org_id, model, name, owner_id, shared, is_default, predefined, page_size,
-				q, search_in, domain, group_by, created_at, updated_at
-			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+				q, search_in, domain, group_by, map_state, created_at, updated_at
+			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
 			RETURNING %s`, tableName(), selectCols),
 			id, in.OrgID, model, name, in.OwnerID, in.Shared, in.IsDefault, in.Predefined, in.PageSize,
-			strings.TrimSpace(in.Q), encodeCSV(in.SearchIn), domain, encodeCSV(in.GroupBy), now, now,
+			strings.TrimSpace(in.Q), encodeCSV(in.SearchIn), domain, encodeCSV(in.GroupBy), mapState, now, now,
 		))
 	} else {
 		rec, err = scanPreset(tx.QueryRow(ctx, fmt.Sprintf(`
 			UPDATE %s SET
 				name = $4, shared = $5, is_default = $6, predefined = $7, page_size = $8,
-				q = $9, search_in = $10, domain = $11, group_by = $12, updated_at = $13
+				q = $9, search_in = $10, domain = $11, group_by = $12, map_state = $13, updated_at = $14
 			WHERE id = $1 AND org_id = $2 AND owner_id = $3
 			RETURNING %s`, tableName(), selectCols),
 			id, in.OrgID, in.OwnerID, name, in.Shared, in.IsDefault, in.Predefined, in.PageSize,
-			strings.TrimSpace(in.Q), encodeCSV(in.SearchIn), domain, encodeCSV(in.GroupBy), now,
+			strings.TrimSpace(in.Q), encodeCSV(in.SearchIn), domain, encodeCSV(in.GroupBy), mapState, now,
 		))
 	}
 	if err != nil {

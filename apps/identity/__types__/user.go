@@ -33,5 +33,5 @@ type User struct {
 	UpdatedAt time.Time  `json:"updatedAt"`
 	Name      string     `json:"name"`   // required
 	Email     string     `json:"email"`  // required
-	Status    UserStatus `json:"status"` // default=active
+	Status    UserStatus `json:"status"` // readonly, default=active
 }

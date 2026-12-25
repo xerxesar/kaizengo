@@ -43,11 +43,19 @@ views:
     layout: column             # shorthand: stack every component; or row
     components:
       - id: list
-        kind: collection       # collection | table | kanban | chart | form
+        kind: collection       # collection | table | kanban | chart | form | relations | history | map
         model: greeting
         labelKey: hellospec.menu.list
         defaultView: table
-        views: [table, kanban]
+        views: [table, kanban, map]
+        map:                   # map view uses this collection's rows (layer model = collection model)
+          layers:
+            - id: greetings
+              labelKey: hellospec.map.layer.greetings
+              model: greeting
+              latField: latitude
+              lonField: longitude
+              labelField: message
         groupBy: [mood]
         columns:
           - { field: message, width: 2fr, order: 1 }
@@ -78,6 +86,23 @@ views:
             args: { id: $.record.id, status: approved }
             domain:
               - [status, "=", submitted]
+      - id: map                  # layered map (KMapView); no model on the component
+        kind: map
+        labelKey: myapp.map.title
+        itemForm: GreetingForm  # opens clicked layer records
+        itemOpen: dialog        # auto | inline | dialog | navigate
+        map:
+          height: min(70vh, 48rem)
+          layers:               # each layer binds an app model + coordinate fields
+            - id: greetings
+              labelKey: myapp.map.layer.greetings
+              model: greeting
+              latField: latitude
+              lonField: longitude
+              labelField: message
+              titleField: message
+              popupFields: [message, mood]
+              color: "#2563eb"
   - name: GreetingForm
     view:                      # screen chrome: row/col tree; leaves are component (or field on forms)
       row:
@@ -130,10 +155,10 @@ Rules:
 - A page with no model screen (settings chrome, wizards) is `path` only.
 - Do not set both top-level `kind` and `components`.
 - Widgets: `input`, `textarea`, `checkbox`, `select`, `relation`. Any other `widget` id is a compiled `registerFieldWidget` component.
-- Form layout is `view:` — a `col`/`row` tree. Use nested `group:` for bordered sections (`labelKey`, inner `col`/`row`, or a field list). For a flat multi-column field block inside a group, use `html: { tag: div, columns: N, children: [ … ] }`. Mix layout HTML: `html: br`, or boxes with `tag` / `class`. `span` is grid columns (integer), a fraction (`1/3`), or a width (`30%`, `100%`). Each model field may appear once in the tree.
+- Form layout is `view:` — a `col`/`row` tree. Use nested `group:` for bordered sections (`labelKey`, inner `col`/`row`, or a field list). Groups are compact-width by default; add `fullWidth: true` (or `width: full`) to span the full form width. For a flat multi-column field block inside a group, use `html: { tag: div, columns: N, children: [ … ] }`. Mix layout HTML: `html: br`, or boxes with `tag` / `class`. Every layout child (field, group, row/col, box, notebook, component) accepts `span` (grid columns, a fraction like `1/3`, or a width like `30%`) and `class` (Tailwind utility classes for width, min/max width, grid, flex, responsive layout). Each model field may appear once in the tree.
 - Admins edit the same YAML with `domain set-view <app> <View>` (`-ted` in the web terminal).
 
-List/form metadata from `{app}Views` drives `SpecScreen` / `KCollection` / `KForm`. After schema or view changes, components must expose `columns` or `fields` and the CQRS bindings for search and pagination.
+List/form metadata from `{app}Views` drives `SpecScreen` / `KCollection` / `KForm`. After schema or view changes, components must expose `columns` or `fields` and the CQRS bindings for search and pagination. A `kind: map` component carries `map.layers` (model + `latField` / `lonField` + display fields) and renders `KMapView`; it fetches each layer via the model list binding and opens records through `itemForm` / `itemOpen`.
 
 ## Menus
 

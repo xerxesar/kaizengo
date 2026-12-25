@@ -56,6 +56,7 @@ export type SearchTemplate = {
   /** Show in the Filters menu alongside appspec presets. */
   predefined?: boolean
   pageSize?: number
+  mapState?: string | null
   ownerId?: string
   createdAt: string
   updatedAt: string
@@ -66,6 +67,8 @@ export type SearchState = {
   searchIn: string[]
   domain: Domain
   groupBy: string[]
+  /** Sort tokens: "field", "field:asc", or "field:desc". */
+  orderBy: string[]
   /** Combinator used when adding sequential leaves in the UI. */
   junction: 'and' | 'or'
 }
@@ -75,6 +78,7 @@ export const EMPTY_SEARCH: SearchState = {
   searchIn: [],
   domain: [],
   groupBy: [],
+  orderBy: [],
   junction: 'and',
 }
 
@@ -94,6 +98,10 @@ export function opsForFieldType(type?: string): DomainOp[] {
     case 'many2one':
     case 'fk':
       return ['=', '!=', 'in', 'not in', 'is set', 'is not set']
+    case 'many2many':
+    case 'one2many':
+    case 'relation':
+      return ['in', 'not in', 'is set', 'is not set']
     default:
       return ['ilike', '=', '!=', 'is set', 'is not set']
   }

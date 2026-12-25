@@ -145,6 +145,9 @@ func overlayPageComponent(base, layer ViewComponentSpec) ViewComponentSpec {
 	if layer.LinesAddRow != "" {
 		out.LinesAddRow = layer.LinesAddRow
 	}
+	if layer.Map != nil {
+		out.Map = layer.Map
+	}
 	if layer.SourceApp != "" {
 		out.SourceApp = layer.SourceApp
 	}
@@ -152,6 +155,26 @@ func overlayPageComponent(base, layer ViewComponentSpec) ViewComponentSpec {
 		out.SourceComponent = layer.SourceComponent
 	}
 	return out
+}
+
+// PageHasComponent reports whether the named page layout mounts componentID.
+func PageHasComponent(pages []PageSpec, pageName, componentID string) bool {
+	pg := strings.TrimSpace(pageName)
+	id := strings.TrimSpace(componentID)
+	if pg == "" || id == "" {
+		return false
+	}
+	for _, p := range pages {
+		if p.Name != pg {
+			continue
+		}
+		for _, cid := range componentIDsInLayout(p.Layout) {
+			if cid == id {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // CatalogViewForComponent returns "{Page}.{componentId}" for menu-mounted screens.

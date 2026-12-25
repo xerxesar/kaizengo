@@ -41,6 +41,7 @@ nav = [
     "capabilities.md",
     "graphql.md",
     "cli.md",
+    "ai.md",
     { "External Go apps (gRPC)" = "grpc-plugins.md" },
   ] },
   { "Reference" = [

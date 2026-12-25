@@ -97,6 +97,7 @@ uses:
 extensions: true   # allow model.* wildcard handlers from addons
 models:
   - name: greeting
+    history: false            # disable automatic history for this model (default true)
     fields:
       - name: message
         type: string
@@ -145,6 +146,7 @@ The rejected-write message is `{app}.error.{model}.internal`. Inventory uses thi
 | `models[].virtual` | No Postgres table; CQRS `list:` uses `RegisterModel` List (in-memory filter/page). Example: `appman` |
 | `models` + `RegisterModel` | YAML fields/search merged with Go handlers (legacy) |
 | `views:` (+ optional `views/*.page.tsx`) | Menu `view:` → path page or dynamic layout |
+| `models` (any) | Automatic `kaizengo.record_history` create/update/delete entries (actor, timestamp, field changes); one-level child changes propagate to the parent record; `history: false` disables a model or field; global `recordHistory` / `updateRecordHistoryReason` GraphQL |
 | `nav` | Shell apps dropdown entry (label, route, order) |
 | `menus` | `{app}Menus` in-app navigation tree |
 | app name | `helloPing`, SPA mount, locales |
@@ -179,6 +181,23 @@ commands:
 ```
 
 Shorthand delegates to `ModelRegistry` (writes use `WithInternalWrite` so model field ACL still applies). **Partial patch commands** declare explicit `args` (must include required `id`) and either `update: <model>` or `returns: <model>`; they may update `readonly` fields that generic `update: model` shorthands omit. Arg defaults from the spec apply when the client omits optional fields.
+
+**Lifecycle fields** make status transitions declarative:
+
+```yaml
+fields:
+  - name: status
+    type: enum
+    readonly: true
+    default: draft
+    values: [draft, approval, approved, done]
+    lifecycle:
+      transitions:
+        - { id: request, from: [draft], to: [approval], command: requestApproval }
+        - { id: complete, from: [approval], to: [done], system: true }
+```
+
+The engine verifies a transition command's current state is in `from` and its patched state is in `to`; patch commands bound to a transition must declare the lifecycle field arg. `system: true` transitions have no command and are used by trusted writers (workflow runtime `SetLifecycleStatus`). View actions bound to transition commands derive their state `domain` automatically.
 
 ```yaml
 commands:
@@ -280,6 +299,8 @@ It also writes `apps/<app>/locale/template.pot` (and `internal/platform/i18n/loc
 | `required` | Must be present on create (unless `default` is set) |
 | `default` | Applied on create when the field is omitted |
 | `readonly` | Omitted from GraphQL generic create/update args; ignored on generic update; writable via named patch commands (`args` + `update` / `returns`) |
+| `editableIn` | States of the model's lifecycle field where this field is editable on update; enforced server-side and reflected by `KForm` |
+| `lifecycle` | On a readonly enum field: `transitions` (`from`, `to`, `command`; `system: true` for trusted workflow writes). Server enforces source/target states; view action domains derive `from` |
 | `compute` | Expression (`len(message)`, `message + " · " + mood`, `lower(message)`) or `hook` |
 | `related` | Copy a column through many2one hops (`topicId.name`) |
 | `depends` | Fields that feed `compute` / `related` (inferred when omitted) |
@@ -291,6 +312,7 @@ It also writes `apps/<app>/locale/template.pot` (and `internal/platform/i18n/loc
 | `unique` | Single-column unique index `(org_id, column) WHERE deleted = false` |
 | `onDelete` | `many2one` action: `restrict` (default), `set null`, or `cascade` |
 | `validate` | `minLength`, `maxLength`, `pattern`, `min`, `max` |
+| `history` | Set `false` to exclude this field from history changes (and skip child propagation through a disabled relation); models also accept `history: false` to disable tracking entirely |
 
 Example:
 
@@ -402,7 +424,7 @@ Rules:
 
 GraphQL: `helloMenus { id label view model route children { … } }`
 
-**Views** (`views`) — every mountable UI surface. A screen lists `components` (each with `id`, `kind`, `model`, and its own columns, form `view`, filters, and groupBy) and a `layout`. `layout` is a scalar `column` or `row`, or a tree of regions. A region has `direction`, nested `items`, and either a `component` id or more regions. `span` is the track weight (`2` → `2fr`); `size` is an explicit track (`18rem`, `40%`, `1fr`, `auto`). `resizable: true` on a region lets the user drag the split between its `items` (weights persist in `localStorage`). A dynamic screen has no `path` and the shell renders the tree. `path:` mounts a compiled page; `<SpecLayout />` renders that same tree, or `<SpecScreen id="…" />` places one component. A page with no model screen is `path` only. Catalog name of a component is `{view}.{id}`. Do not set `kind` on the view itself. Admins edit components and layout on the tip (`domain set-view`). A layout whose name matches the generated `{Model}List` or `{Model}Form` replaces that catalog entry. Component `filters` replace the model's presets for that screen when set. Built-in widgets: `input`, `textarea`, `checkbox`, `select`, `relation`. `widget: status` is `KStatus`: on a form it draws every enum value with the current one active; in a collection it draws that value as a badge. Form/list `fields` expose each model field's `default`, which `KForm` seeds into new create drafts. Any other `widget` id must be registered with `registerFieldWidget`.
+**Views** (`views`) — every mountable UI surface. A screen lists `components` (each with `id`, `kind`, `model`, and its own columns, form `view`, filters, and groupBy) and a `layout`. `layout` is a scalar `column` or `row`, or a tree of regions. A region has `direction`, nested `items`, and either a `component` id or more regions. `span` is the track weight (`2` → `2fr`); `size` is an explicit track (`18rem`, `40%`, `1fr`, `auto`). `resizable: true` on a region lets the user drag the split between its `items` (weights persist in `localStorage`). A dynamic screen has no `path` and the shell renders the tree. `path:` mounts a compiled page; `<SpecLayout />` renders that same tree, or `<SpecScreen id="…" />` places one component. A page with no model screen is `path` only. Catalog name of a component is `{view}.{id}`. Do not set `kind` on the view itself. Admins edit components and layout on the tip (`domain set-view`). A layout whose name matches the generated `{Model}List` or `{Model}Form` replaces that catalog entry. Component `filters` replace the model's presets for that screen when set. Built-in widgets: `input`, `textarea`, `checkbox`, `select`, `relation`. `widget: status` is `KStatus`: on a form it draws every enum value with the current one active; in a collection it draws that value as a badge. Form field items (and list columns) accept `autocomplete: true` plus `candidateMode: shadow | list` to switch `select` / `relation` dropdowns into a plain autocomplete text input: candidates appear as inline ghost text (`shadow`) or a panel below (`list`), `Tab` / `Enter` / `Space` apply a candidate, and multiple relation values render as chips inside the control. `autoCompleteFields: [code, id]` limits relation matching/completion to those fields; when omitted, the display-label precedence fields are used (`displayName`, `title`, `label`, `code`, `name`, filtered to the model). Form/list `fields` expose each model field's `default`, which `KForm` seeds into new create drafts. Any other `widget` id must be registered with `registerFieldWidget`. `kind: map` components render `KMapView` with `map.layers` (model, `latField` / `lonField`, optional label/title/popup fields and color); layer points come from each model's list binding and marker clicks open `itemForm` records.
 
 ```yaml
 views:
@@ -410,10 +432,10 @@ views:
     layout: column
     components:
       - id: list
-        kind: collection        # collection | table | kanban | chart | form
+        kind: collection        # collection | table | kanban | chart | form | relations | map
         model: greeting
         defaultView: table
-        views: [table, kanban]
+        views: [table, kanban]   # collection modes: table | kanban | chart | pivot | simple | map
         groupBy: [mood]
         columns:
           - field: message
@@ -441,11 +463,13 @@ views:
           col:
             - group:
                 labelKey: hellospec.menu.group
+                fullWidth: false      # default compact; true spans the full form width
+                class: "min-w-[16rem] w-1/3"  # Tailwind utilities on any layout child
                 col:
                     - { field: message, span: 2, widget: textarea }
                     - row:
-                        - { field: mood }
-                        - { field: topicId }
+                        - { field: mood, autocomplete: true, candidateMode: shadow }
+                        - { field: topicId, widget: relation, autocomplete: true, autoCompleteFields: [code, id] }
       - id: recent
         kind: collection
         model: greeting

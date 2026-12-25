@@ -12,8 +12,15 @@ export type Column<T> = {
   align?: 'left' | 'center' | 'right'
   mono?: boolean
   widget?: string
+  autocomplete?: boolean
+  candidateMode?: 'shadow' | 'list'
+  autoCompleteFields?: string[]
   type?: string
   values?: string[]
+  /** Relation target for many2one/many2many columns (`app.model` or `model`). */
+  relation?: string
+  /** Hide when the referenced form field is falsy (e.g. showPeople). */
+  visibleWhen?: string
   render?: (row: T) => string
   cell?: (row: T) => ReactNode
 }

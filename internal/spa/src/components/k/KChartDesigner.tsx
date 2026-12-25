@@ -51,6 +51,7 @@ export type KChartDesignerProps = {
   model?: string
   seed?: Partial<KChartConfig>
   fieldLabel?: (field: string) => string
+  valueLabel?: (field: string, value: string) => string
   onApply: (config: KChartConfig) => void
   onSaved?: (config: KChartConfig) => void
 }
@@ -315,6 +316,7 @@ export function KChartDesigner(props: KChartDesignerProps) {
                 measure={measure}
                 type={type}
                 fieldLabel={props.fieldLabel}
+                valueLabel={props.valueLabel}
                 height={260}
                 emptyMessage="No data for this configuration"
               />

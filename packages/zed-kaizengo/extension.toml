@@ -1,0 +1,16 @@
+id = "kaizengo"
+name = "KaizenGo"
+version = "0.1.0"
+schema_version = 1
+authors = ["KaizenGo"]
+description = "Navigate KaizenGo specs, complete models and view layouts, and show spec diagnostics."
+repository = "https://github.com/xerxesar/kaizengo"
+
+[language_servers.kaizengo-lsp]
+name = "KaizenGo LSP"
+languages = ["YAML", "Go", "TSX"]
+
+[language_servers.kaizengo-lsp.language_ids]
+"YAML" = "yaml"
+"Go" = "go"
+"TSX" = "typescriptreact"

@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import type { ModelRecord } from '@/lib/model-client'
 import type { Column } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { getI18n } from '@/lib/i18n-context'
+import { translateOr } from '@/lib/labels'
 import { buildPivot, formatMeasure, type MeasureKind } from './aggregate'
 import { KQueryShell } from './KQueryShell'
 import {
@@ -9,6 +11,7 @@ import {
   type KQueryPaginationConfig,
   type KQuerySearchConfig,
 } from './useKQuery'
+import { useFieldValueLabel } from './useRelationLabels'
 import { usePivotUrlState } from './url-state'
 import {
   Select,
@@ -37,6 +40,7 @@ export type KPivotViewProps<T extends Record<string, unknown> = ModelRecord> = {
   /** Sync pivot settings to URL (default true). */
   url?: boolean
   fieldLabel?: (field: string) => string
+  valueLabel?: (field: string, value: string) => string
   emptyMessage?: string
   className?: string
 }
@@ -85,8 +89,9 @@ export function KPivotView<T extends Record<string, unknown>>(props: KPivotViewP
       buildPivot(props.rows as Record<string, unknown>[], rowFields, colFields, {
         measureField,
         measure,
+        labelValue: props.valueLabel,
       }),
-    [props.rows, rowFields, colFields, measureField, measure],
+    [props.rows, rowFields, colFields, measureField, measure, props.valueLabel],
   )
 
   const fieldOptions = props.fields ?? []
@@ -322,6 +327,7 @@ type ItemsProps<T extends Record<string, unknown>> = {
   measure?: KPivotMeasure
   fields?: KPivotFieldOption[]
   fieldLabel?: (field: string) => string
+  valueLabel?: (field: string, value: string) => string
   /** Sync pivot settings to URL (default true). */
   url?: boolean
   emptyMessage?: string
@@ -382,6 +388,7 @@ export function KPivot<T extends Record<string, unknown> = ModelRecord>(
       measure={itemsProps.measure}
       fields={itemsProps.fields}
       fieldLabel={itemsProps.fieldLabel}
+      valueLabel={itemsProps.valueLabel}
       emptyMessage={itemsProps.emptyMessage}
       className={itemsProps.className ?? itemsProps.class}
       url={itemsProps.url}
@@ -405,6 +412,16 @@ function KPivotQuery(props: QueryProps) {
     props.rowFields,
     props.colFields,
   )
+  const i18n = getI18n()
+  const tr = (key: string, fallback: string) => translateOr(i18n.t, [key], fallback)
+  const { fieldValueLabel } = useFieldValueLabel({
+    app: kq.app,
+    items: kq.items,
+    columns: kq.columns as Column<Record<string, unknown>>[],
+    fields: kq.searchFields,
+    tr,
+    enabled: Boolean(kq.app),
+  })
 
   return (
     <KQueryShell
@@ -422,6 +439,7 @@ function KPivotQuery(props: QueryProps) {
         fieldLabel={(field) =>
           kq.searchFields.find((f) => f.key === field)?.label ?? field
         }
+        valueLabel={fieldValueLabel}
         url={props.url}
       />
     </KQueryShell>

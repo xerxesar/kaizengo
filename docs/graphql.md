@@ -72,6 +72,15 @@ query { platformShellCommands { name usage summary } }
 query { platformPlugins { name version apps hooks handlers } }
 ```
 
+**Record history** (platform, automatic for every engine model)
+
+```graphql
+query { recordHistory(app: "hellospec", model: "greeting", recordId: "…") { id action actorId createdAt reason relatedApp relatedModel relatedRecordId relatedLabel changes { field from to } } }
+mutation { updateRecordHistoryReason(id: "…", reason: "Corrected the greeting") { id reason reasonUpdatedAt } }
+```
+
+Every model create/update/delete appends an entry (actor, timestamp, changed fields). One level of related child record changes (e.g. purchase-request lines) is propagated to the parent's history; entries carry `relatedApp/relatedModel/relatedRecordId/relatedLabel`. Reasons are optional and editable only by that entry's actor. Disable tracking with `history: false` on a model, or on individual fields to omit their changes (and skip child propagation through a disabled relation).
+
 **Auth** (`apps/auth`)
 
 ```graphql

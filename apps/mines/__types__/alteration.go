@@ -17,7 +17,7 @@ type Alteration struct {
 	ShortName string    `json:"shortName"` // required
 	Sequence  int       `json:"sequence"`  // default=10
 	Active    bool      `json:"active"`    // default=true
-	CompanyId string    `json:"companyId"`
 	ProjectId string    `json:"projectId"`
 	SiteId    string    `json:"siteId"`
+	CompanyId string    `json:"companyId"`
 }

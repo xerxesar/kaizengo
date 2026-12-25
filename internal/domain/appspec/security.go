@@ -30,15 +30,15 @@ type SecurityRoleSpec struct {
 
 // SecurityEntrySpec is one acl_entry (native YAML; engine marshals to store JSON).
 type SecurityEntrySpec struct {
-	Name     string       `yaml:"name"`
-	Role     string       `yaml:"role"`
-	Effect   string       `yaml:"effect"` // allow|deny
-	Kind     string       `yaml:"kind"`   // model|query|command|menu|view|nav|…
-	Resource string       `yaml:"resource"`
-	Actions  []string     `yaml:"actions"` // model/app/api only; omit for call-style kinds
-	Fields   FieldsSpec   `yaml:"fields"`
-	Domain   [][]string   `yaml:"domain"`
-	Priority int          `yaml:"priority"`
+	Name     string     `yaml:"name"`
+	Role     string     `yaml:"role"`
+	Effect   string     `yaml:"effect"` // allow|deny
+	Kind     string     `yaml:"kind"`   // model|query|command|menu|view|nav|…
+	Resource string     `yaml:"resource"`
+	Actions  []string   `yaml:"actions"` // model/app/api only; omit for call-style kinds
+	Fields   FieldsSpec `yaml:"fields"`
+	Domain   [][]string `yaml:"domain"`
+	Priority int        `yaml:"priority"`
 }
 
 // SecurityUserSpec seeds a demo identity user, password, and role assignments.

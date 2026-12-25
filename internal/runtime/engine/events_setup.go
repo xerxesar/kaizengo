@@ -6,11 +6,12 @@ import (
 	"strings"
 	"sync"
 
+	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/host/module"
+	"kaizengo/internal/platform/history"
 	"kaizengo/internal/platform/postgres"
 	"kaizengo/internal/platform/search"
 	"kaizengo/internal/runtime/install"
-	"kaizengo/internal/domain/appspec"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -193,6 +194,9 @@ func setupEvents(host *module.Host, appName string, spec appspec.AppSpec, hooks 
 	}
 	if err := ensureSchema(ctx, db.Pool(), schema, spec, ddl); err != nil {
 		return nil, fmt.Errorf("%s schema: %w", appName, err)
+	}
+	if err := history.EnsureBootstrap(ctx, db.Pool()); err != nil {
+		return nil, fmt.Errorf("%s history: %w", appName, err)
 	}
 
 	if reg == nil {

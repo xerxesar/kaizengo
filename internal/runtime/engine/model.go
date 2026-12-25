@@ -10,6 +10,7 @@ import (
 	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/host/module"
+	"kaizengo/internal/platform/history"
 	"kaizengo/internal/platform/i18n"
 
 	"github.com/google/uuid"
@@ -52,7 +53,7 @@ func (s *modelService) List(ctx context.Context, orgID string) ([]Record, error)
 }
 
 func (s *modelService) listAll(ctx context.Context) ([]Record, error) {
-	rows, err := s.pool.Query(ctx, fmt.Sprintf(`
+	rows, err := s.db(ctx).Query(ctx, fmt.Sprintf(`
 		SELECT %s FROM %s WHERE deleted = false ORDER BY created_at
 	`, s.selectList(), s.qtable()))
 	if err != nil {
@@ -86,7 +87,7 @@ func (s *modelService) findBy(ctx context.Context, field, value string) (Record,
 	pl, plArgs, _ := s.placementSQL(ctx, len(args)+1)
 	parts = append(parts, pl...)
 	args = append(args, plArgs...)
-	row := s.pool.QueryRow(ctx, fmt.Sprintf(
+	row := s.db(ctx).QueryRow(ctx, fmt.Sprintf(
 		`SELECT %s FROM %s WHERE %s LIMIT 1`,
 		s.selectList(), s.qtable(), strings.Join(parts, " AND "),
 	), args...)
@@ -114,7 +115,7 @@ func (s *modelService) listBy(ctx context.Context, orgID, field, value string) (
 		pl, plArgs, _ := s.placementSQL(ctx, len(args)+1)
 		parts = append(parts, pl...)
 		args = append(args, plArgs...)
-		rows, err := s.pool.Query(ctx, fmt.Sprintf(`
+		rows, err := s.db(ctx).Query(ctx, fmt.Sprintf(`
 			SELECT %s FROM %s WHERE %s ORDER BY updated_at DESC
 		`, s.selectList(), s.qtable(), strings.Join(parts, " AND ")), args...)
 		if err != nil {
@@ -146,7 +147,7 @@ func (s *modelService) listBy(ctx context.Context, orgID, field, value string) (
 	pl, plArgs, _ := s.placementSQL(ctx, len(args)+1)
 	parts = append(parts, pl...)
 	args = append(args, plArgs...)
-	rows, err := s.pool.Query(ctx, fmt.Sprintf(`
+	rows, err := s.db(ctx).Query(ctx, fmt.Sprintf(`
 		SELECT %s FROM %s WHERE %s ORDER BY updated_at DESC
 	`, s.selectList(), s.qtable(), strings.Join(parts, " AND ")), args...)
 	if err != nil {
@@ -253,6 +254,7 @@ func (s *modelService) Create(ctx context.Context, orgID, authorID string, field
 	hc := HookContext{
 		Context: ctx, App: s.spec, Model: s.model,
 		OrgID: orgID, UserID: authorID, RecordID: id, Fields: payload,
+		Models: s.registry, Host: s.host,
 	}
 	if err := s.runHook(s.hooks.BeforeCreate, hc); err != nil {
 		return nil, err
@@ -284,6 +286,12 @@ func (s *modelService) Create(ctx context.Context, orgID, authorID string, field
 	hc.Record = rec
 	_ = s.runHook(s.hooks.AfterCreate, hc)
 	_ = runExtensions(modelPoint(s.spec.Name, s.model.Name, "afterCreate"), hc, false)
+	if s.model.HistoryEnabled() {
+		changes := historyCreateChanges(s.model, rec)
+		actor := historyActor(ctx, authorID)
+		s.recordHistory(ctx, orgID, history.ActionCreate, id, actor, changes)
+		s.recordRelatedParentHistory(ctx, orgID, history.ActionCreate, id, actor, nil, rec, changes)
+	}
 	syncSearchIndex(ctx, s.spec, s.model, orgID, rec, false)
 	if s.skipACL(ctx) {
 		return rec, nil
@@ -305,6 +313,13 @@ func (s *modelService) Update(ctx context.Context, orgID, id string, fields map[
 	if !s.recordInPlacement(ctx, rec) {
 		return nil, errNotFound
 	}
+
+	if !IsInternal(ctx) {
+		if err := validateEditableIn(s.model, rec, fields); err != nil {
+			return nil, err
+		}
+	}
+
 	if !s.skipACL(ctx) {
 		// record-level + field write check
 		authz := s.authorizer()
@@ -327,7 +342,8 @@ func (s *modelService) Update(ctx context.Context, orgID, id string, fields map[
 	}
 	hc := HookContext{
 		Context: ctx, App: s.spec, Model: s.model,
-		OrgID: orgID, RecordID: id, Fields: payload, Record: rec,
+		OrgID: orgID, UserID: actorID(ctx), RecordID: id, Fields: payload, Record: rec,
+		Models: s.registry, Host: s.host,
 	}
 	if err := s.runHook(s.hooks.BeforeUpdate, hc); err != nil {
 		return nil, err
@@ -355,6 +371,13 @@ func (s *modelService) Update(ctx context.Context, orgID, id string, fields map[
 	hc.Record = updated
 	_ = s.runHook(s.hooks.AfterUpdate, hc)
 	_ = runExtensions(modelPoint(s.spec.Name, s.model.Name, "afterUpdate"), hc, false)
+	if s.model.HistoryEnabled() {
+		if changes := historyUpdateChanges(s.model, rec, updated); len(changes) > 0 {
+			actor := actorID(ctx)
+			s.recordHistory(ctx, orgID, history.ActionUpdate, id, actor, changes)
+			s.recordRelatedParentHistory(ctx, orgID, history.ActionUpdate, id, actor, rec, updated, changes)
+		}
+	}
 	syncSearchIndex(ctx, s.spec, s.model, orgID, updated, false)
 	if s.skipACL(ctx) {
 		return updated, nil
@@ -386,7 +409,8 @@ func (s *modelService) Delete(ctx context.Context, orgID, id string) error {
 	}
 	hc := HookContext{
 		Context: ctx, App: s.spec, Model: s.model,
-		OrgID: orgID, RecordID: id, Record: rec,
+		OrgID: orgID, UserID: actorID(ctx), RecordID: id, Record: rec,
+		Models: s.registry, Host: s.host,
 	}
 	if err := s.runHook(s.hooks.BeforeDelete, hc); err != nil {
 		return err
@@ -403,6 +427,12 @@ func (s *modelService) Delete(ctx context.Context, orgID, id string) error {
 	}
 	_ = s.runHook(s.hooks.AfterDelete, hc)
 	_ = runExtensions(modelPoint(s.spec.Name, s.model.Name, "afterDelete"), hc, false)
+	if s.model.HistoryEnabled() {
+		changes := historyDeleteChanges(s.model, rec)
+		actor := actorID(ctx)
+		s.recordHistory(ctx, orgID, history.ActionDelete, id, actor, changes)
+		s.recordRelatedParentHistory(ctx, orgID, history.ActionDelete, id, actor, rec, nil, changes)
+	}
 	syncSearchIndex(ctx, s.spec, s.model, orgID, rec, true)
 	return nil
 }
@@ -514,11 +544,14 @@ func (s *modelService) insertRecord(ctx context.Context, p map[string]any) error
 		}
 		setters = append(setters, fmt.Sprintf("%s = excluded.%s", quoteIdent(colName(f.Name)), quoteIdent(colName(f.Name))))
 	}
-	_, err := s.pool.Exec(ctx, fmt.Sprintf(`
+	_, err := s.db(ctx).Exec(ctx, fmt.Sprintf(`
 		INSERT INTO %s (%s) VALUES (%s)
 		ON CONFLICT(id) DO UPDATE SET %s
 	`, s.qtable(), joinIdents(cols), strings.Join(placeholders, ","), strings.Join(setters, ", ")), args...)
-	return err
+	if err != nil {
+		return friendlyDBError(err, s.model, p)
+	}
+	return nil
 }
 
 func (s *modelService) updateRecord(ctx context.Context, id string, p map[string]any) error {
@@ -534,19 +567,22 @@ func (s *modelService) updateRecord(ctx context.Context, id string, p map[string
 		args = append(args, projectValue(f, p[f.Name]))
 		i++
 	}
-	_, err := s.pool.Exec(ctx, fmt.Sprintf(`UPDATE %s SET %s WHERE id = $1`, s.qtable(), strings.Join(sets, ", ")), args...)
-	return err
+	_, err := s.db(ctx).Exec(ctx, fmt.Sprintf(`UPDATE %s SET %s WHERE id = $1`, s.qtable(), strings.Join(sets, ", ")), args...)
+	if err != nil {
+		return friendlyDBError(err, s.model, p)
+	}
+	return nil
 }
 
 func (s *modelService) softDeleteRecord(ctx context.Context, id string) error {
-	_, err := s.pool.Exec(ctx, fmt.Sprintf(`
+	_, err := s.db(ctx).Exec(ctx, fmt.Sprintf(`
 		UPDATE %s SET deleted = true, updated_at = $2 WHERE id = $1
 	`, s.qtable()), id, time.Now().UTC())
 	return err
 }
 
 func (s *modelService) getRaw(ctx context.Context, id string) (Record, error) {
-	row := s.pool.QueryRow(ctx, fmt.Sprintf(`SELECT %s FROM %s WHERE id = $1`, s.selectList(), s.qtable()), id)
+	row := s.db(ctx).QueryRow(ctx, fmt.Sprintf(`SELECT %s FROM %s WHERE id = $1`, s.selectList(), s.qtable()), id)
 	rec, err := s.scan(row)
 	if err != nil {
 		if strings.Contains(err.Error(), "no rows") {
@@ -672,7 +708,7 @@ func (s *modelService) loadMany2Many(ctx context.Context, recs []Record) error {
 			index[ids[i]] = rec
 		}
 		for _, f := range fields {
-			rows, err := s.pool.Query(ctx, fmt.Sprintf(
+			rows, err := s.db(ctx).Query(ctx, fmt.Sprintf(
 				`SELECT left_id, right_id FROM %s WHERE org_id = $1 AND left_id = ANY($2::text[])`,
 				s.junctionSQL(f.Name),
 			), orgID, ids)
@@ -711,13 +747,13 @@ func (s *modelService) syncMany2Many(ctx context.Context, orgID, id string, fiel
 			return err
 		}
 		jt := s.junctionSQL(f.Name)
-		if _, err := s.pool.Exec(ctx, fmt.Sprintf(`DELETE FROM %s WHERE org_id = $1 AND left_id = $2`, jt), orgID, id); err != nil {
+		if _, err := s.db(ctx).Exec(ctx, fmt.Sprintf(`DELETE FROM %s WHERE org_id = $1 AND left_id = $2`, jt), orgID, id); err != nil {
 			return err
 		}
 		if len(ids) == 0 {
 			continue
 		}
-		if _, err := s.pool.Exec(ctx, fmt.Sprintf(
+		if _, err := s.db(ctx).Exec(ctx, fmt.Sprintf(
 			`INSERT INTO %s (org_id, left_id, right_id) SELECT $1, $2, x FROM unnest($3::text[]) AS x`, jt,
 		), orgID, id, ids); err != nil {
 			return err
@@ -728,7 +764,7 @@ func (s *modelService) syncMany2Many(ctx context.Context, orgID, id string, fiel
 
 func (s *modelService) clearMany2Many(ctx context.Context, orgID, id string) error {
 	for _, f := range s.many2ManyFields() {
-		if _, err := s.pool.Exec(ctx, fmt.Sprintf(
+		if _, err := s.db(ctx).Exec(ctx, fmt.Sprintf(
 			`DELETE FROM %s WHERE org_id = $1 AND left_id = $2`, s.junctionSQL(f.Name),
 		), orgID, id); err != nil {
 			return err

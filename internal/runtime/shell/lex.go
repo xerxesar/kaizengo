@@ -166,7 +166,15 @@ func scan(s string, collect bool) (tokens []string, quote rune, escaped bool, er
 		case r == '\'' || r == '"':
 			quote = r
 			inToken = true
-		case r == ' ' || r == '\t' || r == '\r' || r == '\n':
+		case r == '\n':
+			if collect {
+				return nil, 0, false, fmt.Errorf("one command per call: multiple commands or lines are not supported (use a heredoc for a single multi-line body)")
+			}
+		case r == ';' || r == '|' || r == '&':
+			if collect {
+				return nil, 0, false, fmt.Errorf("unsupported shell operator %q: run one command per call (no ;, &&, ||, or |; quote values containing them)", string(r))
+			}
+		case r == ' ' || r == '\t' || r == '\r':
 			flush()
 		default:
 			write(r)

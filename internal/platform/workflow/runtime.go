@@ -527,18 +527,18 @@ func (rt *Runtime) setRecordStatus(ctx context.Context, run Run, value string, w
 	if !ok || reg == nil {
 		return
 	}
-	fields := map[string]any{}
+	ctx = engine.WithActor(ctx, run.UserID)
 	if rec.StatusField != "" && value != "" {
-		fields[rec.StatusField] = value
+		if err := reg.SetLifecycleStatus(ctx, run.OrgID, rec.Model, id, rec.StatusField, value); err != nil && rt.log != nil {
+			rt.log.Error("workflow record status", "model", rec.Model, "err", err)
+		}
 	}
+
 	if writeRun && rec.RunField != "" {
-		fields[rec.RunField] = run.ID
-	}
-	if len(fields) == 0 {
-		return
-	}
-	if _, err := reg.Update(engine.WithInternal(ctx), run.OrgID, rec.Model, id, fields); err != nil && rt.log != nil {
-		rt.log.Error("workflow record status", "model", rec.Model, "err", err)
+		fields := map[string]any{rec.RunField: run.ID}
+		if _, err := reg.Update(engine.WithInternal(ctx), run.OrgID, rec.Model, id, fields); err != nil && rt.log != nil {
+			rt.log.Error("workflow record run", "model", rec.Model, "err", err)
+		}
 	}
 }
 

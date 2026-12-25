@@ -79,6 +79,18 @@ func (f FieldSpec) Computed() bool {
 	return strings.TrimSpace(f.Compute) != "" || strings.TrimSpace(f.Related) != ""
 }
 
+// HistoryEnabled reports whether automatic history tracking is enabled for a model.
+// Tracking is on by default; set `history: false` in app.yaml to disable it.
+func (m ModelSpec) HistoryEnabled() bool {
+	return m.History == nil || *m.History
+}
+
+// HistoryEnabled reports whether changes to a field are tracked in history.
+// Tracking is on by default; set `history: false` on the field to disable it.
+func (f FieldSpec) HistoryEnabled() bool {
+	return f.History == nil || *f.History
+}
+
 // HookCompute reports compute: hook — the value comes from Hooks.Compute[name].
 func (f FieldSpec) HookCompute() bool {
 	return strings.EqualFold(strings.TrimSpace(f.Compute), "hook")

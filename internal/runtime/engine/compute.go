@@ -16,6 +16,7 @@ type computeSkip struct{}
 type relatedHop func(ctx context.Context, ref appspec.RelationRef, id string) (Record, appspec.ModelSpec, error)
 
 func (s *modelService) stampComputes(ctx context.Context, orgID string, payload map[string]any, prev Record) error {
+	ctx = withHookRuntime(ctx, s.registry, s.host)
 	merged := map[string]any{}
 	for k, v := range prev {
 		merged[k] = v
@@ -38,6 +39,7 @@ func (s *modelService) fillComputed(ctx context.Context, recs []Record) error {
 	if ctx.Value(computeSkip{}) != nil {
 		return nil
 	}
+	ctx = withHookRuntime(ctx, s.registry, s.host)
 	for _, rec := range recs {
 		orgID := str(rec["orgId"])
 		if err := applyFieldComputes(ctx, s.spec, s.model, rec, rec, orgID, s.hooks, false, s.hop(orgID)); err != nil {
@@ -102,9 +104,11 @@ func applyFieldComputes(ctx context.Context, app appspec.AppSpec, model appspec.
 			if fn == nil {
 				return fmt.Errorf("field %s: no compute hook registered", f.Name)
 			}
+			models, host := hookRuntimeFrom(ctx)
 			raw, err = fn(HookContext{
 				Context: ctx, App: app, Model: model,
 				OrgID: orgID, RecordID: str(fields["id"]), Fields: fields, Record: prev,
+				Models: models, Host: host,
 			})
 			if err != nil {
 				return err

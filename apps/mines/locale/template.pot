@@ -6,6 +6,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: app-pageComponents.yaml
+msgid "mines.action.complete"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.action.prepare_results"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.action.receive"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.action.reset_draft"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.action.return_draft"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.action.return_in_progress"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.action.return_received"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.action.return_sent"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.action.return_submitted"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.action.send"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.action.start"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.action.submit"
+msgstr ""
+
 #: app.yaml
 msgid "mines.create"
 msgstr ""
@@ -36,6 +84,14 @@ msgstr ""
 
 #: app.yaml
 msgid "mines.enum.batch.state.submitted"
+msgstr ""
+
+#: app.yaml
+msgid "mines.enum.borehole.coordFormat.latlon"
+msgstr ""
+
+#: app.yaml
+msgid "mines.enum.borehole.coordFormat.utm"
 msgstr ""
 
 #: app.yaml
@@ -76,6 +132,22 @@ msgstr ""
 
 #: app.yaml
 msgid "mines.enum.borehole.holeType.powder"
+msgstr ""
+
+#: app.yaml
+msgid "mines.enum.borehole.state.completed"
+msgstr ""
+
+#: app.yaml
+msgid "mines.enum.borehole.state.draft"
+msgstr ""
+
+#: app.yaml
+msgid "mines.enum.borehole.state.in_progress"
+msgstr ""
+
+#: app.yaml
+msgid "mines.enum.borehole.state.submitted"
 msgstr ""
 
 #: app.yaml
@@ -135,11 +207,7 @@ msgid "mines.enum.sample.state.draft"
 msgstr ""
 
 #: app.yaml
-msgid "mines.enum.sample.state.received"
-msgstr ""
-
-#: app.yaml
-msgid "mines.enum.sample.state.sent"
+msgid "mines.enum.sample.state.in_process"
 msgstr ""
 
 #: app.yaml
@@ -251,7 +319,7 @@ msgid "mines.field.alterationIds"
 msgstr ""
 
 #: app.yaml
-msgid "mines.field.alterationText"
+msgid "mines.field.analysisAttachmentIds"
 msgstr ""
 
 #: app.yaml
@@ -259,7 +327,11 @@ msgid "mines.field.analysisSummary"
 msgstr ""
 
 #: app.yaml
-msgid "mines.field.assistantDrillers"
+msgid "mines.field.assistantDrillerIds"
+msgstr ""
+
+#: app.yaml
+msgid "mines.field.attachmentIds"
 msgstr ""
 
 #: app.yaml
@@ -267,11 +339,23 @@ msgid "mines.field.azimuth"
 msgstr ""
 
 #: app.yaml
+msgid "mines.field.batchCount"
+msgstr ""
+
+#: app.yaml
 msgid "mines.field.batchId"
 msgstr ""
 
 #: app.yaml
+msgid "mines.field.batchIds"
+msgstr ""
+
+#: app.yaml
 msgid "mines.field.boreholeId"
+msgstr ""
+
+#: app.yaml
+msgid "mines.field.boreholeIds"
 msgstr ""
 
 #: app.yaml
@@ -295,11 +379,11 @@ msgid "mines.field.colorIds"
 msgstr ""
 
 #: app.yaml
-msgid "mines.field.colorText"
+msgid "mines.field.companyId"
 msgstr ""
 
 #: app.yaml
-msgid "mines.field.companyId"
+msgid "mines.field.coordFormat"
 msgstr ""
 
 #: app.yaml
@@ -316,6 +400,10 @@ msgstr ""
 
 #: app.yaml
 msgid "mines.field.coreLostCm"
+msgstr ""
+
+#: app.yaml
+msgid "mines.field.coveredSampleIds"
 msgstr ""
 
 #: app.yaml
@@ -363,6 +451,10 @@ msgid "mines.field.driller"
 msgstr ""
 
 #: app.yaml
+msgid "mines.field.drillerId"
+msgstr ""
+
+#: app.yaml
 msgid "mines.field.drillingDate"
 msgstr ""
 
@@ -399,11 +491,15 @@ msgid "mines.field.equipmentCode"
 msgstr ""
 
 #: app.yaml
-msgid "mines.field.holeCount"
+msgid "mines.field.equipmentId"
 msgstr ""
 
 #: app.yaml
-msgid "mines.field.holeNumber"
+msgid "mines.field.expertIds"
+msgstr ""
+
+#: app.yaml
+msgid "mines.field.holeCount"
 msgstr ""
 
 #: app.yaml
@@ -423,6 +519,10 @@ msgid "mines.field.laboratory"
 msgstr ""
 
 #: app.yaml
+msgid "mines.field.laboratoryId"
+msgstr ""
+
+#: app.yaml
 msgid "mines.field.latitude"
 msgstr ""
 
@@ -432,10 +532,6 @@ msgstr ""
 
 #: app.yaml
 msgid "mines.field.lithology"
-msgstr ""
-
-#: app.yaml
-msgid "mines.field.lithologyCode"
 msgstr ""
 
 #: app.yaml
@@ -507,10 +603,6 @@ msgid "mines.field.mineralizationSummary"
 msgstr ""
 
 #: app.yaml
-msgid "mines.field.mineralizationText"
-msgstr ""
-
-#: app.yaml
 msgid "mines.field.name"
 msgstr ""
 
@@ -539,10 +631,6 @@ msgid "mines.field.progressIds"
 msgstr ""
 
 #: app.yaml
-msgid "mines.field.projectCode"
-msgstr ""
-
-#: app.yaml
 msgid "mines.field.projectId"
 msgstr ""
 
@@ -559,7 +647,7 @@ msgid "mines.field.reportDate"
 msgstr ""
 
 #: app.yaml
-msgid "mines.field.requestedElementIds"
+msgid "mines.field.resultByBatchHtml"
 msgstr ""
 
 #: app.yaml
@@ -572,10 +660,6 @@ msgstr ""
 
 #: app.yaml
 msgid "mines.field.rockIds"
-msgstr ""
-
-#: app.yaml
-msgid "mines.field.rockType"
 msgstr ""
 
 #: app.yaml
@@ -623,6 +707,14 @@ msgid "mines.field.shortName"
 msgstr ""
 
 #: app.yaml
+msgid "mines.field.showMap"
+msgstr ""
+
+#: app.yaml
+msgid "mines.field.showPeople"
+msgstr ""
+
+#: app.yaml
 msgid "mines.field.siteId"
 msgstr ""
 
@@ -663,15 +755,15 @@ msgid "mines.field.unitId"
 msgstr ""
 
 #: app.yaml
+msgid "mines.field.usedLogIds"
+msgstr ""
+
+#: app.yaml
 msgid "mines.field.value"
 msgstr ""
 
 #: app.yaml
 msgid "mines.field.veinletIds"
-msgstr ""
-
-#: app.yaml
-msgid "mines.field.veinletText"
 msgstr ""
 
 #: app.yaml
@@ -700,6 +792,14 @@ msgstr ""
 
 #: app-pageComponents.yaml
 msgid "mines.filter.draft"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.filter.in_process"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.filter.in_progress"
 msgstr ""
 
 #: app-pageComponents.yaml
@@ -775,6 +875,10 @@ msgid "mines.form.notes"
 msgstr ""
 
 #: app-pageComponents.yaml
+msgid "mines.form.people"
+msgstr ""
+
+#: app-pageComponents.yaml
 msgid "mines.form.sample_log"
 msgstr ""
 
@@ -788,6 +892,14 @@ msgstr ""
 
 #: app-pageComponents.yaml
 msgid "mines.form.stop"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.map.layer.boreholes"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.map.title"
 msgstr ""
 
 #: app-pageComponents.yaml app.yaml
@@ -828,6 +940,10 @@ msgstr ""
 
 #: app.yaml
 msgid "mines.menu.exploration"
+msgstr ""
+
+#: app.yaml
+msgid "mines.menu.map"
 msgstr ""
 
 #: app-pageComponents.yaml app.yaml

@@ -48,6 +48,7 @@ type fileModel struct {
 	Name     string             `yaml:"name"`
 	Internal bool               `yaml:"internal"`
 	Virtual  bool               `yaml:"virtual"`
+	History  *bool              `yaml:"history,omitempty"`
 	Fields   []FieldSpec        `yaml:"fields"`
 	Search   *SearchSpec        `yaml:"search"`
 	Filters  []FilterPresetSpec `yaml:"filters"`
@@ -270,6 +271,7 @@ func decode(b []byte, appRoot, source string) (AppSpec, error) {
 			Name:     m.Name,
 			Internal: m.Internal,
 			Virtual:  m.Virtual,
+			History:  m.History,
 			Fields:   m.Fields,
 			Search:   m.Search,
 			Filters:  m.Filters,
@@ -295,11 +297,12 @@ func decode(b []byte, appRoot, source string) (AppSpec, error) {
 	if len(raw.Views) > 0 && len(raw.Pages) > 0 {
 		return AppSpec{}, fmt.Errorf("use pages or views, not both")
 	}
-	if err := ingestLegacyViews(raw.Views, &spec.PageComponents); err != nil {
+	legacyViews := normalizeLegacyViews(raw.Views)
+	if err := ingestLegacyViews(legacyViews, &spec.PageComponents); err != nil {
 		return AppSpec{}, err
 	}
-	legacyPages := make([]PageSpec, 0, len(raw.Views))
-	for _, v := range raw.Views {
+	legacyPages := make([]PageSpec, 0, len(legacyViews))
+	for _, v := range legacyViews {
 		p, _, err := legacyViewToPage(v)
 		if err != nil {
 			return AppSpec{}, err

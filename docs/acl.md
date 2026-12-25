@@ -141,6 +141,10 @@ Deny a view to hide its menu tab; if every view in an app is denied, the app dro
 | Custom GraphQL (appman, permissions catalog) | `gql.RequireAction` in resolver | Deny |
 | Internal seed / migrations | `engine.WithInternal` | ACL skipped |
 
+### Action buttons (`actions:`)
+
+Each action exposes `canExecute` in `{app}Views`, resolved on the server from the caller's `execute` ACL on `{app}.command.{field}`. The SPA hides actions where `canExecute` is false; the mutation itself is still guarded server-side. Action `domain` is row visibility only (never authorization). If a view action's command matches a lifecycle transition, the engine merges the transition's `from` states into the action domain. Field-level state locks (`editableIn`) are enforced on update and reflected in `KForm`.
+
 ### Hiding a page (and its menu / app nav)
 
 ```yaml

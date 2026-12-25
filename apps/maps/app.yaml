@@ -1,0 +1,52 @@
+name: maps
+title: Maps
+summary: Global map attachments — imported image overlays and point sets shared across map views
+spa: false
+autoInstall: true
+depends:
+  - home
+  - identity
+  - auth
+  - permissions
+security:
+  - security.yaml
+models:
+  - name: attachment
+    internal: true
+    context:
+      disable: [company, project, site]
+    fields:
+      - { name: mapKey, type: string, required: true, indexed: true }
+      - { name: name, type: string, required: true }
+      - name: kind
+        type: enum
+        required: true
+        default: points
+        indexed: true
+        values: [points, image]
+      - { name: format, type: string }
+      - { name: sourceName, type: string }
+      - { name: data, type: text, required: true }
+      - { name: pointCount, type: int, default: 0 }
+      - { name: north, type: number }
+      - { name: south, type: number }
+      - { name: east, type: number }
+      - { name: west, type: number }
+      - { name: color, type: string }
+      - { name: opacity, type: number }
+      - { name: controlPoints, type: text }
+      - name: shape
+        type: enum
+        default: circle
+        values: [circle, square, triangle, diamond, cross, plus, pin, human, animal, danger, star, hexagon]
+      - { name: visible, type: bool, default: true }
+      - { name: sequence, type: int, default: 10 }
+
+queries:
+  - { name: attachments, list: attachment }
+  - { name: attachment, get: attachment }
+
+commands:
+  - { name: createAttachment, create: attachment }
+  - { name: updateAttachment, update: attachment }
+  - { name: deleteAttachment, delete: attachment }

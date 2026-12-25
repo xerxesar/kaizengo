@@ -22,18 +22,21 @@ Open **http://localhost:5173/app/home/home** (or **http://localhost:8080/**) →
 
 | What you edit | What happens |
 |---------------|--------------|
-| `internal/spa/src/` (shell, login, K*) | Vite HMR — instant |
-| `apps/*/views/*.page.tsx` (app views) | Vite HMR — instant |
+| `internal/spa/src/` (shell, login, K*) | Vite HMR — instant, view stays mounted |
+| `apps/*/views/*.page.tsx` (app views) | Vite HMR — instant, Fast Refresh updates the view |
+| `apps/**/*.yaml` / `*.yml` (specs, pageComponents, workflows) | `make dev` watches YAML saves: regenerates types, restarts the API, and refreshes the active view in place without remounting it. New saves cancel an in-flight reload and apply the latest spec. |
 | Go code (`apps/*/module.go`, services) | Restart `make dev` (or run Go in a separate terminal) |
 
 ### Commands
 
 ```bash
 make dev              # Go + central Vite SPA (also runs make generate)
-# While make dev is running (interactive terminal): r gen-types + restart API + browser reload
-#   (spec errors print as [dev] generate failed: … and the old API stays up),
+# App YAML saves auto-reload: gen-types + API restart + in-place view refresh.
+# Disable it: make dev SPEC_AUTO_RELOAD=0 (manual r/R keys still work).
+# While make dev is running (interactive terminal): r refreshes spec/API now,
 #   R full restart (API + Vite, like quitting and re-running make dev), q quit
-# Optional: make dev DEV_AUTO_RELOAD=1 — also reload the browser when the API restarts on its own
+#   (spec errors print as [dev] generate failed: … and the old API stays up).
+# Optional: make dev DEV_AUTO_RELOAD=1 — refresh the active view when the API restarts on its own
 make dev-server       # Go API only
 make dev-apps         # Vite shell only
 make generate         # Regenerate apps/*/__types__ and locale/template.pot

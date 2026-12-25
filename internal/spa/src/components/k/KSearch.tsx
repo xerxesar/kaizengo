@@ -19,12 +19,13 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Checkbox } from '@/components/ui/checkbox'
 import { t } from '@/lib'
-import { humanizeLabel } from '@/lib/labels'
+import { humanizeLabel, translateOr } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import { KEYMAP_ID_ATTR } from '@/lib/keymap/types'
 import { KFilterCriteriaDialog } from './search/KFilterCriteriaDialog'
 import { KSaveCriteriaDialog } from './search/KSaveCriteriaDialog'
 import { useKSearchParams } from './search/params'
+import { domainOpLabel, domainValueLabel, type Translate } from './search/labels'
 import {
   countFilterLeaves,
   domainContains,
@@ -41,6 +42,7 @@ import {
   type SearchFacet,
 } from './search/domain-tree'
 import { deleteSearchTemplate, saveSearchTemplate } from './search/templates'
+import { applyMapLegendState, serializeMapLegendState } from './map-url'
 import {
   type Domain,
   type DomainLeaf,
@@ -79,6 +81,10 @@ export type KSearchProps = {
   className?: string
 }
 
+function tr(key: string, fallback: string): string {
+  return translateOr(t, [key], fallback)
+}
+
 function fieldLabel(fields: SearchField[], key: string) {
   const direct = fields.find((f) => f.key === key)
   if (direct) return direct.label
@@ -94,8 +100,9 @@ function fieldLabel(fields: SearchField[], key: string) {
 function leafLabel(fields: SearchField[], leaf: DomainLeaf): string {
   const [field, op, value] = leaf
   const name = fieldLabel(fields, field)
-  if (op === 'is set' || op === 'is not set') return `${name} ${op}`
-  return `${name} ${op} ${value == null ? '' : String(value)}`
+  const meta = fields.find((item) => item.key === field)
+  if (op === 'is set' || op === 'is not set') return `${name} ${domainOpLabel(op, tr)}`
+  return `${name} ${domainOpLabel(op, tr)} ${domainValueLabel(op, value, meta?.type, tr)}`.trim()
 }
 
 type SearchSuggestion = {
@@ -130,7 +137,7 @@ function buildSearchSuggestions(fields: SearchField[], raw: string): SearchSugge
     items.push({
       id: '__all__',
       label: queryForSearch,
-      hint: 'All fields',
+      hint: tr('k.search.all_fields', 'All fields'),
       searchIn: [],
       q: queryForSearch,
     })
@@ -183,12 +190,27 @@ const activeToolbarStyles = {
     'border-[var(--kg-success-border)] bg-[var(--kg-success-bg)] text-[var(--kg-success)] hover:bg-[var(--kg-success-bg)] hover:opacity-90',
 } as const
 
+function focusChipAfterRemoval(chip: HTMLElement, remove: () => void) {
+  const root = chip.closest<HTMLElement>('[data-k-search-root]')
+  const chips = root ? Array.from(root.querySelectorAll<HTMLElement>('[data-k-search-chip]')) : []
+  const index = chips.indexOf(chip)
+  remove()
+  if (!root || index < 0) return
+  window.setTimeout(() => {
+    const remaining = Array.from(root.querySelectorAll<HTMLElement>('[data-k-search-chip]'))
+    const next = remaining[Math.min(index, remaining.length - 1)]
+    if (next) next.focus()
+    else root.querySelector<HTMLElement>('[data-k-search-input]')?.focus()
+  }, 0)
+}
+
 function TagChip({
   kind,
   label,
   icon,
   children,
   onRemove,
+  onKeyRemove,
   onClick,
   className,
 }: {
@@ -197,22 +219,36 @@ function TagChip({
   icon?: ReactNode
   children: ReactNode
   onRemove?: () => void
+  /** Keyboard removal when the chip has no visible remove button. */
+  onKeyRemove?: () => void
   onClick?: () => void
   className?: string
 }) {
+  const remove = onRemove ?? onKeyRemove
+  const focusable = onClick != null || remove != null
   return (
     <span
+      data-k-search-chip={focusable ? '' : undefined}
       className={cn(
         'inline-flex max-w-full items-center gap-2 rounded-[var(--kg-radius-pill)] border px-3 py-1.5 text-sm leading-snug',
         tagStyles[kind],
         onClick && 'cursor-pointer hover:opacity-90',
+        focusable &&
+          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kg-focus-ring)]',
         className,
       )}
       onClick={onClick}
       onKeyDown={
-        onClick
+        focusable
           ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
+              if (e.target !== e.currentTarget) return
+              if ((e.key === 'Backspace' || e.key === 'Delete') && remove) {
+                e.preventDefault()
+                e.stopPropagation()
+                focusChipAfterRemoval(e.currentTarget, remove)
+                return
+              }
+              if (onClick && (e.key === 'Enter' || e.key === ' ')) {
                 e.preventDefault()
                 onClick()
               }
@@ -220,7 +256,7 @@ function TagChip({
           : undefined
       }
       role={onClick ? 'button' : undefined}
-      tabIndex={onClick ? 0 : undefined}
+      tabIndex={focusable ? 0 : undefined}
     >
       {icon}
       {label ? (
@@ -231,7 +267,7 @@ function TagChip({
         <button
           type="button"
           className="shrink-0 rounded-[var(--kg-radius-pill)] p-0.5 opacity-70 transition hover:bg-black/10 hover:opacity-100"
-          aria-label="Remove"
+          aria-label={tr('k.search.remove', 'Remove')}
           onClick={(e) => {
             e.stopPropagation()
             onRemove()
@@ -274,7 +310,7 @@ function FilterChipTree({
     return (
       <TagChip
         kind="filter"
-        label={depth === 0 ? 'Filter' : undefined}
+        label={depth === 0 ? tr('k.search.label_filter', 'Filter') : undefined}
         onRemove={() => onRemove(node.id)}
       >
         {leafLabel(fields, [node.field, node.op, node.value])}
@@ -317,8 +353,9 @@ function GroupNestChip({
   return (
     <TagChip
       kind="group"
-      label="Group"
+      label={tr('k.search.label_group', 'Group')}
       icon={<Layers className="h-3.5 w-3.5 shrink-0 opacity-80" />}
+      onKeyRemove={() => onRemove(groupBy[groupBy.length - 1])}
     >
       <span className="inline-flex flex-wrap items-center gap-1">
         {groupBy.map((key, i) => (
@@ -337,7 +374,10 @@ function GroupNestChip({
               <button
                 type="button"
                 className="rounded-[var(--kg-radius-sm)] p-0.5 opacity-70 transition hover:bg-black/10 hover:opacity-100"
-                aria-label={`Remove group ${fieldLabel(fields, key)}`}
+                aria-label={tr('k.search.remove_group', 'Remove group {label}').replace(
+                  '{label}',
+                  fieldLabel(fields, key),
+                )}
                 onClick={() => onRemove(key)}
               >
                 <X className="h-3 w-3" />
@@ -404,6 +444,7 @@ export function KSearch(props: KSearchProps) {
   const [draftQ, setDraftQ] = useState('')
   const [draftSearchIn, setDraftSearchIn] = useState<string[]>([])
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const chipsRef = useRef<HTMLDivElement>(null)
 
   const [suggestOpen, setSuggestOpen] = useState(false)
   const [highlightIndex, setHighlightIndex] = useState(-1)
@@ -426,6 +467,7 @@ export function KSearch(props: KSearchProps) {
 
   const templates = props.savedTemplates ?? []
   const [saveOpen, setSaveOpen] = useState(false)
+  const [savedOpen, setSavedOpen] = useState(false)
   const [saveSeed, setSaveSeed] = useState<Partial<SearchTemplate>>({})
 
   async function refreshTemplates() {
@@ -502,6 +544,14 @@ export function KSearch(props: KSearchProps) {
   }
 
   function handleSearchInputKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Backspace' && e.currentTarget.value === '') {
+      const firstChip = chipsRef.current?.querySelector<HTMLElement>('[data-k-search-chip]')
+      if (firstChip) {
+        e.preventDefault()
+        firstChip.focus()
+      }
+      return
+    }
     if (e.key === 'ArrowDown') {
       if (!suggestions.length) return
       e.preventDefault()
@@ -589,7 +639,9 @@ export function KSearch(props: KSearchProps) {
     patch({ domain: searchDomain })
   }
 
-  function applyTemplateState(t: Pick<SearchTemplate, 'q' | 'searchIn' | 'domain' | 'groupBy' | 'pageSize'>) {
+  function applyTemplateState(
+    t: Pick<SearchTemplate, 'q' | 'searchIn' | 'domain' | 'groupBy' | 'pageSize' | 'mapState'>,
+  ) {
     let nextDomain = t.domain
     if (t.q.trim()) {
       const keys = t.searchIn.length ? t.searchIn : searchable.map((f) => f.key)
@@ -604,6 +656,7 @@ export function KSearch(props: KSearchProps) {
     setDraftQ('')
     setDraftSearchIn([])
     if (t.pageSize && props.onApplyPageSize) props.onApplyPageSize(t.pageSize)
+    applyMapLegendState(t.mapState)
   }
 
   function presetDomain(preset: SearchFilterPreset): Domain {
@@ -660,6 +713,7 @@ export function KSearch(props: KSearchProps) {
       isDefault: opts.isDefault,
       predefined: opts.predefined,
       pageSize: props.pageSize,
+      mapState: serializeMapLegendState(),
     })
     await refreshTemplates()
   }
@@ -692,11 +746,15 @@ export function KSearch(props: KSearchProps) {
   const hasGroups = groupBy.length > 0
   const activeCount =
     customFilterCount + searchFacets.length + (hasPendingQ ? 1 : 0) + groupBy.length + activePresets.length
+  const modelApp = props.model.includes('.')
+    ? props.model.slice(0, props.model.indexOf('.'))
+    : ''
 
   return (
     <div
+      data-k-search-root=""
       className={cn(
-        'flex flex-col gap-2 rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] p-3 shadow-[var(--kg-shadow-sm)]',
+        'flex min-w-0 flex-col gap-2 rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] p-3 shadow-[var(--kg-shadow-sm)]',
         props.className,
       )}
     >
@@ -720,9 +778,10 @@ export function KSearch(props: KSearchProps) {
                 window.setTimeout(() => setSuggestOpen(false), 150)
               }}
               onKeyDown={handleSearchInputKeyDown}
-              placeholder={props.placeholder ?? 'Search…'}
+              placeholder={props.placeholder ?? tr('k.search.placeholder', 'Search…')}
               className="pl-9"
-              aria-label="Search"
+              aria-label={tr('k.search.aria_search', 'Search')}
+              data-k-search-input=""
               role="combobox"
               aria-expanded={showSuggestions}
               aria-controls="k-search-suggestions"
@@ -767,7 +826,7 @@ export function KSearch(props: KSearchProps) {
             ) : null}
           </div>
         </form>
-        <div className="flex shrink-0 flex-wrap items-center gap-1">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1">
 
         {/* Filters */}
         <DropdownMenu>
@@ -780,11 +839,12 @@ export function KSearch(props: KSearchProps) {
               {...{ [KEYMAP_ID_ATTR]: 'k-search-filter' }}
             >
               <Filter className="h-4 w-4" />
-              Filter{hasFilters ? ` (${activePresets.length + customFilterCount})` : ''}
+              {tr('k.search.filter', 'Filter')}
+              {hasFilters ? ` (${activePresets.length + customFilterCount})` : ''}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="min-w-[14rem]">
-            <DropdownMenuLabel>Filters</DropdownMenuLabel>
+            <DropdownMenuLabel>{tr('k.search.filters', 'Filters')}</DropdownMenuLabel>
             {presets.map((preset) => {
               const active = activePresetIds.has(preset.id)
               return (
@@ -805,22 +865,20 @@ export function KSearch(props: KSearchProps) {
               <div className="my-1 border-t border-[var(--kg-border)]" role="separator" />
             ) : null}
             <DropdownMenuItem
-              onSelect={(e) => {
-                e.preventDefault()
+              onSelect={() => {
                 setCriteriaOpen(true)
               }}
             >
-              Custom criteria…
+              {tr('k.search.custom_criteria', 'Custom criteria…')}
             </DropdownMenuItem>
             {customFilterCount > 0 || activePresets.length > 0 ? (
               <DropdownMenuItem
                 className="text-[var(--kg-danger)]"
-                onSelect={(e) => {
-                  e.preventDefault()
+                onSelect={() => {
                   clearFilters()
                 }}
               >
-                Clear filters
+                {tr('k.search.clear_filters', 'Clear filters')}
               </DropdownMenuItem>
             ) : null}
           </DropdownMenuContent>
@@ -829,6 +887,7 @@ export function KSearch(props: KSearchProps) {
         <KFilterCriteriaDialog
           open={criteriaOpen}
           onOpenChange={setCriteriaOpen}
+          app={modelApp}
           fields={filterable}
           root={filterOnlyTree}
           onApply={applyFilterTree}
@@ -857,11 +916,12 @@ export function KSearch(props: KSearchProps) {
               {...{ [KEYMAP_ID_ATTR]: 'k-search-group' }}
             >
               <Layers className="h-4 w-4" />
-              Group{groupBy.length ? ` (${groupBy.length})` : ''}
+              {tr('k.search.group', 'Group')}
+              {groupBy.length ? ` (${groupBy.length})` : ''}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="min-w-[14rem]">
-            <DropdownMenuLabel>Group by (nested order)</DropdownMenuLabel>
+            <DropdownMenuLabel>{tr('k.search.group_by_nested', 'Group by (nested order)')}</DropdownMenuLabel>
             {groupable.map((f) => {
               const idx = groupBy.indexOf(f.key)
               return (
@@ -885,15 +945,15 @@ export function KSearch(props: KSearchProps) {
         </DropdownMenu>
 
         {/* Templates */}
-        <DropdownMenu>
+        <DropdownMenu open={savedOpen} onOpenChange={setSavedOpen}>
           <DropdownMenuTrigger asChild>
             <Button type="button" size="sm" variant="ghost">
               <Bookmark className="h-4 w-4" />
-              Saved
+              {tr('k.search.saved', 'Saved')}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="min-w-[16rem]">
-            <DropdownMenuLabel>Filter templates</DropdownMenuLabel>
+            <DropdownMenuLabel>{tr('k.search.templates', 'Filter templates')}</DropdownMenuLabel>
             {templates.map((t) => (
               <DropdownMenuItem
                 key={t.id}
@@ -903,9 +963,13 @@ export function KSearch(props: KSearchProps) {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate">{t.name}</span>
                   <span className="text-xxs text-[var(--kg-text-muted)]">
-                    {[t.shared && 'Shared', t.isDefault && 'Default', t.predefined && 'Filter menu']
+                    {[
+                      t.shared && tr('k.search.shared', 'Shared'),
+                      t.isDefault && tr('k.search.default', 'Default'),
+                      t.predefined && tr('k.search.predefined', 'Filter menu'),
+                    ]
                       .filter(Boolean)
-                      .join(' · ') || 'Private'}
+                      .join(' · ') || tr('k.search.private', 'Private')}
                   </span>
                 </span>
                 <button
@@ -914,10 +978,11 @@ export function KSearch(props: KSearchProps) {
                   onClick={(e) => {
                     e.preventDefault()
                     e.stopPropagation()
+                    setSavedOpen(false)
                     openSaveDialog(t)
                   }}
                 >
-                  Edit
+                  {tr('k.search.edit', 'Edit')}
                 </button>
                 <button
                   type="button"
@@ -928,17 +993,22 @@ export function KSearch(props: KSearchProps) {
                     void deleteSearchTemplate(props.model, t.id).then(refreshTemplates)
                   }}
                 >
-                  Delete
+                  {tr('k.search.delete', 'Delete')}
                 </button>
               </DropdownMenuItem>
             ))}
             {!templates.length ? (
-              <div className="px-3 py-2 text-sm text-[var(--kg-text-muted)]">No saved criteria</div>
+              <div className="px-3 py-2 text-sm text-[var(--kg-text-muted)]">
+                {tr('k.search.no_saved', 'No saved criteria')}
+              </div>
             ) : null}
             <div className="mt-1 border-t border-[var(--kg-border)] p-2">
-              <Button type="button" size="sm" className="w-full" onClick={() => openSaveDialog()}>
-                Save current criteria…
-              </Button>
+              <DropdownMenuItem
+                className="justify-center"
+                onSelect={() => openSaveDialog()}
+              >
+                {tr('k.search.save_current', 'Save current criteria…')}
+              </DropdownMenuItem>
             </div>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -954,26 +1024,26 @@ export function KSearch(props: KSearchProps) {
               setDraftSearchIn([])
             }}
           >
-            Clear
+            {tr('k.search.clear', 'Clear')}
           </Button>
         ) : null}
         </div>
       </div>
 
       {(hasFilters || hasGroups || hasSearch) ? (
-        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+        <div ref={chipsRef} className="flex flex-wrap items-center gap-2 pt-0.5">
           {searchFacets.map((facet) => (
             <TagChip
               key={facet.id}
               kind="search"
-              label="Search"
+              label={tr('k.search.label_search', 'Search')}
               icon={<Search className="h-3.5 w-3.5 shrink-0 opacity-80" />}
               onClick={() => editSearchFacet(facet)}
               onRemove={() => removeSearchFacet(facet)}
             >
               {facet.searchIn.length === 1 ? (
                 <>
-                  <span className="text-[var(--kg-text-muted)]">in</span>{' '}
+                  <span className="text-[var(--kg-text-muted)]">{tr('k.search.in', 'in')}</span>{' '}
                   {fieldLabel(props.fields, facet.searchIn[0])}
                   <span className="text-[var(--kg-text-muted)]">:</span>{' '}
                   <span className="font-medium">{facet.q}</span>
@@ -981,14 +1051,16 @@ export function KSearch(props: KSearchProps) {
               ) : facet.searchIn.length > 1 &&
                 facet.searchIn.length < searchable.length ? (
                 <>
-                  <span className="text-[var(--kg-text-muted)]">in</span>{' '}
+                  <span className="text-[var(--kg-text-muted)]">{tr('k.search.in', 'in')}</span>{' '}
                   {facet.searchIn.map((k) => fieldLabel(props.fields, k)).join(', ')}
                   <span className="text-[var(--kg-text-muted)]">:</span>{' '}
                   <span className="font-medium">{facet.q}</span>
                 </>
               ) : (
                 <>
-                  <span className="text-[var(--kg-text-muted)]">All fields</span>
+                  <span className="text-[var(--kg-text-muted)]">
+                    {tr('k.search.all_fields', 'All fields')}
+                  </span>
                   <span className="text-[var(--kg-text-muted)]">:</span>{' '}
                   <span className="font-medium">{facet.q}</span>
                 </>
@@ -998,21 +1070,23 @@ export function KSearch(props: KSearchProps) {
           {hasPendingQ ? (
             <TagChip
               kind="search"
-              label="Search"
+              label={tr('k.search.label_search', 'Search')}
               icon={<Search className="h-3.5 w-3.5 shrink-0 opacity-80" />}
               onClick={editPendingQ}
               onRemove={() => patch({ q: '', searchIn: [] })}
             >
               {searchIn.length ? (
                 <>
-                  <span className="text-[var(--kg-text-muted)]">in</span>{' '}
+                  <span className="text-[var(--kg-text-muted)]">{tr('k.search.in', 'in')}</span>{' '}
                   {searchIn.map((k) => fieldLabel(props.fields, k)).join(', ')}
                   <span className="text-[var(--kg-text-muted)]">:</span>{' '}
                   <span className="font-medium">{q.trim()}</span>
                 </>
               ) : (
                 <>
-                  <span className="text-[var(--kg-text-muted)]">All fields</span>
+                  <span className="text-[var(--kg-text-muted)]">
+                    {tr('k.search.all_fields', 'All fields')}
+                  </span>
                   <span className="text-[var(--kg-text-muted)]">:</span>{' '}
                   <span className="font-medium">{q.trim()}</span>
                 </>
@@ -1023,7 +1097,7 @@ export function KSearch(props: KSearchProps) {
             <TagChip
               key={preset.id}
               kind="preset"
-              label="Filter"
+              label={tr('k.search.label_filter', 'Filter')}
               onRemove={() => togglePreset(preset)}
             >
               {presetLabel(preset)}

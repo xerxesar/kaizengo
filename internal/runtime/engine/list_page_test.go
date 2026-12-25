@@ -1,6 +1,11 @@
 package engine
 
-import "testing"
+import (
+	"testing"
+
+	"kaizengo/internal/domain/acl"
+	"kaizengo/internal/domain/appspec"
+)
 
 func TestSlicePage(t *testing.T) {
 	items := []Record{{"id": "1"}, {"id": "2"}, {"id": "3"}, {"id": "4"}, {"id": "5"}}
@@ -38,5 +43,130 @@ func TestParseListPageOpts(t *testing.T) {
 	opts = parseListPageOpts(nil)
 	if opts.Page != 1 || opts.PageSize != 0 {
 		t.Fatalf("defaults got %+v", opts)
+	}
+
+	opts = parseListPageOpts(map[string]any{"orderBy": []string{"amount:desc", "name"}})
+	if len(opts.OrderBy) != 2 || opts.OrderBy[0] != "amount:desc" || opts.OrderBy[1] != "name" {
+		t.Fatalf("orderBy got %+v", opts.OrderBy)
+	}
+}
+
+func TestParseOrderTerms(t *testing.T) {
+	terms := parseOrderTerms([]string{" amount:desc ", "name", "amount:asc", "", "title:DESC", "code:sideways"})
+	if len(terms) != 4 {
+		t.Fatalf("got %+v", terms)
+	}
+	if terms[0] != (orderTerm{field: "amount", desc: true}) {
+		t.Fatalf("first term: %+v", terms[0])
+	}
+	if terms[1] != (orderTerm{field: "name", desc: false}) {
+		t.Fatalf("second term: %+v", terms[1])
+	}
+	if terms[2] != (orderTerm{field: "title", desc: true}) {
+		t.Fatalf("third term: %+v", terms[2])
+	}
+	if terms[3] != (orderTerm{field: "code", desc: false}) {
+		t.Fatalf("fourth term: %+v", terms[3])
+	}
+}
+
+func TestOrderClause(t *testing.T) {
+	svc := &modelService{model: appspec.ModelSpec{
+		Name: "item",
+		Fields: []appspec.FieldSpec{
+			{Name: "name", Type: appspec.TypeString},
+			{Name: "amount", Type: appspec.TypeInt},
+		},
+	}}
+
+	clause, err := svc.orderClause(ListPageOpts{OrderBy: []string{"amount:desc", "name"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `ORDER BY "amount" DESC, "name" ASC, updated_at DESC, id ASC`
+	if clause != want {
+		t.Fatalf("clause = %q, want %q", clause, want)
+	}
+
+	grouped, err := svc.orderClause(ListPageOpts{GroupBy: []string{"name"}, OrderBy: []string{"amount:desc"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantGrouped := `ORDER BY "name" ASC, "amount" DESC, updated_at DESC, id ASC`
+	if grouped != wantGrouped {
+		t.Fatalf("grouped clause = %q, want %q", grouped, wantGrouped)
+	}
+
+	if _, err := svc.orderClause(ListPageOpts{OrderBy: []string{"missing:asc"}}); err == nil {
+		t.Fatal("expected error for unknown order field")
+	}
+}
+
+func TestSortRecords(t *testing.T) {
+	svc := &modelService{model: appspec.ModelSpec{
+		Name: "item",
+		Fields: []appspec.FieldSpec{
+			{Name: "name", Type: appspec.TypeString},
+			{Name: "amount", Type: appspec.TypeInt},
+		},
+	}}
+	records := []Record{
+		{"id": "1", "name": "b", "amount": 10},
+		{"id": "2", "name": "a", "amount": 20},
+		{"id": "3", "name": "c", "amount": 20},
+	}
+
+	sorted, err := svc.sortRecords(records, ListPageOpts{OrderBy: []string{"amount:desc", "name:asc"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sorted[0]["id"] != "2" || sorted[1]["id"] != "3" || sorted[2]["id"] != "1" {
+		t.Fatalf("unexpected order: %+v", sorted)
+	}
+
+	same, err := svc.sortRecords(records, ListPageOpts{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if same[0]["id"] != "1" {
+		t.Fatalf("no-order sort should keep input order: %+v", same)
+	}
+}
+
+func TestNormalizeDomainValues(t *testing.T) {
+	svc := &modelService{model: appspec.ModelSpec{
+		Name: "item",
+		Fields: []appspec.FieldSpec{
+			{Name: "name", Type: appspec.TypeString},
+			{Name: "amount", Type: appspec.TypeInt},
+			{Name: "active", Type: appspec.TypeBool},
+		},
+	}}
+	expr := &acl.DomainExpr{
+		Kind: "and",
+		Children: []*acl.DomainExpr{
+			{Kind: "leaf", Field: "amount", Op: ">=", Value: "10"},
+			{Kind: "leaf", Field: "active", Op: "=", Value: "true"},
+			{Kind: "leaf", Field: "amount", Op: "in", Value: []any{"1", "2"}},
+			{Kind: "leaf", Field: "name", Op: "=", Value: "123"},
+		},
+	}
+	svc.normalizeDomainValues(expr)
+
+	if got, ok := expr.Children[0].Value.(int64); !ok || got != 10 {
+		t.Fatalf("int leaf = %#v", expr.Children[0].Value)
+	}
+	if got, ok := expr.Children[1].Value.(bool); !ok || !got {
+		t.Fatalf("bool leaf = %#v", expr.Children[1].Value)
+	}
+	list, ok := expr.Children[2].Value.([]any)
+	if !ok || len(list) != 2 {
+		t.Fatalf("in leaf = %#v", expr.Children[2].Value)
+	}
+	if first, ok := list[0].(int64); !ok || first != 1 {
+		t.Fatalf("in first = %#v", list[0])
+	}
+	if expr.Children[3].Value != "123" {
+		t.Fatalf("string leaf changed: %#v", expr.Children[3].Value)
 	}
 }

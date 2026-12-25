@@ -26,12 +26,144 @@ msgstr ""
 msgid "nav.settings"
 msgstr ""
 
+#: views/Ai.page.tsx
+msgid "settings.ai.api_key"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.api_key_keep"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.api_key_missing"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.api_key_placeholder"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.api_key_set"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.base_url"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.base_url_custom_hint"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.base_url_hint"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.base_url_placeholder"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.clear_key"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.configured"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.heading"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.keep_key"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.key_will_clear"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.max_steps"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.max_steps_error"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.max_steps_hint"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.model"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.model_custom_hint"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.model_hint"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.model_placeholder"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.not_configured"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.open_assistant"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.provider"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.provider_custom"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.provider_hint"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.provider_openai"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.provider_opencode_go"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.provider_openrouter"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.save"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.saved"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.storage_note"
+msgstr ""
+
 #: module.go
 msgid "settings.calendar"
 msgstr ""
 
 #: module.go
 msgid "settings.locale"
+msgstr ""
+
+#: app.yaml
+msgid "settings.menu.ai"
 msgstr ""
 
 #: app.yaml

@@ -16,8 +16,8 @@ func TestCommandPatchModel(t *testing.T) {
 		t.Fatalf("PatchModel=%q ok=%v", m, ok)
 	}
 	if m, ok := (CommandSpec{
-		Name: "installApp",
-		Args: []FieldSpec{{Name: "name", Type: "string", Required: true}},
+		Name:    "installApp",
+		Args:    []FieldSpec{{Name: "name", Type: "string", Required: true}},
 		Returns: "app",
 	}).PatchModel(map[string]struct{}{"app": {}}); ok {
 		t.Fatalf("installApp should not patch, got %q", m)

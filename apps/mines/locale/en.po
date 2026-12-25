@@ -3,6 +3,18 @@ msgstr ""
 "Language: en\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "mines.action.submit"
+msgstr "Submit"
+
+msgid "mines.action.send"
+msgstr "Send"
+
+msgid "mines.action.receive"
+msgstr "Receive"
+
+msgid "mines.action.complete"
+msgstr "Complete"
+
 msgid "mines.create"
 msgstr "Create"
 
@@ -26,6 +38,12 @@ msgstr "Sent"
 
 msgid "mines.enum.batch.state.submitted"
 msgstr "Submitted"
+
+msgid "mines.enum.borehole.coordFormat.latlon"
+msgstr "Latitude / Longitude"
+
+msgid "mines.enum.borehole.coordFormat.utm"
+msgstr "UTM (X / Y)"
 
 msgid "mines.enum.borehole.coordSystem.32637"
 msgstr "32637"
@@ -225,6 +243,9 @@ msgstr "Color"
 msgid "mines.field.companyId"
 msgstr "Company"
 
+msgid "mines.field.coordFormat"
+msgstr "Coordinate format"
+
 msgid "mines.field.coordSystem"
 msgstr "UTM coordinate system"
 
@@ -268,6 +289,9 @@ msgid "mines.field.dip"
 msgstr "Dip (deg)"
 
 msgid "mines.field.driller"
+msgstr "Driller"
+
+msgid "mines.field.drillerId"
 msgstr "Driller"
 
 msgid "mines.field.drillingDate"
@@ -576,6 +600,9 @@ msgstr "Drilling report"
 msgid "mines.form.log"
 msgstr "Logsheet row"
 
+msgid "mines.form.people"
+msgstr "People"
+
 msgid "mines.form.notes"
 msgstr "Notes"
 
@@ -818,3 +845,102 @@ msgstr "Geology, drilling conditions, observations…"
 
 msgid "mines.name_placeholder"
 msgstr "Auto-generated on save"
+
+msgid "mines.menu.map"
+msgstr "Map"
+
+msgid "mines.map.title"
+msgstr "Exploration map"
+
+msgid "mines.map.layer.boreholes"
+msgstr "Boreholes"
+
+msgid "mines.action.prepare_results"
+msgstr "Prepare results"
+
+msgid "mines.action.reset_draft"
+msgstr "Reset to draft"
+
+msgid "mines.action.return_draft"
+msgstr "Back to draft"
+
+msgid "mines.action.return_in_progress"
+msgstr "Back to in progress"
+
+msgid "mines.action.return_received"
+msgstr "Back to received"
+
+msgid "mines.action.return_sent"
+msgstr "Back to sent"
+
+msgid "mines.action.return_submitted"
+msgstr "Back to submitted"
+
+msgid "mines.action.start"
+msgstr "Start"
+
+msgid "mines.enum.borehole.state.completed"
+msgstr "Completed"
+
+msgid "mines.enum.borehole.state.draft"
+msgstr "Draft"
+
+msgid "mines.enum.borehole.state.in_progress"
+msgstr "In progress"
+
+msgid "mines.enum.borehole.state.submitted"
+msgstr "Submitted"
+
+msgid "mines.enum.sample.state.in_process"
+msgstr "In progress"
+
+msgid "mines.field.assistantDrillerIds"
+msgstr "Assistant drillers"
+
+msgid "mines.field.batchCount"
+msgstr "Batch count"
+
+msgid "mines.field.batchIds"
+msgstr "Analysis batches"
+
+msgid "mines.field.boreholeIds"
+msgstr "Boreholes"
+
+msgid "mines.field.coveredSampleIds"
+msgstr "Covered samples"
+
+msgid "mines.field.expertIds"
+msgstr "Expert observers"
+
+msgid "mines.field.resultByBatchHtml"
+msgstr "Results by batch"
+
+msgid "mines.field.showPeople"
+msgstr "Show people"
+
+msgid "mines.field.usedLogIds"
+msgstr "Already used log rows"
+
+msgid "mines.filter.in_process"
+msgstr "In progress"
+
+msgid "mines.filter.in_progress"
+msgstr "In progress"
+
+msgid "mines.field.showMap"
+msgstr "Show on map"
+
+msgid "mines.field.laboratoryId"
+msgstr "Laboratory company"
+
+msgid "mines.field.analysisAttachmentIds"
+msgstr "Analysis result files"
+
+
+msgid "mines.field.attachmentIds"
+msgstr "Attachments"
+
+
+msgid "mines.field.equipmentId"
+msgstr "Equipment ID"
+

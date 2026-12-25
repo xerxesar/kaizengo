@@ -1,0 +1,42 @@
+name: ai
+title: AI
+summary: AI assistant chat sessions
+spa: false
+autoInstall: true
+depends:
+  - home
+  - identity
+  - auth
+  - permissions
+uses:
+  - identity.users
+  - permissions.rbac
+security:
+  - security.yaml
+models:
+  - name: session
+    internal: true
+    context:
+      disable: [company, project, site]
+    fields:
+      - name: title
+        type: string
+      - name: messages
+        type: json
+        required: true
+        default: '[]'
+      - name: messageCount
+        type: int
+        default: 0
+queries:
+  - name: sessions
+    list: session
+  - name: session
+    get: session
+commands:
+  - name: createSession
+    create: session
+  - name: updateSession
+    update: session
+  - name: deleteSession
+    delete: session

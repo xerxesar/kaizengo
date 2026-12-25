@@ -31,9 +31,10 @@ type Stop struct {
 	Deleted     bool         `json:"deleted"`
 	CreatedAt   time.Time    `json:"createdAt"`
 	UpdatedAt   time.Time    `json:"updatedAt"`
-	DrillingId  string       `json:"drillingId"` // required
-	ReportDate  string       `json:"reportDate"` // computed
-	Equipment   string       `json:"equipment"`  // computed
+	DrillingId  string       `json:"drillingId"`  // required
+	ReportDate  string       `json:"reportDate"`  // computed
+	Equipment   string       `json:"equipment"`   // computed
+	EquipmentId string       `json:"equipmentId"` // computed
 	StartTime   float64      `json:"startTime"`
 	EndTime     float64      `json:"endTime"`
 	Duration    float64      `json:"duration"` // computed

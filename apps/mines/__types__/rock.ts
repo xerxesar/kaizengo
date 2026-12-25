@@ -13,7 +13,7 @@ export type Rock = {
   name: string // required
   sequence: number | null // default=10
   active: boolean | null // default=true
+  companyId: string | null
   projectId: string | null
   siteId: string | null
-  companyId: string | null
 }

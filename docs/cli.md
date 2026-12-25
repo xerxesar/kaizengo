@@ -29,9 +29,12 @@ query { platformShellCommands { name usage summary } }
 | `whoami` | Current user, org, and roles |
 | `apps` | Apps with callable operations (compiled or dynamic) |
 | `ls [app]` | Queries and commands you are allowed to call |
-| `describe <app.op>` | Arguments (GraphQL types) and return fields |
+| `describe <app.op>` | Arguments (GraphQL types, allowed enum values, defaults, descriptions) and return fields |
 | `query <app.op> [key=value …]` | Run a query |
+| `export <app.list> [key=value …] [--fields …] [--format csv\|json]` | Export rows as CSV (default) or JSON; web terminal/AI download the file, native `kaizen` prints it for redirection |
 | `run <app.op> [key=value …]` | Run a command |
+| `batch <changes-json>` | Run command mutations atomically in one transaction with `$ref` links |
+| `open <app> [page]` / `open <app>.<model> [id=…] [--new] [--form=…] [--new-tab]` | Navigate the SPA to an app page/list, record form, or create form; `open .` targets the current page. Web terminal/AI execute the action; native `kaizen` returns it in `data` |
 | `domain list [compiled\|dynamic]` | Every app's domain with tip revision, source, and load errors |
 | `domain show <app> [--rev N]` | Tip domain as YAML; `--rev N` one stored revision |
 | `domain show-view\|show-menu\|show-query\|show-command\|show-model\|show-policy <app> <name>` | One tip fragment as YAML |
@@ -57,11 +60,92 @@ query { platformShellCommands { name usage summary } }
 | `job runs` / `show <id>` / `run <app.name>` | Job occurrences, or run a job now without moving its schedule |
 | `gql <document> [variables-json]` | Raw GraphQL escape hatch |
 
-Operations are addressed as `app.name` (`crm.leads`) or by GraphQL field (`crmLeads`). Values after `key=` are coerced by the argument's GraphQL type: `Int`, `Float`, `Boolean`, lists as JSON (`["a","b"]`) or comma-separated (`a,b`), everything else as a string. Quote values with spaces: `title="Big deal"`.
+Operations are addressed as `app.name` (`crm.leads`) or by GraphQL field (`crmLeads`). Values after `key=` are coerced by the argument's GraphQL type: `Int`, `Float`, `Boolean`, lists as JSON (`["a","b"]`) or comma-separated (`a,b`), everything else as a string. Quote values with spaces or shell metacharacters (`;`, `|`, `&`): `title="Big deal"`. Pagination is `pageSize=50 page=1`, not `--pageSize`. Each shell line runs one command; separate commands with separate calls (or one command per line in piped stdin/host scripts) — `;`, `&&`, `||`, and `|` are rejected.
+
+#### Atomic batches
+
+`batch` exposes the same transactional save used by `KForm` (via the
+`platformSaveBatch` mutation). Pass a JSON array of `{key?, field, args?}`
+changes with one command per entry; `field` is an `app.op` command name from
+`ls`/`describe`, `args` is an object (or JSON string), and
+`{"$ref":"key.id"}` references an earlier change's result. Any failure rolls
+back the whole transaction. Use a heredoc for readable multi-line JSON:
+
+```text
+batch <<EOF
+[
+  {"key":"parent","field":"procure.submitRequest","args":{"title":"Pumps","amount":1200}},
+  {"field":"procure.createPurchaseRequestLine","args":{"requestId":{"$ref":"parent.id"},"catalogItemId":"c1","quantity":2}}
+]
+EOF
+```
+
+Result `data` is the JSON object of saved results keyed by change key.
+
+`describe <app.op>` is generated from the live catalog: new apps, runtime-added fields, custom commands, enum fields, input objects, and root fields automatically show their arguments, allowed `values`, defaults, descriptions, and return fields. Set `--fields` only to names listed in `describe`; unknown fields fail before the request is sent.
+
+#### Search, filtering, grouping, sorting, pagination
+
+Everything the SPA search/filter/group toolbar can do is callable through list query arguments:
+
+| Arg | Meaning |
+|-----|---------|
+| `q=text` | Quick search: case-insensitive substring across `searchIn` fields (default: string/code/enum fields) |
+| `searchIn=a,b` | Restrict `q` to these fields |
+| `domain='JSON'` | Odoo-style polish domain: JSON array of `[field, op, value]` leaves (flat list is AND); prefix `\|`, `&`, `!` for OR/AND/NOT trees; dotted relation paths like `boreholeId.code`; ops `= != > < >= <= like ilike in "not in" "is set" "is not set"` |
+| `groupBy=a,b` | Group/order rows by nested groups; use the companion `<list>Groups` query for `{ values count }` buckets |
+| `orderBy=f,f:desc` | Sort tokens: `field`, `field:asc`, or `field:desc` |
+| `page=2 pageSize=50` | 1-based pagination; omit `pageSize` for the full filtered list |
+
+Companion queries `<list>Count` (same filters, total Int) and `<list>Groups` (same filters + `groupBy`, bucket counts) are registered automatically for every list query and appear in `ls` / `describe`. `man query`, `man search`, `man filter`, and `man group` contain syntax and examples.
+
+UI saved filter templates are exposed as platform catalog operations under `graphql`: `query graphql.listViewPresets model=<app.model>`, `query graphql.defaultListViewPreset model=<app.model>`, `run graphql.saveListViewPreset input='{"model":"...","name":"...","domain":"[[\"field\",\"=\",\"value\"]]"}'`, and `run graphql.deleteListViewPreset id=<id>`. `describe graphql.saveListViewPreset` lists the input-object fields. App-defined view presets are in `<app>Views.filterPresets` (e.g. `gql '{ minesViews { name filterPresets { id label domain q searchIn groupBy } } }'`).
+
+```text
+query mines.samples q=BH searchIn=code,place page=1 pageSize=25
+query mines.samples domain='[["place","=","North"],["recovery",">=",80]]'
+query mines.samples domain='["|",["place","=","North"],["place","=","South"]]'
+query mines.samples groupBy=place,rockType
+query mines.samplesGroups groupBy=place,rockType
+query mines.samplesCount domain='[["place","=","North"]]'
+```
+
+#### Exporting CSV and JSON
+
+`export` runs the same list query arguments as `query` (search/filter/group/sort/pagination) and serializes the result like the SPA table export (UTF-8 BOM, RFC 4180 CSV quoting, arrays joined with `, `):
+
+```text
+export mines.boreholes --fields code,name,holeNumber,depth,state
+export mines.boreholes q=24 --fields id,name,holeNumber
+export mines.boreholes domain='[["holeType","=","core"]]' --fields code,name
+export mines.samples --format json
+export mines.samples --json
+kaizen export mines.boreholes --fields id,name > boreholes.csv
+```
+
+`--format csv` is the default; `--format json` or `--json` produces JSON. In the web terminal and AI assistant the result carries a `download` action, so the browser shows a **Download CSV/JSON** button and downloads the file when clicked; native `kaizen` prints the content for shell redirection.
+
+#### Opening pages and forms
+
+`open` emits a typed navigation action (`data.action = { type: "open", target, newTab }`) so the web terminal and AI assistant drive the SPA without duplicating route logic; semantic targets resolve against the live views/menus catalog:
+
+```text
+open mines                              # app root (default page)
+open mines BoreholeList                 # menu route, menu id, view name, or form screen
+open mines.borehole                     # model collection/list page
+open mines.borehole id=<id>             # record form in its list/form screen
+open mines.borehole id=<id> --form=BoreholeForm
+open mines.borehole --new               # create form screen
+open mines.borehole --new --new-tab     # new tab
+open /app/mines/borehole_list --new-tab
+open . --new-tab                        # current page in a new tab
+```
+
+Targets: `<app>`, `<app> <page>`, `<app>.<model>`, `<app>.<model> id=<id>`, `<app>.<model> --new`, `/app/...`, or `.`/`current`. Flags: `--new-tab` (`--tab`), `--new`, `--form=<view>`. In the web terminal and AI assistant the action is shown as an **Open / Open in new tab** button and waits for a user click (new-tab clicks reserve the tab before async resolution, avoiding popup blockers). Native `kaizen` prints the action descriptor (use `--json` for the raw object).
 
 | Flag | Effect |
 |------|--------|
-| `--fields a,b` | Select only these return fields |
+| `--fields a,b` | Select only these return fields (comma- or space-separated) |
 | `--all` | Include audit fields (`orgId`, `authorId`, `createdAt`, …) |
 | `--json` | Print the GraphQL result as JSON instead of a table |
 
@@ -206,13 +290,13 @@ Both are part of the core shell (`internal/spa/src/components/shell/`) and use `
 
 | Key | Binding id | Opens |
 |-----|------------|-------|
-| `Alt+K` | `command_palette` | Command palette: apps, catalog operations, and terminal commands, filtered as you type |
+| `Alt+K` | `command_palette` | Command palette: apps, in-app menu pages, catalog operations, and terminal commands, filtered as you type |
 | `Alt+T` | `toggle_terminal` | Bottom terminal panel |
 | `Alt+Shift+T` | `terminal_fullscreen` | Toggle terminal fullscreen (also a maximize button in the panel) |
 
 Both bindings are declared in `apps/home/keymap.yaml` and can be remapped in Settings → Keymap.
 
-- In the palette, Enter on a query without required arguments runs it in the terminal. Any other operation opens the terminal prefilled (`run crm.addLead `). Enter on an unmatched filter runs the text as a shell line.
+- In the palette, app-menu entries search the full parent path (app + folders + page label) and open that page inside its app. Enter on a query without required arguments runs it in the terminal. Any other operation opens the terminal prefilled (`run crm.addLead `). Enter on an unmatched filter runs the text as a shell line.
 - Terminal UI state (open, height, fullscreen, scrollback, draft input) persists in `localStorage` (`kaizengo:terminal.state`) across refresh. Drag the top edge to resize.
 - Tab completes commands, domain subcommands (`show-view`, `set-view`, …), `app.op` targets, tip fragment names, and common flags (`-ted`, migrate flags). Up/Down walk command history (`kaizengo:terminal.history`). Ctrl+L or `clear` clears scrollback. Esc leaves fullscreen first, then closes. Enter inserts a newline while input is pending (open heredoc, unclosed quote, or trailing `\`).
 - `help` groups commands; `man domain` / `man domain set-view` print longer docs.

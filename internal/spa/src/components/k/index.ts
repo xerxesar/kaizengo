@@ -10,6 +10,7 @@ export type { KStatusProps } from './KStatus'
 export { KTable, KTableView } from './KTable'
 export { KTreeView } from './KTreeView'
 export { KRelationsPanel } from './KRelationsPanel'
+export { KHistoryPanel } from './KHistoryPanel'
 export type { KTreeViewProps } from './KTreeView'
 export { useTreeExpandUrlState, type TreeExpandUrlOptions } from './tree-url'
 export { useUrlStringParam, useUrlCsvParam } from './url-state'
@@ -25,8 +26,21 @@ export {
   type KContextMenuOptions,
 } from './context-menu'
 export { useKModelRowContextMenu } from './useKModelRowContextMenu'
-export type { KTablePaginationConfig, KTableSearchConfig, KTableViewProps } from './KTable'
+export type {
+  KTableEditorContext,
+  KTablePaginationConfig,
+  KTableSearchConfig,
+  KTableViewAddRow,
+  KTableViewEdit,
+  KTableViewProps,
+  KTableViewReorder,
+} from './KTable'
+export type { KFormBatchParent, KFormChildWriter } from './kform-types'
 export { KChart, KChartView } from './KChart'
+export { KMap } from './KMap'
+export type { KMapLayer, KMapPoint, KMapProps } from './KMap'
+export { KMapView } from './KMapView'
+export type { KMapViewProps } from './KMapView'
 export { KChartDesigner } from './KChartDesigner'
 export type {
   KChartConfig,
@@ -100,9 +114,17 @@ export {
   enableConfig,
   type KQueryPaginationConfig,
   type KQuerySearchConfig,
+  type KQuerySortConfig,
   type UseKQueryOptions,
   type UseKQueryResult,
 } from './useKQuery'
+export { KCollectionSettings } from './KCollectionSettings'
+export type { KCollectionSettingsProps } from './KCollectionSettings'
+export { useTablePrefs } from './table-prefs'
+export type { TablePrefs } from './table-prefs'
+export { KRecordPager } from './KRecordPager'
+export type { KRecordPagerProps } from './KRecordPager'
+export type { KTableViewPrefs, KTableSelection } from './KTable'
 export {
   DEFAULT_PAGE_SIZE,
   DEFAULT_PAGE_SIZE_OPTIONS,

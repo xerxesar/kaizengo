@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { cn } from '@/lib/utils'
 
@@ -35,14 +35,12 @@ export function KanbanBoard<T>({
   return (
     <div
       className={cn(
-        'grid auto-cols-[minmax(16rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2 max-w-[fit-content] min-w-0',
+        'kg-kanban-board grid max-w-[fit-content] min-w-0 snap-x snap-mandatory auto-cols-[minmax(15rem,82vw)] grid-flow-col gap-4 overflow-x-auto pb-2 sm:auto-cols-[minmax(16rem,1fr)]',
         className,
       )}
     >
       {columns.map((col) => (
-        <KanbanColumn key={col.id} title={col.label}>
-          {renderColumn(col)}
-        </KanbanColumn>
+        <Fragment key={col.id}>{renderColumn(col)}</Fragment>
       ))}
     </div>
   )
@@ -62,7 +60,7 @@ export function KanbanColumn({
   return (
     <section
       className={cn(
-        'flex min-h-[12rem] w-full flex-col overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))]',
+        'flex min-h-[12rem] w-full snap-start flex-col overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface-muted,var(--kg-field-hover))]',
         className,
       )}
     >

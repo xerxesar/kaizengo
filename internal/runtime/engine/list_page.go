@@ -3,6 +3,9 @@ package engine
 import (
 	"context"
 	"fmt"
+	"math"
+	"sort"
+	"strconv"
 	"strings"
 
 	"kaizengo/internal/domain/acl"
@@ -24,6 +27,8 @@ type ListPageOpts struct {
 	SearchIn []string
 	// GroupBy field names (server returns Groups when requested via Groups()).
 	GroupBy []string
+	// OrderBy holds sort tokens: "field", "field:asc", or "field:desc".
+	OrderBy []string
 }
 
 // ListPageResult is a single page of model records plus the unpaged total.
@@ -71,6 +76,7 @@ func parseListPageOpts(args map[string]any) ListPageOpts {
 	}
 	opts.SearchIn = stringSliceArg(args["searchIn"])
 	opts.GroupBy = stringSliceArg(args["groupBy"])
+	opts.OrderBy = stringSliceArg(args["orderBy"])
 	return opts.Normalize()
 }
 
@@ -155,10 +161,24 @@ func sliceAnyPage(items []any, opts ListPageOpts) (out []any, total int) {
 // listFilterArgs are domain/q args shared by Count (no pagination required).
 func listFilterArgs() graphql.FieldConfigArgument {
 	return graphql.FieldConfigArgument{
-		"domain":   &graphql.ArgumentConfig{Type: graphql.String},
-		"q":        &graphql.ArgumentConfig{Type: graphql.String},
-		"searchIn": &graphql.ArgumentConfig{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},
-		"groupBy":  &graphql.ArgumentConfig{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},
+		"domain": &graphql.ArgumentConfig{
+			Type: graphql.String,
+			Description: `JSON Odoo-style filter domain, e.g. '[["stage","=","won"],["amount",">=",1000]]'. ` +
+				`Supports = != > < >= <= like ilike in "not in" "is set" "is not set", ` +
+				`prefix operators | & !, and dotted relation fields like "boreholeId.code".`,
+		},
+		"q": &graphql.ArgumentConfig{
+			Type:        graphql.String,
+			Description: "Quick search text: case-insensitive substring match across searchIn fields (default: all text/code/enum fields).",
+		},
+		"searchIn": &graphql.ArgumentConfig{
+			Type:        graphql.NewList(graphql.NewNonNull(graphql.String)),
+			Description: "Field names to limit quick search q to, e.g. code,place (default: all text/code/enum fields).",
+		},
+		"groupBy": &graphql.ArgumentConfig{
+			Type:        graphql.NewList(graphql.NewNonNull(graphql.String)),
+			Description: "Fields to group/order by in nested order, e.g. place,rockType. Use the companion *Groups query for bucket counts.",
+		},
 	}
 }
 
@@ -167,6 +187,10 @@ func listPageArgs() graphql.FieldConfigArgument {
 	args := listFilterArgs()
 	args["page"] = &graphql.ArgumentConfig{Type: graphql.Int, Description: "1-based page (with pageSize)"}
 	args["pageSize"] = &graphql.ArgumentConfig{Type: graphql.Int, Description: "Rows per page; omit for full list"}
+	args["orderBy"] = &graphql.ArgumentConfig{
+		Type:        graphql.NewList(graphql.NewNonNull(graphql.String)),
+		Description: "Sort tokens in order: field, field:asc, or field:desc.",
+	}
 	return args
 }
 
@@ -197,6 +221,7 @@ func (s *modelService) ListPage(ctx context.Context, orgID string, opts ListPage
 	if err != nil {
 		return ListPageResult{}, err
 	}
+	s.normalizeDomainValues(expr)
 
 	// Prefer SQL when we can compile filters and ACL allows it.
 	if canSQLPage(ctx, s, orgID) {
@@ -211,6 +236,10 @@ func (s *modelService) ListPage(ctx context.Context, orgID string, opts ListPage
 		list = []Record{}
 	}
 	list = filterRecords(list, expr, opts, s.model)
+	list, err = s.sortRecords(list, opts)
+	if err != nil {
+		return ListPageResult{}, err
+	}
 	return slicePage(list, opts), nil
 }
 
@@ -305,26 +334,22 @@ func (s *modelService) listFilteredPage(ctx context.Context, orgID string, opts 
 			return ListPageResult{}, lerr
 		}
 		list = filterRecords(list, expr, opts, s.model)
+		list, serr := s.sortRecords(list, opts)
+		if serr != nil {
+			return ListPageResult{}, serr
+		}
 		return slicePage(list, opts), nil
 	}
 
 	countSQL := fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE %s`, s.qtable(), where)
 	var total int
-	if err := s.pool.QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
+	if err := s.db(ctx).QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
 		return ListPageResult{}, err
 	}
 
-	order := "ORDER BY updated_at DESC"
-	if len(opts.GroupBy) > 0 {
-		cols := make([]string, 0, len(opts.GroupBy))
-		for _, f := range opts.GroupBy {
-			col, err := s.columnFor(f)
-			if err != nil {
-				return ListPageResult{}, err
-			}
-			cols = append(cols, quoteIdent(col))
-		}
-		order = "ORDER BY " + strings.Join(cols, ", ") + ", updated_at DESC"
+	order, err := s.orderClause(opts)
+	if err != nil {
+		return ListPageResult{}, err
 	}
 
 	sql := fmt.Sprintf(`SELECT %s FROM %s WHERE %s %s`, s.selectList(), s.qtable(), where, order)
@@ -335,7 +360,7 @@ func (s *modelService) listFilteredPage(ctx context.Context, orgID string, opts 
 		queryArgs = append(queryArgs, opts.PageSize, offset)
 	}
 
-	rows, err := s.pool.Query(ctx, sql, queryArgs...)
+	rows, err := s.db(ctx).Query(ctx, sql, queryArgs...)
 	if err != nil {
 		return ListPageResult{}, err
 	}
@@ -453,4 +478,270 @@ func filterRecords(list []Record, expr *acl.DomainExpr, opts ListPageOpts, model
 		out = append(out, rec)
 	}
 	return out
+}
+
+type orderTerm struct {
+	field string
+	desc  bool
+}
+
+type sortKey struct {
+	field string
+	desc  bool
+}
+
+func parseOrderTerms(raw []string) []orderTerm {
+	if len(raw) == 0 {
+		return nil
+	}
+	seen := make(map[string]bool, len(raw))
+	out := make([]orderTerm, 0, len(raw))
+	for _, item := range raw {
+		field, dir, _ := strings.Cut(strings.TrimSpace(item), ":")
+		field = strings.TrimSpace(field)
+		if field == "" || seen[field] {
+			continue
+		}
+		seen[field] = true
+		out = append(out, orderTerm{
+			field: field,
+			desc:  strings.EqualFold(strings.TrimSpace(dir), "desc"),
+		})
+	}
+	return out
+}
+
+func (s *modelService) orderClause(opts ListPageOpts) (string, error) {
+	clauses := make([]string, 0, len(opts.GroupBy)+len(opts.OrderBy)+2)
+	for _, f := range opts.GroupBy {
+		col, err := s.columnFor(f)
+		if err != nil {
+			return "", err
+		}
+		clauses = append(clauses, quoteIdent(col)+" ASC")
+	}
+	for _, term := range parseOrderTerms(opts.OrderBy) {
+		col, err := s.columnFor(term.field)
+		if err != nil {
+			return "", fmt.Errorf("orderBy: %w", err)
+		}
+		dir := "ASC"
+		if term.desc {
+			dir = "DESC"
+		}
+		clauses = append(clauses, quoteIdent(col)+" "+dir)
+	}
+	clauses = append(clauses, "updated_at DESC", "id ASC")
+	return "ORDER BY " + strings.Join(clauses, ", "), nil
+}
+
+func (s *modelService) sortRecords(list []Record, opts ListPageOpts) ([]Record, error) {
+	terms := parseOrderTerms(opts.OrderBy)
+	if len(opts.GroupBy) == 0 && len(terms) == 0 {
+		return list, nil
+	}
+	keys := make([]sortKey, 0, len(opts.GroupBy)+len(terms))
+	for _, f := range opts.GroupBy {
+		if _, err := s.columnFor(f); err != nil {
+			return nil, err
+		}
+		keys = append(keys, sortKey{field: f})
+	}
+	for _, term := range terms {
+		if _, err := s.columnFor(term.field); err != nil {
+			return nil, fmt.Errorf("orderBy: %w", err)
+		}
+		keys = append(keys, sortKey{field: term.field, desc: term.desc})
+	}
+	out := append([]Record(nil), list...)
+	sort.SliceStable(out, func(i, j int) bool {
+		return compareRecordKeys(out[i], out[j], keys) < 0
+	})
+	return out, nil
+}
+
+func compareRecordKeys(a, b Record, keys []sortKey) int {
+	for _, key := range keys {
+		cmp := compareValues(a[key.field], b[key.field])
+		if key.desc {
+			cmp = -cmp
+		}
+		if cmp != 0 {
+			return cmp
+		}
+	}
+	return 0
+}
+
+func compareValues(a, b any) int {
+	if a == nil && b == nil {
+		return 0
+	}
+	if a == nil {
+		return -1
+	}
+	if b == nil {
+		return 1
+	}
+	if af, ok := numericValue(a); ok {
+		if bf, ok := numericValue(b); ok {
+			switch {
+			case af < bf:
+				return -1
+			case af > bf:
+				return 1
+			default:
+				return 0
+			}
+		}
+	}
+	if ab, ok := a.(bool); ok {
+		if bb, ok := b.(bool); ok {
+			if ab == bb {
+				return 0
+			}
+			if !ab {
+				return -1
+			}
+			return 1
+		}
+	}
+	return strings.Compare(strings.ToLower(fmt.Sprint(a)), strings.ToLower(fmt.Sprint(b)))
+}
+
+func numericValue(v any) (float64, bool) {
+	switch n := v.(type) {
+	case int:
+		return float64(n), true
+	case int32:
+		return float64(n), true
+	case int64:
+		return float64(n), true
+	case float32:
+		return float64(n), true
+	case float64:
+		return n, true
+	default:
+		return 0, false
+	}
+}
+
+// normalizeDomainValues converts JSON-decoded domain values to Go types that
+// match the column codec (int64 / float64 / bool) for typed fields.
+func (s *modelService) normalizeDomainValues(e *acl.DomainExpr) {
+	if e == nil {
+		return
+	}
+	if e.Kind == "leaf" {
+		e.Value = s.normalizeDomainValue(e.Field, e.Value)
+		return
+	}
+	for _, child := range e.Children {
+		s.normalizeDomainValues(child)
+	}
+}
+
+func (s *modelService) normalizeDomainValue(field string, value any) any {
+	f, ok := s.fieldBy(field)
+	if !ok {
+		return value
+	}
+	if list, ok := value.([]any); ok {
+		out := make([]any, len(list))
+		for i, item := range list {
+			out[i] = normalizeDomainScalar(f, item)
+		}
+		return out
+	}
+	return normalizeDomainScalar(f, value)
+}
+
+func normalizeDomainScalar(f appspec.FieldSpec, value any) any {
+	switch f.CanonicalType() {
+	case appspec.TypeInt:
+		if n, ok := domainInt64(value); ok {
+			return n
+		}
+	case appspec.TypeNumber:
+		if n, ok := domainFloat64(value); ok {
+			return n
+		}
+	case appspec.TypeBool:
+		if b, ok := domainBool(value); ok {
+			return b
+		}
+	}
+	return value
+}
+
+func domainInt64(value any) (int64, bool) {
+	switch v := value.(type) {
+	case int:
+		return int64(v), true
+	case int32:
+		return int64(v), true
+	case int64:
+		return v, true
+	case float32:
+		f := float64(v)
+		if math.Trunc(f) == f {
+			return int64(f), true
+		}
+	case float64:
+		if math.Trunc(v) == v {
+			return int64(v), true
+		}
+	case string:
+		if n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64); err == nil {
+			return n, true
+		}
+	}
+	return 0, false
+}
+
+func domainFloat64(value any) (float64, bool) {
+	switch v := value.(type) {
+	case float64:
+		return v, true
+	case float32:
+		return float64(v), true
+	case int:
+		return float64(v), true
+	case int32:
+		return float64(v), true
+	case int64:
+		return float64(v), true
+	case string:
+		if n, err := strconv.ParseFloat(strings.TrimSpace(v), 64); err == nil {
+			return n, true
+		}
+	}
+	return 0, false
+}
+
+func domainBool(value any) (bool, bool) {
+	switch v := value.(type) {
+	case bool:
+		return v, true
+	case string:
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "true", "1", "yes":
+			return true, true
+		case "false", "0", "no":
+			return false, true
+		}
+	case int:
+		if v == 1 || v == 0 {
+			return v == 1, true
+		}
+	case int64:
+		if v == 1 || v == 0 {
+			return v == 1, true
+		}
+	case float64:
+		if v == 1 || v == 0 {
+			return v == 1, true
+		}
+	}
+	return false, false
 }

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAuth } from '@/lib/auth-context'
+import { recordLabel } from '@/lib/labels'
 
 export type { PlacementSelection } from '@/lib/placement-store'
 import {
@@ -147,6 +148,14 @@ export function PlacementProvider({ children }: { children: ReactNode }) {
     void load()
   }, [load])
 
+  useEffect(() => {
+    const onAppUpdated = () => {
+      void load()
+    }
+    window.addEventListener('kaizengo:app-updated', onAppUpdated)
+    return () => window.removeEventListener('kaizengo:app-updated', onAppUpdated)
+  }, [load])
+
   const setSelection = useCallback((sel: PlacementSelection) => {
     // Cascade: drop site/project that don't belong to the chosen company/project.
     let { companyId, siteId, projectId } = sel
@@ -161,8 +170,10 @@ export function PlacementProvider({ children }: { children: ReactNode }) {
   }, [projects, sites])
 
   const value = useMemo<PlacementContextValue>(() => {
-    const byId = <T extends { id: string; name: string }>(list: T[]) => (id: string) =>
-      list.find((x) => x.id === id)?.name ?? ''
+    const byId = <T extends { id: string }>(list: T[]) => (id: string) => {
+      const item = list.find((x) => x.id === id)
+      return item ? recordLabel(item as unknown as Record<string, unknown>) : ''
+    }
     return {
       ready,
       companies,

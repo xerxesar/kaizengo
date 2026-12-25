@@ -21,6 +21,7 @@ import (
 	"kaizengo/internal/platform/postgres"
 	"kaizengo/internal/platform/workflow"
 	"kaizengo/internal/plugin"
+	"kaizengo/internal/runtime/ai"
 	"kaizengo/internal/runtime/engine"
 	app "kaizengo/internal/runtime/install"
 	"kaizengo/internal/runtime/shell"
@@ -127,6 +128,7 @@ func buildPlatform(ctx context.Context, dsn string) (*dbmanager.Platform, error)
 	shell.RegisterPlatformGraphQL(host)
 	engine.RegisterPlatformAPI(host, doms)
 	shell.Register(host)
+	ai.MountHTTP(host)
 	if err := shell.MountHTTP(host); err != nil {
 		_ = module.Shutdown(ctx, host)
 		return nil, err

@@ -8,7 +8,8 @@ import {
   type ReactNode,
 } from 'react'
 import type { ModelLayoutNode } from '@/lib/model-client'
-import { PanelRightClose, PanelRightOpen } from 'lucide-react'
+import { History, Waypoints } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import { Button } from '@/components/ui/button'
 import { getI18n } from '@/lib/i18n-context'
 import { translateOr } from '@/lib/labels'
@@ -159,39 +160,73 @@ export function RelationsPageHeaderAction({
   slotId,
   label,
   labelKey,
+  actionIdPrefix = 'relations',
+  tone = 'blue',
+  expandKey = 'k.relations.expand',
+  expandFallback = 'Show related panel',
+  collapseKey = 'k.relations.collapse',
+  collapseFallback = 'Hide related panel',
 }: {
   slotId: string
   label?: string | null
   labelKey?: string | null
+  actionIdPrefix?: string
+  tone?: 'blue' | 'yellow'
+  expandKey?: string
+  expandFallback?: string
+  collapseKey?: string
+  collapseFallback?: string
 }) {
   const chrome = usePageChromeOptional()
   const i18n = getI18n()
-  const title = translateOr(i18n.t, [labelKey ?? ''], label?.trim() || 'Related')
+  const reduceMotion = useReducedMotion()
+  const title = translateOr(
+    i18n.t,
+    [labelKey ?? ''],
+    label?.trim() || (tone === 'yellow' ? 'History' : 'Related'),
+  )
   const collapsed = chrome ? chrome.isSlotCollapsed(slotId) : false
   const toggleLabel = collapsed
-    ? translateOr(i18n.t, ['k.relations.expand'], 'Show related panel')
-    : translateOr(i18n.t, ['k.relations.collapse'], 'Hide related panel')
+    ? translateOr(i18n.t, [expandKey], expandFallback)
+    : translateOr(i18n.t, [collapseKey], collapseFallback)
+  const color = tone === 'yellow' ? 'var(--kg-warning)' : 'var(--kg-info)'
+  const iconColor = collapsed ? 'var(--kg-text-muted)' : color
 
   const node = chrome ? (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       size="sm"
-      className="gap-1.5"
+      className={`h-8 w-8 shrink-0 border-2 p-0 shadow-none transition-colors ${
+        collapsed
+          ? 'border-[var(--kg-border)] bg-[var(--kg-surface-muted)]'
+          : 'border-[var(--kg-border-strong)] bg-[var(--kg-surface)]'
+      }`}
+      style={{ color: iconColor }}
+      data-tone={tone}
+      data-active={!collapsed}
       aria-expanded={!collapsed}
       aria-label={toggleLabel}
+      title={toggleLabel}
       onClick={() => chrome.setSlotCollapsed(slotId, !collapsed)}
     >
-      {collapsed ? (
-        <PanelRightOpen className="h-4 w-4 shrink-0" aria-hidden />
-      ) : (
-        <PanelRightClose className="h-4 w-4 shrink-0" aria-hidden />
-      )}
-      <span className="max-w-[12rem] truncate">{title}</span>
+      <motion.span
+        key={collapsed ? 'closed' : 'open'}
+        className="inline-flex shrink-0"
+        initial={reduceMotion ? false : { opacity: 0, scale: 0.82 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
+      >
+        {tone === 'yellow' ? (
+          <History className="h-4 w-4 shrink-0" aria-hidden />
+        ) : (
+          <Waypoints className="h-4 w-4 shrink-0" aria-hidden />
+        )}
+      </motion.span>
     </Button>
   ) : null
 
-  useRegisterPageHeaderAction(`relations:${slotId}`, node)
+  useRegisterPageHeaderAction(`${actionIdPrefix}:${slotId}`, node)
   return null
 }
 

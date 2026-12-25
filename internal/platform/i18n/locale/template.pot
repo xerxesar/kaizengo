@@ -7,6 +7,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: app.yaml
+msgid "nav.ai"
+msgstr ""
+
+#: app.yaml
 msgid "nav.appman"
 msgstr ""
 
@@ -36,6 +40,10 @@ msgstr ""
 
 #: app.yaml
 msgid "nav.inventory"
+msgstr ""
+
+#: app.yaml
+msgid "nav.maps"
 msgstr ""
 
 #: app.yaml

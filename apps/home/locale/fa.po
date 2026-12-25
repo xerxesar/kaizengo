@@ -148,13 +148,16 @@ msgid "shell.palette.open"
 msgstr "پالت فرمان"
 
 msgid "shell.palette.placeholder"
-msgstr "جستجوی برنامه‌ها، کوئری‌ها، فرمان‌ها… یا یک خط فرمان بنویسید"
+msgstr "جستجوی برنامه‌ها، منوهای برنامه، کوئری‌ها، فرمان‌ها… یا یک خط فرمان بنویسید"
 
 msgid "shell.palette.empty"
 msgstr "موردی یافت نشد. برای اجرا در ترمینال Enter را بزنید."
 
 msgid "shell.palette.group_apps"
 msgstr "برنامه‌ها"
+
+msgid "shell.palette.group_menus"
+msgstr "منوهای برنامه"
 
 msgid "shell.palette.group_queries"
 msgstr "کوئری‌ها"
@@ -351,6 +354,87 @@ msgstr "بستن پنل مرتبط"
 msgid "k.relations.expand"
 msgstr "باز کردن پنل مرتبط"
 
+msgid "k.history.title"
+msgstr "تاریخچه"
+
+msgid "k.history.empty"
+msgstr "هنوز تاریخچه‌ای نیست"
+
+msgid "k.history.save_first"
+msgstr "برای دیدن تاریخچه، رکورد را ذخیره کنید"
+
+msgid "k.history.empty_hint"
+msgstr "با ویرایش رکورد، تغییرات اینجا نمایش داده می‌شوند."
+
+msgid "k.history.save_first_hint"
+msgstr "تاریخچه پس از اولین ذخیره نمایش داده می‌شود."
+
+msgid "k.history.loading"
+msgstr "در حال بارگذاری تاریخچه"
+
+msgid "k.history.error"
+msgstr "بارگذاری تاریخچه ناموفق بود"
+
+msgid "k.history.retry"
+msgstr "تلاش دوباره"
+
+msgid "k.history.refresh"
+msgstr "بازخوانی تاریخچه"
+
+msgid "k.history.show"
+msgstr "نمایش پنل تاریخچه"
+
+msgid "k.history.hide"
+msgstr "بستن پنل تاریخچه"
+
+msgid "k.history.action.create"
+msgstr "ایجاد شد"
+
+msgid "k.history.action.update"
+msgstr "ویرایش شد"
+
+msgid "k.history.action.delete"
+msgstr "حذف شد"
+
+msgid "k.history.action.related_create"
+msgstr "افزوده شد"
+
+msgid "k.history.action.related_update"
+msgstr "ویرایش شد"
+
+msgid "k.history.action.related_delete"
+msgstr "حذف شد"
+
+msgid "k.history.actor_system"
+msgstr "سیستم"
+
+msgid "k.history.reason_add"
+msgstr "افزودن دلیل"
+
+msgid "k.history.reason_edit"
+msgstr "ویرایش دلیل"
+
+msgid "k.history.reason_placeholder"
+msgstr "اختیاری: چرا این تغییر انجام شد؟"
+
+msgid "k.history.reason_save"
+msgstr "ذخیره"
+
+msgid "k.history.reason_cancel"
+msgstr "انصراف"
+
+msgid "k.history.reason_saved"
+msgstr "دلیل ذخیره شد"
+
+msgid "k.history.empty_value"
+msgstr "(خالی)"
+
+msgid "k.history.yes"
+msgstr "بله"
+
+msgid "k.history.no"
+msgstr "خیر"
+
 msgid "k.lines.add"
 msgstr "افزودن ردیف"
 
@@ -449,3 +533,705 @@ msgstr "خانه"
 
 msgid "keymap.shell.form"
 msgstr "ذخیره فرم"
+
+msgid "k.lines.pending_hint"
+msgstr "ردیف‌ها همراه با رکورد ذخیره می‌شوند."
+
+msgid "k.lines.select_placeholder"
+msgstr "انتخاب…"
+
+msgid "k.table.settings"
+msgstr "ستون‌ها و نمایش"
+
+msgid "k.table.columns"
+msgstr "ستون‌ها"
+
+msgid "k.table.density"
+msgstr "تراکم"
+
+msgid "k.table.density.compact"
+msgstr "فشرده"
+
+msgid "k.table.density.default"
+msgstr "پیش‌فرض"
+
+msgid "k.table.density.comfortable"
+msgstr "راحت"
+
+msgid "k.table.reset"
+msgstr "بازنشانی نمایش"
+
+msgid "k.table.export"
+msgstr "خروجی ردیف‌های قابل مشاهده"
+
+msgid "k.table.export_csv"
+msgstr "خروجی CSV"
+
+msgid "k.table.export_json"
+msgstr "خروجی JSON"
+
+msgid "k.table.select_row"
+msgstr "انتخاب ردیف"
+
+msgid "k.table.select_all"
+msgstr "انتخاب همه ردیف‌های این صفحه"
+
+msgid "k.table.selected_count"
+msgstr "{count} انتخاب‌شده"
+
+msgid "k.table.clear_selection"
+msgstr "پاک کردن انتخاب"
+
+msgid "k.table.delete_selected"
+msgstr "حذف انتخاب‌شده‌ها"
+
+msgid "k.table.confirm_bulk_delete_title"
+msgstr "رکوردهای انتخاب‌شده حذف شوند؟"
+
+msgid "k.table.confirm_bulk_delete"
+msgstr "آیا {count} رکورد حذف شود؟ این عمل قابل بازگشت نیست."
+
+msgid "k.table.actions"
+msgstr "عملیات"
+
+msgid "k.table.resize_column"
+msgstr "تغییر عرض ستون"
+
+msgid "k.table.empty"
+msgstr "رکوردی یافت نشد"
+
+msgid "k.table.empty_hint"
+msgstr "جستجوی دیگری انجام دهید یا فیلترها را پاک کنید."
+
+msgid "k.table.empty_plain"
+msgstr "هنوز چیزی اینجا نیست."
+
+msgid "k.table.loading"
+msgstr "در حال بارگذاری رکوردها…"
+
+msgid "k.table.yes"
+msgstr "بله"
+
+msgid "k.table.no"
+msgstr "خیر"
+
+msgid "k.table.grid"
+msgstr "جدول رکوردها"
+
+msgid "k.form.unsaved"
+msgstr "تغییرات ذخیره‌نشده"
+
+msgid "k.form.discard"
+msgstr "لغو تغییرات"
+
+msgid "k.form.unsaved_title"
+msgstr "تغییرات ذخیره‌نشده"
+
+msgid "k.form.unsaved_message"
+msgstr "تغییرات ذخیره‌نشده دور ریخته شود؟"
+
+msgid "k.form.fix_errors_title"
+msgstr "لطفاً فیلدهای مشخص‌شده را اصلاح کنید."
+
+msgid "k.form.no_changes"
+msgstr "تغییری برای ذخیره وجود ندارد"
+
+msgid "k.form.prev_record"
+msgstr "رکورد قبلی"
+
+msgid "k.form.next_record"
+msgstr "رکورد بعدی"
+
+msgid "k.form.tab_errors"
+msgstr "دارای خطا"
+
+msgid "k.validate.required"
+msgstr "{label} الزامی است."
+
+msgid "k.validate.min_length"
+msgstr "{label} باید حداقل {min} کاراکتر باشد."
+
+msgid "k.validate.max_length"
+msgstr "{label} باید حداکثر {max} کاراکتر باشد."
+
+msgid "k.validate.pattern"
+msgstr "قالب {label} نامعتبر است."
+
+msgid "k.validate.number"
+msgstr "{label} باید عدد باشد."
+
+msgid "k.validate.integer"
+msgstr "{label} باید عدد صحیح باشد."
+
+msgid "k.validate.min"
+msgstr "{label} باید حداقل {min} باشد."
+
+msgid "k.validate.max"
+msgstr "{label} باید حداکثر {max} باشد."
+
+msgid "k.filter.title"
+msgstr "معیارهای سفارشی"
+
+msgid "k.filter.preview"
+msgstr "کوئری تولیدشده"
+
+msgid "k.filter.no_conditions"
+msgstr "هنوز شرطی نیست"
+
+msgid "k.filter.field"
+msgstr "فیلد"
+
+msgid "k.filter.operator"
+msgstr "عملگر"
+
+msgid "k.filter.value"
+msgstr "مقدار"
+
+msgid "k.filter.junction"
+msgstr "ترکیب"
+
+msgid "k.filter.add_condition"
+msgstr "شرط"
+
+msgid "k.filter.add_group"
+msgstr "گروه"
+
+msgid "k.filter.remove_group"
+msgstr "حذف گروه"
+
+msgid "k.filter.remove_condition"
+msgstr "حذف شرط"
+
+msgid "k.filter.save"
+msgstr "ذخیره معیار…"
+
+msgid "k.filter.clear_all"
+msgstr "پاک کردن همه"
+
+msgid "k.filter.apply"
+msgstr "اعمال فیلترها"
+
+msgid "k.filter.unknown_field"
+msgstr "فیلد ناشناخته"
+
+msgid "k.filter.op.eq"
+msgstr "مساوی"
+
+msgid "k.filter.op.neq"
+msgstr "نامساوی"
+
+msgid "k.filter.op.gt"
+msgstr "بزرگ‌تر از"
+
+msgid "k.filter.op.lt"
+msgstr "کوچک‌تر از"
+
+msgid "k.filter.op.gte"
+msgstr "حداقل"
+
+msgid "k.filter.op.lte"
+msgstr "حداکثر"
+
+msgid "k.filter.op.contains"
+msgstr "شامل"
+
+msgid "k.filter.op.in"
+msgstr "یکی از"
+
+msgid "k.filter.op.not_in"
+msgstr "هیچ‌یک از"
+
+msgid "k.filter.op.is_set"
+msgstr "مقدار دارد"
+
+msgid "k.filter.op.is_not_set"
+msgstr "مقدار ندارد"
+
+msgid "k.relation.open"
+msgstr "باز کردن رکورد"
+
+msgid "k.relation.selected"
+msgstr "{count} انتخاب‌شده"
+
+msgid "k.relation.remove"
+msgstr "حذف {name}"
+
+msgid "k.relation.create"
+msgstr "ایجاد «{term}»"
+
+msgid "k.relation.creating"
+msgstr "در حال ایجاد…"
+
+msgid "keymap.shell.form_discard"
+msgstr "لغو تغییرات"
+
+msgid "keymap.shell.record_prev"
+msgstr "رکورد قبلی"
+
+msgid "keymap.shell.record_next"
+msgstr "رکورد بعدی"
+
+msgid "k.table.empty_value"
+msgstr "(خالی)"
+
+msgid "k.search.placeholder"
+msgstr "جستجو…"
+
+msgid "k.search.aria_search"
+msgstr "جستجو"
+
+msgid "k.search.filter"
+msgstr "فیلتر"
+
+msgid "k.search.filters"
+msgstr "فیلترها"
+
+msgid "k.search.custom_criteria"
+msgstr "معیارهای سفارشی…"
+
+msgid "k.search.clear_filters"
+msgstr "پاک کردن فیلترها"
+
+msgid "k.search.group"
+msgstr "گروه‌بندی"
+
+msgid "k.search.group_by_nested"
+msgstr "گروه‌بندی بر اساس (ترتیب تودرتو)"
+
+msgid "k.search.saved"
+msgstr "ذخیره‌شده‌ها"
+
+msgid "k.search.templates"
+msgstr "قالب‌های فیلتر"
+
+msgid "k.search.shared"
+msgstr "اشتراکی"
+
+msgid "k.search.default"
+msgstr "پیش‌فرض"
+
+msgid "k.search.predefined"
+msgstr "منوی فیلتر"
+
+msgid "k.search.private"
+msgstr "خصوصی"
+
+msgid "k.search.edit"
+msgstr "ویرایش"
+
+msgid "k.search.delete"
+msgstr "حذف"
+
+msgid "k.search.no_saved"
+msgstr "معیار ذخیره‌شده‌ای نیست"
+
+msgid "k.search.save_current"
+msgstr "ذخیره معیار فعلی…"
+
+msgid "k.search.clear"
+msgstr "پاک کردن"
+
+msgid "k.search.label_search"
+msgstr "جستجو"
+
+msgid "k.search.label_filter"
+msgstr "فیلتر"
+
+msgid "k.search.label_group"
+msgstr "گروه"
+
+msgid "k.search.in"
+msgstr "در"
+
+msgid "k.search.all_fields"
+msgstr "همه فیلدها"
+
+msgid "k.search.remove"
+msgstr "حذف"
+
+msgid "k.search.remove_group"
+msgstr "حذف گروه {label}"
+
+msgid "shell.ai.open"
+msgstr "دستیار هوش مصنوعی"
+
+msgid "shell.ai.title"
+msgstr "دستیار هوش مصنوعی"
+
+msgid "shell.ai.name"
+msgstr "دستیار KaizenGo"
+
+msgid "shell.ai.context"
+msgstr "زمینه"
+
+msgid "shell.ai.record"
+msgstr "رکورد"
+
+msgid "shell.ai.back"
+msgstr "بازگشت به صفحه"
+
+msgid "shell.ai.loading"
+msgstr "بارگذاری دستیار هوش مصنوعی"
+
+msgid "shell.ai.not_configured"
+msgstr "دستیار هوش مصنوعی پیکربندی نشده است."
+
+msgid "shell.ai.welcome_title"
+msgstr "چطور می‌توانم کمک کنم؟"
+
+msgid "shell.ai.welcome_desc"
+msgstr "می‌توانم از طریق CLI پلتفرم داده‌های KaizenGo را بررسی و مدیریت کنم. زمینه فعلی: %s."
+
+msgid "shell.ai.suggestion_page"
+msgstr "در این صفحه چه چیزی هست؟"
+
+msgid "shell.ai.suggestion_ops"
+msgstr "برنامه‌ها و عملیات موجود را فهرست کن"
+
+msgid "shell.ai.suggestion_help"
+msgstr "نشان بده چه کارهایی می‌توانی انجام دهی"
+
+msgid "shell.ai.placeholder"
+msgstr "درباره داده‌ها بپرس، تصویر پیوست کن یا یک فرمان پلتفرم اجرا کن…"
+
+msgid "shell.ai.send"
+msgstr "ارسال"
+
+msgid "shell.ai.stop"
+msgstr "توقف"
+
+msgid "shell.ai.copy"
+msgstr "کپی پاسخ"
+
+msgid "shell.ai.error"
+msgstr "درخواست دستیار ناموفق بود."
+
+msgid "shell.ai.tool_cli"
+msgstr "CLI پلتفرم"
+
+msgid "shell.ai.tool_running"
+msgstr "در حال اجرا…"
+
+msgid "shell.ai.open_settings"
+msgstr "باز کردن تنظیمات هوش مصنوعی"
+
+msgid "shell.ai.provider_custom"
+msgstr "سازگار با OpenAI"
+
+msgid "shell.ai.full_page"
+msgstr "باز کردن در صفحه کامل"
+
+msgid "shell.ai.dock"
+msgstr "چسباندن به پنل"
+
+msgid "shell.ai.close"
+msgstr "بستن دستیار هوش مصنوعی"
+
+msgid "shell.ai.resize"
+msgstr "تغییر اندازه دستیار هوش مصنوعی"
+
+msgid "shell.ai.position"
+msgstr "موقعیت پنل دستیار"
+
+msgid "shell.ai.dock_bottom"
+msgstr "چسبیدن به پایین"
+
+msgid "shell.ai.dock_left"
+msgstr "چسبیدن به سمت چپ"
+
+msgid "shell.ai.dock_right"
+msgstr "چسبیدن به سمت راست"
+
+msgid "shell.ai.new_chat"
+msgstr "گفتگوی جدید"
+
+msgid "shell.ai.sessions"
+msgstr "گفتگوها"
+
+msgid "shell.ai.sessions_title"
+msgstr "گفتگوهای ذخیره‌شده"
+
+msgid "shell.ai.close_sessions"
+msgstr "بستن گفتگوها"
+
+msgid "shell.ai.loading_sessions"
+msgstr "بارگذاری گفتگوها"
+
+msgid "shell.ai.no_sessions"
+msgstr "هنوز گفتگویی ذخیره نشده است"
+
+msgid "shell.ai.untitled"
+msgstr "بدون عنوان"
+
+msgid "shell.ai.messages"
+msgstr "پیام"
+
+msgid "shell.ai.delete_session"
+msgstr "حذف گفتگو"
+
+msgid "shell.ai.session_save_failed"
+msgstr "گفتگو ذخیره نشد"
+
+msgid "shell.ai.tool_no_output"
+msgstr "(بدون خروجی)"
+
+msgid "shell.ai.result_rows"
+msgstr "%s ردیف"
+
+msgid "shell.ai.result_empty"
+msgstr "نتیجه‌ای نیست"
+
+msgid "shell.ai.approval_title"
+msgstr "تأیید اجرای فرمان لازم است"
+
+msgid "shell.ai.approval_desc"
+msgstr "دستیار می‌خواهد این فرمان را اجرا کند. برای ادامه آن را تأیید یا رد کنید."
+
+msgid "shell.ai.approve"
+msgstr "تأیید"
+
+msgid "shell.ai.deny"
+msgstr "رد کردن"
+
+msgid "shell.ai.approval_needed"
+msgstr "نیاز به تأیید"
+
+msgid "shell.ai.approved"
+msgstr "تأیید شد"
+
+msgid "shell.ai.denied"
+msgstr "رد شد"
+
+msgid "shell.ai.approval_error"
+msgstr "ثبت تصمیم ناموفق بود."
+
+msgid "shell.ai.approval_review"
+msgstr "تغییر را بررسی کنید و برای اجرا به نام خود تأیید یا آن را رد کنید."
+
+msgid "shell.ai.raw_command"
+msgstr "فرمان خام"
+
+msgid "shell.ai.app_arg"
+msgstr "برنامه"
+
+msgid "shell.ai.target_arg"
+msgstr "هدف"
+
+msgid "shell.ai.argument_n"
+msgstr "آرگومان %s"
+
+msgid "shell.ai.commands_n"
+msgstr "%s فرمان"
+
+msgid "shell.ai.command_n"
+msgstr "فرمان %s"
+
+msgid "shell.ai.approval_review_batch"
+msgstr "تغییرات %s را بررسی کنید و برای اجرا به نام خود تأیید یا همه را رد کنید."
+
+msgid "shell.ai.batch_changes"
+msgstr "ذخیره اتمی · %s تغییر"
+
+msgid "shell.ai.attach_image"
+msgstr "پیوست تصویر"
+
+msgid "shell.ai.remove_attachment"
+msgstr "حذف تصویر"
+
+msgid "shell.ai.image_attachment"
+msgstr "تصویر پیوست"
+
+msgid "shell.ai.image_too_large"
+msgstr "تصویر خیلی بزرگ است. حداکثر اندازه ۵ مگابایت است."
+
+msgid "shell.ai.unsupported_image"
+msgstr "فقط تصاویر PNG، JPEG، WebP و GIF پشتیبانی می‌شوند."
+
+msgid "shell.ai.image_read_failed"
+msgstr "خواندن تصویر ممکن نشد."
+
+msgid "k.map.layers"
+msgstr "لایه‌ها"
+
+msgid "k.map.loading"
+msgstr "در حال بارگذاری…"
+
+msgid "k.map.error"
+msgstr "بارگذاری لایه ناموفق بود"
+
+msgid "k.map.zoom_in"
+msgstr "بزرگ‌نمایی"
+
+msgid "k.map.zoom_out"
+msgstr "کوچک‌نمایی"
+
+msgid "k.map.no_layers"
+msgstr "لایه‌ای برای نقشه تنظیم نشده است."
+
+msgid "k.map.groups"
+msgstr "گروه‌ها"
+
+msgid "k.map.reset_view"
+msgstr "بازنشانی نما"
+
+msgid "k.map.import"
+msgstr "ورود لایه"
+
+msgid "k.map.import.title"
+msgstr "ورود لایه نقشه"
+
+msgid "k.map.import.name"
+msgstr "نام لایه"
+
+msgid "k.map.import.name_required"
+msgstr "نام لایه الزامی است."
+
+msgid "k.map.import.color"
+msgstr "رنگ"
+
+msgid "k.map.import.shape"
+msgstr "شکل"
+
+msgid "k.map.import.bounds"
+msgstr "محدوده تصویر (WGS84)"
+
+msgid "k.map.import.bounds_invalid"
+msgstr "محدوده معتبر تصویر وارد کنید (شمال > جنوب، شرق > غرب)."
+
+msgid "k.map.import.north"
+msgstr "شمال"
+
+msgid "k.map.import.south"
+msgstr "جنوب"
+
+msgid "k.map.import.east"
+msgstr "شرق"
+
+msgid "k.map.import.west"
+msgstr "غرب"
+
+msgid "k.map.import.points_found"
+msgstr "%s نقطه"
+
+msgid "k.map.import.cancel"
+msgstr "انصراف"
+
+msgid "k.map.import.save"
+msgstr "ذخیره لایه"
+
+msgid "k.map.remove_layer"
+msgstr "حذف لایه واردشده"
+
+msgid "k.map.image"
+msgstr "تصویر"
+
+msgid "k.map.reorder_layer"
+msgstr "برای جابه‌جایی بکشید"
+
+msgid "k.map.change_color"
+msgstr "تغییر رنگ"
+
+msgid "k.map.resize_legend"
+msgstr "تغییر اندازه راهنما"
+
+msgid "k.map.edit_layer"
+msgstr "ویرایش لایه واردشده"
+
+msgid "k.map.edit.title"
+msgstr "ویرایش لایه نقشه"
+
+msgid "k.map.edit.name"
+msgstr "نام لایه"
+
+msgid "k.map.edit.color"
+msgstr "رنگ"
+
+msgid "k.map.edit.shape"
+msgstr "شکل"
+
+msgid "k.map.edit.opacity"
+msgstr "شفافیت"
+
+msgid "k.map.edit.cancel"
+msgstr "انصراف"
+
+msgid "k.map.edit.save"
+msgstr "ذخیره"
+
+msgid "k.map.edit.georef.title"
+msgstr "زمین‌مرجع‌سازی"
+
+msgid "k.map.edit.georef.image"
+msgstr "تصویر مبدأ (برای تعیین پیکسل کلیک کنید)"
+
+msgid "k.map.edit.georef.map"
+msgstr "نقشه مرجع (برای تعیین مختصات کلیک کنید)"
+
+msgid "k.map.edit.georef.hint"
+msgstr "یک نقطه کنترل را انتخاب کنید، سپس برای پیکسل روی تصویر مبدأ و برای مختصات روی نقشه مرجع کلیک کنید. Ctrl+کلیک نقطه انتخاب‌شده را جابه‌جا می‌کند؛ مقادیر را می‌توانید مستقیم در جدول ویرایش کنید. سه نقطه یا بیشتر محدوده افاین را محاسبه می‌کند."
+
+msgid "k.map.edit.georef.add"
+msgstr "افزودن نقطه کنترل"
+
+msgid "k.map.edit.georef.apply"
+msgstr "اعمال محدوده محاسبه‌شده"
+
+msgid "k.map.edit.georef.computed"
+msgstr "محدوده محاسبه‌شده"
+
+msgid "k.map.edit.georef.insufficient"
+msgstr "حداقل ۳ نقطه کنترل معتبر اضافه کنید."
+
+msgid "k.map.edit.georef.point"
+msgstr "نقطه کنترل"
+
+msgid "k.map.edit.georef.pixel"
+msgstr "پیکسل تصویر"
+
+msgid "k.map.edit.georef.lat"
+msgstr "عرض جغرافیایی"
+
+msgid "k.map.edit.georef.lng"
+msgstr "طول جغرافیایی"
+
+msgid "k.map.edit.georef.remove"
+msgstr "حذف نقطه کنترل"
+
+msgid "k.map.edit.georef.empty"
+msgstr "هنوز نقطه کنترلی وجود ندارد."
+
+msgid "k.map.change_shape"
+msgstr "شکل"
+
+msgid "k.map.change_color_shape"
+msgstr "تغییر رنگ و شکل"
+
+msgid "k.map.reset_legend"
+msgstr "بازنشانی رنگ‌ها، شکل‌ها و ترتیب راهنما"
+
+msgid "k.map.delete_all"
+msgstr "حذف همه لایه‌های سفارشی"
+
+msgid "k.map.delete_all.title"
+msgstr "همه لایه‌های سفارشی حذف شوند؟"
+
+msgid "k.map.delete_all.message"
+msgstr "همه لایه‌های واردشده برای این نقشه حذف خواهند شد."
+
+msgid "k.map.delete_all.confirm"
+msgstr "حذف همه"
+
+msgid "k.map.edit.zoom_in"
+msgstr "بزرگ‌نمایی"
+
+msgid "k.map.edit.zoom_out"
+msgstr "کوچک‌نمایی"
+
+msgid "k.map.edit.zoom_fit"
+msgstr "تناسب تصویر"
+
+msgid "k.map.edit.georef.zoom_hint"
+msgstr "چرخ ماوس برای بزرگ‌نمایی · کشیدن برای جابه‌جایی · کلیک برای قرار دادن نقطه فعال · Ctrl+کلیک برای جابه‌جایی نقطه انتخاب‌شده"
+
+msgid "k.map.point_scale"
+msgstr "مقیاس نقاط"

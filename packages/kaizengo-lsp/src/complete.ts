@@ -238,9 +238,9 @@ function completeYaml(input: CompleteInput, index: ModelIndex, appName: string, 
   return [];
 }
 
-const VIEW_KINDS = ["collection", "table", "kanban", "chart", "form"];
+const VIEW_KINDS = ["collection", "table", "kanban", "chart", "form", "relations", "map"];
 const VIEW_WIDGETS = ["input", "textarea", "checkbox", "select", "relation"];
-const VIEW_MODES = ["table", "kanban", "chart", "pivot"];
+const VIEW_MODES = ["table", "kanban", "chart", "pivot", "map"];
 const VIEW_ALIGNS = ["left", "center", "right"];
 const VIEW_DIRS = ["column", "row"];
 
@@ -281,9 +281,17 @@ function completeView(
   }
   if (/\.widget$/.test(path)) return vocab(VIEW_WIDGETS, replace, "widget");
   if (/\.align$/.test(path)) return vocab(VIEW_ALIGNS, replace, "align");
-  if (path.endsWith(".direction") || /^views\[\d+\]\.layout$/.test(path)) return vocab(VIEW_DIRS, replace, "direction");
+  if (
+    path.endsWith(".direction") ||
+    /^views\[\d+\]\.layout$/.test(path) ||
+    /^views\[\d+\](?:\.components\[\d+\])?\.view$/.test(path)
+  ) {
+    return vocab(VIEW_DIRS, replace, "direction");
+  }
   if (path.endsWith(".resizable")) return vocab(["true", "false"], replace, "resizable");
-  const component = path.match(/^(views\[\d+\])\.layout(\.items\[\d+\])*\.component$/);
+  const component = path.match(
+    /^(views\[\d+\])(?:\.components\[\d+\])?\.(?:layout|view)(?:\..*)?\.component$/,
+  );
   if (component) {
     const ids = symbols
       .filter((s) => s.path.startsWith(`${component[1]}.components[`) && s.path.endsWith(".id"))

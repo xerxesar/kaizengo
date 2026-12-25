@@ -1,6 +1,30 @@
 # KaizenGo VS Code extension
 
+VS Code/Cursor client for the shared KaizenGo language server in [`packages/kaizengo-lsp`](../kaizengo-lsp/README.md), plus the VS Code-only **Vis** spec view. Zed uses the same server through [`packages/zed-kaizengo`](../zed-kaizengo/README.md).
+
 Developer tooling for KaizenGo apps: a visual spec view, navigation in specs, and completion for models, fields, queries, and commands.
+
+## Install
+
+Build a `.vsix` and install it into Cursor or VS Code:
+
+```bash
+make vscode-ext-vsix
+
+cursor --install-extension packages/vscode-kaizengo/kaizengo-0.4.0.vsix
+# or: code --install-extension packages/vscode-kaizengo/kaizengo-0.4.0.vsix
+```
+
+Reload the window after install. No separate LSP install is needed: the `.vsix` bundles both the extension and the language server (`out/server.js`).
+
+From the Command Palette you can also use **Extensions: Install from VSIX…** and pick `packages/vscode-kaizengo/kaizengo-0.4.0.vsix`.
+
+To remove the extension:
+
+```bash
+cursor --uninstall-extension kaizengo.kaizengo
+# or: code --uninstall-extension kaizengo.kaizengo
+```
 
 ## What it does
 
@@ -72,26 +96,18 @@ That opens an Extension Development Host with this repository as the workspace. 
 
 ## Package and install
 
-Build a `.vsix` and install it into Cursor or VS Code:
-
-```bash
-make vscode-ext-vsix
-
-cursor --install-extension packages/vscode-kaizengo/kaizengo-0.3.0.vsix
-# or: code --install-extension packages/vscode-kaizengo/kaizengo-0.3.0.vsix
-```
-
-Reload the window after install. To remove: `cursor --uninstall-extension kaizengo.kaizengo`.
-
-From the Command Palette you can also use **Extensions: Install from VSIX…** and pick the file.
+The user-facing install steps are in [Install](#install) above. `make vscode-ext-vsix` builds the `.vsix` (`make vscode-ext` compiles the extension and server first).
 
 For a one-off debug session without installing, use **Run KaizenGo Extension** (F5).
 
 ## Develop
 
 ```bash
+make lsp
 cd packages/vscode-kaizengo
 npm install
 npm test
 npm run compile
 ```
+
+`npm run compile` bundles both the extension (`out/extension.js`) and the language server (`out/server.js`).

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import * as vscode from "vscode";
-import { offsetToPosition } from "./offsets";
-import { parseSpec } from "./view-model";
+import { offsetToPosition } from "../../kaizengo-lsp/src/offsets";
+import { parseSpec } from "../../kaizengo-lsp/src/view-model";
 
 export function isAppYaml(doc: vscode.TextDocument): boolean {
   return doc.uri.scheme === "file" && doc.uri.path.endsWith("/app.yaml");
@@ -97,22 +97,6 @@ export class ViewEditor {
     edit.replace(doc.uri, range, text);
     await vscode.workspace.applyEdit(edit);
   }
-}
-
-export function specDiagnostics(doc: vscode.TextDocument): vscode.Diagnostic[] {
-  const text = doc.getText();
-  const spec = parseSpec(text);
-  return spec.issues.map((issue) => {
-    const start = offsetToPosition(text, issue.range.start);
-    const end = offsetToPosition(text, issue.range.end);
-    const diagnostic = new vscode.Diagnostic(
-      new vscode.Range(new vscode.Position(start.line, start.character), new vscode.Position(end.line, end.character)),
-      issue.message,
-      issue.severity === "error" ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning,
-    );
-    diagnostic.source = "kaizengo";
-    return diagnostic;
-  });
 }
 
 function html(nonce: string): string {

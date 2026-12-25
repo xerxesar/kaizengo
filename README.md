@@ -27,7 +27,7 @@ KaizenGo is a platform for building integrated operational software: a single ho
 | Frontend shell | React SPA in `internal/spa` (`@/k`, `@/lib`, `@/components/ui`) |
 | Localization | gettext `.po` catalogs, GraphQL `i18n`, RTL (`fa`) |
 | API | Composable GraphQL field registry (auth-protected) |
-| Tooling | `kaizengo` CLI for scaffolding new apps; VS Code extension for `app.yaml` navigation |
+| Tooling | `kaizengo` CLI for scaffolding new apps; language server for `app.yaml` navigation in VS Code/Cursor and Zed |
 
 Built-in apps include **Identity**, **Clock**, **Counter**, **Settings**, **Status**, **Oracle**, and a **Notes** example, plus a backend **Permissions** service. Industry products (e.g. KMiner for mining operations) can be built on the same foundation.
 
@@ -79,6 +79,14 @@ make generate && make dev   # views under apps/myapp/views/ hot-reload in the sh
 ```
 
 Details: [CLI](docs/cli.md) · [Apps system](docs/apps.md) · [React SPA](docs/internals/react-spa.md)
+
+## Editor tooling
+
+The KaizenGo language server adds spec navigation, hover, completion, and diagnostics in any LSP client:
+
+- **Language server**: [`packages/kaizengo-lsp`](packages/kaizengo-lsp/README.md) — build with `make lsp`
+- **Zed**: [`packages/zed-kaizengo`](packages/zed-kaizengo/README.md) — install as a dev extension after `make lsp`
+- **VS Code / Cursor**: [`packages/vscode-kaizengo`](packages/vscode-kaizengo/README.md) — `make vscode-ext-vsix`, then install the `.vsix`
 
 ## Project layout
 

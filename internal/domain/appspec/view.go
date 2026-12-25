@@ -14,23 +14,34 @@ var viewNameRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
 // ViewColumnSpec is one list column or one field inside a form group.
 // Order is ascending sequence within the collection or group.
 type ViewColumnSpec struct {
-	Field  string `yaml:"field"`
-	Width  string `yaml:"width,omitempty"`
-	Align  string `yaml:"align,omitempty"`
-	Widget string `yaml:"widget,omitempty"`
-	Span   LayoutTrack `yaml:"span,omitempty"`
-	Order  int    `yaml:"order,omitempty"`
-	Hidden bool   `yaml:"hidden,omitempty"`
+	Field              string      `yaml:"field"`
+	Width              string      `yaml:"width,omitempty"`
+	Align              string      `yaml:"align,omitempty"`
+	Widget             string      `yaml:"widget,omitempty"`
+	Autocomplete       bool        `yaml:"autocomplete,omitempty"`
+	CandidateMode      string      `yaml:"candidateMode,omitempty"`      // shadow | list (when autocomplete)
+	AutoCompleteFields []string    `yaml:"autoCompleteFields,omitempty"` // fields used for search / shadow completion
+	Span               LayoutTrack `yaml:"span,omitempty"`
+	Order              int         `yaml:"order,omitempty"`
+	Hidden             bool        `yaml:"hidden,omitempty"`
+	VisibleWhen        string      `yaml:"visibleWhen,omitempty"`
 }
 
 // ViewGroupSpec is a form section.
 type ViewGroupSpec struct {
-	Label    string           `yaml:"label,omitempty"`
-	LabelKey string           `yaml:"labelKey,omitempty"`
-	Columns  int            `yaml:"columns,omitempty"`
-	Order    int            `yaml:"order,omitempty"`
-	Fields   []ViewFormItem `yaml:"fields,omitempty"`
-	Col      []ViewFormItem `yaml:"col,omitempty"`
+	Label     string         `yaml:"label,omitempty"`
+	LabelKey  string         `yaml:"labelKey,omitempty"`
+	Columns   int            `yaml:"columns,omitempty"`
+	Order     int            `yaml:"order,omitempty"`
+	FullWidth bool           `yaml:"fullWidth,omitempty"`
+	Width     string         `yaml:"width,omitempty"` // compact (default) | full
+	Fields    []ViewFormItem `yaml:"fields,omitempty"`
+	Col       []ViewFormItem `yaml:"col,omitempty"`
+}
+
+// IsFullWidth reports whether the section opts out of the compact default width.
+func (g ViewGroupSpec) IsFullWidth() bool {
+	return g.FullWidth || strings.EqualFold(strings.TrimSpace(g.Width), "full")
 }
 
 // LayoutItems returns col or fields for this form section.
@@ -122,6 +133,15 @@ func validateDynamicView(v ViewSpec, models map[string]ModelSpec) error {
 		}
 		return validateRelationGroups(v.Name, v.Relations)
 	}
+	if v.Kind == "map" {
+		return validateMapView(v, models)
+	}
+	if v.Kind == "history" {
+		if _, ok := models[v.Model]; !ok {
+			return fmt.Errorf("view %q references unknown model %q", v.Name, v.Model)
+		}
+		return nil
+	}
 	switch v.Kind {
 	case "collection", "table", "kanban", "chart", "form":
 	default:
@@ -150,10 +170,19 @@ func validateDynamicView(v ViewSpec, models map[string]ModelSpec) error {
 			return err
 		}
 	}
-	allowed := map[string]struct{}{"table": {}, "kanban": {}, "chart": {}, "pivot": {}, "simple": {}}
+	allowed := map[string]struct{}{"table": {}, "kanban": {}, "chart": {}, "pivot": {}, "simple": {}, "map": {}}
 	for _, mode := range v.Views {
 		if _, ok := allowed[mode]; !ok {
 			return fmt.Errorf("view %q has unsupported views entry %q", v.Name, mode)
+		}
+	}
+	if viewUsesMapMode(v) {
+		if err := validateCollectionMapView(v, models); err != nil {
+			return err
+		}
+	} else if v.Map != nil && len(v.Map.Layers) > 0 {
+		if err := validateMapSpec(v.Name, v.Map, models); err != nil {
+			return err
 		}
 	}
 	if v.DefaultView != "" {
@@ -194,8 +223,20 @@ func validateViewColumns(view string, cols []ViewColumnSpec, fields map[string]s
 		default:
 			return fmt.Errorf("view %q field %q has invalid align %q", view, c.Field, c.Align)
 		}
+		if err := validateCandidateMode(c.CandidateMode); err != nil {
+			return fmt.Errorf("view %q field %q %w", view, c.Field, err)
+		}
 	}
 	return nil
+}
+
+func validateCandidateMode(mode string) error {
+	switch strings.TrimSpace(mode) {
+	case "", "list", "shadow":
+		return nil
+	default:
+		return fmt.Errorf("has invalid candidateMode %q (use list or shadow)", mode)
+	}
 }
 
 func viewNames(views []ViewSpec) map[string]struct{} {

@@ -5,11 +5,11 @@ package settings
 import (
 	"fmt"
 
-	"kaizengo/internal/runtime/engine"
 	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/config"
-	ptime "kaizengo/internal/platform/time"
 	"kaizengo/internal/platform/i18n"
+	ptime "kaizengo/internal/platform/time"
+	"kaizengo/internal/runtime/engine"
 
 	"github.com/graphql-go/graphql"
 )
@@ -185,6 +185,8 @@ func setup(host *module.Host, _ *engine.EventsSetup) error {
 			return snap(), nil
 		},
 	})
+
+	registerAI(host)
 
 	return nil
 }

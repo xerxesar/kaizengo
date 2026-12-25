@@ -21,6 +21,7 @@ import {
   confirmDelete,
   createModelRecord,
   deleteModelRecord,
+  gqlFetch,
   t,
   updateModelRecord,
   Card,
@@ -130,6 +131,28 @@ const PROJECT_STATUS_KEYS: Record<string, string> = Object.fromEntries(
   PROJECT_STATUSES.map((x) => [x.value, x.key]),
 )
 
+const PROJECT_STATUS_COMMANDS: Record<string, string> = {
+  planned: 'identityPlanProject',
+  active: 'identityActivateProject',
+  on_hold: 'identityHoldProject',
+  done: 'identityCompleteProject',
+  cancelled: 'identityCancelProject',
+}
+
+const PROJECT_TRANSITIONS: Record<string, string[]> = {
+  planned: ['planned', 'active', 'on_hold', 'cancelled'],
+  active: ['active', 'planned', 'on_hold', 'done', 'cancelled'],
+  on_hold: ['on_hold', 'planned', 'active', 'done', 'cancelled'],
+  done: ['done', 'planned', 'active'],
+  cancelled: ['cancelled', 'planned', 'active'],
+}
+
+async function setProjectStatus(id: string, status: string) {
+  const field = PROJECT_STATUS_COMMANDS[status]
+  if (!field) throw new Error(`unknown project status ${status}`)
+  await gqlFetch(`mutation($id: ID!) { ${field}(id: $id) { id status } }`, { id })
+}
+
 function editorKindKey(kind: EditorKind): string {
   switch (kind) {
     case 'company':
@@ -159,7 +182,6 @@ const PROJECT_FIELDS: ModelField[] = [
   { key: 'name', label: 'Name', type: 'string', required: true },
   { key: 'companyId', label: 'Company', type: 'many2one', required: true },
   { key: 'code', label: 'Code', type: 'string' },
-  { key: 'status', label: 'Status', type: 'string' },
   { key: 'siteIds', label: 'Sites', type: 'many2many' },
   { key: 'color', label: 'Color', type: 'string' },
 ]
@@ -201,6 +223,14 @@ export function PlacementSection() {
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
   const [editor, setEditor] = useState<Editor | null>(null)
+  const projectStatusBase =
+    editor?.kind === 'project'
+      ? editor.id
+        ? String(projects.find((project) => project.id === editor.id)?.status ?? 'planned')
+        : 'planned'
+      : 'planned'
+  const allowedProjectStatuses =
+    PROJECT_TRANSITIONS[projectStatusBase] ?? PROJECT_TRANSITIONS.planned
 
   const companyName = (id: string | null | undefined) =>
     companies.find((c) => c.id === id)?.name ?? id ?? ''
@@ -288,18 +318,25 @@ export function PlacementSection() {
           await createModelRecord('identity', 'site', SITE_FIELDS, values, 'identityPostSite')
         }
       } else {
+        const previousStatus = editor.id
+          ? String(projects.find((project) => project.id === editor.id)?.status ?? 'planned')
+          : 'planned'
         const values = {
           name,
           companyId: editor.companyId,
           code: editor.code.trim(),
-          status: editor.status,
           siteIds: editor.siteIds,
           color: editor.color,
         }
+        let projectId = editor.id ?? ''
         if (editor.id) {
           await updateModelRecord('identity', 'project', editor.id, PROJECT_FIELDS, values, 'identityReviseProject')
         } else {
-          await createModelRecord('identity', 'project', PROJECT_FIELDS, values, 'identityPostProject')
+          const created = await createModelRecord('identity', 'project', PROJECT_FIELDS, values, 'identityPostProject')
+          projectId = created.id
+        }
+        if (projectId && editor.status !== previousStatus) {
+          await setProjectStatus(projectId, editor.status)
         }
       }
       setEditor(null)
@@ -624,7 +661,9 @@ export function PlacementSection() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {PROJECT_STATUSES.map((status) => (
+                          {PROJECT_STATUSES.filter((status) =>
+                            allowedProjectStatuses.includes(status.value),
+                          ).map((status) => (
                             <SelectItem key={status.value} value={status.value}>
                               {t(status.key)}
                             </SelectItem>

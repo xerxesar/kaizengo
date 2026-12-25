@@ -39,7 +39,7 @@ function statusBadge(current: string, className?: string) {
 /** Status of one record: a stepper on an editable form, a badge in lists and read-only forms. */
 export function KStatus(props: KStatusProps) {
   const current = text(props.value)
-  if (props.surface === 'collection' || (props.surface === 'form' && props.readOnly)) {
+  if (props.surface === 'collection') {
     return statusBadge(current, props.className)
   }
 

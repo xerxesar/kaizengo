@@ -1,0 +1,274 @@
+package ai
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"kaizengo/internal/host/auth"
+	"kaizengo/internal/runtime/shell"
+)
+
+func TestLineNeedsApproval(t *testing.T) {
+	cases := []struct {
+		line string
+		want bool
+	}{
+		{"help", false},
+		{"apps", false},
+		{"ls crm", false},
+		{"describe crm.leads", false},
+		{"query crm.leads q=acme", false},
+		{"open crm.leads id=1", false},
+		{"plugins", false},
+		{"run crm.updateLead id=1 stage=won", true},
+		{`batch '[{"field":"procure.submitRequest","args":{"title":"Pumps"}}]'`, true},
+		{"gql query { me { email } }", false},
+		{"gql { me { email } }", false},
+		{"gql mutation { crmUpdateLead(id: \"1\") { id } }", true},
+		{"app list", false},
+		{"app install mines", true},
+		{"app upgrade mines", true},
+		{"workflow runs", false},
+		{"workflow show run-1", false},
+		{"workflow dismiss run-1", true},
+		{"job runs", false},
+		{"job show run-1", false},
+		{"job run mines.sync", true},
+		{"domain list", false},
+		{"domain show crm", false},
+		{"domain show-view crm leads", false},
+		{"domain history crm", false},
+		{"domain diff crm", false},
+		{"domain export crm", false},
+		{"domain apply crm <<EOF", true},
+		{"domain set-view crm x", true},
+		{"domain revert crm 2", true},
+		{"domain import <<EOF", true},
+		{"domain unknown crm", true},
+	}
+
+	for _, tc := range cases {
+		if got := lineNeedsApproval(tc.line); got != tc.want {
+			t.Errorf("lineNeedsApproval(%q) = %v, want %v", tc.line, got, tc.want)
+		}
+	}
+}
+
+func TestHandleChatPausesMutatingToolForApproval(t *testing.T) {
+	provider := &scriptedProvider{turns: []assistantTurn{{
+		FinishReason: "tool_calls",
+		ToolCalls: []toolCall{{
+			ID:   "call_1",
+			Type: "function",
+			Function: toolFunction{
+				Name:      toolPlatformShell,
+				Arguments: `{"line":"run demo.update id=1"}`,
+			},
+		}},
+	}}}
+	ran := 0
+	srv := &Server{
+		cfg: func() Config {
+			return Config{BaseURL: "http://example.test/v1", APIKey: "k", Model: "test-model", MaxSteps: 4}
+		},
+		provider: provider,
+		runShell: func(context.Context, string) shell.Result {
+			ran++
+			return shell.Result{OK: true, Output: "updated"}
+		},
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/ai/chat", strings.NewReader(
+		`{"messages":[{"role":"user","parts":[{"type":"text","text":"Update record 1"}]}]}`,
+	))
+	req = req.WithContext(auth.WithPrincipal(req.Context(), &auth.Principal{UserID: "u1", OrgID: "o1"}))
+	rec := httptest.NewRecorder()
+	srv.handleChat(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	if ran != 0 {
+		t.Fatalf("mutating shell command ran without approval")
+	}
+	if len(provider.calls) != 1 {
+		t.Fatalf("provider calls = %d, want 1 while waiting for approval", len(provider.calls))
+	}
+
+	events := decodeSSE(t, rec.Body.String())
+	types := eventTypes(events)
+	if !containsSubsequence(types, []string{"tool-input-available", "tool-approval-request", "finish-step", "finish"}) {
+		t.Fatalf("event sequence = %v", types)
+	}
+	if containsSubsequence(types, []string{"tool-output-available"}) {
+		t.Fatalf("tool output streamed before approval: %v", types)
+	}
+
+	var approvalID string
+	for _, event := range events {
+		if event["type"] == "tool-approval-request" {
+			approvalID, _ = event["approvalId"].(string)
+			if event["toolCallId"] != "call_1" {
+				t.Fatalf("approval request = %#v", event)
+			}
+		}
+		if event["type"] == "finish" && event["finishReason"] != "tool-calls" {
+			t.Fatalf("finishReason = %v", event["finishReason"])
+		}
+	}
+	if !strings.HasPrefix(approvalID, "appr_") {
+		t.Fatalf("approvalId = %q", approvalID)
+	}
+}
+
+func TestHandleChatExecutesApprovedToolOnResume(t *testing.T) {
+	provider := &scriptedProvider{turns: []assistantTurn{{
+		Content:      "Updated record 1.",
+		FinishReason: "stop",
+	}}}
+	var ranLine string
+	srv := &Server{
+		cfg: func() Config {
+			return Config{BaseURL: "http://example.test/v1", APIKey: "k", Model: "test-model", MaxSteps: 4}
+		},
+		provider: provider,
+		runShell: func(ctx context.Context, line string) shell.Result {
+			ranLine = line
+			if _, ok := auth.PrincipalFrom(ctx); !ok {
+				t.Fatal("shell runner lost principal")
+			}
+			return shell.Result{OK: true, Output: "updated", Data: map[string]any{"id": "1"}}
+		},
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/ai/chat", strings.NewReader(`{
+		"messageId":"a1",
+		"messages":[
+			{"id":"u1","role":"user","parts":[{"type":"text","text":"Update record 1"}]},
+			{"id":"a1","role":"assistant","parts":[
+				{"type":"tool-platform_shell","toolCallId":"call_1","state":"approval-responded",
+				 "input":{"line":"run demo.update id=1"},
+				 "approval":{"id":"appr_1","approved":true}}
+			]}
+		]
+	}`))
+	req = req.WithContext(auth.WithPrincipal(req.Context(), &auth.Principal{UserID: "u1", OrgID: "o1"}))
+	rec := httptest.NewRecorder()
+	srv.handleChat(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	if ranLine != "run demo.update id=1" {
+		t.Fatalf("shell line = %q", ranLine)
+	}
+
+	events := decodeSSE(t, rec.Body.String())
+	if _, hasMessageID := events[0]["messageId"]; hasMessageID || events[0]["type"] != "start" {
+		t.Fatalf("resume start = %#v", events[0])
+	}
+	types := eventTypes(events)
+	if !containsSubsequence(types, []string{"start", "tool-output-available", "start-step", "text-start", "text-delta", "text-end", "finish"}) {
+		t.Fatalf("event sequence = %v", types)
+	}
+	for _, event := range events {
+		if event["type"] == "tool-output-available" {
+			if event["toolCallId"] != "call_1" {
+				t.Fatalf("tool output = %#v", event)
+			}
+			output, _ := event["output"].(map[string]any)
+			if output["ok"] != true || output["output"] != "updated" || output["changed"] != true {
+				t.Fatalf("tool output = %#v", event["output"])
+			}
+		}
+	}
+
+	if len(provider.calls) != 1 {
+		t.Fatalf("provider calls = %d, want 1", len(provider.calls))
+	}
+	var foundAssistant, foundTool bool
+	for _, m := range provider.calls[0] {
+		if m.Role == "assistant" && len(m.ToolCalls) == 1 && m.ToolCalls[0].ID == "call_1" {
+			foundAssistant = true
+		}
+		if m.Role == "tool" && m.ToolCallID == "call_1" &&
+			strings.Contains(m.Content.(string), `"ok":true`) &&
+			strings.Contains(m.Content.(string), `"changed":true`) {
+			foundTool = true
+		}
+	}
+	if !foundAssistant || !foundTool {
+		t.Fatalf("provider history missing approved tool result: %#v", provider.calls[0])
+	}
+}
+
+func TestHandleChatDeniesToolOnResume(t *testing.T) {
+	provider := &scriptedProvider{turns: []assistantTurn{{
+		Content:      "Okay, I did not run the command.",
+		FinishReason: "stop",
+	}}}
+	ran := 0
+	srv := &Server{
+		cfg: func() Config {
+			return Config{BaseURL: "http://example.test/v1", APIKey: "k", Model: "test-model", MaxSteps: 4}
+		},
+		provider: provider,
+		runShell: func(context.Context, string) shell.Result {
+			ran++
+			return shell.Result{OK: true, Output: "should not run"}
+		},
+	}
+
+	reqBody := map[string]any{
+		"messageId": "a1",
+		"messages": []map[string]any{
+			{"id": "u1", "role": "user", "parts": []map[string]any{{"type": "text", "text": "Update record 1"}}},
+			{"id": "a1", "role": "assistant", "parts": []map[string]any{{
+				"type":       "tool-platform_shell",
+				"toolCallId": "call_1",
+				"state":      "approval-responded",
+				"input":      map[string]any{"line": "run demo.update id=1"},
+				"approval":   map[string]any{"id": "appr_1", "approved": false},
+			}}},
+		},
+	}
+	body, _ := json.Marshal(reqBody)
+	req := httptest.NewRequest(http.MethodPost, "/api/ai/chat", strings.NewReader(string(body)))
+	req = req.WithContext(auth.WithPrincipal(req.Context(), &auth.Principal{UserID: "u1", OrgID: "o1"}))
+	rec := httptest.NewRecorder()
+	srv.handleChat(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	if ran != 0 {
+		t.Fatalf("denied command ran")
+	}
+
+	events := decodeSSE(t, rec.Body.String())
+	types := eventTypes(events)
+	if !containsSubsequence(types, []string{"start", "tool-output-denied", "start-step", "text-start", "finish"}) {
+		t.Fatalf("event sequence = %v", types)
+	}
+	if containsSubsequence(types, []string{"tool-output-available"}) {
+		t.Fatalf("denied tool produced output-available: %v", types)
+	}
+
+	if len(provider.calls) != 1 {
+		t.Fatalf("provider calls = %d, want 1", len(provider.calls))
+	}
+	var foundDenied bool
+	for _, m := range provider.calls[0] {
+		if m.Role == "tool" && m.ToolCallID == "call_1" {
+			content, _ := m.Content.(string)
+			foundDenied = strings.Contains(content, `"ok":false`) && strings.Contains(content, "denied")
+		}
+	}
+	if !foundDenied {
+		t.Fatalf("provider history missing denied tool result: %#v", provider.calls[0])
+	}
+}

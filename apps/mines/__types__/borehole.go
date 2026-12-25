@@ -22,6 +22,24 @@ func (v BoreholeHoleType) Valid() bool {
 	}
 }
 
+// BoreholeCoordFormat is the enum for borehole.coordFormat.
+type BoreholeCoordFormat string
+
+const (
+	BoreholeCoordFormatLatlon BoreholeCoordFormat = "latlon"
+	BoreholeCoordFormatUtm    BoreholeCoordFormat = "utm"
+)
+
+// Valid reports whether v is a known BoreholeCoordFormat value.
+func (v BoreholeCoordFormat) Valid() bool {
+	switch v {
+	case BoreholeCoordFormatLatlon, BoreholeCoordFormatUtm:
+		return true
+	default:
+		return false
+	}
+}
+
 // BoreholeCoordSystem is the enum for borehole.coordSystem.
 type BoreholeCoordSystem string
 
@@ -62,41 +80,67 @@ func (v BoreholeCoreDiameter) Valid() bool {
 	}
 }
 
+// BoreholeState is the enum for borehole.state.
+type BoreholeState string
+
+const (
+	BoreholeStateDraft      BoreholeState = "draft"
+	BoreholeStateSubmitted  BoreholeState = "submitted"
+	BoreholeStateInProgress BoreholeState = "in_progress"
+	BoreholeStateCompleted  BoreholeState = "completed"
+)
+
+// Valid reports whether v is a known BoreholeState value.
+func (v BoreholeState) Valid() bool {
+	switch v {
+	case BoreholeStateDraft, BoreholeStateSubmitted, BoreholeStateInProgress, BoreholeStateCompleted:
+		return true
+	default:
+		return false
+	}
+}
+
 // Borehole is the generated type for mines.borehole.
 type Borehole struct {
-	ID              string               `json:"id"`
-	OrgID           string               `json:"orgId"`
-	AuthorID        string               `json:"authorId"`
-	Deleted         bool                 `json:"deleted"`
-	CreatedAt       time.Time            `json:"createdAt"`
-	UpdatedAt       time.Time            `json:"updatedAt"`
-	Name            string               `json:"name"`        // readonly
-	HoleNumber      string               `json:"holeNumber"`  // required
-	ProjectCode     string               `json:"projectCode"` // default=SH
-	HoleType        BoreholeHoleType     `json:"holeType"`    // default=powder
-	Driller         string               `json:"driller"`
-	CoordSystem     BoreholeCoordSystem  `json:"coordSystem"` // default=32639, required
-	Latitude        float64              `json:"latitude"`    // required
-	Longitude       float64              `json:"longitude"`   // required
-	XCollar         float64              `json:"xCollar"`     // required
-	YCollar         float64              `json:"yCollar"`     // required
-	ZCollar         float64              `json:"zCollar"`     // required
-	MapLatitude     float64              `json:"mapLatitude"`
-	MapLongitude    float64              `json:"mapLongitude"`
-	DateStart       string               `json:"dateStart"`
-	DateEnd         string               `json:"dateEnd"`
-	Depth           float64              `json:"depth"`
-	Azimuth         float64              `json:"azimuth"`
-	Dip             float64              `json:"dip"`
-	DiameterMm      float64              `json:"diameterMm"`
-	CoreDiameter    BoreholeCoreDiameter `json:"coreDiameter"` // default=NQ
-	DiameterDisplay string               `json:"diameterDisplay"`
-	SampleCount     int                  `json:"sampleCount"`
-	Notes           string               `json:"notes"`
-	ProjectId       string               `json:"projectId"` // readonly
-	ProgressIds     []string             `json:"progressIds"`
-	LogIds          []string             `json:"logIds"`
-	SampleIds       []string             `json:"sampleIds"`
-	CompanyId       string               `json:"companyId"`
-	SiteId          string               `json:"siteId"`
+	ID                  string               `json:"id"`
+	OrgID               string               `json:"orgId"`
+	AuthorID            string               `json:"authorId"`
+	Deleted             bool                 `json:"deleted"`
+	CreatedAt           time.Time            `json:"createdAt"`
+	UpdatedAt           time.Time            `json:"updatedAt"`
+	Code                string               `json:"code"`     // readonly
+	Name                string               `json:"name"`     // readonly
+	HoleType            BoreholeHoleType     `json:"holeType"` // default=powder
+	DrillerId           string               `json:"drillerId"`
+	Driller             string               `json:"driller"` // computed
+	AssistantDrillerIds []string             `json:"assistantDrillerIds"`
+	ExpertIds           []string             `json:"expertIds"`
+	ShowPeople          bool                 `json:"showPeople"`  // default=false
+	CoordFormat         BoreholeCoordFormat  `json:"coordFormat"` // default=latlon
+	CoordSystem         BoreholeCoordSystem  `json:"coordSystem"` // default=32639, required
+	Latitude            float64              `json:"latitude"`    // required
+	Longitude           float64              `json:"longitude"`   // required
+	XCollar             float64              `json:"xCollar"`     // required
+	YCollar             float64              `json:"yCollar"`     // required
+	ZCollar             float64              `json:"zCollar"`     // required
+	MapLatitude         float64              `json:"mapLatitude"`
+	MapLongitude        float64              `json:"mapLongitude"`
+	DateStart           string               `json:"dateStart"`
+	DateEnd             string               `json:"dateEnd"`
+	Depth               float64              `json:"depth"`
+	Azimuth             float64              `json:"azimuth"`
+	Dip                 float64              `json:"dip"`
+	DiameterMm          float64              `json:"diameterMm"`
+	CoreDiameter        BoreholeCoreDiameter `json:"coreDiameter"`    // default=NQ
+	DiameterDisplay     string               `json:"diameterDisplay"` // computed
+	SampleCount         int                  `json:"sampleCount"`     // computed
+	Notes               string               `json:"notes"`
+	ShowMap             bool                 `json:"showMap"`   // computed
+	State               BoreholeState        `json:"state"`     // readonly, default=draft, required
+	ProjectId           string               `json:"projectId"` // readonly
+	ProgressIds         []string             `json:"progressIds"`
+	LogIds              []string             `json:"logIds"`
+	SampleIds           []string             `json:"sampleIds"`
+	CompanyId           string               `json:"companyId"`
+	SiteId              string               `json:"siteId"`
 }

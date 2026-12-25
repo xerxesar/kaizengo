@@ -3,6 +3,8 @@ package engine
 import (
 	"testing"
 
+	"gopkg.in/yaml.v3"
+
 	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/domain/views"
 )
@@ -144,5 +146,27 @@ func TestFormViewYamlOverlayPublishesLayout(t *testing.T) {
 	}
 	if len(form.Groups) != 1 || form.Groups[0].Items[0].FieldKey != "status" {
 		t.Fatalf("layout: %+v", form.Groups[0].Items)
+	}
+}
+
+func TestFormItemLayoutPropsPublishedForGroupAndChildren(t *testing.T) {
+	var group appspec.ViewFormItem
+	raw := `
+group:
+  span: 1/3
+  class: "min-w-[16rem] flex-1"
+  labelKey: demo.form.wide
+  col:
+    - { field: status, span: 1/2, class: "w-full" }
+`
+	if err := yaml.Unmarshal([]byte(raw), &group); err != nil {
+		t.Fatal(err)
+	}
+	out := formItemFromSpec(group, formItemCtx{})
+	if out.Kind != "group" || out.SpanTrack != "1/3" || out.Class != "min-w-[16rem] flex-1" {
+		t.Fatalf("group item: %+v", out)
+	}
+	if len(out.Children) != 1 || out.Children[0].SpanTrack != "1/2" || out.Children[0].Class != "w-full" {
+		t.Fatalf("child item: %+v", out.Children)
 	}
 }

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Progress } from '@/components/ui/progress'
+import { getI18n } from '@/lib/i18n-context'
+import { translateOr } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import { KDataRefreshButton } from './KDataRefreshButton'
 import { KPagination } from './KPagination'
@@ -14,6 +16,8 @@ export type KQueryShellProps = {
   children: ReactNode
   /** Optional toolbar row below search (e.g. view toggle). */
   toolbar?: ReactNode
+  /** Placeholder while the first page loads (defaults to a progress bar). */
+  skeleton?: ReactNode
   className?: string
   /** Treat as empty when total is 0 (paginated/search) or items empty. */
   isEmpty?: boolean
@@ -26,6 +30,7 @@ export type KQueryShellProps = {
  */
 export function KQueryShell(props: KQueryShellProps) {
   const { query: kq } = props
+  const i18n = getI18n()
   const empty =
     props.isEmpty ??
     (kq.items.length === 0 && (!(kq.paginated || kq.searchable) || kq.total === 0))
@@ -35,7 +40,7 @@ export function KQueryShell(props: KQueryShellProps) {
       {kq.error ? <Alert variant="danger">{kq.error}</Alert> : null}
 
       {kq.searchProps || props.showRefresh !== false ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-start gap-2 sm:items-center">
           {kq.searchProps ? (
             <div className="min-w-0 flex-1">
               <KSearch {...kq.searchProps} className="border-0 bg-transparent p-0" />
@@ -52,16 +57,29 @@ export function KQueryShell(props: KQueryShellProps) {
       {props.toolbar}
 
       {kq.loading ? (
-        <div className="flex items-center justify-center py-8" role="status" aria-label="Loading">
-          <Progress indeterminate className="w-48 max-w-full" />
-        </div>
+        kq.items.length > 0 ? (
+          <div className="flex min-w-0 flex-col gap-2" aria-busy="true">
+            <div className="h-0.5 overflow-hidden">
+              <Progress indeterminate />
+            </div>
+            <div className="opacity-70">{props.children}</div>
+          </div>
+        ) : (
+          (props.skeleton ?? (
+            <div className="flex items-center justify-center py-8" role="status" aria-label={translateOr(i18n.t, ['k.table.loading'], 'Loading…')}>
+              <Progress indeterminate className="w-48 max-w-full" />
+            </div>
+          ))
+        )
       ) : empty ? (
-        <div className="border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-5 py-10 text-center rounded-[var(--kg-radius-lg)]">
+        <div className="rounded-[var(--kg-radius-lg)] border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface)] px-5 py-10 text-center">
           <p className="text-sm font-medium text-[var(--kg-text)]">
-            {props.emptyMessage ?? 'No records found'}
+            {props.emptyMessage ?? translateOr(i18n.t, ['k.table.empty'], 'No records found')}
           </p>
           <p className="mt-1 text-sm text-[var(--kg-text-muted)]">
-            {kq.searchable ? 'Try another search or clear filters.' : 'Nothing here yet.'}
+            {kq.searchable
+              ? translateOr(i18n.t, ['k.table.empty_hint'], 'Try another search or clear filters.')
+              : translateOr(i18n.t, ['k.table.empty_plain'], 'Nothing here yet.')}
           </p>
         </div>
       ) : (

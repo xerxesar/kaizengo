@@ -13,6 +13,7 @@ export type ListViewPreset = {
   searchIn?: string[] | null
   domain?: string | null
   groupBy?: string[] | null
+  mapState?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -29,6 +30,7 @@ export type SaveListViewPresetInput = {
   searchIn?: string[]
   domain?: Domain | string
   groupBy?: string[]
+  mapState?: string
 }
 
 async function gql<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
@@ -47,7 +49,7 @@ async function gql<T>(query: string, variables?: Record<string, unknown>): Promi
 }
 
 const presetFields = `
-  id model name ownerId shared isDefault predefined pageSize q searchIn domain groupBy createdAt updatedAt
+  id model name ownerId shared isDefault predefined pageSize q searchIn domain groupBy mapState createdAt updatedAt
 `
 
 export async function fetchListViewPresets(model: string): Promise<ListViewPreset[]> {

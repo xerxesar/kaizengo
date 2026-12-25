@@ -12,13 +12,25 @@ export type ShellCommand = {
   summary: string
 }
 
+export type PlatformOperationArg = {
+  name: string
+  type: string
+  required: boolean
+  description?: string
+  values?: string[]
+  default?: string
+  inputFields?: PlatformOperationArg[]
+}
+
 export type PlatformOperation = {
   app: string
   kind: 'query' | 'command'
   name: string
   field: string
-  args: { name: string; type: string; required: boolean }[]
+  args: PlatformOperationArg[]
   dynamic: boolean
+  description?: string
+  model?: string
 }
 
 export const TERMINAL_EVENT = 'kaizengo:terminal'
@@ -187,7 +199,7 @@ export async function fetchShellCommands(): Promise<ShellCommand[]> {
 
 export async function fetchPlatformCatalog(): Promise<PlatformOperation[]> {
   const data = await gql<{ platformCatalog: PlatformOperation[] }>(
-    '{ platformCatalog { app kind name field dynamic args { name type required } } }',
+    '{ platformCatalog { app kind name field dynamic description model args { name type required description values default inputFields { name type required description values default } } } }',
   )
   return data.platformCatalog ?? []
 }

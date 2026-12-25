@@ -11,7 +11,7 @@ export type InvoiceDraft = {
   requestId: string // required
   title: string // required
   amount: number // required
+  siteId: string | null
   companyId: string | null
   projectId: string | null
-  siteId: string | null
 }

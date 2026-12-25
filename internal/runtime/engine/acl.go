@@ -149,7 +149,7 @@ func (s *modelService) listWithACL(ctx context.Context, orgID string) ([]Record,
 	sql := fmt.Sprintf(`SELECT %s FROM %s WHERE %s ORDER BY updated_at DESC`,
 		s.selectList(), s.qtable(), strings.Join(parts, " AND "))
 
-	rows, err := s.pool.Query(ctx, sql, args...)
+	rows, err := s.db(ctx).Query(ctx, sql, args...)
 	if err != nil {
 		return s.listPostFilter(ctx, orgID, authz, res, filter, pc)
 	}
@@ -233,7 +233,7 @@ func (s *modelService) listRaw(ctx context.Context, orgID string) ([]Record, err
 	pl, plArgs, _ := s.placementSQL(ctx, len(args)+1)
 	parts = append(parts, pl...)
 	args = append(args, plArgs...)
-	rows, err := s.pool.Query(ctx, fmt.Sprintf(`
+	rows, err := s.db(ctx).Query(ctx, fmt.Sprintf(`
 		SELECT %s FROM %s WHERE %s ORDER BY updated_at DESC
 	`, s.selectList(), s.qtable(), strings.Join(parts, " AND ")), args...)
 	if err != nil {

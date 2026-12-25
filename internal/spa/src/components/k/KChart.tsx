@@ -25,11 +25,14 @@ import {
 import { KChartDesigner } from './KChartDesigner'
 import { KQueryShell } from './KQueryShell'
 import type { SearchField } from './search/types'
+import { getI18n } from '@/lib/i18n-context'
+import { translateOr } from '@/lib/labels'
 import {
   useKQuery,
   type KQueryPaginationConfig,
   type KQuerySearchConfig,
 } from './useKQuery'
+import { useFieldValueLabel } from './useRelationLabels'
 import { useChartUrlState } from './url-state'
 import {
   Select,
@@ -66,6 +69,7 @@ export type KChartViewProps<T extends Record<string, unknown> = ModelRecord> = {
   /** Sync chart preset/type/draft fields to URL (default true). */
   url?: boolean
   fieldLabel?: (field: string) => string
+  valueLabel?: (field: string, value: string) => string
   emptyMessage?: string
   className?: string
   height?: number | string
@@ -307,6 +311,7 @@ export function KChartView<T extends Record<string, unknown>>(props: KChartViewP
             model={props.model}
             seed={designerSeed}
             fieldLabel={labelOf}
+            valueLabel={props.valueLabel}
             onApply={applyDesignerConfig}
             onSaved={() => refreshUserPresets()}
           />
@@ -395,6 +400,7 @@ export function KChartView<T extends Record<string, unknown>>(props: KChartViewP
         measure={measure}
         type={chartType}
         fieldLabel={labelOf}
+        valueLabel={props.valueLabel}
         emptyMessage={props.emptyMessage}
         height={props.height}
       />
@@ -408,6 +414,7 @@ export function KChartView<T extends Record<string, unknown>>(props: KChartViewP
           model={props.model}
           seed={designerSeed}
           fieldLabel={labelOf}
+          valueLabel={props.valueLabel}
           onApply={applyDesignerConfig}
           onSaved={() => {
             refreshUserPresets()
@@ -453,6 +460,7 @@ type ItemsProps<T extends Record<string, unknown>> = {
   fields?: SearchField[]
   model?: string
   fieldLabel?: (field: string) => string
+  valueLabel?: (field: string, value: string) => string
   /** Sync chart settings to URL (default true). */
   url?: boolean
   emptyMessage?: string
@@ -507,6 +515,7 @@ export function KChart<T extends Record<string, unknown> = ModelRecord>(
       fields={itemsProps.fields}
       model={itemsProps.model}
       fieldLabel={itemsProps.fieldLabel}
+      valueLabel={itemsProps.valueLabel}
       emptyMessage={itemsProps.emptyMessage}
       className={itemsProps.className ?? itemsProps.class}
       url={itemsProps.url}
@@ -531,6 +540,16 @@ function KChartQuery(props: QueryProps) {
         .filter((p): p is KChartConfig => Boolean(p)),
     [kq.view?.chartPresets],
   )
+  const i18n = getI18n()
+  const tr = (key: string, fallback: string) => translateOr(i18n.t, [key], fallback)
+  const { fieldValueLabel } = useFieldValueLabel({
+    app: kq.app,
+    items: kq.items,
+    columns: kq.columns as Column<Record<string, unknown>>[],
+    fields: kq.searchFields,
+    tr,
+    enabled: Boolean(kq.app),
+  })
 
   const fallbackX = defaultCategoryField(kq.columns, kq.groupByFields, props.xField)
 
@@ -555,6 +574,7 @@ function KChartQuery(props: QueryProps) {
         fieldLabel={(field) =>
           kq.searchFields.find((f) => f.key === field)?.label ?? field
         }
+        valueLabel={fieldValueLabel}
         url={props.url}
       />
     </KQueryShell>

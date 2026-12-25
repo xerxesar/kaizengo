@@ -57,7 +57,7 @@ Commands:
   new-app    Bootstrap a new app under apps/
   gen-types  Generate apps/<app>/__types__ and locale/template.pot
   app        App management against a database directly (list|install|upgrade)
-  dev        Go API + Vite shell (r = gen-types + API, R = shell, q = quit)
+  dev        Go API + Vite shell (auto-reloads app YAML + React views; r = API, R = full restart, q = quit; disable YAML watch with --spec-auto-reload=false)
   version    Print CLI version
   help       Show this help
 

@@ -2,6 +2,7 @@
 package apps
 
 import (
+	_ "kaizengo/apps/ai"
 	_ "kaizengo/apps/appman"
 	_ "kaizengo/apps/audit"
 	_ "kaizengo/apps/auth"
@@ -11,6 +12,7 @@ import (
 	_ "kaizengo/apps/home"
 	_ "kaizengo/apps/identity"
 	_ "kaizengo/apps/inventory"
+	_ "kaizengo/apps/maps"
 	_ "kaizengo/apps/mines"
 	_ "kaizengo/apps/permissions"
 	_ "kaizengo/apps/procure"

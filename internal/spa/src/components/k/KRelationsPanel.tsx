@@ -31,7 +31,7 @@ import {
   resolveCqrsRef,
 } from '@/lib/model-client'
 import { getI18n, type I18nScope } from '@/lib/i18n-context'
-import { humanizeLabel, translateOr } from '@/lib/labels'
+import { humanizeLabel, recordLabel, recordLabelFields, translateOr } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import { useScreenRecordOptional } from './k-screen-record'
 import { openModelCollection, openModelRecordForm } from '@/lib/open-model-view'
@@ -136,23 +136,10 @@ function applyParentDomain(domain: Domain, parentId: string, parent: ModelRecord
   return out
 }
 
-function recordLabel(record: ModelRecord, labelField: string, fallback: string): string {
-  const key = labelField?.trim() || 'title'
-  const raw = record[key]
-  if (raw != null && String(raw).trim() && String(raw) !== '<nil>') {
-    return String(raw)
-  }
-  for (const alt of ['name', 'title', 'code', 'email', 'workflow', 'id']) {
-    const v = record[alt]
-    if (v != null && String(v).trim()) return String(v)
-  }
-  return fallback
-}
-
 function lineNodeLabel(row: ModelRecord, labelField: string, index: number): string {
   const key = labelField.trim()
   if (key && key !== 'catalogItemId') {
-    const text = recordLabel(row, key, '')
+    const text = recordLabel(row, key)
     if (text && text !== String(row.id)) return text
   }
   const desc = row.description
@@ -187,7 +174,6 @@ const BASE_RECORD_FIELDS = [
   'modifiedAt',
 ]
 
-const PREFERRED_LABEL_FIELDS = ['title', 'name', 'code', 'email', 'workflow']
 const relationFieldsCache = new Map<string, Promise<ModelRelationField[]>>()
 
 /** Fields exposed by a model's GraphQL record type, or null when metadata is unavailable. */
@@ -220,9 +206,8 @@ function pickKnownFields(available: Set<string> | null, wanted: string[]): strin
 
 function preferredLabelField(fields: Set<string> | null): string {
   if (!fields) return 'id'
-  for (const key of PREFERRED_LABEL_FIELDS) {
-    if (fields.has(key)) return key
-  }
+  const candidate = recordLabelFields(undefined, fields)[0]
+  if (candidate) return candidate
   for (const key of fields) {
     if (!BASE_RECORD_FIELDS.includes(key)) return key
   }
@@ -387,11 +372,11 @@ async function expandRecordChildren(args: ExpandRecordArgs): Promise<RelationLea
     const targetFields = await modelFieldNames(ref.app, ref.model)
     const childRelations = remainingDepth > 1 ? await modelRelationFields(ref.app, ref.model) : []
     const hasCode = Boolean(targetFields?.has('code'))
-    const labelField = preferredLabelField(targetFields)
+    const labelFields = recordLabelFields(undefined, targetFields)
     const childFields = pickKnownFields(targetFields, [
       'id',
-      labelField,
-      ...(hasCode ? ['code'] : []),
+      ...labelFields,
+      'code',
       ...childRelations.map((item) => item.key),
     ])
     const childRecords = await fetchChildRecords(ref.app, ref.model, ids, childFields)
@@ -412,7 +397,7 @@ async function expandRecordChildren(args: ExpandRecordArgs): Promise<RelationLea
       const childId = String(childRecord.id)
       const childLeaf: RelationLeaf = {
         id: `${parentLeafId}:${field.key}:${childId}`,
-        label: recordLabel(childRecord, labelField, childId),
+        label: recordLabel(childRecord),
         payload: { app: ref.app, model: ref.model, id: childId, group: ctx.group },
       }
       if (remainingDepth > 1) {
@@ -505,22 +490,24 @@ async function loadGroupLeaves(
     const id = raw == null ? '' : String(raw).trim()
     if (!id || id === '<nil>') return { leaves: [], listDomain: [], childLinks: [] }
     if (!targetModel) return { leaves: [], listDomain: [], childLinks: [] }
-    const labelField = group.labelField?.trim() || 'title'
     const targetFields = await modelFieldNames(targetApp, targetModel)
+    const explicitLabelField = group.labelField?.trim() || ''
+    const labelField = explicitLabelField || preferredLabelField(targetFields)
+    const labelFields = recordLabelFields(explicitLabelField || undefined, targetFields)
     const relationFields = maxDepth > 1 ? await modelRelationFields(targetApp, targetModel) : []
     const rec = await getModelRecord(
       targetApp,
       targetModel,
       id,
       pickKnownFields(targetFields, [
-        labelField,
+        ...labelFields,
         'code',
         ...relationFields.map((item) => item.key),
       ]),
     )
     const leaf: RelationLeaf = {
       id: `${group.id}:${id}`,
-      label: recordLabel(rec, labelField, id),
+      label: recordLabel(rec, explicitLabelField || undefined),
       payload: { app: targetApp, model: targetModel, id, group },
     }
     if (maxDepth > 1) {
@@ -543,12 +530,14 @@ async function loadGroupLeaves(
 
   const listDomain = relatedListDomain(group, parentId, parent)
   if (!targetModel) return { leaves: [], listDomain: [], childLinks: [] }
-  const labelField = group.labelField?.trim() || 'title'
+  const explicitLabelField = group.labelField?.trim() || ''
   const targetFields = await modelFieldNames(targetApp, targetModel)
+  const labelField = explicitLabelField || preferredLabelField(targetFields)
+  const labelFields = recordLabelFields(explicitLabelField || undefined, targetFields)
   const relationFields = maxDepth > 1 ? await modelRelationFields(targetApp, targetModel) : []
   const fieldSet = pickKnownFields(targetFields, [
     'id',
-    labelField,
+    ...labelFields,
     'code',
     'description',
     'quantity',
@@ -575,13 +564,13 @@ async function loadGroupLeaves(
     const rowId = String(row.id)
     let label =
       targetModel === 'purchase_request_line'
-        ? lineNodeLabel(row, labelField, index)
-        : recordLabel(row, labelField, rowId)
+        ? lineNodeLabel(row, explicitLabelField || labelField, index)
+        : recordLabel(row, explicitLabelField || undefined)
     if (labelField === 'catalogItemId' && catIdFrom(row)) {
       const catId = catIdFrom(row)!
       try {
         const cat = await getModelRecord('inventory', 'catalog_item', catId, ['name', 'code'])
-        label = recordLabel(cat, 'name', label)
+        label = recordLabel(cat)
       } catch {
         /* keep raw */
       }
@@ -869,7 +858,7 @@ export function KRelationsPanel(props: Props) {
             ) : null}
           </div>
         ) : (
-          <div className="flex max-h-[min(70vh,32rem)] flex-col gap-2 overflow-auto p-2">
+          <div className="flex flex-col gap-2 p-2">
             {branches.map((branch) => {
               const expanded = !collapsed.has(branch.id)
               const BranchIcon = branchIcon(branch.kind)

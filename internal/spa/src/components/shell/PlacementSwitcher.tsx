@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { t } from '@/lib'
+import { recordLabel } from '@/lib/labels'
 import {
   placementColor,
   usePlacement,
@@ -35,7 +36,7 @@ function Picker({
   label: string
   kind: PlacementKind
   current: string
-  options: { id: string; name: string; color?: string | null }[]
+  options: { id: string; name: string; code?: string | null; color?: string | null }[]
   onPick: (id: string) => void
 }) {
   const [open, setOpen] = useState(false)
@@ -44,10 +45,14 @@ function Picker({
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-1" title={label}>
-          <span className="text-[var(--kg-text-muted)]">{label}:</span>
+        <Button variant="ghost" size="sm" className="placement-picker gap-1" title={label}>
+          <span className="placement-label text-[var(--kg-text-muted)]">{label}:</span>
           {currentOption ? <ColorDot color={placementColor(currentOption.color, kind)} /> : null}
-          <span>{currentOption?.name || t('shell.placement.all')}</span>
+          <span className="placement-value">
+            {(currentOption
+              ? recordLabel(currentOption as unknown as Record<string, unknown>)
+              : '') || t('shell.placement.all')}
+          </span>
           <ChevronDownIcon className="h-3.5 w-3.5" />
         </Button>
       </DropdownMenuTrigger>
@@ -56,7 +61,7 @@ function Picker({
         {options.map((o) => (
           <DropdownMenuItem key={o.id} className="gap-2" onClick={() => onPick(o.id)}>
             <ColorDot color={placementColor(o.color, kind)} />
-            {o.name}
+            {recordLabel(o as unknown as Record<string, unknown>)}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -73,7 +78,7 @@ export function PlacementSwitcher() {
   const projectOptions = projects.filter((p) => !sel.companyId || !p.companyId || p.companyId === sel.companyId)
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="placement-switcher flex items-center gap-1">
       <Picker
         label={t('shell.placement.company')}
         kind="company"

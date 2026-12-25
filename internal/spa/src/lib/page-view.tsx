@@ -1,5 +1,6 @@
 import {
   createContext,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
@@ -12,15 +13,18 @@ import {
   type ReactNode,
 } from 'react'
 import { Progress } from '@/components/ui/progress'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { KCollection, type KCollectionView } from '@/components/k/KCollection'
 import { KForm } from '@/components/k/KForm'
+import { KHistoryPanel } from '@/components/k/KHistoryPanel'
+import { KMapView } from '@/components/k/KMapView'
 import { KRelationsPanel } from '@/components/k/KRelationsPanel'
 import { useKViewActions } from '@/components/k/KViewActions'
 import type { KCollectionItemClick, KCollectionItemOpen } from '@/components/k/k-collection-click'
 import { fetchModelViews, type ModelLayoutNode, type ModelView } from '@/lib/model-client'
+import { useSpecRevision } from '@/lib/spec-refresh'
 import {
   layoutComponentIds,
-  PageChromeProvider,
   RelationsPageHeaderAction,
   usePageChromeOptional,
 } from '@/lib/page-chrome'
@@ -48,11 +52,12 @@ export function buildItemClickFromSpec(spec: ModelView): {
   return { click: undefined, open }
 }
 
-const collectionViews = new Set<KCollectionView>(['table', 'kanban', 'chart', 'pivot', 'simple'])
+const collectionViews = new Set<KCollectionView>(['table', 'kanban', 'chart', 'pivot', 'simple', 'map'])
 
 type PageView = { app: string; view: string }
 
 const PageViewContext = createContext<PageView>({ app: '', view: '' })
+const StickyFormIdsContext = createContext<Set<string>>(new Set<string>())
 
 /** ViewHost sets this to the menu's view name while a page is mounted. */
 export function PageViewProvider({ app, view, children }: PageView & { children: ReactNode }) {
@@ -84,6 +89,25 @@ function trackSize(node: ModelLayoutNode): string {
   if (node.size) return node.size
   const span = node.span && node.span > 0 ? node.span : 1
   return `minmax(0, ${span}fr)`
+}
+
+const COMPACT_LAYOUT_QUERY = '(max-width: 1023px)'
+const PANE_ANIMATION_TRANSITION = { duration: 0.3, ease: [0.22, 1, 0.36, 1] as const }
+
+function useMediaQuery(query: string): boolean {
+  const read = () => (typeof window !== 'undefined' ? window.matchMedia(query).matches : false)
+  const [matches, setMatches] = useState(read)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const media = window.matchMedia(query)
+    const onChange = () => setMatches(media.matches)
+    onChange()
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [query])
+
+  return matches
 }
 
 function trackWeight(node: ModelLayoutNode): number {
@@ -127,32 +151,29 @@ export function ScreenLayout({ layout }: { layout: ModelLayoutNode }) {
 
 function LayoutFrame({ node, path }: { node: ModelLayoutNode; path: string }) {
   const chrome = usePageChromeOptional()
+  const stickyFormIds = useContext(StickyFormIdsContext)
   if (node.component) {
-    if (chrome?.isSlotCollapsed(node.component)) return null
     return <SpecScreen id={node.component} />
   }
-  const items = (node.items ?? []).filter((child) => {
+  const allItems = node.items ?? []
+  const row = (node.direction ?? 'column') === 'row'
+  const resizable = Boolean(node.resizable) && allItems.length >= 2
+  if (resizable) {
+    return <ResizableTracks items={allItems} row={row} path={path} />
+  }
+  const items = allItems.filter((child) => {
     if (!child.component?.trim()) return true
     return !chrome?.isSlotCollapsed(child.component)
   })
-  const row = (node.direction ?? 'column') === 'row'
-  const resizable = Boolean(node.resizable) && items.length >= 2
-  if (resizable) {
-    return <ResizableTracks items={items} row={row} path={path} />
-  }
   const template = items.map(trackSize).join(' ') || 'minmax(0, 1fr)'
-  const style: CSSProperties = {
-    display: 'grid',
-    gap: 'var(--kg-layout-gap)',
-    alignItems: 'start',
-    minWidth: 0,
-  }
-  if (row) style.gridTemplateColumns = template
-  else style.gridTemplateRows = template
+  const style = { '--kg-layout-cols': template } as CSSProperties
   return (
-    <div style={style}>
+    <div className="kg-layout-grid" data-direction={row ? 'row' : 'column'} style={style}>
       {items.map((child, i) => (
-        <div key={child.component || `${path}.${i}`} className="min-w-0">
+        <div
+          key={child.component || `${path}.${i}`}
+          className={`min-w-0${child.component && stickyFormIds.has(child.component) ? ' kg-sticky-form' : ''}`}
+        >
           <LayoutFrame node={child} path={`${path}.${i}`} />
         </div>
       ))}
@@ -170,12 +191,26 @@ function ResizableTracks({
   path: string
 }) {
   const { app, view } = usePageView()
+  const chrome = usePageChromeOptional()
+  const stickyFormIds = useContext(StickyFormIdsContext)
+  const reduceMotion = useReducedMotion()
+  const compact = useMediaQuery(COMPACT_LAYOUT_QUERY)
   const storageKey = layoutStorageKey(app, view, path)
   const defaults = useMemo(() => items.map(trackWeight), [items])
   const [weights, setWeights] = useState(() => readStoredWeights(storageKey, items.length) ?? defaults)
-  const drag = useRef<{ index: number; start: number; left: number; right: number; size: number } | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const drag = useRef<{
+    index: number
+    otherIndex: number
+    start: number
+    left: number
+    right: number
+    size: number
+  } | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const labelId = useId()
+  const horizontal = row && !compact
+  const transition = reduceMotion || dragging ? { duration: 0 } : PANE_ANIMATION_TRANSITION
 
   useEffect(() => {
     const stored = readStoredWeights(storageKey, items.length)
@@ -184,16 +219,18 @@ function ResizableTracks({
   }, [storageKey, items.length])
 
   const onPointerDown = useCallback(
-    (index: number, e: ReactPointerEvent<HTMLButtonElement>) => {
+    (index: number, otherIndex: number, e: ReactPointerEvent<HTMLButtonElement>) => {
       const box = rootRef.current?.getBoundingClientRect()
       if (!box) return
       e.preventDefault()
+      setDragging(true)
       e.currentTarget.setPointerCapture(e.pointerId)
       drag.current = {
         index,
+        otherIndex,
         start: row ? e.clientX : e.clientY,
         left: weights[index],
-        right: weights[index + 1],
+        right: weights[otherIndex],
         size: row ? box.width : box.height,
       }
     },
@@ -213,7 +250,7 @@ function ResizableTracks({
       setWeights((prev) => {
         const next = [...prev]
         next[state.index] = nextLeft
-        next[state.index + 1] = nextRight
+        next[state.otherIndex] = nextRight
         return next
       })
     },
@@ -224,6 +261,7 @@ function ResizableTracks({
     (e: ReactPointerEvent<HTMLButtonElement>) => {
       if (!drag.current) return
       drag.current = null
+      setDragging(false)
       try {
         e.currentTarget.releasePointerCapture(e.pointerId)
       } catch {
@@ -242,42 +280,87 @@ function ResizableTracks({
     writeStoredWeights(storageKey, defaults)
   }, [defaults, storageKey])
 
-  const template = weights.map((w) => `minmax(0, ${w}fr)`).join(' ')
-  const style: CSSProperties = {
-    display: 'grid',
-    gap: row ? '0 8px' : '8px 0',
-    alignItems: 'stretch',
-    minWidth: 0,
-    minHeight: 0,
-  }
-  if (row) style.gridTemplateColumns = template
-  else style.gridTemplateRows = template
+  const isSlotCollapsed = (node: ModelLayoutNode): boolean =>
+    Boolean(node.component && chrome?.isSlotCollapsed(node.component))
+  const visibleTracks = items
+    .map((child, index) => ({ child, index }))
+    .filter(({ child }) => !isSlotCollapsed(child))
+  const template = visibleTracks
+    .map(({ child, index }) => `minmax(0, ${weights[index] ?? trackWeight(child)}fr)`)
+    .join(' ')
+  const style = { '--kg-tracks': template } as CSSProperties
 
   return (
-    <div ref={rootRef} style={style} className="relative">
-      {items.map((child, i) => (
-        <div key={child.component || `${path}.${i}`} className="relative min-h-0 min-w-0">
-          <LayoutFrame node={child} path={`${path}.${i}`} />
-          {i < items.length - 1 ? (
-            <button
-              type="button"
-              className={
-                row
-                  ? 'absolute top-0 right-[-8px] z-20 h-full w-2 cursor-col-resize border-0 bg-transparent p-0 hover:bg-[var(--kg-primary)]/25'
-                  : 'absolute bottom-[-8px] left-0 z-20 h-2 w-full cursor-row-resize border-0 bg-transparent p-0 hover:bg-[var(--kg-primary)]/25'
+    <div
+      ref={rootRef}
+      style={style}
+      className="kg-resizable-tracks relative"
+      data-direction={row ? 'row' : 'column'}
+    >
+      <AnimatePresence initial={false}>
+        {visibleTracks.map(({ child, index: i }, visiblePosition) => {
+          const weight = weights[i] ?? trackWeight(child)
+          const nextTrack = visibleTracks[visiblePosition + 1]
+          const stickyForm = Boolean(child.component && stickyFormIds.has(child.component))
+          return (
+            <motion.div
+              key={child.component || `${path}.${i}`}
+              className={`relative min-h-0 min-w-0${stickyForm ? ' kg-sticky-form' : ''}`}
+              initial={
+                horizontal
+                  ? { flexGrow: 0, opacity: 0 }
+                  : { height: 0, opacity: 0 }
               }
-              aria-labelledby={labelId}
-              aria-orientation={row ? 'vertical' : 'horizontal'}
-              role="separator"
-              onPointerDown={(e) => onPointerDown(i, e)}
-              onPointerMove={onPointerMove}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-              onDoubleClick={reset}
-            />
-          ) : null}
-        </div>
-      ))}
+              animate={
+                horizontal
+                  ? { flexGrow: weight, opacity: 1 }
+                  : { height: 'auto', opacity: 1 }
+              }
+              exit={
+                horizontal
+                  ? { flexGrow: 0, opacity: 0 }
+                  : { height: 0, opacity: 0 }
+              }
+              transition={transition}
+              style={
+                horizontal
+                  ? {
+                      flexBasis: 0,
+                      flexShrink: 1,
+                      minWidth: 0,
+                      minHeight: 0,
+                    }
+                  : {
+                      width: '100%',
+                      overflow: 'hidden',
+                    }
+              }
+            >
+              <div className="min-h-0 min-w-0 overflow-hidden">
+                <LayoutFrame node={child} path={`${path}.${i}`} />
+              </div>
+              {nextTrack ? (
+                <motion.button
+                  type="button"
+                  className={
+                    row
+                      ? 'kg-resizable-handle absolute top-0 right-[-8px] z-20 h-full w-2 cursor-col-resize border-0 bg-transparent p-0 hover:bg-[var(--kg-primary)]/25'
+                      : 'kg-resizable-handle absolute bottom-[-8px] left-0 z-20 h-2 w-full cursor-row-resize border-0 bg-transparent p-0 hover:bg-[var(--kg-primary)]/25'
+                  }
+                  aria-labelledby={labelId}
+                  aria-orientation={row ? 'vertical' : 'horizontal'}
+                  role="separator"
+                  onPointerDown={(e) => onPointerDown(i, nextTrack.index, e)}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={endDrag}
+                  onPointerCancel={endDrag}
+                  onDoubleClick={reset}
+                />
+              ) : null}
+            </motion.div>
+          )
+        })}
+      </AnimatePresence>
       <span id={labelId} className="sr-only">
         Resize layout
       </span>
@@ -285,8 +368,9 @@ function ResizableTracks({
   )
 }
 
-type RelationsSlotMeta = {
+type SideSlotMeta = {
   id: string
+  kind: 'relations' | 'history'
   label?: string | null
   labelKey?: string | null
 }
@@ -294,10 +378,13 @@ type RelationsSlotMeta = {
 /** Loads the current page's layout tree and renders it. */
 export function SpecLayout() {
   const { app, view } = usePageView()
+  const specRevision = useSpecRevision()
   const [layout, setLayout] = useState<ModelLayoutNode | null>(null)
-  const [relationsSlots, setRelationsSlots] = useState<RelationsSlotMeta[]>([])
+  const [sideSlots, setSideSlots] = useState<SideSlotMeta[]>([])
+  const [stickyFormIds, setStickyFormIds] = useState<Set<string>>(() => new Set())
   const [error, setError] = useState('')
   const pageKey = app && view ? `${app}.${view}` : ''
+  const loadedKeyRef = useRef('')
 
   useEffect(() => {
     if (!app || !view) {
@@ -305,9 +392,14 @@ export function SpecLayout() {
       return
     }
     let cancelled = false
+    const pageChanged = loadedKeyRef.current !== pageKey
+    loadedKeyRef.current = pageKey
     setError('')
-    setLayout(null)
-    setRelationsSlots([])
+    if (pageChanged) {
+      setLayout(null)
+      setSideSlots([])
+      setStickyFormIds(new Set())
+    }
     fetchModelViews(app)
       .then((views) => {
         if (cancelled) return
@@ -316,20 +408,27 @@ export function SpecLayout() {
           setError(`View ${app}.${view} has no layout`)
           return
         }
-        setLayout(found.layout)
-        const ids = layoutComponentIds(found.layout)
-        const relations: RelationsSlotMeta[] = []
+        const nextLayout = found.layout
+        const ids = layoutComponentIds(nextLayout)
+        const slots: SideSlotMeta[] = []
+        const forms = new Set<string>()
         for (const id of ids) {
-          const comp = views.find((item) => item.name === `${view}.${id}` && item.kind === 'relations')
-          if (comp) {
-            relations.push({
-              id,
-              label: comp.label,
-              labelKey: comp.labelKey,
-            })
-          }
+          const comp = views.find((item) => item.name === `${view}.${id}`)
+          if (!comp) continue
+          if (comp.kind === 'form') forms.add(id)
+          if (comp.kind !== 'relations' && comp.kind !== 'history') continue
+          slots.push({
+            id,
+            kind: comp.kind === 'history' ? 'history' : 'relations',
+            label: comp.label,
+            labelKey: comp.labelKey,
+          })
         }
-        setRelationsSlots(relations)
+        startTransition(() => {
+          setLayout(nextLayout)
+          setStickyFormIds(forms)
+          setSideSlots(slots)
+        })
       })
       .catch((e: unknown) => {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e))
@@ -337,7 +436,7 @@ export function SpecLayout() {
     return () => {
       cancelled = true
     }
-  }, [app, view])
+  }, [app, view, pageKey, specRevision])
 
   if (error) return <p className="text-sm text-[var(--kg-danger)]">{error}</p>
   if (!layout || !pageKey) {
@@ -348,17 +447,35 @@ export function SpecLayout() {
     )
   }
   return (
-    <PageChromeProvider pageKey={pageKey}>
-      {relationsSlots.map((slot) => (
-        <RelationsPageHeaderAction
-          key={slot.id}
-          slotId={slot.id}
-          label={slot.label}
-          labelKey={slot.labelKey}
-        />
-      ))}
-      <ScreenLayout layout={layout} />
-    </PageChromeProvider>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {sideSlots.map((slot) =>
+        slot.kind === 'history' ? (
+          <RelationsPageHeaderAction
+            key={slot.id}
+            slotId={slot.id}
+            label={slot.label}
+            labelKey={slot.labelKey}
+            actionIdPrefix="history"
+            tone="yellow"
+            expandKey="k.history.show"
+            expandFallback="Show history panel"
+            collapseKey="k.history.hide"
+            collapseFallback="Hide history panel"
+          />
+        ) : (
+          <RelationsPageHeaderAction
+            key={slot.id}
+            slotId={slot.id}
+            label={slot.label}
+            labelKey={slot.labelKey}
+            tone="blue"
+          />
+        ),
+      )}
+      <StickyFormIdsContext.Provider value={stickyFormIds}>
+        <ScreenLayout layout={layout} />
+      </StickyFormIdsContext.Provider>
+    </div>
   )
 }
 
@@ -368,10 +485,12 @@ export function SpecLayout() {
  */
 export function SpecScreen({ id }: { id: string }) {
   const { app, view } = usePageView()
+  const specRevision = useSpecRevision()
   const screenOverrides = useContext(SpecScreenOverridesContext)
   const [spec, setSpec] = useState<ModelView | null>(null)
   const [error, setError] = useState('')
   const screen = view && id ? `${view}.${id}` : ''
+  const loadedScreenRef = useRef('')
 
   useEffect(() => {
     if (!app || !view) {
@@ -383,14 +502,17 @@ export function SpecScreen({ id }: { id: string }) {
       return
     }
     let cancelled = false
+    const screenKey = `${app}\0${screen}`
+    const screenChanged = loadedScreenRef.current !== screenKey
+    loadedScreenRef.current = screenKey
     setError('')
-    setSpec(null)
+    if (screenChanged) setSpec(null)
     fetchModelViews(app)
       .then((views) => {
         if (cancelled) return
         const found = views.find((item) => item.name === screen) ?? null
         if (!found) setError(`No component ${app}.${screen} (add components[].id in the view spec)`)
-        setSpec(found)
+        startTransition(() => setSpec(found))
       })
       .catch((e: unknown) => {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e))
@@ -398,7 +520,7 @@ export function SpecScreen({ id }: { id: string }) {
     return () => {
       cancelled = true
     }
-  }, [app, view, id, screen])
+  }, [app, view, id, screen, specRevision])
 
   if (error) return <p className="text-sm text-[var(--kg-danger)]">{error}</p>
   if (!spec) {
@@ -414,6 +536,12 @@ export function SpecScreen({ id }: { id: string }) {
   }
   if (spec.kind === 'relations') {
     return <KRelationsPanel app={app} spec={spec} parentModelRef={modelRef} />
+  }
+  if (spec.kind === 'history') {
+    return <KHistoryPanel app={app} spec={spec} parentModelRef={modelRef} />
+  }
+  if (spec.kind === 'map') {
+    return <KMapView app={app} spec={spec} />
   }
   const modes = (spec.views ?? []).filter((item): item is KCollectionView =>
     collectionViews.has(item as KCollectionView),

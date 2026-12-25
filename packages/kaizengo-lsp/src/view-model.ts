@@ -90,8 +90,8 @@ export interface SpecTree {
   error?: string;
 }
 
-const KINDS = new Set(["collection", "table", "kanban", "chart", "form"]);
-const MODES = new Set(["table", "kanban", "chart", "pivot", "simple"]);
+const KINDS = new Set(["collection", "table", "kanban", "chart", "form", "relations", "map"]);
+const MODES = new Set(["table", "kanban", "chart", "pivot", "simple", "map"]);
 const ALIGNS = new Set(["left", "center", "right"]);
 const SIZE_RE = /^(?:auto|\d+(?:\.\d+)?(?:fr|%|px|rem|em|vw|vh))$/;
 const BUILTIN = new Set(["id", "orgId", "authorId", "createdAt", "updatedAt", "deleted"]);
@@ -421,7 +421,7 @@ function parseFormViewGroups(viewNode: unknown, known: Set<string> | undefined, 
 }
 
 function parseFormViewGroupNode(groupNode: unknown, known: Set<string> | undefined, issues: SpecIssue[]): GroupBox | null {
-  const range = rangeOf(groupNode);
+  const range = rangeOf(groupNode as { range?: [number, number, number] | null });
   let label = "";
   let labelRange = range;
   let columns = 2;

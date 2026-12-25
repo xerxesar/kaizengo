@@ -78,6 +78,27 @@ EXAMPLES
   man domain set-view
   man query`,
 
+	"batch": `SYNOPSIS
+  batch <changes-json>
+  batch <<EOF … EOF
+
+DESCRIPTION
+  Runs command mutations atomically in one PostgreSQL transaction, like an
+  atomic form save in the web UI. The payload is a JSON array of changes:
+    {"key": "optional result key", "field": "app.command", "args": {...}}
+  field names are the app.command operations from ls/describe. args is an
+  object or JSON string; omit it for {}. Reference an earlier change's result
+  with {"$ref":"key.id"} so parent and child records commit together.
+  Any failure rolls back the whole batch. All changes require ACL approval.
+
+EXAMPLES
+  batch '[{"key":"parent","field":"procure.submitRequest","args":{"title":"Pumps","amount":1200}},
+          {"field":"procure.createPurchaseRequestLine","args":{"requestId":{"$ref":"parent.id"},"catalogItemId":"c1","quantity":2}}]'
+  batch <<EOF
+  [{"key":"parent","field":"crm.createLead","args":{"title":"Acme"}},
+   {"field":"crm.createTask","args":{"leadId":{"$ref":"parent.id"},"title":"Call"}}]
+  EOF`,
+
 	"domain": `SYNOPSIS
   domain <subcommand> …
 
@@ -201,14 +222,108 @@ FLAGS
   See man domain for migrate flags.`,
 
 	"query": `SYNOPSIS
-  query <app.op> [key=value …] [--fields a,b] [--all] [--json]
+  query <app.list> [key=value …] [--fields a,b] [--all] [--json]
+  query <app.list> q=… searchIn=… domain=… groupBy=… orderBy=… page=… pageSize=…
 
 DESCRIPTION
-  Run a GraphQL query from the platform catalog.
+  Run a GraphQL query from the live platform catalog.
+  Arguments use key=value; only --fields, --all, --json are flags.
+  --fields accepts comma-separated (a,b) or space-separated (a b) fields.
+  Run "describe <app.op>" to see return fields, arg descriptions, enum values,
+  and defaults for that operation.
+
+SEARCH / FILTER / GROUP / SORT (list queries)
+  q=text              Quick search: case-insensitive substring match across
+                      searchIn fields (default: text/code/enum fields).
+  searchIn=a,b        Restrict q to these fields.
+  domain='JSON'       Odoo-style filter domain. A JSON array of leaves
+                      [field, op, value]; a flat list is implicit AND;
+                      use "|", "&", "!" prefixes for OR/AND/NOT trees.
+                      Ops: = != > < >= <= like ilike in "not in" "is set" "is not set".
+                      Dotted relation paths work, e.g. "boreholeId.code".
+  groupBy=a,b         Group/sort list by fields in nested order. For counts
+                      use the companion <list>Groups query.
+  orderBy=f,f:desc    Sort tokens: field, field:asc, or field:desc.
+  page=2 pageSize=50  1-based pagination (omit pageSize for full list).
+  Companion queries:
+    <list>Count   same q/searchIn/domain filters, returns total Int.
+    <list>Groups  groupBy=… plus filters, returns { values count } buckets.
+
+SAVED PRESETS (same as UI Filter templates)
+  query graphql.listViewPresets model=<app.model> --json
+  query graphql.defaultListViewPreset model=<app.model> --json
+  run graphql.saveListViewPreset input='{"model":"app.model","name":"North","domain":"[[\"place\",\"=\",\"North\"]]"}'
+  run graphql.deleteListViewPreset id=<id>
+  Use describe graphql.saveListViewPreset to see every input field.
+  App-defined view presets (stream filters): gql '{ <app>Views { name model filterPresets { id label domain q searchIn groupBy } } }'
 
 EXAMPLES
   query hellospec.greetings
-  query crm.leads q=acme --fields title,amount`,
+  query crm.leads q=acme pageSize=50 --fields title,amount
+  query crm.leads q=acme searchIn=title,company
+  query crm.leads domain='[["stage","=","won"],["amount",">=",1000]]'
+  query crm.leads domain='["|",["stage","=","won"],["stage","=","open"]]'
+  query crm.leads groupBy=stage,ownerId
+  query crm.leadsGroups groupBy=stage
+  query crm.leadsCount domain='[["stage","=","won"]]'
+  query crm.leads orderBy=amount:desc page=1 pageSize=25`,
+
+	"search": `SYNOPSIS
+  query <app.list> q=text [searchIn=a,b] [page=… pageSize=…]
+
+DESCRIPTION
+  Quick search is case-insensitive substring matching across searchIn fields
+  (default: string/code/enum fields). Combine with domain/groupBy/orderBy.
+  Examples:
+    query mines.samples q=BH/00012
+    query mines.samples q=BH searchIn=code,place
+  See man query for filters, grouping, sorting, and saved presets.`,
+
+	"filter": `SYNOPSIS
+  query <app.list> domain='JSON' [q=…] [page=… pageSize=…]
+  query graphql.listViewPresets model=<app.model>
+
+DESCRIPTION
+  Filter domains are JSON arrays: [field, op, value]. Flat lists are AND;
+  prefix "|" (OR), "&" (AND), "!" (NOT) for trees. Ops: = != > < >= <=
+  like ilike in "not in" "is set" "is not set". Dotted relation fields work.
+  Saved/predefined filter presets are list view presets:
+    query graphql.listViewPresets model=<app.model> --json
+    run graphql.saveListViewPreset input='{"model":"...","name":"...","domain":"[[\"field\",\"=\",\"value\"]]"}'
+  Use describe graphql.saveListViewPreset for input fields.
+  See man query for examples.`,
+
+	"group": `SYNOPSIS
+  query <app.list> groupBy=field[,field2] [q=…] [domain=…]
+  query <app.list>Groups groupBy=field[,field2] [q=…] [domain=…]
+
+DESCRIPTION
+  groupBy orders list rows by nested groups; the companion *Groups query
+  returns aggregated buckets { values count } for the same filters.
+  Examples:
+    query mines.samples groupBy=place,rockType
+    query mines.samplesGroups groupBy=place,rockType
+    query crm.leadsGroups groupBy=stage domain='[["active","=",true]]'
+  See man query for sorting, pagination, and saved presets.`,
+
+	"export": `SYNOPSIS
+  export <app.list> [key=value …] [--fields a,b] [--all] [--format csv|json] [--out?]
+  export <app.list> q=… domain=… searchIn=… groupBy=… orderBy=… [--format csv]
+
+DESCRIPTION
+  Run a list query with the same arguments as query and export its rows as CSV
+  (default) or JSON. Mirrors the SPA table export: UTF-8 BOM, RFC 4180 quoting
+  for commas/quotes/newlines, arrays joined with ", ". Use --fields to pick
+  columns (or --all for audit fields), and filters/search/grouping/pagination
+  args to limit the rows. In the web terminal/AI the result includes a
+  downloadable file action; native kaizen prints the content for redirection.
+
+EXAMPLES
+  export mines.boreholes
+  export mines.boreholes --fields code,name,holeNumber,depth,state
+  export mines.boreholes q=24 --format csv
+  export mines.samples domain='[["state","=","completed"]]' --format json
+  kaizen export mines.boreholes --fields id,name > boreholes.csv`,
 
 	"run": `SYNOPSIS
   run <app.op> [key=value …] [--fields a,b] [--all] [--json]
@@ -216,11 +331,36 @@ EXAMPLES
 DESCRIPTION
   Run a GraphQL command (mutation) from the platform catalog.`,
 
+	"open": `SYNOPSIS
+  open <app> [page] [--new-tab]
+  open <app>.<model> [id=<recordId>] [--form=<view>] [--new-tab]
+  open <app>.<model> --new [--form=<view>] [--new-tab]
+  open /app/<app>/<page> [--new-tab]
+  open . [--new-tab]
+
+DESCRIPTION
+  Request the browser UI to open a page, model list, or form. In the web
+  terminal and AI assistant the action is executed automatically; --new-tab
+  opens a new browser tab. Semantic targets resolve against the live views and
+  menus catalog, so new apps/forms work automatically.
+  In the native kaizen CLI the action descriptor is returned in --json data.
+
+EXAMPLES
+  open mines
+  open mines BoreholeList
+  open mines.borehole
+  open mines.borehole id=6f0e... --new-tab
+  open mines.borehole --new
+  open mines.borehole id=6f0e... --form=BoreholeForm
+  open /app/mines/borehole_list
+  open . --new-tab`,
+
 	"describe": `SYNOPSIS
   describe <app.op>
 
 DESCRIPTION
-  Show GraphQL argument types and return fields for an operation.`,
+  Show GraphQL argument types, allowed enum values, defaults, descriptions,
+  and return fields for an operation. Generated from the live catalog.`,
 }
 
 func cmdHelp(_ *session, args []string) (string, any, error) {
@@ -242,7 +382,7 @@ func cmdHelp(_ *session, args []string) (string, any, error) {
 		names []string
 	}{
 		{"Inspection", []string{"help", "man", "whoami", "apps", "app", "ls", "describe", "plugins"}},
-		{"Invoke", []string{"query", "run", "gql"}},
+		{"Invoke", []string{"query", "export", "run", "batch", "open", "gql"}},
 		{"Domain", []string{"domain"}},
 		{"Automation", []string{"workflow", "job"}},
 	}
@@ -262,7 +402,11 @@ func cmdHelp(_ *session, args []string) (string, any, error) {
 		b.WriteString("\n")
 	}
 	b.WriteString("Values: key=value (quote spaces: title=\"Big deal\"); lists: tags=a,b or tags='[\"a\",\"b\"]'.\n")
+	b.WriteString("Search/filter/group on list queries: q=, searchIn=, domain='JSON', groupBy=, orderBy= (see man query).\n")
+	b.WriteString("Export CSV/JSON: export <app.list> [args] [--fields ...] [--format csv|json] (see man export).\n")
+	b.WriteString("Open pages/forms: open <app> [page] | open <app>.<model> [id=<id>] [--new] [--new-tab] (see man open).\n")
+	b.WriteString("Atomic saves: batch <<EOF … EOF with a JSON changes array; use {\"$ref\":\"key.id\"} for parent→child links (see man batch).\n")
 	b.WriteString("Multi-line: <<EOF … EOF. Web editor: domain set-view <app> <name> -ted\n")
-	b.WriteString("More: man <command>  |  man domain  |  man domain set-view")
+	b.WriteString("More: man <command>  |  man query  |  man export  |  man batch  |  man search  |  man filter  |  man group  |  man open  |  man domain")
 	return b.String(), nil, nil
 }

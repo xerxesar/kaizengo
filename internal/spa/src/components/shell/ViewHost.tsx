@@ -4,17 +4,20 @@ import { I18nProvider } from '@/lib/I18nProvider'
 import { contentAppForMenu } from '@/lib/spa-mount'
 import { getMenuContext } from '@/lib/layout-context'
 import type { MenuItem } from '@/lib/types'
-import { ScreenRecordProvider } from '@/components/k/k-screen-record'
+import { ScreenRecordProvider, useScreenRecordOptional } from '@/components/k/k-screen-record'
+import { PageChromeProvider } from '@/lib/page-chrome'
 import { PageViewProvider } from '@/lib/page-view'
 import { usePlacement } from '@/lib/placement'
+import { SpecRevisionProvider } from '@/lib/spec-refresh'
 import { resolveView } from '@/lib/views/registry'
 
 type Props = {
   hostApp: string
+  refreshRevision?: number
   onerror?: (message: string) => void
 }
 
-export function ViewHost({ hostApp, onerror }: Props) {
+export function ViewHost({ hostApp, refreshRevision = 0, onerror }: Props) {
   const menu = getMenuContext()
   const { selection } = usePlacement()
   const [reportedError, setReportedError] = useState('')
@@ -68,13 +71,17 @@ export function ViewHost({ hostApp, onerror }: Props) {
   return (
     <div className="kg-view-host flex min-h-0 w-full min-w-0 flex-1 flex-col">
       {viewMountKey && ViewComponent ? (
-        <I18nProvider app={contentApp} key={viewMountKey}>
-          <PageViewProvider app={contentApp} view={menu.selected?.view?.trim() || ''}>
-            <ScreenRecordProvider key={placementKey}>
-              <ViewComponent />
-            </ScreenRecordProvider>
-          </PageViewProvider>
-        </I18nProvider>
+        <SpecRevisionProvider revision={refreshRevision}>
+          <I18nProvider app={contentApp} key={viewMountKey}>
+            <PageViewProvider app={contentApp} view={menu.selected?.view?.trim() || ''}>
+              <ScreenRecordProvider key={placementKey}>
+                <PageChromeProvider pageKey={`${contentApp}.${item?.view?.trim() || ''}`}>
+                  <ViewComponent />
+                </PageChromeProvider>
+              </ScreenRecordProvider>
+            </PageViewProvider>
+          </I18nProvider>
+        </SpecRevisionProvider>
       ) : null}
     </div>
   )

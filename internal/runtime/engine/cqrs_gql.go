@@ -54,8 +54,9 @@ func registerCQRS(host *module.Host, spec appspec.AppSpec, models *ModelRegistry
 			countName := fieldName + "Count"
 			countResource := acl.QueryResource(spec.Name, countName)
 			host.GQL.RegisterQuery(countName, &graphql.Field{
-				Type: graphql.NewNonNull(graphql.Int),
-				Args: listFilterArgs(),
+				Type:        graphql.NewNonNull(graphql.Int),
+				Args:        listFilterArgs(),
+				Description: fmt.Sprintf("Count %s records matching q/searchIn/domain filters.", modelName),
 				Resolve: func(p graphql.ResolveParams) (any, error) {
 					pr, err := sdkgql.RequireAction(host, acl.ServiceName, p, resource, acl.ActRead)
 					if err != nil {
@@ -79,8 +80,9 @@ func registerCQRS(host *module.Host, spec appspec.AppSpec, models *ModelRegistry
 			groupsName := fieldName + "Groups"
 			groupsResource := acl.QueryResource(spec.Name, groupsName)
 			host.GQL.RegisterQuery(groupsName, &graphql.Field{
-				Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(groupBucketType(spec.Name)))),
-				Args: listPageArgs(),
+				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(groupBucketType(spec.Name)))),
+				Args:        listPageArgs(),
+				Description: fmt.Sprintf("Group %s records by groupBy fields (matching q/searchIn/domain); returns values and count buckets.", modelName),
 				Resolve: func(p graphql.ResolveParams) (any, error) {
 					pr, err := sdkgql.RequireAction(host, acl.ServiceName, p, resource, acl.ActRead)
 					if err != nil {
@@ -120,6 +122,7 @@ func registerCQRS(host *module.Host, spec appspec.AppSpec, models *ModelRegistry
 		})
 		host.GQL.RegisterMutation(fieldName, field)
 		acl.RegisterOperation(resource, acl.ActExecute, "graphql", fieldName)
+		RegisterGqlCommandAlias(host, spec.Name, fieldName, cmd.Name)
 	}
 	return nil
 }
@@ -180,8 +183,9 @@ func buildQueryField(
 		}
 		modelName := model
 		return &graphql.Field{
-			Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(obj))),
-			Args: listPageArgs(),
+			Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(obj))),
+			Args:        listPageArgs(),
+			Description: fmt.Sprintf("List %s records. Supports quick search (q/searchIn), domain filters, groupBy, orderBy, page/pageSize.", modelName),
 			Resolve: opResolve(host, spec.Name, KindQuery, q.Name, resource, acl.ActRead, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
 				rc := RequestContext{Context: ctx, OrgID: orgID, UserID: userID}
 				page, err := listCQRSPage(host, spec.Name, models, modelName, rc, parseListPageOpts(args))
@@ -202,10 +206,9 @@ func buildQueryField(
 		}
 		modelName := model
 		return &graphql.Field{
-			Type: obj,
-			Args: graphql.FieldConfigArgument{
-				"id": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.ID)},
-			},
+			Type:        obj,
+			Args:        graphql.FieldConfigArgument{"id": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.ID)}},
+			Description: fmt.Sprintf("Get one %s record by id.", modelName),
 			Resolve: opResolve(host, spec.Name, KindQuery, q.Name, resource, acl.ActRead, func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
 				id, _ := args["id"].(string)
 				rc := RequestContext{Context: ctx, OrgID: orgID, UserID: userID}
@@ -375,16 +378,33 @@ func buildCommandPatchField(
 			if id == "" {
 				return nil, fmt.Errorf("id is required")
 			}
-			if c.Criteria.Active() {
-				rec, err := models.Get(ctx, orgID, modelName, id)
+
+			modelSpec, _ := modelByName(spec, modelName)
+			_, _, hasTransition := modelSpec.LifecycleTransitionForCommand(c.Name)
+			needsRecord := c.Criteria.Active() || hasTransition
+
+			var rec Record
+			var err error
+			if needsRecord {
+				rec, err = models.loadCommandRecord(ctx, orgID, modelName, id)
 				if err != nil {
 					return nil, err
 				}
+			}
+
+			if c.Criteria.Active() {
 				if err := enforceCommandCriteria(c.Criteria, rec, orgID, userID); err != nil {
 					return nil, err
 				}
 			}
+
 			fields := commandPatchFields(c.Args, args)
+			if hasTransition {
+				if err := validateLifecycleTransition(modelSpec, c.Name, rec, fields); err != nil {
+					return nil, err
+				}
+			}
+
 			ctx = WithCommandPatch(WithInternalWrite(ctx))
 			return models.Update(ctx, orgID, modelName, id, fields)
 		}),
@@ -552,6 +572,7 @@ func listCQRSPage(host *module.Host, app string, models *ModelRegistry, model st
 			list = []any{}
 		}
 		list = filterAnyRecords(list, opts)
+		list = sortAnyRecords(list, opts)
 		items, total := sliceAnyPage(list, opts)
 		out := make([]Record, 0, len(items))
 		for _, item := range items {
@@ -570,6 +591,29 @@ func listCQRSPage(host *module.Host, app string, models *ModelRegistry, model st
 		return ListPageResult{}, fmt.Errorf("model %q: not registered (virtual models require RegisterModel)", model)
 	}
 	return models.ListPage(rc.Context, rc.OrgID, model, opts)
+}
+
+func sortAnyRecords(items []any, opts ListPageOpts) []any {
+	terms := parseOrderTerms(opts.OrderBy)
+	if len(opts.GroupBy) == 0 && len(terms) == 0 {
+		return items
+	}
+	keys := make([]sortKey, 0, len(opts.GroupBy)+len(terms))
+	for _, f := range opts.GroupBy {
+		keys = append(keys, sortKey{field: f})
+	}
+	for _, term := range terms {
+		keys = append(keys, sortKey{field: term.field, desc: term.desc})
+	}
+	out := append([]any(nil), items...)
+	sort.SliceStable(out, func(i, j int) bool {
+		ra, rb := anyToRecord(out[i]), anyToRecord(out[j])
+		if ra == nil || rb == nil {
+			return false
+		}
+		return compareRecordKeys(ra, rb, keys) < 0
+	})
+	return out
 }
 
 func groupsCQRS(host *module.Host, app string, models *ModelRegistry, model string, rc RequestContext, opts ListPageOpts) ([]GroupBucket, error) {

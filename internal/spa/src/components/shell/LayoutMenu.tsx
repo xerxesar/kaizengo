@@ -20,6 +20,7 @@ import {
 import { getLayoutRegistry, inferAppName } from '@/lib/layout-context'
 import { fetchAppMenus } from '@/lib/menu-client'
 import {
+  currentAppRoute,
   currentMenuPage,
   formScreenFromFormPage,
   menuItemHref,
@@ -41,6 +42,7 @@ type Props = {
   app?: string
   label?: string
   when?: boolean
+  refreshRevision?: number
 }
 
 function hasActiveDescendant(item: MenuItem, active: string): boolean {
@@ -398,10 +400,14 @@ export function LayoutMenu(props: Props) {
   const navRef = useRef<HTMLElement | null>(null)
   const prevFocusRef = useRef<HTMLElement | null>(null)
   const restoreOnCloseRef = useRef(false)
+  const loadedAppRef = useRef('')
 
-  const routePage = currentMenuPage()
-  const routeModel = modelFromModelPage(routePage)
-  const routeForm = formScreenFromFormPage(routePage)
+  const mountedApp = props.app?.trim() ?? ''
+  const activeRoute = currentAppRoute()
+  const routeMatchesApp = !mountedApp || !activeRoute || activeRoute === mountedApp
+  const routePage = routeMatchesApp ? currentMenuPage() : ''
+  const routeModel = routeMatchesApp ? modelFromModelPage(routePage) : ''
+  const routeForm = routeMatchesApp ? formScreenFromFormPage(routePage) : ''
   const syntheticModelItem: MenuItem | null = routeModel
     ? {
         id: `__model__:${routeModel}`,
@@ -418,10 +424,11 @@ export function LayoutMenu(props: Props) {
         route: routePage,
       }
     : null
-  const selected =
-    syntheticFormItem ??
-    syntheticModelItem ??
-    (items.length > 0 ? resolveMenuSelection(items, routePage) : null)
+  const selected = routeMatchesApp
+    ? (syntheticFormItem ??
+      syntheticModelItem ??
+      (items.length > 0 ? resolveMenuSelection(items, routePage) : null))
+    : null
   const ready = !loading && !loadError
   const hasMenus = items.length > 0
   const show = when && (loading || hasMenus || Boolean(loadError))
@@ -490,6 +497,8 @@ export function LayoutMenu(props: Props) {
   useKeymapAction('nav_menu_next', useCallback(() => stepMenuPage(1), [stepMenuPage]))
 
   function syncFromUrl(list: MenuItem[], name: string) {
+    const currentRoute = currentAppRoute()
+    if (name && currentRoute && currentRoute !== name) return
     if (!list.length) {
       setActive('')
       return
@@ -517,21 +526,24 @@ export function LayoutMenu(props: Props) {
     }
     let cancelled = false
     ;(async () => {
+      // Spec refresh keeps the current menu mounted (no loading flash / closed dropdowns).
+      const refreshInPlace = loadedAppRef.current === name
       setAppName(name)
-      setLoading(true)
+      if (!refreshInPlace) setLoading(true)
       setLoadError('')
-      setOpenMenuId(null)
+      if (!refreshInPlace) setOpenMenuId(null)
       try {
         const menus = await fetchAppMenus(name)
         if (cancelled) return
+        loadedAppRef.current = name
         setItems(menus)
         setUrlVersion((v) => v + 1)
         syncFromUrl(menus, name)
       } catch (e) {
         if (cancelled) return
         setLoadError(e instanceof Error ? e.message : String(e))
-        setItems([])
-        setActive('')
+        if (!refreshInPlace) setItems([])
+        if (!refreshInPlace) setActive('')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -539,7 +551,7 @@ export function LayoutMenu(props: Props) {
     return () => {
       cancelled = true
     }
-  }, [props.app])
+  }, [props.app, props.refreshRevision])
 
   useEffect(() => {
     const onLoc = () => {

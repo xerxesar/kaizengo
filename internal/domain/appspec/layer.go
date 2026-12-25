@@ -47,6 +47,14 @@ func Merge(base, layer AppSpec) (AppSpec, error) {
 		if (lm.Internal && !m.Internal) || (lm.Virtual && !m.Virtual) {
 			return AppSpec{}, fmt.Errorf("model %s: internal/virtual flags come from the base layer", lm.Name)
 		}
+		if lm.History != nil {
+			if m.History != nil && *m.History != *lm.History {
+				return AppSpec{}, fmt.Errorf("model %s: history is defined by the base layer", lm.Name)
+			}
+			if m.History == nil {
+				m.History = lm.History
+			}
+		}
 		if lm.Search != nil && !reflect.DeepEqual(lm.Search, m.Search) {
 			if m.Search != nil {
 				return AppSpec{}, fmt.Errorf("model %s: search is defined by the base layer", lm.Name)

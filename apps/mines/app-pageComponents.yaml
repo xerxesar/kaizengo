@@ -1,24 +1,61 @@
 pageComponents:
+  # ---------------------------------------------------------------- Map
+  - id: map
+    kind: map
+    labelKey: mines.map.title
+    itemForm: BoreholeForm
+    itemOpen: dialog
+    map:
+      height: min(72vh, 52rem)
+      layers:
+        - id: boreholes
+          labelKey: mines.map.layer.boreholes
+          model: borehole
+          latField: latitude
+          lonField: longitude
+          labelField: name
+          popupFields: [code, name, holeType, driller, coordSystem, latitude, longitude, depth]
+          color: "#2563eb"
+          shape: circle
+
   # ---------------------------------------------------------------- Borehole
   - id: borehole_list
     kind: collection
     model: borehole
     labelKey: mines.menu.borehole_list
     defaultView: table
-    views: [table]
+    views: [table, kanban, pivot, chart, map]
     itemForm: BoreholeForm
     itemOpen: navigate
+    actions: &borehole_actions
+      - { id: submitBorehole, labelKey: mines.action.submit, label: Submit, command: submitBorehole, args: { id: $.record.id } }
+      - { id: startBorehole, labelKey: mines.action.start, label: Start, command: startBorehole, args: { id: $.record.id } }
+      - { id: completeBorehole, labelKey: mines.action.complete, label: Complete, command: completeBorehole, args: { id: $.record.id } }
+      - { id: resetBoreholeDraft, labelKey: mines.action.reset_draft, label: Reset to draft, command: resetBoreholeDraft, args: { id: $.record.id } }
+      - { id: returnBoreholeToInProgress, labelKey: mines.action.return_in_progress, label: Back to in progress, command: returnBoreholeToInProgress, args: { id: $.record.id } }
+      - { id: returnBoreholeToSubmitted, labelKey: mines.action.return_submitted, label: Back to submitted, command: returnBoreholeToSubmitted, args: { id: $.record.id } }
+    map:
+      layers:
+          - id: boreholes
+            labelKey: mines.map.layer.boreholes
+            model: borehole
+            latField: latitude
+            lonField: longitude
+            labelField: name
+            popupFields: [code, name, holeType, driller, coordSystem, latitude, longitude, depth]
+            color: "#2563eb"
+            shape: triangle
     view:
       col:
         - { field: name, width: 8rem }
-        - { field: holeNumber, width: 10rem }
-        - { field: projectCode, width: 7rem }
         - { field: holeType, width: 8rem }
         - { field: driller, width: 10rem }
         - { field: depth, width: 7rem }
         - { field: azimuth, width: 7rem }
         - { field: dip, width: 7rem }
+        - { field: diameterDisplay, width: 8rem }
         - { field: sampleCount, width: 7rem }
+        - { field: state, width: 8rem, widget: status }
     filters:
       - id: powder
         labelKey: mines.filter.powder
@@ -28,11 +65,29 @@ pageComponents:
         labelKey: mines.filter.core
         domain:
           - [holeType, "=", core]
+      - id: draft
+        labelKey: mines.filter.draft
+        domain:
+          - [state, "=", draft]
+      - id: submitted
+        labelKey: mines.filter.submitted
+        domain:
+          - [state, "=", submitted]
+      - id: in_progress
+        labelKey: mines.filter.in_progress
+        domain:
+          - [state, "=", in_progress]
+      - id: completed
+        labelKey: mines.filter.completed
+        domain:
+          - [state, "=", completed]
   - id: borehole_form
     kind: form
     model: borehole
+    actions: *borehole_actions
     view:
       col:
+        - { field: state, span: 100%, widget: status }
         - group:
             labelKey: mines.form.borehole
             col:
@@ -41,12 +96,19 @@ pageComponents:
                   columns: 3
                   children:
                     - { field: name }
-                    - { field: holeNumber }
                     - { field: projectId, widget: placementProject }
-                    - { field: projectCode }
                     - { field: holeType }
-                    - { field: driller }
                     - { field: sampleCount }
+        - group:
+            labelKey: mines.form.people
+            col:
+              - html:
+                  tag: div
+                  columns: 3
+                  children:
+                    - { field: drillerId, widget: relation }
+                    - { field: assistantDrillerIds, widget: relation }
+                    - { field: expertIds, widget: relation }
         - group:
             labelKey: mines.form.drilling
             col:
@@ -65,29 +127,60 @@ pageComponents:
         - group:
             labelKey: mines.form.collar
             col:
-              - { field: coordSystem, widget: utmConverter }
-              - html:
-                  tag: div
-                  columns: 2
-                  children:
-                    - { field: latitude }
-                    - { field: longitude }
-                    - { field: mapLatitude }
-                    - { field: mapLongitude }
-              - html:
-                  tag: div
-                  columns: 3
-                  children:
-                    - { field: xCollar }
-                    - { field: yCollar }
-                    - { field: zCollar }
+              - { field: coordFormat, widget: coordinateInput }
+              - { field: coordSystem, hidden: true }
+              - { field: latitude, hidden: true }
+              - { field: longitude, hidden: true }
+              - { field: mapLatitude, hidden: true }
+              - { field: mapLongitude, hidden: true }
+              - { field: xCollar, hidden: true }
+              - { field: yCollar, hidden: true }
+              - { field: zCollar, hidden: true }
         - notebook:
             tabs:
+              - labelKey: mines.tab.logs
+                col:
+                  - { field: showPeople, widget: checkbox }
+                  - component: borehole_logsheet
+              - labelKey: mines.tab.samples
+                component: borehole_samples
+              - labelKey: mines.tab.progress
+                component: borehole_progress
               - labelKey: mines.form.notes
                 col:
                   - { field: notes, span: 100%, widget: textarea }
-              - labelKey: mines.tab.logs
-                component: borehole_logsheet
+
+  - id: borehole_samples
+    kind: collection
+    model: sample
+    labelKey: mines.tab.samples
+    defaultView: table
+    views: [table]
+    parentLink: boreholeId
+    itemForm: SampleForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: code, width: 10rem }
+        - { field: logId, width: 9rem }
+        - { field: depthFrom, width: 7rem }
+        - { field: depthTo, width: 7rem }
+        - { field: reportDate, width: 8rem }
+        - { field: batchIds, width: 9rem }
+        - { field: state, width: 8rem, widget: status }
+  - id: borehole_progress
+    kind: collection
+    model: drilling_line
+    labelKey: mines.tab.progress
+    defaultView: table
+    views: [table]
+    parentLink: boreholeId
+    view:
+      col:
+        - { field: drillingId, width: 9rem }
+        - { field: meterStart, width: 7rem }
+        - { field: meterEnd, width: 7rem }
+        - { field: meters, width: 7rem }
   - id: borehole_relations
     kind: relations
     model: borehole
@@ -103,7 +196,7 @@ pageComponents:
       - id: logIds
         labelKey: mines.tab.logs
         field: logIds
-        labelField: lithologyCode
+        labelField: sequence
         itemOpen: navigate
         openMode: form
       - id: sampleIds
@@ -122,16 +215,24 @@ pageComponents:
     linesAddRow: end
     view:
       col:
+        - { field: sequence, width: 4rem }
         - { field: run, width: 5rem }
         - { field: meterFrom, width: 7rem }
         - { field: meterTo, width: 7rem }
-        - { field: lithologyCode, width: 9rem }
-        - { field: rockType, width: 12rem }
+        - { field: rockIds, width: 10rem, autocomplete: true, candidateMode: shadow }
+        - { field: veinletIds, width: 9rem }
+        - { field: alterationIds, width: 9rem }
+        - { field: colorIds, width: 8rem }
+        - { field: mineralizationIds, width: 10rem }
+        - { field: mineralizationSummary, width: 12rem }
         - { field: recovery, width: 7rem }
         - { field: rqd, width: 7rem }
         - { field: box, width: 7rem }
         - { field: drillingDate, width: 8rem }
-        - { field: driller, width: 8rem }
+        - { field: drillerId, width: 9rem, visibleWhen: showPeople }
+        - { field: assistantDrillerIds, width: 10rem, visibleWhen: showPeople }
+        - { field: expertIds, width: 10rem, visibleWhen: showPeople }
+        - { field: analysisSummary, width: 14rem }
 
   # ---------------------------------------------------------------- Drilling
   - id: drilling_list
@@ -148,6 +249,7 @@ pageComponents:
         - { field: reportDate, width: 8rem }
         - { field: shiftType, width: 7rem }
         - { field: equipment, width: 12rem }
+        - { field: equipmentId, width: 10rem }
         - { field: equipmentCode, width: 8rem }
         - { field: driller, width: 10rem }
         - { field: holeCount, width: 6rem }
@@ -175,9 +277,10 @@ pageComponents:
               - { field: reportDate, span: 1/3 }
               - { field: shiftType, span: 1/3 }
               - { field: equipment, span: 1/2 }
+              - { field: equipmentId, span: 1/2 }
               - { field: equipmentCode, span: 1/2 }
-              - { field: driller, span: 1/2 }
-              - { field: assistantDrillers, span: 1/2 }
+              - { field: drillerId, span: 1/2, widget: relation }
+              - { field: assistantDrillerIds, span: 1/2, widget: relation }
               - { field: startTime, span: 1/3 }
               - { field: endTime, span: 1/3 }
               - { field: stopHours, span: 1/3 }
@@ -206,7 +309,7 @@ pageComponents:
       - id: logIds
         labelKey: mines.tab.logs
         field: logIds
-        labelField: lithologyCode
+        labelField: sequence
         itemOpen: navigate
         openMode: form
       - id: stopIds
@@ -229,6 +332,7 @@ pageComponents:
       col:
         - { field: reportDate, width: 8rem }
         - { field: equipment, width: 12rem }
+        - { field: equipmentId, width: 10rem }
         - { field: stopType, width: 12rem }
         - { field: startTime, width: 7rem }
         - { field: endTime, width: 7rem }
@@ -257,6 +361,7 @@ pageComponents:
             col:
               - { field: drillingId, span: 1/2, widget: relation }
               - { field: equipment, span: 1/2 }
+              - { field: equipmentId, span: 1/2 }
               - { field: reportDate, span: 1/2 }
               - { field: stopType, span: 1/2 }
               - { field: startTime, span: 1/3 }
@@ -279,17 +384,11 @@ pageComponents:
               - { field: meterFrom, span: 1/3 }
               - { field: meterTo, span: 1/3 }
               - { field: meterLength, span: 1/3 }
-              - { field: lithologyCode, span: 1/2 }
-              - { field: rockType, span: 1/2 }
-              - { field: rockIds, span: 100%, widget: relation }
+              - { field: rockIds, span: 1/2, widget: relation }
               - { field: veinletIds, span: 1/2, widget: relation }
-              - { field: veinletText, span: 1/2 }
               - { field: alterationIds, span: 1/2, widget: relation }
-              - { field: alterationText, span: 1/2 }
               - { field: colorIds, span: 1/2, widget: relation }
-              - { field: colorText, span: 1/2 }
               - { field: mineralizationIds, span: 1/2, widget: relation }
-              - { field: mineralizationText, span: 1/2 }
               - { field: mineralizationSummary, span: 1/2 }
               - { field: recovery, span: 1/4 }
               - { field: rqd, span: 1/4 }
@@ -297,7 +396,9 @@ pageComponents:
               - { field: coreLostCm, span: 1/4 }
               - { field: rqdCm, span: 1/4 }
               - { field: drillingDate, span: 1/4 }
-              - { field: driller, span: 1/4 }
+              - { field: drillerId, span: 1/4, widget: relation }
+              - { field: assistantDrillerIds, span: 1/4, widget: relation }
+              - { field: expertIds, span: 1/4, widget: relation }
               - { field: analysisSummary, span: 100%, widget: textarea }
   - id: log_relations
     kind: relations
@@ -327,6 +428,20 @@ pageComponents:
     views: [table]
     itemForm: SampleForm
     itemOpen: navigate
+    actions: &sample_actions
+      - { id: submitSample, labelKey: mines.action.submit, label: Submit, command: submitSample, args: { id: $.record.id } }
+      - { id: resetSampleDraft, labelKey: mines.action.reset_draft, label: Reset to draft, command: resetSampleDraft, args: { id: $.record.id } }
+      - { id: completeSample, labelKey: mines.action.complete, label: Complete, command: completeSample, args: { id: $.record.id } }
+      - id: prepareSampleResults
+        labelKey: mines.action.prepare_results
+        label: Prepare results
+        command: prepareSampleResults
+        args: { id: $.record.id }
+        domain:
+          - [state, "in", [submitted, in_process]]
+      - { id: returnSampleToInProcess, labelKey: mines.action.return_in_progress, label: Back to in progress, command: returnSampleToInProcess, args: { id: $.record.id } }
+      - { id: returnSampleToSubmitted, labelKey: mines.action.return_submitted, label: Back to submitted, command: returnSampleToSubmitted, args: { id: $.record.id } }
+      - { id: returnSampleToDraft, labelKey: mines.action.return_draft, label: Back to draft, command: returnSampleToDraft, args: { id: $.record.id } }
     view:
       col:
         - { field: code, width: 9rem }
@@ -337,7 +452,7 @@ pageComponents:
         - { field: reportDate, width: 8rem }
         - { field: resultSummary, width: 2fr }
         - { field: state, width: 8rem, widget: status }
-        - { field: batchId, width: 9rem }
+        - { field: batchIds, width: 9rem }
     filters:
       - id: draft
         labelKey: mines.filter.draft
@@ -347,14 +462,10 @@ pageComponents:
         labelKey: mines.filter.submitted
         domain:
           - [state, "=", submitted]
-      - id: sent
-        labelKey: mines.filter.sent
+      - id: in_process
+        labelKey: mines.filter.in_process
         domain:
-          - [state, "=", sent]
-      - id: received
-        labelKey: mines.filter.received
-        domain:
-          - [state, "=", received]
+          - [state, "=", in_process]
       - id: completed
         labelKey: mines.filter.completed
         domain:
@@ -370,47 +481,65 @@ pageComponents:
   - id: sample_form
     kind: form
     model: sample
+    actions: *sample_actions
     view:
       col:
-        - group:
-            labelKey: mines.form.sample_pick
-            col:
-              - { field: code, span: 1/3 }
-              - { field: samplingTypeId, span: 1/3, widget: relation }
-              - { field: isDrilling, span: 1/3 }
-              - { field: originId, span: 1/3, widget: relation }
-              - { field: logId, span: 1/3, widget: relation }
-              - { field: boreholeId, span: 1/3, widget: relation }
-              - { field: place, span: 1/3 }
-              - { field: reportDate, span: 1/3 }
-              - { field: latitude, span: 1/3 }
-              - { field: longitude, span: 1/3 }
-              - { field: mapLatitude, span: 1/3 }
-              - { field: mapLongitude, span: 1/3 }
-        - group:
-            labelKey: mines.form.sample_log
-            col:
-              - { field: holeType, span: 1/4 }
-              - { field: depthFrom, span: 1/4 }
-              - { field: depthTo, span: 1/4 }
-              - { field: intervalLength, span: 1/4 }
-              - { field: run, span: 1/4 }
-              - { field: box, span: 1/4 }
-              - { field: lithology, span: 1/4 }
-              - { field: color, span: 1/4 }
-              - { field: alteration, span: 1/4 }
-              - { field: mineralization, span: 1/4 }
-              - { field: recoveredLength, span: 1/4 }
-              - { field: recovery, span: 1/4 }
-              - { field: coreFraction, span: 1/4 }
-        - group:
-            labelKey: mines.form.analysis
-            col:
-              - { field: state, span: 1/3 }
-              - { field: batchId, span: 1/3, widget: relation }
-              - { field: requestedElementIds, span: 1/3, widget: relation }
-              - { field: resultSummary, span: 100% }
-              - { field: notes, span: 100%, widget: textarea }
+        - row:
+          - group:
+              class: "min-w-[18rem]"
+              labelKey: mines.form.sample_pick
+              col:
+                - row:
+                    class: "grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3"
+                    items:
+                      - { field: code }
+                      - { field: samplingTypeId, widget: relation }
+                      - { field: isDrilling }
+                      - { field: originId, widget: relation }
+                      - { field: logId, widget: relation }
+                      - { field: boreholeId, widget: relation }
+                      - { field: place }
+                      - { field: reportDate }
+                      - { field: latitude }
+                      - { field: longitude }
+                      - { field: mapLatitude }
+                      - { field: mapLongitude }
+          - group:
+              class: "min-w-[20rem]"
+              labelKey: mines.form.sample_log
+              col:
+                - row:
+                    class: "grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3"
+                    items:
+                      - { field: holeType }
+                      - { field: depthFrom }
+                      - { field: depthTo }
+                      - { field: intervalLength }
+                      - { field: run }
+                      - { field: box }
+                      - { field: lithology }
+                      - { field: color }
+                      - { field: alteration }
+                      - { field: mineralization }
+                      - { field: recoveredLength }
+                      - { field: recovery }
+                      - { field: coreFraction }
+        - row:
+          - group:
+              span: 1/2
+              class: "min-w-[16rem]"
+              labelKey: mines.form.analysis
+              col:
+                - row:
+                    class: "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                    items:
+                      - { field: state }
+                      - { field: batchIds, widget: relation }
+                      - { field: elementIds, widget: relation, class: "col-span-full" }
+                      - { field: attachmentIds, widget: relation, class: "col-span-full" }
+                      - { field: resultSummary, class: "col-span-full" }
+                      - { field: resultByBatchHtml, widget: textarea, class: "col-span-full" }
+                      - { field: notes, widget: textarea, class: "col-span-full" }
   - id: sample_relations
     kind: relations
     model: sample
@@ -423,20 +552,20 @@ pageComponents:
         labelField: element
         itemOpen: navigate
         openMode: form
-      - id: batchId
+      - id: batchIds
         labelKey: mines.relations.batch
-        field: batchId
+        field: batchIds
         labelField: code
         openMode: form
       - id: logId
         labelKey: mines.relations.log
         field: logId
-        labelField: lithologyCode
+        labelField: sequence
         openMode: form
       - id: boreholeId
         labelKey: mines.relations.borehole
         field: boreholeId
-        labelField: holeNumber
+        labelField: name
         openMode: form
 
   # ---------------------------------------------------------------- Sample result
@@ -449,6 +578,7 @@ pageComponents:
             labelKey: mines.form.sample_result
             col:
               - { field: sampleId, span: 1/2, widget: relation }
+              - { field: batchId, span: 1/2, widget: relation }
               - { field: elementId, span: 1/2, widget: relation }
               - { field: element, span: 1/2 }
               - { field: value, span: 1/2 }
@@ -464,11 +594,28 @@ pageComponents:
     views: [table]
     itemForm: BatchForm
     itemOpen: navigate
+    actions: &batch_actions
+      - { id: submitBatch, labelKey: mines.action.submit, label: Submit, command: submitBatch, args: { id: $.record.id } }
+      - { id: sendBatch, labelKey: mines.action.send, label: Send, command: sendBatch, args: { id: $.record.id } }
+      - { id: receiveBatch, labelKey: mines.action.receive, label: Receive, command: receiveBatch, args: { id: $.record.id } }
+      - { id: completeBatch, labelKey: mines.action.complete, label: Complete, command: completeBatch, args: { id: $.record.id } }
+      - id: prepareBatchResults
+        labelKey: mines.action.prepare_results
+        label: Prepare results
+        command: prepareBatchResults
+        args: { id: $.record.id }
+        domain:
+          - [state, "=", received]
+      - { id: returnBatchToReceived, labelKey: mines.action.return_received, label: Back to received, command: returnBatchToReceived, args: { id: $.record.id } }
+      - { id: returnBatchToSent, labelKey: mines.action.return_sent, label: Back to sent, command: returnBatchToSent, args: { id: $.record.id } }
+      - { id: returnBatchToSubmitted, labelKey: mines.action.return_submitted, label: Back to submitted, command: returnBatchToSubmitted, args: { id: $.record.id } }
+      - { id: returnBatchToDraft, labelKey: mines.action.return_draft, label: Back to draft, command: returnBatchToDraft, args: { id: $.record.id } }
     view:
       col:
         - { field: code, width: 12rem }
         - { field: reportDate, width: 8rem }
         - { field: laboratory, width: 12rem }
+        - { field: laboratoryId, width: 10rem }
         - { field: sampleCount, width: 7rem }
         - { field: state, width: 8rem, widget: status }
     filters:
@@ -495,6 +642,7 @@ pageComponents:
   - id: batch_form
     kind: form
     model: batch
+    actions: *batch_actions
     view:
       col:
         - group:
@@ -504,8 +652,11 @@ pageComponents:
               - { field: reportDate, span: 1/3 }
               - { field: state, span: 1/3 }
               - { field: laboratory, span: 1/2 }
+              - { field: laboratoryId, span: 1/2, widget: relation }
               - { field: companyId, span: 1/2, widget: relation }
               - { field: elementIds, span: 100%, widget: relation }
+              - { field: analysisAttachmentIds, span: 100%, widget: relation }
+              - { field: sampleIds, span: 100%, widget: relation }
               - { field: sampleCount, span: 1/3 }
               - { field: notes, span: 100%, widget: textarea }
   - id: batch_relations

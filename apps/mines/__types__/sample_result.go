@@ -13,6 +13,7 @@ type SampleResult struct {
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 	SampleId  string    `json:"sampleId"` // required
+	BatchId   string    `json:"batchId"`
 	ElementId string    `json:"elementId"`
 	Element   string    `json:"element"` // computed
 	Value     float64   `json:"value"`

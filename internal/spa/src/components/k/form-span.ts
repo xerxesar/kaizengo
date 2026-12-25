@@ -34,15 +34,15 @@ export function formItemStyle(
   }
   if (mode === 'row') {
     if (parsed.flexGrow != null) {
-      return { flex: `${parsed.flexGrow} 1 0`, minWidth: 0 }
+      return { flex: `${parsed.flexGrow} 1 0` }
     }
-    if (parsed.width) return { width: parsed.width, flex: '0 0 auto', minWidth: 0 }
+    if (parsed.width) return { width: parsed.width, flex: '0 0 auto' }
   }
   if (mode === 'col') {
-    if (parsed.width) return { width: parsed.width, maxWidth: '100%', alignSelf: 'flex-start' }
+    if (parsed.width) return { width: parsed.width, alignSelf: 'flex-start' }
     if (parsed.flexGrow != null) {
-      return { width: `${parsed.flexGrow * 100}%`, maxWidth: '100%' }
+      return { width: `${parsed.flexGrow * 100}%` }
     }
   }
-  return parsed.width ? { width: parsed.width, maxWidth: '100%' } : {}
+  return parsed.width ? { width: parsed.width } : {}
 }

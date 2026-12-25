@@ -35,14 +35,31 @@ func DevReloadSSE(w http.ResponseWriter, r *http.Request) {
 // DevReloadScript is injected into the shell HTML when DevAutoReload is enabled.
 const DevReloadScript = `<script>
 (() => {
-  const es = new EventSource('/__kaizengo_dev/reload-sse');
-  es.onerror = () => {
-    es.close();
-    const tick = () =>
-      fetch('/health', { cache: 'no-store' })
-        .then((r) => (r.ok ? location.reload() : setTimeout(tick, 400)))
-        .catch(() => setTimeout(tick, 400));
-    tick();
+  let connected = false;
+  const connect = () => {
+    const es = new EventSource('/__kaizengo_dev/reload-sse');
+    es.onopen = () => {
+      connected = true;
+    };
+    es.onerror = () => {
+      es.close();
+      const wasConnected = connected;
+      connected = false;
+      const tick = () =>
+        fetch('/health', { cache: 'no-store' })
+          .then((r) => {
+            if (!r.ok) throw new Error('not ready');
+          })
+          .then(() => {
+            if (wasConnected) {
+              window.dispatchEvent(new Event('kaizengo:app-updated'));
+            }
+            connect();
+          })
+          .catch(() => setTimeout(tick, 400));
+      tick();
+    };
   };
+  connect();
 })();
 </script>`

@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/i18n"
 )
 
@@ -18,6 +19,30 @@ type HookContext struct {
 	RecordID string
 	Fields   map[string]any
 	Record   Record
+	Models   *ModelRegistry
+	Host     *module.Host
+}
+
+type hookRuntime struct {
+	models *ModelRegistry
+	host   *module.Host
+}
+
+type hookRuntimeKey struct{}
+
+func withHookRuntime(ctx context.Context, models *ModelRegistry, host *module.Host) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, hookRuntimeKey{}, hookRuntime{models: models, host: host})
+}
+
+func hookRuntimeFrom(ctx context.Context) (models *ModelRegistry, host *module.Host) {
+	if ctx == nil {
+		return nil, nil
+	}
+	rt, _ := ctx.Value(hookRuntimeKey{}).(hookRuntime)
+	return rt.models, rt.host
 }
 
 // T translates a catalog key (same catalogs as the SPA `t()` helper).

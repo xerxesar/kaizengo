@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -40,7 +41,7 @@ func RegisterPing(host *module.Host, spec appspec.AppSpec) {
 func registerBasics(host *module.Host, spec appspec.AppSpec) {
 	RegisterPing(host, spec)
 
-	viewType := newViewType(pascal(spec.Name) + "View")
+	viewType := newViewType(pascal(spec.Name)+"View", host)
 	host.GQL.RegisterQuery(camel(spec.Name)+"Views", &graphql.Field{
 		Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(viewType))),
 		Resolve: func(p graphql.ResolveParams) (any, error) {
@@ -87,8 +88,9 @@ func registerModelGQL(host *module.Host, spec appspec.AppSpec, svc *modelService
 	crud := sdkgql.CRUDSpec{
 		ListName: listFieldName,
 		ListField: &graphql.Field{
-			Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(obj))),
-			Args: listPageArgs(),
+			Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(obj))),
+			Args:        listPageArgs(),
+			Description: fmt.Sprintf("List %s records. Supports quick search (q/searchIn), domain filters, groupBy, orderBy, page/pageSize.", svc.model.Name),
 			Resolve: func(p graphql.ResolveParams) (any, error) {
 				pr, err := sdkgql.RequirePrincipal(p)
 				if err != nil {
@@ -171,11 +173,13 @@ func registerModelGQL(host *module.Host, spec appspec.AppSpec, svc *modelService
 				return true, nil
 			},
 		}
+		registerBatchCRUD(host, spec, svc, crud)
 	}
 	sdkgql.RegisterCRUD(host.GQL, crud)
 	host.GQL.RegisterQuery(listFieldName+"Count", &graphql.Field{
-		Type: graphql.NewNonNull(graphql.Int),
-		Args: listFilterArgs(),
+		Type:        graphql.NewNonNull(graphql.Int),
+		Args:        listFilterArgs(),
+		Description: fmt.Sprintf("Count %s records matching q/searchIn/domain filters.", svc.model.Name),
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			pr, err := sdkgql.RequirePrincipal(p)
 			if err != nil {
@@ -185,8 +189,9 @@ func registerModelGQL(host *module.Host, spec appspec.AppSpec, svc *modelService
 		},
 	})
 	host.GQL.RegisterQuery(listFieldName+"Groups", &graphql.Field{
-		Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(groupBucketType(spec.Name)))),
-		Args: listPageArgs(),
+		Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(groupBucketType(spec.Name)))),
+		Args:        listPageArgs(),
+		Description: fmt.Sprintf("Group %s records by groupBy fields (matching q/searchIn/domain); returns values and count buckets.", svc.model.Name),
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			pr, err := sdkgql.RequirePrincipal(p)
 			if err != nil {
@@ -195,6 +200,47 @@ func registerModelGQL(host *module.Host, spec appspec.AppSpec, svc *modelService
 			return svc.Groups(p.Context, pr.OrgID, parseListPageOpts(p.Args))
 		},
 	})
+}
+
+// registerBatchCRUD exposes model CRUD on the generic batch-save registry.
+func registerBatchCRUD(
+	host *module.Host,
+	spec appspec.AppSpec,
+	svc *modelService,
+	crud sdkgql.CRUDSpec,
+) {
+	if crud.CreateName != "" {
+		RegisterOp(spec.Name, KindCommand, crud.CreateName, "", "", host,
+			func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
+				return svc.Create(ctx, orgID, userID, args)
+			})
+		RegisterGqlCommandAlias(host, spec.Name, crud.CreateName, crud.CreateName)
+	}
+	if crud.UpdateName != "" {
+		RegisterOp(spec.Name, KindCommand, crud.UpdateName, "", "", host,
+			func(ctx context.Context, orgID, userID string, args map[string]any) (any, error) {
+				id, _ := args["id"].(string)
+				fields := map[string]any{}
+				for k, v := range args {
+					if k != "id" {
+						fields[k] = v
+					}
+				}
+				return svc.Update(ctx, orgID, id, fields)
+			})
+		RegisterGqlCommandAlias(host, spec.Name, crud.UpdateName, crud.UpdateName)
+	}
+	if crud.DeleteName != "" {
+		RegisterOp(spec.Name, KindCommand, crud.DeleteName, "", "", host,
+			func(ctx context.Context, orgID, _ string, args map[string]any) (any, error) {
+				id, _ := args["id"].(string)
+				if err := svc.Delete(ctx, orgID, id); err != nil {
+					return nil, err
+				}
+				return true, nil
+			})
+		RegisterGqlCommandAlias(host, spec.Name, crud.DeleteName, crud.DeleteName)
+	}
 }
 
 func fieldArgs(model appspec.ModelSpec, requiredOnly bool) graphql.FieldConfigArgument {
@@ -465,6 +511,19 @@ func fieldDefaultString(f appspec.FieldSpec) string {
 	return strings.TrimSpace(fmt.Sprint(f.Default))
 }
 
+func fieldValidateFromSpec(v appspec.ValidateSpec) *views.FieldValidate {
+	if v.MinLength == 0 && v.MaxLength == 0 && v.Pattern == "" && v.Min == nil && v.Max == nil {
+		return nil
+	}
+	return &views.FieldValidate{
+		MinLength: v.MinLength,
+		MaxLength: v.MaxLength,
+		Pattern:   v.Pattern,
+		Min:       v.Min,
+		Max:       v.Max,
+	}
+}
+
 func buildListView(spec appspec.AppSpec, m appspec.ModelSpec) views.View {
 	item := views.View{
 		Name:          modelListViewName(m.Name),
@@ -477,16 +536,24 @@ func buildListView(spec appspec.AppSpec, m appspec.ModelSpec) views.View {
 		if f.CanonicalType() == appspec.TypeOne2Many {
 			continue
 		}
+
 		item.Columns = append(item.Columns, views.Column{Key: f.Name, Label: pascal(f.Name)})
 		item.Fields = append(item.Fields, views.Field{
 			Key: f.Name, Label: pascal(f.Name), Type: f.CanonicalType(), Required: f.Required, Readonly: f.Readonly,
 			Relation: f.Relation, Inverse: f.Inverse, Values: append([]string{}, f.Values...),
-			Default: fieldDefaultString(f),
+			Default: fieldDefaultString(f), Validate: fieldValidateFromSpec(f.Validate),
+			EditableIn: append([]string{}, f.EditableIn...),
 		})
 	}
+
+	if lf, ok := m.LifecycleField(); ok {
+		item.LifecycleField = lf.Name
+	}
+
 	if !m.Virtual {
 		item.Columns = append(item.Columns, views.Column{Key: "updatedAt", Label: "Updated", Width: "12rem"})
 	}
+
 	applyCQRSBindings(&item, spec, m.Name)
 	return item
 }
@@ -501,12 +568,19 @@ func buildFormView(spec appspec.AppSpec, m appspec.ModelSpec) views.View {
 		if f.CanonicalType() == appspec.TypeOne2Many || f.Computed() {
 			continue
 		}
+
 		item.Fields = append(item.Fields, views.Field{
 			Key: f.Name, Label: pascal(f.Name), Type: f.CanonicalType(), Required: f.Required, Readonly: f.Readonly,
 			Relation: f.Relation, Inverse: f.Inverse, Values: append([]string{}, f.Values...),
-			Default: fieldDefaultString(f),
+			Default: fieldDefaultString(f), Validate: fieldValidateFromSpec(f.Validate),
+			EditableIn: append([]string{}, f.EditableIn...),
 		})
 	}
+
+	if lf, ok := m.LifecycleField(); ok {
+		item.LifecycleField = lf.Name
+	}
+
 	applyCQRSBindings(&item, spec, m.Name)
 	return item
 }
@@ -555,39 +629,88 @@ func layoutNodeType(name string) *graphql.Object {
 	return node
 }
 
-func newViewType(name string) *graphql.Object {
+func newViewType(name string, host *module.Host) *graphql.Object {
 	columnType := graphql.NewObject(graphql.ObjectConfig{
 		Name: name + "Column",
 		Fields: graphql.Fields{
-			"key":    &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
-			"label":  &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
-			"width":  &graphql.Field{Type: graphql.String},
-			"align":  &graphql.Field{Type: graphql.String},
-			"hidden": &graphql.Field{Type: graphql.Boolean},
-			"widget": &graphql.Field{Type: graphql.String},
-			"span":   &graphql.Field{Type: graphql.Int},
-			"order":  &graphql.Field{Type: graphql.Int},
-			"group":  &graphql.Field{Type: graphql.String},
+			"key":           &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"label":         &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"width":         &graphql.Field{Type: graphql.String},
+			"align":         &graphql.Field{Type: graphql.String},
+			"hidden":        &graphql.Field{Type: graphql.Boolean},
+			"visibleWhen":   &graphql.Field{Type: graphql.String},
+			"widget":        &graphql.Field{Type: graphql.String},
+			"autocomplete":  &graphql.Field{Type: graphql.Boolean},
+			"candidateMode": &graphql.Field{Type: graphql.String},
+			"autoCompleteFields": &graphql.Field{
+				Type: graphql.NewList(graphql.NewNonNull(graphql.String)),
+			},
+			"span":  &graphql.Field{Type: graphql.Int},
+			"order": &graphql.Field{Type: graphql.Int},
+			"group": &graphql.Field{Type: graphql.String},
+		},
+	})
+	fieldValidateType := graphql.NewObject(graphql.ObjectConfig{
+		Name: name + "FieldValidate",
+		Fields: graphql.Fields{
+			"minLength": &graphql.Field{Type: graphql.Int},
+			"maxLength": &graphql.Field{Type: graphql.Int},
+			"pattern":   &graphql.Field{Type: graphql.String},
+			"min":       &graphql.Field{Type: graphql.Int},
+			"max":       &graphql.Field{Type: graphql.Int},
 		},
 	})
 	fieldType := graphql.NewObject(graphql.ObjectConfig{
 		Name: name + "Field",
 		Fields: graphql.Fields{
-			"key":      &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
-			"label":    &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
-			"type":     &graphql.Field{Type: graphql.String},
-			"required": &graphql.Field{Type: graphql.Boolean},
-			"readonly": &graphql.Field{Type: graphql.Boolean},
-			"relation": &graphql.Field{Type: graphql.String},
-			"inverse":  &graphql.Field{Type: graphql.String},
-			"values":   &graphql.Field{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},
-			"default":  &graphql.Field{Type: graphql.String},
-			"span":     &graphql.Field{Type: graphql.Int},
-			"widget":   &graphql.Field{Type: graphql.String},
-			"group":    &graphql.Field{Type: graphql.String},
-			"order":    &graphql.Field{Type: graphql.Int},
-			"width":    &graphql.Field{Type: graphql.String},
-			"align":    &graphql.Field{Type: graphql.String},
+			"key":           &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"label":         &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"type":          &graphql.Field{Type: graphql.String},
+			"required":      &graphql.Field{Type: graphql.Boolean},
+			"readonly":      &graphql.Field{Type: graphql.Boolean},
+			"editableIn":    &graphql.Field{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},
+			"relation":      &graphql.Field{Type: graphql.String},
+			"inverse":       &graphql.Field{Type: graphql.String},
+			"values":        &graphql.Field{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},
+			"default":       &graphql.Field{Type: graphql.String},
+			"span":          &graphql.Field{Type: graphql.Int},
+			"widget":        &graphql.Field{Type: graphql.String},
+			"autocomplete":  &graphql.Field{Type: graphql.Boolean},
+			"candidateMode": &graphql.Field{Type: graphql.String},
+			"autoCompleteFields": &graphql.Field{
+				Type: graphql.NewList(graphql.NewNonNull(graphql.String)),
+			},
+			"group":  &graphql.Field{Type: graphql.String},
+			"order":  &graphql.Field{Type: graphql.Int},
+			"width":  &graphql.Field{Type: graphql.String},
+			"align":  &graphql.Field{Type: graphql.String},
+			"hidden": &graphql.Field{Type: graphql.Boolean},
+			"validate": &graphql.Field{
+				Type: fieldValidateType,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					v := p.Source.(views.Field).Validate
+					if v == nil {
+						return nil, nil
+					}
+					out := map[string]any{}
+					if v.MinLength > 0 {
+						out["minLength"] = v.MinLength
+					}
+					if v.MaxLength > 0 {
+						out["maxLength"] = v.MaxLength
+					}
+					if v.Pattern != "" {
+						out["pattern"] = v.Pattern
+					}
+					if v.Min != nil {
+						out["min"] = *v.Min
+					}
+					if v.Max != nil {
+						out["max"] = *v.Max
+					}
+					return out, nil
+				},
+			},
 		},
 	})
 	filterPresetType := graphql.NewObject(graphql.ObjectConfig{
@@ -675,16 +798,47 @@ func newViewType(name string) *graphql.Object {
 			},
 		},
 	})
+	mapLayerType := graphql.NewObject(graphql.ObjectConfig{
+		Name: name + "MapLayer",
+		Fields: graphql.Fields{
+			"id":          &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"label":       &graphql.Field{Type: graphql.String},
+			"labelKey":    &graphql.Field{Type: graphql.String},
+			"model":       &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"query":       &graphql.Field{Type: graphql.String},
+			"latField":    &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"lonField":    &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"labelField":  &graphql.Field{Type: graphql.String},
+			"titleField":  &graphql.Field{Type: graphql.String},
+			"popupFields": &graphql.Field{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},
+			"color":       &graphql.Field{Type: graphql.String},
+			"shape":       &graphql.Field{Type: graphql.String},
+			"visible":     &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
+			"domain":      &graphql.Field{Type: graphql.String},
+		},
+	})
+	mapType := graphql.NewObject(graphql.ObjectConfig{
+		Name: name + "Map",
+		Fields: graphql.Fields{
+			"center":      &graphql.Field{Type: graphql.NewList(graphql.NewNonNull(graphql.Float))},
+			"zoom":        &graphql.Field{Type: graphql.Int},
+			"height":      &graphql.Field{Type: graphql.String},
+			"tileUrl":     &graphql.Field{Type: graphql.String},
+			"attribution": &graphql.Field{Type: graphql.String},
+			"layers":      &graphql.Field{Type: graphql.NewList(graphql.NewNonNull(mapLayerType))},
+		},
+	})
 	actionType := graphql.NewObject(graphql.ObjectConfig{
 		Name: name + "Action",
 		Fields: graphql.Fields{
-			"id":       &graphql.Field{Type: graphql.String},
-			"label":    &graphql.Field{Type: graphql.String},
-			"labelKey": &graphql.Field{Type: graphql.String},
-			"command":  &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
-			"domain":   &graphql.Field{Type: graphql.String},
-			"variant":  &graphql.Field{Type: graphql.String},
-			"args":     &graphql.Field{Type: graphql.String},
+			"id":         &graphql.Field{Type: graphql.String},
+			"label":      &graphql.Field{Type: graphql.String},
+			"labelKey":   &graphql.Field{Type: graphql.String},
+			"command":    &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"canExecute": &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
+			"domain":     &graphql.Field{Type: graphql.String},
+			"variant":    &graphql.Field{Type: graphql.String},
+			"args":       &graphql.Field{Type: graphql.String},
 		},
 	})
 	return graphql.NewObject(graphql.ObjectConfig{
@@ -815,6 +969,12 @@ func newViewType(name string) *graphql.Object {
 					if len(src) == 0 {
 						return nil, nil
 					}
+
+					pr, err := sdkgql.RequirePrincipal(p)
+					if err != nil {
+						return nil, err
+					}
+
 					out := make([]map[string]any, len(src))
 					for i, a := range src {
 						args := ""
@@ -823,14 +983,39 @@ func newViewType(name string) *graphql.Object {
 							if err != nil {
 								return nil, err
 							}
+
 							args = string(raw)
 						}
+
+						allowed, err := actionCanExecute(host, p.Context, pr.OrgID, a.Resource)
+						if err != nil {
+							return nil, err
+						}
+
 						out[i] = map[string]any{
 							"id": a.ID, "label": a.Label, "labelKey": a.LabelKey, "command": a.Command,
-							"domain": a.Domain, "variant": a.Variant, "args": args,
+							"canExecute": allowed, "domain": a.Domain, "variant": a.Variant, "args": args,
 						}
 					}
+
 					return out, nil
+				},
+			},
+			"lifecycleField": &graphql.Field{
+				Type: graphql.String,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(views.View).LifecycleField, nil
+				},
+			},
+			"map": &graphql.Field{
+				Type:        mapType,
+				Description: "Map component configuration (layers, center, zoom)",
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					m := p.Source.(views.View).Map
+					if m == nil {
+						return nil, nil
+					}
+					return *m, nil
 				},
 			},
 			"layout": &graphql.Field{
@@ -909,6 +1094,12 @@ func newFormItemGraphQLType(name string) *graphql.Object {
 		Type: graphql.String,
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			return p.Source.(views.FormItem).LabelKey, nil
+		},
+	})
+	t.AddFieldConfig("fullWidth", &graphql.Field{
+		Type: graphql.Boolean,
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			return p.Source.(views.FormItem).FullWidth, nil
 		},
 	})
 	t.AddFieldConfig("html", &graphql.Field{

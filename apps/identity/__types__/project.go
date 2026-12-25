@@ -35,7 +35,7 @@ type Project struct {
 	UpdatedAt time.Time     `json:"updatedAt"`
 	Name      string        `json:"name"` // required
 	Code      string        `json:"code"`
-	Status    ProjectStatus `json:"status"`    // default=planned
+	Status    ProjectStatus `json:"status"`    // readonly, default=planned
 	CompanyId string        `json:"companyId"` // required
 	SiteIds   []string      `json:"siteIds"`
 	Color     string        `json:"color"` // default=#7c3aed

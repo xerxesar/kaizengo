@@ -33,7 +33,7 @@ func (s *modelService) assignCodeFields(ctx context.Context, orgID string, in ma
 				continue
 			}
 		}
-		code, err := sequence.Next(ctx, s.pool, orgID, codeSequenceKey(s.spec, s.model, f), f.Prefix, f.Padding)
+		code, err := sequence.Next(ctx, s.db(ctx), orgID, codeSequenceKey(s.spec, s.model, f), f.Prefix, f.Padding)
 		if err != nil {
 			return err
 		}
@@ -43,7 +43,7 @@ func (s *modelService) assignCodeFields(ctx context.Context, orgID string, in ma
 }
 
 // backfillUniqueCodeFields assigns sequence codes to rows that still have the
-// column default (''), or duplicate codes, before a unique index is created.
+// column default (”), or duplicate codes, before a unique index is created.
 func backfillUniqueCodeFields(ctx context.Context, pool *pgxpool.Pool, schema string, spec appspec.AppSpec) error {
 	for _, m := range spec.Models {
 		if m.Virtual {

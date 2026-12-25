@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { formScreenFromCatalogView, modelFormScreenPath, navigateApp, type NavClick } from '@/lib/menu-route'
 import { fetchModelViews, formViewForModel, type ModelView } from '@/lib/model-client'
 import { usePageView } from '@/lib/page-view'
-import { BarChart3, Columns3, Grid3x3, List, Plus, Table2 } from 'lucide-react'
+import { usePageChromeOptional, useRegisterPageHeaderAction } from '@/lib/page-chrome'
+import { BarChart3, Columns3, Grid3x3, List, Map as MapIcon, Plus, Table2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { BulkActionBar } from '@/components/ui/bulk-action-bar'
+import { showToast } from '@/components/ui/toast'
+import { TableSkeletonRows } from '@/components/ui/table'
 import {
   Select,
   SelectContent,
@@ -18,17 +22,31 @@ import { resolveFieldWidget } from '@/lib/field-widgets'
 import './KContextRecords'
 import type { Column } from '@/lib/types'
 import { getI18n } from '@/lib/i18n-context'
-import { humanizeLabel, looksLikeMessageKey, translateOr } from '@/lib/labels'
+import { formatFieldValue, humanizeLabel, looksLikeMessageKey, translateOr } from '@/lib/labels'
 import { kRecordShellBodyClass, kRecordShellClass, kRecordShellHeaderClass } from '@/lib/styles/classes'
 import { cn } from '@/lib/utils'
 import { KChartView, chartConfigFromPreset, DEFAULT_CHART_TYPES, type KChartMeasure, type KChartType } from './KChart'
 import { KKanbanBoard, type KKanbanColumn } from './KKanban'
+import { KMap, MAP_LAYER_COLORS, type KMapLayer } from './KMap'
+import { buildMapPoints, mapLayersForModel, resolveMapCenter } from './map-points'
 import { KPagination } from './KPagination'
 import { KPivotView, type KPivotMeasure } from './KPivot'
 import { KDataRefreshButton } from './KDataRefreshButton'
 import { KQueryShell } from './KQueryShell'
-import { KTableView, type KContextMenuOptions } from './KTable'
+import { KTableView, type KContextMenuOptions, type KContextMenuItem } from './KTable'
 import { useKModelRowContextMenu } from './useKModelRowContextMenu'
+import { KCollectionSettings } from './KCollectionSettings'
+import { useTablePrefs } from './table-prefs'
+import { useFieldValueLabel, useRelationLabels } from './useRelationLabels'
+import { exportTableRows } from './table-export'
+import { sortRows } from './table-sort'
+import {
+  useKViewActions,
+  viewActionButtonVariant,
+  viewActionIcon,
+  viewActionKey,
+  viewActionLabel,
+} from './KViewActions'
 import {
   DEFAULT_PAGE_SIZE,
   sliceItems,
@@ -63,7 +81,7 @@ function inboxRowClassName(modelRef: string) {
   return inboxUnreadRowClass
 }
 
-export type KCollectionView = 'table' | 'kanban' | 'chart' | 'pivot' | 'simple'
+export type KCollectionView = 'table' | 'kanban' | 'chart' | 'pivot' | 'simple' | 'map'
 
 export type KCollectionChartConfig = {
   /** Prefer a named appspec chart preset when available. */
@@ -105,7 +123,7 @@ const DEFAULT_VIEWS: KCollectionView[] = ['table', 'kanban']
 
 function collectionCell(item: ModelRecord, col: Column<ModelRecord>) {
   const Widget = resolveFieldWidget(col.widget)
-  if (!Widget) return String(item[col.key] ?? '')
+  if (!Widget) return formatFieldValue(col.key, item[col.key], col.type)
   return (
     <Widget
       value={item[col.key]}
@@ -245,6 +263,7 @@ const VIEW_META: Record<
   chart: { label: 'Chart', icon: BarChart3 },
   pivot: { label: 'Pivot', icon: Grid3x3 },
   simple: { label: 'List', icon: List },
+  map: { label: 'Map', icon: MapIcon },
 }
 
 function normalizeViews(views?: KCollectionView[]): KCollectionView[] {
@@ -269,7 +288,7 @@ function ViewToggle(props: {
 
   return (
     <div
-      className="inline-flex shrink-0 overflow-hidden rounded-[var(--kg-radius)] border border-[var(--kg-border)]"
+      className="inline-flex shrink-0 overflow-hidden rounded-[var(--kg-radius)] border border-[var(--kg-border)] kg-collection-views"
       role="group"
       aria-label="Collection view"
     >
@@ -288,7 +307,7 @@ function ViewToggle(props: {
             onClick={() => props.onChange(id)}
           >
             <Icon className="size-4" aria-hidden />
-            {meta.label}
+            <span className="kg-view-toggle-label">{meta.label}</span>
           </Button>
         )
       })}
@@ -296,16 +315,18 @@ function ViewToggle(props: {
   )
 }
 
-function collectionHeading(opts: {
-  title?: string
-  titleKey?: string
-  app?: string
-  model?: string
-  viewName?: string
-  specLabel?: string | null
-  specLabelKey?: string | null
-}): string {
-  const i18n = getI18n()
+function collectionHeading(
+  opts: {
+    title?: string
+    titleKey?: string
+    app?: string
+    model?: string
+    viewName?: string
+    specLabel?: string | null
+    specLabelKey?: string | null
+  },
+  i18n: ReturnType<typeof getI18n>,
+): string {
   const explicit = opts.title?.trim()
   if (explicit) return explicit
   const key = opts.titleKey?.trim() || opts.specLabelKey?.trim()
@@ -400,6 +421,45 @@ function OptionSelect(props: {
   )
 }
 
+type MapGroupNode = {
+  valueKey: string
+  value: string
+  records: Record<string, unknown>[]
+  children: MapGroupNode[]
+}
+
+function buildMapGroupTree(
+  records: Record<string, unknown>[],
+  fields: string[],
+): MapGroupNode[] {
+  const field = fields[0]
+  if (!field) return []
+
+  const nodes: MapGroupNode[] = []
+  const byKey = new Map<string, MapGroupNode>()
+
+  for (const record of records) {
+    const value = record[field] == null ? '' : String(record[field])
+    let node = byKey.get(value)
+
+    if (!node) {
+      node = { valueKey: encodeURIComponent(value), value, records: [], children: [] }
+      byKey.set(value, node)
+      nodes.push(node)
+    }
+
+    node.records.push(record)
+  }
+
+  if (fields.length > 1) {
+    for (const node of nodes) {
+      node.children = buildMapGroupTree(node.records, fields.slice(1))
+    }
+  }
+
+  return nodes
+}
+
 /**
  * Collection shell: table | kanban over one data source.
  * Prefer `query`/`model` (useKQuery + server search/pagination).
@@ -415,6 +475,7 @@ export function KCollection<T extends Record<string, unknown> = ModelRecord>(
 }
 
 function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props: QueryProps<T>) {
+  const pageChrome = usePageChromeOptional()
   const kq = useKQuery({
     query: props.query,
     model: props.model,
@@ -427,7 +488,12 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     onerror: props.onerror,
   })
   const specViews = (kq.view?.views ?? []).filter((item): item is KCollectionView =>
-    item === 'table' || item === 'kanban' || item === 'chart' || item === 'pivot' || item === 'simple',
+    item === 'table' ||
+    item === 'kanban' ||
+    item === 'chart' ||
+    item === 'pivot' ||
+    item === 'simple' ||
+    item === 'map',
   )
   const availableViews = useMemo(
     () => normalizeViews(props.views ?? (specViews.length ? specViews : undefined)),
@@ -453,6 +519,23 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
 
   const columns = props.columns ?? (kq.columns as Column<T>[])
   const items = kq.items as T[]
+  const i18n = getI18n()
+  const tr = (key: string, fallback: string) => translateOr(i18n.t, [key], fallback)
+  const viewKey =
+    kq.view?.name ?? kq.modelRef ?? props.screen ?? props.query ?? props.model ?? 'collection'
+  const prefs = useTablePrefs(viewKey, 'default')
+  const { formatValue, fieldValueLabel } = useFieldValueLabel({
+    app: kq.app,
+    items: kq.items,
+    columns: columns as Column<Record<string, unknown>>[],
+    fields: kq.searchFields,
+    tr,
+    enabled: Boolean(kq.app),
+  })
+  const viewActions = useKViewActions(kq.app, kq.view?.actions, {
+    onError: (message) => showToast(message, 'danger'),
+  })
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set())
   const columnField = kq.columnField
   const kanbanColumns = kq.groupColumns
   const pivotFields = defaultPivotFields(
@@ -471,6 +554,15 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
 
   const { view: screenView } = usePageView()
   const screenRecord = useScreenRecordOptional()
+  const listRecordIds = useMemo(
+    () => kq.items.map((row) => recordIdOf(row) ?? '').filter(Boolean),
+    [kq.items],
+  )
+  const registerRecordList = screenRecord?.registerRecordList
+  useEffect(() => {
+    if (!registerRecordList || !kq.modelRef) return
+    return registerRecordList(kq.modelRef, listRecordIds)
+  }, [registerRecordList, kq.modelRef, listRecordIds])
   const modelRef = kq.modelRef
   const rowClassName = useMemo(() => inboxRowClassName(modelRef), [modelRef])
   const [catalogViews, setCatalogViews] = useState<ModelView[]>([])
@@ -544,11 +636,46 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     const model = kq.model?.trim() ?? ''
     const labelKey = app && model ? `${app}.menu.${model}_new` : ''
     return translateOr(
-      getI18n().t,
+      i18n.t,
       [labelKey],
       `New ${humanizeLabel(model)}`,
     )
-  }, [kq.app, kq.model])
+  }, [kq.app, kq.model, i18n])
+  const openCreate = useCallback(() => {
+    if (!screenRecord) return
+    if (createScreen) {
+      screenRecord.clearRecord(modelRef)
+      navigateApp(modelFormScreenPath(kq.app, createScreen))
+    } else {
+      screenRecord.openCreate(modelRef, { view: createFormView })
+    }
+  }, [screenRecord, createScreen, modelRef, kq.app, createFormView])
+  const createActionNode = useMemo(
+    () =>
+      createFormView && screenRecord ? (
+        <Button type="button" size="sm" onClick={openCreate}>
+          <Plus className="size-4" aria-hidden />
+          {createLabel}
+        </Button>
+      ) : null,
+    [createFormView, screenRecord, openCreate, createLabel],
+  )
+  const collectionActionKey =
+    kq.view?.name?.trim() || kq.modelRef?.trim() || props.query?.trim() || props.model?.trim() || 'collection'
+  const collectionHeaderActions = useMemo(
+    () =>
+      pageChrome && (createActionNode || props.headerExtra) ? (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {props.headerExtra}
+          {createActionNode}
+        </div>
+      ) : null,
+    [pageChrome, createActionNode, props.headerExtra],
+  )
+  useRegisterPageHeaderAction(
+    `collection:actions:${collectionActionKey}`,
+    props.chrome === 'embedded' ? null : collectionHeaderActions,
+  )
   const rowContextMenuItems = useKModelRowContextMenu(kq, {
     contextMenu: isQueryMode(props) ? (props.contextMenu ?? true) : false,
     catalogViews,
@@ -585,6 +712,47 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
 
   function itemKey(item: T, index: number): string {
     return props.keyOf?.(item) ?? recordIdOf(item as Record<string, unknown>) ?? String(index)
+  }
+
+  const selectedRows = useMemo(
+    () => items.filter((item) => selectedKeys.has(itemKey(item, 0))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, selectedKeys, props.keyOf],
+  )
+  const selectedValid = useMemo(
+    () => new Set(selectedRows.map((item) => itemKey(item, 0))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedRows, props.keyOf],
+  )
+  const visibleColumns = useMemo(() => {
+    const typed = columns as Column<Record<string, unknown>>[]
+    const visible = typed.filter((column) => !prefs.hidden.has(column.key))
+    return (visible.length ? visible : typed.slice(0, 1)) as Column<T>[]
+  }, [columns, prefs.hidden])
+  const eligibleBulkActions = viewActions.eligibleActions(
+    selectedRows as Record<string, unknown>[],
+  )
+
+  function exportRows(format: 'csv' | 'json', rows: T[], suffix?: string) {
+    if (!rows.length) return
+    exportTableRows({
+      format,
+      filename: `${kq.modelRef || 'records'}${suffix ? `-${suffix}` : ''}`,
+      columns: visibleColumns,
+      rows,
+      formatRelation: (column, value) =>
+        formatValue(column as Column<Record<string, unknown>>, value),
+      tr,
+    })
+  }
+
+  async function bulkDeleteSelected() {
+    const ids = selectedRows
+      .map((item) => recordIdOf(item as Record<string, unknown>) ?? String((item as Record<string, unknown>).id ?? ''))
+      .filter(Boolean)
+    if (!ids.length) return
+    await kq.removeMany(ids)
+    setSelectedKeys(new Set())
   }
 
   function handleItemClick(item: T, event?: NavClick) {
@@ -626,23 +794,170 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
         }
       : {}
 
-  const heading = collectionHeading({
-    title: props.title,
-    titleKey: props.titleKey,
-    app: kq.app,
-    model: kq.view?.model || kq.model,
-    viewName: kq.view?.name,
-    specLabel: kq.view?.label,
-    specLabelKey: kq.view?.labelKey,
-  })
+  const heading = collectionHeading(
+    {
+      title: props.title,
+      titleKey: props.titleKey,
+      app: kq.app,
+      model: kq.view?.model || kq.model,
+      viewName: kq.view?.name,
+      specLabel: kq.view?.label,
+      specLabelKey: kq.view?.labelKey,
+    },
+    i18n,
+  )
 
   const embedded = props.chrome === 'embedded'
+
+  const kanbanDisplayColumns = kanbanColumns.map((column) =>
+    column.id === 'all'
+      ? column
+      : { ...column, label: fieldValueLabel(columnField, column.id) },
+  )
+  const nestedGroupLabel = (value: string): string => {
+    const field = kq.searchFields.find((f) => f.key === kq.nestedGroupField)
+    const label = fieldValueLabel(kq.nestedGroupField || '', value)
+    return field ? `${field.label}: ${label}` : label
+  }
+
+  const hasSpecActions = Boolean((kq.view?.actions ?? []).length)
+  const canDeleteRows = Boolean(props.deletable && kq.deleteCommand?.trim())
+  const hasCustomActions =
+    props.actions != null &&
+    kq.items.some((row) => {
+      const node = props.actions?.(row as T)
+      return node !== null && node !== undefined && node !== false && node !== ''
+    })
+  const hasAppliedRowActions =
+    hasCustomActions ||
+    canDeleteRows ||
+    (!props.actions &&
+      hasSpecActions &&
+      kq.items.some((row) => viewActions.hasForRecord(row as Record<string, unknown>)))
+  const rowActions = hasAppliedRowActions
+    ? (row: T) => {
+        if (props.actions) return props.actions(row)
+        const specActions = viewActions.renderForRecord(
+          row as Record<string, unknown>,
+          'row',
+        )
+        if (specActions) return specActions
+        if (canDeleteRows) {
+          return (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void kq.remove(String((row as ModelRecord).id))}
+            >
+              {tr('k.context.delete', 'Delete')}
+            </Button>
+          )
+        }
+        return null
+      }
+    : undefined
+
+  const mapSpec = kq.view?.map ?? null
+  const mapGroupFields = kq.groupByFields
+  const mapStorageKey = `map:${
+    props.screen || props.model || props.query || kq.view?.name || kq.modelRef || 'collection'
+  }`
+  const collectionMapLayers = useMemo<KMapLayer[]>(() => {
+    if (view !== 'map' || !mapSpec) return []
+
+    const layerSpecs = mapLayersForModel(mapSpec.layers, kq.view?.model || kq.model)
+    const fields = kq.searchFields.map((field) => ({
+      key: field.key,
+      label: field.label,
+      type: field.type,
+    }))
+    const records = items as Record<string, unknown>[]
+
+    if (mapGroupFields.length === 0) {
+      return layerSpecs.map((layer) => ({
+        id: layer.id,
+        label: layer.label || layer.id,
+        labelKey: layer.labelKey ?? undefined,
+        color: layer.color ?? undefined,
+        shape: layer.shape ?? undefined,
+        visible: layer.visible !== false,
+        points: buildMapPoints(layer, records, fields),
+      }))
+    }
+
+    const groupedLayers: KMapLayer[] = []
+    let colorIndex = 0
+
+    function appendGroupNodes(
+      nodes: MapGroupNode[],
+      layer: (typeof layerSpecs)[number],
+      parentId: string,
+      depth: number,
+      prefix: string,
+    ) {
+      const field = mapGroupFields[depth]
+      const fieldLabel = fieldLabelOf(kq.searchFields, field)
+      const isLeaf = depth === mapGroupFields.length - 1
+
+      for (const node of nodes) {
+        const id = parentId ? `${parentId}/${node.valueKey}` : `${layer.id}:${node.valueKey}`
+        const valueLabel = fieldValueLabel(field, node.value) || node.value || '(empty)'
+        const groupLabel = `${fieldLabel}: ${valueLabel}`
+        const label = depth === 0 ? `${prefix}${groupLabel}` : groupLabel
+        const color =
+          depth === 0 ? MAP_LAYER_COLORS[colorIndex % MAP_LAYER_COLORS.length] : undefined
+
+        if (depth === 0) colorIndex++
+
+        groupedLayers.push({
+          id,
+          label,
+          parentId: parentId || undefined,
+          depth,
+          count: node.records.length,
+          color,
+          shape: layer.shape ?? undefined,
+          visible: layer.visible !== false,
+          points: isLeaf ? buildMapPoints(layer, node.records, fields) : [],
+        })
+
+        if (!isLeaf) appendGroupNodes(node.children, layer, id, depth + 1, prefix)
+      }
+    }
+
+    for (const layer of layerSpecs) {
+      const baseLabel = translateOr(i18n.t, [layer.labelKey ?? ''], layer.label || layer.id)
+      const prefix = layerSpecs.length > 1 ? `${baseLabel} · ` : ''
+      const tree = buildMapGroupTree(records, mapGroupFields)
+      appendGroupNodes(tree, layer, '', 0, prefix)
+    }
+
+    return groupedLayers
+  }, [
+    view,
+    mapSpec,
+    mapGroupFields,
+    kq.view?.model,
+    kq.model,
+    kq.searchFields,
+    items,
+    i18n,
+    fieldValueLabel,
+  ])
 
   const tableBody = (
         <KQueryShell
           query={kq}
           emptyMessage={props.emptyMessage}
           showRefresh={!embedded}
+          skeleton={
+            view !== 'chart' && view !== 'pivot' && view !== 'map' ? (
+              <TableSkeletonRows
+                columns={Math.max(1, columns.length) + (rowActions ? 1 : 0) + 1}
+                ariaLabel={tr('k.table.loading', 'Loading records…')}
+              />
+            ) : undefined
+          }
           toolbar={
             embedded && props.headerExtra ? (
               <div className="flex justify-end">{props.headerExtra}</div>
@@ -652,18 +967,19 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
       {view === 'kanban' ? (
         <KKanbanBoard
           items={items}
-          columns={kanbanColumns}
+          columns={kanbanDisplayColumns}
           columnOf={(item) =>
             columnField ? String((item as ModelRecord)[columnField] ?? '') : 'all'
           }
           nestedGroupField={kq.nestedGroupField || undefined}
-          nestedGroupLabel={(value) => {
-            const field = kq.searchFields.find((f) => f.key === kq.nestedGroupField)
-            return field ? `${field.label}: ${value}` : value
-          }}
+          nestedGroupLabel={nestedGroupLabel}
           card={
             props.card ??
-            ((item) => defaultCollectionCard(item as ModelRecord, columns as Column<ModelRecord>[]))
+            ((item) =>
+              defaultCollectionCard(
+                item as ModelRecord,
+                visibleColumns as Column<ModelRecord>[],
+              ))
           }
           keyOf={props.keyOf ?? ((item) => itemKey(item as T, 0))}
           onCardClick={openHandlers.onCardClick}
@@ -690,8 +1006,29 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
           fields={kq.searchFields}
           model={kq.modelRef || undefined}
           fieldLabel={(field) => fieldLabelOf(kq.searchFields, field)}
+          valueLabel={fieldValueLabel}
           url={props.url !== false}
         />
+      ) : view === 'map' ? (
+        mapSpec && collectionMapLayers.length > 0 ? (
+          <KMap
+            layers={collectionMapLayers}
+            center={resolveMapCenter(mapSpec.center)}
+            zoom={mapSpec.zoom ?? undefined}
+            height={mapSpec.height?.trim() || 'min(65vh, 44rem)'}
+            tileUrl={mapSpec.tileUrl ?? undefined}
+            attribution={mapSpec.attribution ?? undefined}
+            layerPanelTitle={mapGroupFields.length ? tr('k.map.groups', 'Groups') : undefined}
+            persistenceKey={mapStorageKey}
+            onPointClick={(point) => {
+              if (point.data) handleItemClick(point.data as T)
+            }}
+          />
+        ) : (
+          <p className="p-4 text-sm text-[var(--kg-danger)]">
+            {tr('k.map.no_layers', 'Map has no layers configured.')}
+          </p>
+        )
       ) : view === 'pivot' ? (
         <KPivotView
           rows={items}
@@ -701,6 +1038,7 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
           measure={props.pivot?.measure}
           fields={kq.searchFields}
           fieldLabel={(field) => fieldLabelOf(kq.searchFields, field)}
+          valueLabel={fieldValueLabel}
           url={props.url !== false}
         />
       ) : (
@@ -714,21 +1052,32 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
           onRowClick={openHandlers.onRowClick}
           selectedRowKey={openHandlers.selectedRowKey}
           rowClassName={rowClassName}
-          rowContextMenuItems={isQueryMode(props) ? rowContextMenuItems : undefined}
-          actions={
-            props.actions ??
-            (props.deletable
-              ? (row) => (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void kq.remove(String((row as ModelRecord).id))}
-                  >
-                    Delete
-                  </Button>
-                )
-              : undefined)
+          rowContextMenuItems={
+            isQueryMode(props)
+              ? (rowContextMenuItems as unknown as ((row: T) => KContextMenuItem[]) | undefined)
+              : undefined
           }
+          sortable={kq.sortable}
+          orderBy={kq.orderBy}
+          onOrderByChange={kq.setOrderBy}
+          prefs={{
+            hidden: prefs.hidden,
+            widths: prefs.widths,
+            density: prefs.density,
+            onColumnWidthChange: prefs.setColumnWidth,
+          }}
+          selection={{
+            selected: selectedValid,
+            onChange: setSelectedKeys,
+            selectRowLabel: tr('k.table.select_row', 'Select row'),
+            selectAllLabel: tr('k.table.select_all', 'Select all rows on this page'),
+          }}
+          relationLabelOf={(column, value) =>
+            formatValue(column as Column<Record<string, unknown>>, value)
+          }
+          fieldValueLabel={fieldValueLabel}
+          actionsHeader={tr('k.table.actions', 'Actions')}
+          actions={rowActions}
         />
       )}
         </KQueryShell>
@@ -740,7 +1089,7 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
 
   return (
     <section className={cn(kRecordShellClass, props.className ?? props.class)}>
-      <header className={kRecordShellHeaderClass}>
+      <header className={cn(kRecordShellHeaderClass, 'kg-collection-header')}>
         <KDataRefreshButton onClick={() => void kq.refresh()} loading={kq.loading} />
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--kg-text)]">
           {heading}
@@ -750,33 +1099,92 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
             {kq.total}
           </span>
         ) : null}
-        {props.headerExtra ? <span className="shrink-0">{props.headerExtra}</span> : null}
-        {createFormView && screenRecord ? (
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => {
-              if (createScreen) {
-                screenRecord.clearRecord(modelRef)
-                navigateApp(modelFormScreenPath(kq.app, createScreen))
-              } else {
-                screenRecord.openCreate(modelRef, { view: createFormView })
-              }
-            }}
-          >
-            <Plus className="size-4" aria-hidden />
-            {createLabel}
-          </Button>
+        {!pageChrome && props.headerExtra ? (
+          <span className="shrink-0">{props.headerExtra}</span>
         ) : null}
+        {!pageChrome ? createActionNode : null}
+        <KCollectionSettings
+          columns={columns}
+          hidden={prefs.hidden}
+          onToggleColumn={prefs.toggleColumn}
+          density={prefs.density}
+          onDensityChange={prefs.setDensity}
+          onReset={prefs.reset}
+          hasCustomizations={prefs.hasCustomizations}
+          className="kg-collection-settings"
+          onExportCsv={items.length ? () => exportRows('csv', items) : undefined}
+          onExportJson={items.length ? () => exportRows('json', items) : undefined}
+        />
         <ViewToggle view={view} views={availableViews} onChange={setView} />
       </header>
       <div className={kRecordShellBodyClass}>{tableBody}</div>
+      <BulkActionBar
+        count={selectedRows.length}
+        label={tr('k.table.selected_count', '{count} selected').replace(
+          '{count}',
+          String(selectedRows.length),
+        )}
+        onClear={() => setSelectedKeys(new Set())}
+        clearLabel={tr('k.table.clear_selection', 'Clear selection')}
+      >
+        {kq.deleteCommand?.trim() ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="danger"
+            onClick={() => void bulkDeleteSelected()}
+          >
+            {tr('k.table.delete_selected', 'Delete selected')}
+          </Button>
+        ) : null}
+        {eligibleBulkActions.map((action) => {
+          const actionKey = viewActionKey(action)
+          const ActionIcon = viewActionIcon(action)
+          return (
+            <Button
+              key={actionKey}
+              type="button"
+              size="sm"
+              variant={viewActionButtonVariant(action, 'header')}
+              disabled={viewActions.busyId === actionKey}
+              onClick={() =>
+                void viewActions.runMany(
+                  selectedRows as Record<string, unknown>[],
+                  action,
+                )
+              }
+            >
+              <ActionIcon className="size-3.5 shrink-0" aria-hidden />
+              {viewActionLabel(action, i18n)}
+            </Button>
+          )
+        })}
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() => exportRows('csv', selectedRows, 'selected')}
+        >
+          {tr('k.table.export_csv', 'Export CSV')}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() => exportRows('json', selectedRows, 'selected')}
+        >
+          {tr('k.table.export_json', 'Export JSON')}
+        </Button>
+      </BulkActionBar>
     </section>
   )
 }
 
 /** Escape hatch for custom / non-CQRS item lists (e.g. appman). */
 function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T>) {
+  const pageChrome = usePageChromeOptional()
+  const i18n = getI18n()
+  const tr = (key: string, fallback: string) => translateOr(i18n.t, [key], fallback)
   const paging = enableConfig<KCollectionPaginationConfig>(props.paginated)
   const pageOpts: PaginationParamsOptions = {
     defaultPageSize: paging?.pageSize ?? DEFAULT_PAGE_SIZE,
@@ -788,7 +1196,7 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
   const pagination = usePaginationParams(pageOpts)
 
   const availableViews = useMemo(
-    () => normalizeViews(props.views),
+    () => normalizeViews(props.views?.filter((item) => item !== 'map')),
     [props.views],
   )
   const defaultView = initialView(availableViews, props.defaultView ?? 'kanban')
@@ -803,6 +1211,48 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
     props.defaultGroupBy ?? props.groupBy?.[0]?.id ?? '',
   )
   const [filterValues, setFilterValues] = useState<Record<string, string>>({})
+  const [orderBy, setOrderBy] = useState<string[]>([])
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set())
+  const prefs = useTablePrefs(
+    props.titleKey ?? props.title ?? 'collection-items',
+    'default',
+  )
+  const { formatValue } = useRelationLabels({
+    app: '',
+    items: props.items as Record<string, unknown>[],
+    columns: props.columns as Column<Record<string, unknown>>[],
+  })
+
+  function keyOfItem(item: T): string {
+    const explicit = props.keyOf?.(item)
+    if (explicit) return explicit
+    const raw = (item as Record<string, unknown>)[props.keyField ?? 'id']
+    if (raw != null && String(raw).trim()) return String(raw)
+    try {
+      return JSON.stringify(item)
+    } catch {
+      return String(item)
+    }
+  }
+
+  const visibleColumns = useMemo(() => {
+    const typed = props.columns as Column<Record<string, unknown>>[]
+    const visibleCols = typed.filter((column) => !prefs.hidden.has(column.key))
+    return (visibleCols.length ? visibleCols : typed.slice(0, 1)) as Column<T>[]
+  }, [props.columns, prefs.hidden])
+
+  function exportItems(format: 'csv' | 'json', rows: T[], suffix?: string) {
+    if (!rows.length) return
+    exportTableRows({
+      format,
+      filename: `${props.titleKey ?? props.title ?? 'records'}${suffix ? `-${suffix}` : ''}`,
+      columns: visibleColumns,
+      rows,
+      formatRelation: (column, value) =>
+        formatValue(column as Column<Record<string, unknown>>, value),
+      tr,
+    })
+  }
 
   const view = (props.view ?? urlView) as KCollectionView
   const groupById = props.groupByValue ?? internalGroupBy
@@ -859,10 +1309,15 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searched, props.filters, filterValues])
 
+  const ordered = useMemo(
+    () => sortRows(filtered as Record<string, unknown>[], orderBy) as T[],
+    [filtered, orderBy],
+  )
+
   const paged = useMemo(() => {
-    if (!paging) return filtered
-    return sliceItems(filtered, pagination.page, pagination.pageSize)
-  }, [filtered, paging, pagination.page, pagination.pageSize])
+    if (!paging) return ordered
+    return sliceItems(ordered, pagination.page, pagination.pageSize)
+  }, [ordered, paging, pagination.page, pagination.pageSize])
 
   const groupOptions = useMemo<SelectOption[]>(
     () => [
@@ -908,7 +1363,17 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
     }))
   }, [activeGroup, filtered, groupById])
 
-  const visible = paging ? paged : filtered
+  const visible = paging ? paged : ordered
+  const selectedRows = useMemo(
+    () => visible.filter((item) => selectedKeys.has(keyOfItem(item))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [visible, selectedKeys, props.keyOf, props.keyField],
+  )
+  const selectedValid = useMemo(
+    () => new Set(selectedRows.map((item) => keyOfItem(item))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedRows, props.keyOf, props.keyField],
+  )
 
   const pagerProps = paging
     ? {
@@ -922,21 +1387,46 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
       }
     : null
 
-  const heading = collectionHeading({
-    title: props.title,
-    titleKey: props.titleKey,
-  })
+  const heading = collectionHeading(
+    {
+      title: props.title,
+      titleKey: props.titleKey,
+    },
+    i18n,
+  )
+  const itemsActionKey = props.titleKey?.trim() || props.title?.trim() || 'items'
+  const itemsHeaderActions = useMemo(
+    () =>
+      pageChrome && props.headerExtra ? (
+        <div className="flex flex-wrap items-center justify-end gap-2">{props.headerExtra}</div>
+      ) : null,
+    [pageChrome, props.headerExtra],
+  )
+  useRegisterPageHeaderAction(`collection:actions:${itemsActionKey}`, itemsHeaderActions)
 
   return (
     <section className={cn(kRecordShellClass, props.className ?? props.class)}>
-      <header className={kRecordShellHeaderClass}>
+      <header className={cn(kRecordShellHeaderClass, 'kg-collection-header')}>
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--kg-text)]">
           {heading}
         </h2>
         <span className="shrink-0 text-xs tabular-nums text-[var(--kg-text-muted)]">
           {filtered.length}
         </span>
-        {props.headerExtra ? <span className="shrink-0">{props.headerExtra}</span> : null}
+        {!pageChrome && props.headerExtra ? (
+          <span className="shrink-0">{props.headerExtra}</span>
+        ) : null}
+        <KCollectionSettings
+          columns={props.columns}
+          hidden={prefs.hidden}
+          onToggleColumn={prefs.toggleColumn}
+          density={prefs.density}
+          onDensityChange={prefs.setDensity}
+          onReset={prefs.reset}
+          hasCustomizations={prefs.hasCustomizations}
+          onExportCsv={visible.length ? () => exportItems('csv', visible) : undefined}
+          onExportJson={visible.length ? () => exportItems('json', visible) : undefined}
+        />
         <ViewToggle view={view} views={availableViews} onChange={setView} />
       </header>
       <div className={kRecordShellBodyClass}>
@@ -1047,6 +1537,25 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
           keyOf={props.keyOf}
           emptyMessage={props.emptyMessage}
           actions={props.actions}
+          actionsHeader={tr('k.table.actions', 'Actions')}
+          sortable
+          orderBy={orderBy}
+          onOrderByChange={setOrderBy}
+          prefs={{
+            hidden: prefs.hidden,
+            widths: prefs.widths,
+            density: prefs.density,
+            onColumnWidthChange: prefs.setColumnWidth,
+          }}
+          selection={{
+            selected: selectedValid,
+            onChange: setSelectedKeys,
+            selectRowLabel: tr('k.table.select_row', 'Select row'),
+            selectAllLabel: tr('k.table.select_all', 'Select all rows on this page'),
+          }}
+          relationLabelOf={(column, value) =>
+            formatValue(column as Column<Record<string, unknown>>, value)
+          }
         />
       )}
 
@@ -1054,6 +1563,32 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
         <KPagination {...pagerProps} className="border-0 bg-transparent px-0 py-1" />
       ) : null}
       </div>
+      <BulkActionBar
+        count={selectedRows.length}
+        label={tr('k.table.selected_count', '{count} selected').replace(
+          '{count}',
+          String(selectedRows.length),
+        )}
+        onClear={() => setSelectedKeys(new Set())}
+        clearLabel={tr('k.table.clear_selection', 'Clear selection')}
+      >
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() => exportItems('csv', selectedRows, 'selected')}
+        >
+          {tr('k.table.export_csv', 'Export CSV')}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() => exportItems('json', selectedRows, 'selected')}
+        >
+          {tr('k.table.export_json', 'Export JSON')}
+        </Button>
+      </BulkActionBar>
     </section>
   )
 }

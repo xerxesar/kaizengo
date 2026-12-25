@@ -7,7 +7,7 @@ export type SampleHoleType = "powder" | "core"
 export type SampleCoreFraction = "full" | "half" | "quarter"
 
 /** Enum for sample.state. */
-export type SampleState = "draft" | "submitted" | "sent" | "received" | "completed"
+export type SampleState = "draft" | "submitted" | "in_process" | "completed"
 
 /** Record for mines.sample. */
 export type Sample = {
@@ -17,7 +17,7 @@ export type Sample = {
   deleted: boolean
   createdAt: string
   updatedAt: string
-  code: string // required
+  code: string | null // readonly, default=
   samplingTypeId: string | null
   isDrilling: boolean | null // computed
   originId: string | null
@@ -27,26 +27,30 @@ export type Sample = {
   holeType: SampleHoleType | null // computed, default=powder
   latitude: number | null
   longitude: number | null
-  mapLatitude: number | null
-  mapLongitude: number | null
+  mapLatitude: number | null // computed
+  mapLongitude: number | null // computed
   depthFrom: number | null
   depthTo: number | null
   run: number | null // computed
   box: string | null // computed
   lithology: string | null // computed
-  color: string | null
-  alteration: string | null
-  mineralization: string | null
-  recoveredLength: number | null
+  color: string | null // computed
+  alteration: string | null // computed
+  mineralization: string | null // computed
+  recoveredLength: number | null // computed
   intervalLength: number | null // computed
-  recovery: number | null
+  recovery: number | null // computed
   coreFraction: SampleCoreFraction | null // default=full
   reportDate: string | null
-  requestedElementIds: string[]
+  attachmentIds: string[]
   resultIds: string[]
-  resultSummary: string | null
-  state: SampleState // default=draft, required
-  batchId: string | null
+  resultSummary: string | null // computed
+  resultByBatchHtml: string | null // computed
+  showMap: boolean | null // computed
+  batchCount: number | null // computed
+  elementIds: string[]
+  batchIds: string[]
+  state: SampleState // readonly, default=draft, required
   notes: string | null
   companyId: string | null
   projectId: string | null

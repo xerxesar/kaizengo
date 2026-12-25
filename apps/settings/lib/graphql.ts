@@ -68,3 +68,61 @@ export function updateSettings(input: {
   )
 }
 
+export type AiProviderOption = {
+  id: string
+  label: string
+  defaultBaseUrl: string
+  defaultModel: string
+  requiresApiKey: boolean
+}
+
+export type AiSettings = {
+  provider: string
+  baseUrl: string
+  model: string
+  maxSteps: number
+  hasApiKey: boolean
+  apiKeyHint: string
+  configured: boolean
+  missingReason: string
+  providers: AiProviderOption[]
+}
+
+const aiSettingsFields = `
+  provider baseUrl model maxSteps hasApiKey apiKeyHint configured missingReason
+  providers { id label defaultBaseUrl defaultModel requiresApiKey }
+`
+
+export function fetchAiSettings() {
+  return gql<{ aiSettings: AiSettings }>(`{ aiSettings { ${aiSettingsFields} } }`)
+}
+
+export function updateAiSettings(input: {
+  provider: string
+  baseUrl: string
+  model: string
+  maxSteps: number
+  apiKey?: string
+  clearApiKey?: boolean
+}) {
+  return gql<{ updateAiSettings: AiSettings }>(
+    `mutation (
+      $provider: String, $baseUrl: String, $model: String, $maxSteps: Int,
+      $apiKey: String, $clearApiKey: Boolean
+    ) {
+      updateAiSettings(
+        provider: $provider, baseUrl: $baseUrl, model: $model, maxSteps: $maxSteps,
+        apiKey: $apiKey, clearApiKey: $clearApiKey
+      ) { ${aiSettingsFields} }
+    }`,
+    {
+      provider: input.provider,
+      baseUrl: input.baseUrl,
+      model: input.model,
+      maxSteps: input.maxSteps,
+      apiKey: input.apiKey?.trim() || null,
+      clearApiKey: Boolean(input.clearApiKey),
+    },
+  )
+}
+

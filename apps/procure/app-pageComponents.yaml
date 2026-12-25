@@ -14,7 +14,6 @@ pageComponents:
         args:
           id: $.record.id
         domain:
-          - [status, "=", draft]
           - [workflowRunId, "=", ""]
       - id: approve
         labelKey: procure.approval.approve
@@ -24,7 +23,6 @@ pageComponents:
           status: approved
         domain:
           - [workflowRunId, "!=", ""]
-          - [status, "=", approval]
       - id: reject
         labelKey: procure.approval.reject
         command: approveRequest
@@ -34,7 +32,6 @@ pageComponents:
           status: rejected
         domain:
           - [workflowRunId, "!=", ""]
-          - [status, "=", approval]
       - id: startPurchasing
         labelKey: procure.purchasing.start
         command: startPurchasing
@@ -42,7 +39,6 @@ pageComponents:
           id: $.record.id
         domain:
           - [workflowRunId, "!=", ""]
-          - [status, "=", approved]
     view:
       col:
         - { field: code, width: 7rem }
@@ -99,13 +95,12 @@ pageComponents:
         - group:
             col:
               - { field: amount, span: 1/2 }
-        - group:
-          - notebook:
-              tabs:
-                - labelKey: procure.tab.lines
-                  component: request_lines
-                # - labelKey: procure.tab.catalog
-                #   component: catalog_picker
+        - notebook:
+            tabs:
+              - labelKey: procure.tab.lines
+                component: request_lines
+              # - labelKey: procure.tab.catalog
+              #   component: catalog_picker
   - id: request_lines
     kind: collection
     model: purchase_request_line

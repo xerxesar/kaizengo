@@ -20,15 +20,32 @@ const devAutoReload = devAutoReloadEnabled()
 /** Keep in sync with module.DevReloadScript in internal/host/module/devreload.go */
 const devReloadScript = `<script>
 (() => {
-  const es = new EventSource('/__kaizengo_dev/reload-sse');
-  es.onerror = () => {
-    es.close();
-    const tick = () =>
-      fetch('/health', { cache: 'no-store' })
-        .then((r) => (r.ok ? location.reload() : setTimeout(tick, 400)))
-        .catch(() => setTimeout(tick, 400));
-    tick();
+  let connected = false;
+  const connect = () => {
+    const es = new EventSource('/__kaizengo_dev/reload-sse');
+    es.onopen = () => {
+      connected = true;
+    };
+    es.onerror = () => {
+      es.close();
+      const wasConnected = connected;
+      connected = false;
+      const tick = () =>
+        fetch('/health', { cache: 'no-store' })
+          .then((r) => {
+            if (!r.ok) throw new Error('not ready');
+          })
+          .then(() => {
+            if (wasConnected) {
+              window.dispatchEvent(new Event('kaizengo:app-updated'));
+            }
+            connect();
+          })
+          .catch(() => setTimeout(tick, 400));
+      tick();
+    };
   };
+  connect();
 })();
 </script>`
 
@@ -61,13 +78,31 @@ function kaizengoDevAutoReload(): Plugin {
   }
 }
 
-/** POST/GET from `kaizengo dev` (r) — full browser reload after spec/API refresh. */
+/** POST/GET from `kaizengo dev` — refresh the active view or full browser reload. */
 function kaizengoDevReload(): Plugin {
   return {
     name: 'kaizengo-dev-reload',
     apply: 'serve',
     enforce: 'pre',
     configureServer(server) {
+      // App views and libraries live outside the Vite root; keep them watched.
+      server.watcher.add(resolve(repoRoot, 'apps'))
+
+      server.middlewares.use('/__kaizengo_dev/reload-view', (req, res, next) => {
+        if (req.method !== 'GET' && req.method !== 'POST') {
+          next()
+          return
+        }
+        // App refreshes data/specs in place; React Fast Refresh still handles TSX edits.
+        server.ws.send({
+          type: 'custom',
+          event: 'kaizengo:app-updated',
+          data: { reason: 'dev-refresh' },
+        })
+        res.statusCode = 204
+        res.end()
+      })
+
       server.middlewares.use('/__kaizengo_dev/reload', (req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'POST') {
           next()
@@ -77,6 +112,10 @@ function kaizengoDevReload(): Plugin {
         res.statusCode = 204
         res.end()
       })
+    },
+    handleHotUpdate({ file }) {
+      // YAML edits are handled by `kaizengo dev` (regenerate + API restart + view refresh).
+      if (/\.ya?ml$/i.test(file)) return []
     },
   }
 }

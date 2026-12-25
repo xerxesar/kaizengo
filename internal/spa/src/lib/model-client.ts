@@ -6,9 +6,22 @@ export type ModelColumn = {
   width?: string
   align?: string
   widget?: string | null
+  autocomplete?: boolean | null
+  candidateMode?: string | null
+  autoCompleteFields?: string[] | null
   span?: number | null
   order?: number | null
   group?: string | null
+  hidden?: boolean | null
+  visibleWhen?: string | null
+}
+
+export type FieldValidate = {
+  minLength?: number | null
+  maxLength?: number | null
+  pattern?: string | null
+  min?: number | null
+  max?: number | null
 }
 
 export type ModelField = {
@@ -17,16 +30,25 @@ export type ModelField = {
   type?: string
   required?: boolean
   readonly?: boolean
+  editableIn?: string[] | null
   relation?: string
   inverse?: string
   values?: string[]
   default?: string | null
   span?: number | null
   widget?: string | null
+  /** Enable type-to-filter autocomplete mode on select/relation fields. */
+  autocomplete?: boolean | null
+  /** Candidate presentation when autocomplete is enabled: shadow | list. */
+  candidateMode?: string | null
+  /** Fields used for autocomplete search and shadow completion. */
+  autoCompleteFields?: string[] | null
   group?: string | null
   order?: number | null
   width?: string | null
   align?: string | null
+  hidden?: boolean | null
+  validate?: FieldValidate | null
 }
 
 export type ModelViewAction = {
@@ -34,6 +56,7 @@ export type ModelViewAction = {
   label?: string | null
   labelKey?: string | null
   command: string
+  canExecute?: boolean | null
   domain?: string | null
   variant?: string | null
   args?: Record<string, unknown> | null
@@ -50,6 +73,7 @@ export type ModelFormItem = {
   columns?: number | null
   label?: string | null
   labelKey?: string | null
+  fullWidth?: boolean | null
   children?: ModelFormItem[] | null
   component?: string | null
   use?: string | null
@@ -120,6 +144,32 @@ export type ModelLayoutNode = {
   items?: ModelLayoutNode[] | null
 }
 
+export type ModelMapLayer = {
+  id: string
+  label?: string | null
+  labelKey?: string | null
+  model: string
+  query?: string | null
+  latField: string
+  lonField: string
+  labelField?: string | null
+  titleField?: string | null
+  popupFields?: string[] | null
+  color?: string | null
+  shape?: string | null
+  visible?: boolean | null
+  domain?: string | null
+}
+
+export type ModelMap = {
+  center?: number[] | null
+  zoom?: number | null
+  height?: string | null
+  tileUrl?: string | null
+  attribution?: string | null
+  layers?: ModelMapLayer[] | null
+}
+
 export type ModelView = {
   name: string
   kind: string
@@ -134,6 +184,7 @@ export type ModelView = {
   defaultView?: string | null
   views?: string[] | null
   groupBy?: string[] | null
+  map?: ModelMap | null
   itemClick?: string | null
   itemForm?: string | null
   itemOpen?: string | null
@@ -149,9 +200,35 @@ export type ModelView = {
   linesAddRow?: string | null
   relationGroups?: RelationGroup[] | null
   actions?: ModelViewAction[] | null
+  lifecycleField?: string | null
 }
 
 export type ModelRecord = Record<string, unknown> & { id: string }
+
+export type RecordHistoryChange = {
+  field: string
+  /** JSON-encoded previous value, or null when unset. */
+  from?: string | null
+  /** JSON-encoded new value, or null when unset. */
+  to?: string | null
+}
+
+export type RecordHistoryEntry = {
+  id: string
+  app: string
+  model: string
+  recordId: string
+  action: string
+  actorId: string
+  changes: RecordHistoryChange[]
+  reason: string
+  reasonUpdatedAt?: string | null
+  createdAt: string
+  relatedApp?: string | null
+  relatedModel?: string | null
+  relatedRecordId?: string | null
+  relatedLabel?: string | null
+}
 
 export {
   formatNamespace,
@@ -278,6 +355,16 @@ function parseViewActionArgs(raw: unknown): Record<string, unknown> | null {
 
 const viewsCache = new Map<string, Promise<ModelView[]>>()
 
+/** Drop cached model views so the next render refetches updated specs. */
+export function invalidateModelViews(app?: string) {
+  const name = (app ?? '').trim()
+  if (!name) {
+    viewsCache.clear()
+    return
+  }
+  viewsCache.delete(name)
+}
+
 export async function fetchModelViews(app: string): Promise<ModelView[]> {
   const appName = (app ?? '').trim()
   if (!appName) return []
@@ -287,21 +374,21 @@ export async function fetchModelViews(app: string): Promise<ModelView[]> {
       const field = viewsQueryName(appName)
       const data = await gql<Record<string, ModelView[]>>(`query {
         ${field} {
-          name kind model
-          columns { key label width align widget span order group }
-          fields { key label type required readonly relation inverse values default span widget group order width align }
+          name kind model label labelKey
+          columns { key label width align widget autocomplete candidateMode autoCompleteFields span order group hidden visibleWhen }
+          fields { key label type required readonly editableIn relation inverse values default span widget autocomplete candidateMode autoCompleteFields group order width align hidden validate { minLength maxLength pattern min max } }
           filterPresets { id label labelKey domain q searchIn groupBy }
           chartPresets { id label labelKey type types xField yField seriesField measure }
           groups {
             id label labelKey columns order layout
             items {
-              kind fieldKey label labelKey html tag class span order columns
+              kind fieldKey label labelKey fullWidth html tag class span order columns
               component use componentApp componentView parentLink
-              children { kind fieldKey label labelKey html tag class span order columns
+              children { kind fieldKey label labelKey fullWidth html tag class span order columns
                 component use componentApp componentView parentLink
-                children { kind fieldKey label labelKey html tag class span order columns
+                children { kind fieldKey label labelKey fullWidth html tag class span order columns
                   component use componentApp componentView parentLink
-                  children { kind fieldKey label labelKey html tag class span order columns
+                  children { kind fieldKey label labelKey fullWidth html tag class span order columns
                     component use componentApp componentView parentLink }
                 }
               }
@@ -323,7 +410,12 @@ export async function fetchModelViews(app: string): Promise<ModelView[]> {
             id label labelKey field kind targetApp targetModel listQuery getQuery domain
             parentLink labelField itemForm itemList itemOpen openMode depth defaultOpen
           }
-          actions { id label labelKey command domain variant args }
+          actions { id label labelKey command canExecute domain variant args }
+          lifecycleField
+          map {
+            center zoom height tileUrl attribution
+            layers { id label labelKey model query latField lonField labelField titleField popupFields color shape visible domain }
+          }
         }
       }`)
       const views = data[field] ?? []
@@ -428,6 +520,50 @@ async function resolveModelBinding(
   }
 }
 
+const HISTORY_ENTRY_FIELDS = `
+  id app model recordId action actorId reason createdAt reasonUpdatedAt
+  relatedApp relatedModel relatedRecordId relatedLabel
+  changes { field from to }
+`
+
+/** Load one record's change history for any model (newest first). */
+export async function fetchRecordHistory(
+  app: string,
+  model: string,
+  recordId: string,
+  limit?: number,
+): Promise<RecordHistoryEntry[]> {
+  const appName = app.trim()
+  const modelName = model.trim()
+  const id = recordId.trim()
+  if (!appName || !modelName || !id) return []
+  const data = await gql<{ recordHistory: RecordHistoryEntry[] }>(
+    `query($app: String!, $model: String!, $recordId: ID!, $limit: Int) {
+      recordHistory(app: $app, model: $model, recordId: $recordId, limit: $limit) {
+        ${HISTORY_ENTRY_FIELDS}
+      }
+    }`,
+    { app: appName, model: modelName, recordId: id, limit: limit ?? null },
+  )
+  return data.recordHistory ?? []
+}
+
+/** Edit the optional why note on one history entry (actor only). */
+export async function updateRecordHistoryReason(
+  id: string,
+  reason: string,
+): Promise<RecordHistoryEntry> {
+  const data = await gql<{ updateRecordHistoryReason: RecordHistoryEntry }>(
+    `mutation($id: ID!, $reason: String!) {
+      updateRecordHistoryReason(id: $id, reason: $reason) {
+        ${HISTORY_ENTRY_FIELDS}
+      }
+    }`,
+    { id, reason },
+  )
+  return data.updateRecordHistoryReason
+}
+
 export async function fetchViewSlots(app: string, view: string): Promise<ViewSlot[]> {
   const field = viewSlotsQueryName(app)
   const data = await gql<Record<string, ViewSlot[]>>(`query($view: String!) {
@@ -460,6 +596,8 @@ export type ModelListPageOpts = {
   q?: string
   searchIn?: string[]
   groupBy?: string[]
+  /** Sort tokens: "field", "field:asc", or "field:desc". */
+  orderBy?: string[]
   /** When false, skip the companion `{list}Count` field (lighter relation pickers). */
   includeCount?: boolean
 }
@@ -487,7 +625,8 @@ export async function listModelRecordsPage(
   const q = opts?.q?.trim() || ''
   const searchIn = opts?.searchIn?.filter(Boolean) ?? []
   const groupBy = opts?.groupBy?.filter(Boolean) ?? []
-  const hasFilter = Boolean(domain || q || searchIn.length || groupBy.length)
+  const orderBy = opts?.orderBy?.map((s) => s.trim()).filter(Boolean) ?? []
+  const hasFilter = Boolean(domain || q || searchIn.length || groupBy.length || orderBy.length)
 
   if (!paginate && !hasFilter) {
     const data = await gql<Record<string, ModelRecord[]>>(`query {
@@ -526,6 +665,12 @@ export async function listModelRecordsPage(
     varDefs.push('$groupBy: [String!]')
     listArgs.push('groupBy: $groupBy')
     variables.groupBy = groupBy
+  }
+
+  if (orderBy.length) {
+    varDefs.push('$orderBy: [String!]')
+    listArgs.push('orderBy: $orderBy')
+    variables.orderBy = orderBy
   }
 
   // When not paginating but filtering, fetch a large page.
@@ -575,7 +720,7 @@ export async function listModelGroups(
   },
   queryField?: string,
 ): Promise<GroupBucket[]> {
-  if (!opts.groupBy.length) return []
+  if (!opts?.groupBy?.length) return []
   const field = await resolveModelBinding(app, model, 'listQuery', queryField)
   const groupsField = `${field}Groups`
   const varDefs = ['$groupBy: [String!]!']
@@ -647,22 +792,39 @@ function gqlInputType(type: string | undefined, required: boolean): string {
 
 function coerceFieldValue(type: string | undefined, value: unknown): unknown {
   switch ((type ?? 'string').toLowerCase()) {
-    case 'int':
-      return typeof value === 'number' ? value : parseInt(String(value), 10)
+    case 'int': {
+      if (value == null || value === '') return null
+      const n = typeof value === 'number' ? value : Number.parseInt(String(value), 10)
+      return Number.isNaN(n) ? null : n
+    }
     case 'number':
     case 'float':
-    case 'decimal':
-      return typeof value === 'number' ? value : parseFloat(String(value))
+    case 'decimal': {
+      if (value == null || value === '') return null
+      const n = typeof value === 'number' ? value : Number.parseFloat(String(value))
+      return Number.isNaN(n) ? null : n
+    }
     case 'bool':
     case 'boolean':
-      return Boolean(value)
+      return value === true || value === 'true' || value === 1 || value === '1'
     case 'many2many':
     case 'one2many':
       if (Array.isArray(value)) return value.map(String)
-      return String(value ?? '')
+      if (value == null) return []
+      return String(value)
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
+    case 'many2one':
+    case 'fk':
+    case 'relation': {
+      if (value == null || value === '') return null
+      if (typeof value === 'object') {
+        const id = (value as { id?: unknown }).id
+        return id == null || String(id).trim() === '' ? null : String(id)
+      }
+      return String(value)
+    }
     default:
       return String(value ?? '')
   }
@@ -687,6 +849,21 @@ function fieldHasValue(field: ModelField, value: unknown): boolean {
   }
 }
 
+function usedWriteFields(
+  kind: 'create' | 'update',
+  fields: ModelField[],
+  values: Record<string, unknown>,
+  changedFields?: string[],
+): ModelField[] {
+  const changed = changedFields?.length ? new Set(changedFields) : null
+  return fields.filter((field) => {
+    if (field.readonly) return false
+    if (kind === 'create') return field.required || fieldHasValue(field, values[field.key])
+    if (changed) return changed.has(field.key)
+    return Object.prototype.hasOwnProperty.call(values, field.key)
+  })
+}
+
 function buildWriteMutation(
   kind: 'create' | 'update',
   app: string,
@@ -695,17 +872,12 @@ function buildWriteMutation(
   values: Record<string, unknown>,
   id?: string,
   mutationField?: string,
+  changedFields?: string[],
 ): { query: string; variables: Record<string, unknown>; mutation: string } {
   const mutation =
     mutationField?.trim() ||
     (kind === 'create' ? createMutationName(app, model) : updateMutationName(app, model))
-  const used = fields.filter((field) => {
-    if (field.readonly) return false
-    if (kind === 'create') {
-      return field.required || fieldHasValue(field, values[field.key])
-    }
-    return fieldHasValue(field, values[field.key])
-  })
+  const used = usedWriteFields(kind, fields, values, changedFields)
 
   const varDefs: string[] = []
   const args: string[] = []
@@ -729,6 +901,85 @@ function buildWriteMutation(
     ${mutation}(${args.join(', ')}) { ${selection} }
   }`
   return { query, variables, mutation }
+}
+
+export type BatchChange = {
+  key?: string
+  field: string
+  args: Record<string, unknown>
+}
+
+function isRefPlaceholder(value: unknown): value is { $ref: string } {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  return typeof (value as { $ref?: unknown }).$ref === 'string'
+}
+
+function coerceBatchValue(type: string | undefined, value: unknown): unknown {
+  if (isRefPlaceholder(value)) return value
+  return coerceFieldValue(type, value)
+}
+
+/** Build one command call for `platformSaveBatch` (parent/child writes). */
+export async function buildWriteChange(
+  kind: 'create' | 'update',
+  app: string,
+  model: string,
+  fields: ModelField[],
+  values: Record<string, unknown>,
+  opts?: { id?: string; mutationField?: string; changedFields?: string[] },
+): Promise<BatchChange> {
+  const field = await resolveModelBinding(
+    app,
+    model,
+    kind === 'create' ? 'createCommand' : 'updateCommand',
+    opts?.mutationField,
+  )
+  const args: Record<string, unknown> = {}
+  if (kind === 'update') args.id = opts?.id ?? ''
+  for (const def of usedWriteFields(kind, fields, values, opts?.changedFields)) {
+    args[def.key] = coerceBatchValue(def.type, values[def.key])
+  }
+  return { field, args }
+}
+
+/** Build one delete command call for `platformSaveBatch`. */
+export async function buildDeleteChange(
+  app: string,
+  model: string,
+  id: string,
+  mutationField?: string,
+): Promise<BatchChange> {
+  const field = await resolveModelBinding(app, model, 'deleteCommand', mutationField)
+  return { field, args: { id } }
+}
+
+/**
+ * Run multiple command mutations in one Postgres transaction. Referencing an
+ * earlier result works with `{ $ref: 'key.id' }` placeholders inside args.
+ */
+export async function saveBatch(
+  changes: BatchChange[],
+): Promise<Record<string, unknown>> {
+  if (!changes.length) return {}
+  const payload = changes.map((change, index) => ({
+    key: change.key?.trim() || String(index),
+    field: change.field,
+    args: JSON.stringify(change.args ?? {}),
+  }))
+  const data = await gql<{ platformSaveBatch: string }>(
+    `mutation($changes: [PlatformSaveChange!]!) {
+      platformSaveBatch(changes: $changes)
+    }`,
+    { changes: payload },
+  )
+  try {
+    const parsed = JSON.parse(data.platformSaveBatch || '{}') as unknown
+    return parsed && typeof parsed === 'object'
+      ? (parsed as Record<string, unknown>)
+      : {}
+  } catch {
+    throw new Error('atomic save returned an invalid response')
+  }
 }
 
 export async function getModelRecord(
@@ -779,6 +1030,7 @@ export async function updateModelRecord(
   fields: ModelField[],
   values: Record<string, unknown>,
   mutationField?: string,
+  changedFields?: string[],
 ): Promise<ModelRecord> {
   const resolved = await resolveModelBinding(app, model, 'updateCommand', mutationField)
   const { query, variables, mutation } = buildWriteMutation(
@@ -789,6 +1041,7 @@ export async function updateModelRecord(
     values,
     id,
     resolved,
+    changedFields,
   )
   const data = await gql<Record<string, ModelRecord>>(query, variables)
   const record = data[mutation]

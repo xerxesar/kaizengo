@@ -13,7 +13,7 @@ export type Project = {
   updatedAt: string
   name: string // required
   code: string | null
-  status: ProjectStatus | null // default=planned
+  status: ProjectStatus | null // readonly, default=planned
   companyId: string // required
   siteIds: string[]
   color: string | null // default=#7c3aed

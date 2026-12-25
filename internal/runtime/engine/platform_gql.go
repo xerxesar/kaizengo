@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"kaizengo/internal/runtime/install"
-	sdkgql "kaizengo/internal/runtime/gql"
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/acl"
+	"kaizengo/internal/host/module"
+	sdkgql "kaizengo/internal/runtime/gql"
+	"kaizengo/internal/runtime/install"
 
 	"github.com/graphql-go/graphql"
 )
@@ -20,6 +20,8 @@ const DomainResource = "platform.api.domain"
 // RegisterPlatformAPI adds the domain and catalog fields that make every app's
 // domain manageable over GraphQL (CLI, tools, external non-Go apps).
 func RegisterPlatformAPI(host *module.Host, doms *Domains) {
+	RegisterBatchAPI(host)
+	RegisterHistoryAPI(host)
 	acl.Register(acl.ResourceDescriptor{
 		App: "platform", Kind: acl.KindAPI, Name: "domain", Resource: DomainResource,
 		Label: "Domains", Description: "Read, apply, revert, back up, and restore app domain layers",
@@ -558,12 +560,27 @@ func platformRevisionType() *graphql.Object {
 
 func platformOperationType() *graphql.Object {
 	str := graphql.NewNonNull(graphql.String)
+	inputField := graphql.NewObject(graphql.ObjectConfig{
+		Name: "PlatformOperationInputField",
+		Fields: graphql.Fields{
+			"name":        &graphql.Field{Type: str},
+			"type":        &graphql.Field{Type: str},
+			"required":    &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
+			"description": &graphql.Field{Type: graphql.String},
+			"values":      &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(graphql.String)))},
+			"default":     &graphql.Field{Type: graphql.String},
+		},
+	})
 	arg := graphql.NewObject(graphql.ObjectConfig{
 		Name: "PlatformOperationArg",
 		Fields: graphql.Fields{
-			"name":     &graphql.Field{Type: str},
-			"type":     &graphql.Field{Type: str},
-			"required": &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
+			"name":        &graphql.Field{Type: str},
+			"type":        &graphql.Field{Type: str},
+			"required":    &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
+			"description": &graphql.Field{Type: graphql.String},
+			"values":      &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(graphql.String)))},
+			"default":     &graphql.Field{Type: graphql.String},
+			"inputFields": &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(inputField)))},
 		},
 	})
 	return graphql.NewObject(graphql.ObjectConfig{
@@ -579,6 +596,8 @@ func platformOperationType() *graphql.Object {
 			"returns":      &graphql.Field{Type: str},
 			"returnFields": &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(graphql.String)))},
 			"dynamic":      &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
+			"description":  &graphql.Field{Type: graphql.String},
+			"model":        &graphql.Field{Type: graphql.String},
 		},
 	})
 }
@@ -633,12 +652,17 @@ func revisionMap(r app.DomainRevision) map[string]any {
 func operationMap(op Operation) map[string]any {
 	args := make([]any, 0, len(op.Args))
 	for _, a := range op.Args {
-		args = append(args, map[string]any{"name": a.Name, "type": a.Type, "required": a.Required})
+		args = append(args, map[string]any{
+			"name": a.Name, "type": a.Type, "required": a.Required,
+			"description": a.Description, "values": nonNil(a.Values), "default": nullableString(a.Default),
+			"inputFields": inputFieldMaps(a.InputFields),
+		})
 	}
 	return map[string]any{
 		"app": op.App, "kind": op.Kind, "name": op.Name, "field": op.Field,
 		"operation": op.Operation, "resource": op.Resource, "args": args,
 		"returns": op.Returns, "returnFields": nonNil(op.ReturnFields), "dynamic": op.Dynamic,
+		"description": nullableString(op.Description), "model": nullableString(op.Model),
 	}
 }
 
@@ -647,4 +671,22 @@ func nonNil(s []string) []string {
 		return []string{}
 	}
 	return s
+}
+
+func nullableString(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+func inputFieldMaps(fields []OperationInputField) []any {
+	out := make([]any, 0, len(fields))
+	for _, f := range fields {
+		out = append(out, map[string]any{
+			"name": f.Name, "type": f.Type, "required": f.Required,
+			"description": f.Description, "values": nonNil(f.Values), "default": nullableString(f.Default),
+		})
+	}
+	return out
 }

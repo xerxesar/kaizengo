@@ -14,6 +14,7 @@ export type Stop = {
   drillingId: string // required
   reportDate: string | null // computed
   equipment: string | null // computed
+  equipmentId: string | null // computed
   startTime: number | null
   endTime: number | null
   duration: number | null // computed

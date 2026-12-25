@@ -6,38 +6,60 @@ const (
 	ListView      Kind = "list"
 	FormView      Kind = "form"
 	KanbanView    Kind = "kanban"
+	MapView       Kind = "map"
 	ScreenView    Kind = "screen"
 	RelationsView Kind = "relations"
+	HistoryView   Kind = "history"
 )
 
 type Column struct {
-	Key    string
-	Label  string
-	Width  string
-	Align  string
-	Hidden bool
-	Widget string
-	Span   int
-	Order  int
-	Group  string
+	Key                string
+	Label              string
+	Width              string
+	Align              string
+	Hidden             bool
+	VisibleWhen        string
+	Widget             string
+	Autocomplete       bool
+	CandidateMode      string
+	AutoCompleteFields []string
+	Span               int
+	Order              int
+	Group              string
 }
 
 type Field struct {
-	Key      string
-	Label    string
-	Type     string
-	Required bool
-	Readonly bool
-	Relation string
-	Inverse  string
-	Values   []string
-	Default  string
-	Span     int
-	Widget   string
-	Group    string
-	Order    int
-	Width    string
-	Align    string
+	Key                string
+	Label              string
+	Type               string
+	Required           bool
+	Readonly           bool
+	Relation           string
+	Inverse            string
+	Values             []string
+	Default            string
+	EditableIn         []string
+	Span               int
+	Widget             string
+	Autocomplete       bool
+	CandidateMode      string
+	AutoCompleteFields []string
+	Group              string
+	Order              int
+	Width              string
+	Align              string
+	Hidden             bool
+	// Validate carries declarative field constraints (from model validate:).
+	Validate *FieldValidate
+}
+
+// FieldValidate mirrors appspec.ValidateSpec for client-side form validation.
+type FieldValidate struct {
+	MinLength int
+	MaxLength int
+	Pattern   string
+	Min       *int
+	Max       *int
 }
 
 // ViewGroup is one form section from a spec screen.
@@ -47,6 +69,7 @@ type FormItem struct {
 	FieldKey      string
 	Label         string
 	LabelKey      string
+	FullWidth     bool
 	HTML          string
 	Tag           string
 	Class         string
@@ -95,6 +118,34 @@ type ChartPreset struct {
 	Measure     string
 }
 
+// Map is a kind: map component configuration (center, zoom, tile source, layers).
+type Map struct {
+	Center      []float64
+	Zoom        int
+	Height      string
+	TileURL     string
+	Attribution string
+	Layers      []MapLayer
+}
+
+// MapLayer binds map markers to one model and coordinate fields.
+type MapLayer struct {
+	ID          string
+	Label       string
+	LabelKey    string
+	Model       string
+	Query       string
+	LatField    string
+	LonField    string
+	LabelField  string
+	TitleField  string
+	PopupFields []string
+	Color       string
+	Shape       string
+	Visible     bool
+	Domain      string
+}
+
 // ViewAction is a command button on a list row or form action bar.
 // RelationGroup is one expandable branch on a relations panel.
 type RelationGroup struct {
@@ -123,6 +174,7 @@ type ViewAction struct {
 	Label    string
 	LabelKey string
 	Command  string
+	Resource string
 	Args     map[string]any
 	Domain   string
 	Variant  string
@@ -153,10 +205,12 @@ type View struct {
 	// ItemOpen is how openForm presents: auto | inline | dialog | navigate.
 	ItemOpen       string
 	Actions        []ViewAction
+	LifecycleField string // model enum field driving lifecycle state, if any
 	ParentLink     string // embedded collection: filter rows by parent record id
 	LinesAddRow    string // embedded lines: add-row row position start | end
 	RelationGroups []RelationGroup
 	Groups         []ViewGroup
+	Map            *Map
 	// Layout is the nested region tree for a screen view.
 	Layout *LayoutNode
 	// Components are ids of child layouts ("{screen}.{id}") on a screen view.

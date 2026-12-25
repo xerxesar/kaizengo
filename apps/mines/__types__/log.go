@@ -13,34 +13,32 @@ type Log struct {
 	CreatedAt             time.Time `json:"createdAt"`
 	UpdatedAt             time.Time `json:"updatedAt"`
 	BoreholeId            string    `json:"boreholeId"` // required
+	Sequence              int       `json:"sequence"`   // default=0
 	Run                   int       `json:"run"`
 	MeterFrom             float64   `json:"meterFrom"`
 	MeterTo               float64   `json:"meterTo"`
-	LithologyCode         string    `json:"lithologyCode"`
 	RockIds               []string  `json:"rockIds"`
-	RockType              string    `json:"rockType"`
-	AnalysisSummary       string    `json:"analysisSummary"`
+	AnalysisSummary       string    `json:"analysisSummary"` // computed
 	VeinletIds            []string  `json:"veinletIds"`
-	VeinletText           string    `json:"veinletText"`
 	MineralizationLineIds []string  `json:"mineralizationLineIds"`
-	MineralizationText    string    `json:"mineralizationText"`
 	MineralizationIds     []string  `json:"mineralizationIds"`
-	MineralizationSummary string    `json:"mineralizationSummary"`
+	MineralizationSummary string    `json:"mineralizationSummary"` // computed
 	AlterationIds         []string  `json:"alterationIds"`
-	AlterationText        string    `json:"alterationText"`
 	ColorIds              []string  `json:"colorIds"`
-	ColorText             string    `json:"colorText"`
 	Recovery              float64   `json:"recovery"`
 	Rqd                   float64   `json:"rqd"`
 	Box                   string    `json:"box"`
 	DrillingDate          string    `json:"drillingDate"`
-	Driller               string    `json:"driller"`
+	DrillerId             string    `json:"drillerId"`
+	Driller               string    `json:"driller"` // computed
+	AssistantDrillerIds   []string  `json:"assistantDrillerIds"`
+	ExpertIds             []string  `json:"expertIds"`
 	SampleIds             []string  `json:"sampleIds"`
 	MeterLength           float64   `json:"meterLength"` // computed
 	RunLengthCm           float64   `json:"runLengthCm"` // computed
 	CoreLostCm            float64   `json:"coreLostCm"`  // computed
 	RqdCm                 float64   `json:"rqdCm"`       // computed
-	SiteId                string    `json:"siteId"`
 	CompanyId             string    `json:"companyId"`
 	ProjectId             string    `json:"projectId"`
+	SiteId                string    `json:"siteId"`
 }

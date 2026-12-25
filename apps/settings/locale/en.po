@@ -7,7 +7,7 @@ msgid "settings.title"
 msgstr "Settings"
 
 msgid "settings.subtitle"
-msgstr "Configure platform locale, calendar, and shell title"
+msgstr "Configure platform locale, calendar, shell title, and AI assistant"
 
 msgid "settings.locale"
 msgstr "Locale"
@@ -32,3 +32,103 @@ msgstr "General"
 
 msgid "settings.menu.keymap"
 msgstr "Keyboard shortcuts"
+
+
+msgid "settings.menu.ai"
+msgstr "AI assistant"
+
+msgid "settings.ai.heading"
+msgstr "AI assistant"
+
+msgid "settings.ai.provider"
+msgstr "Provider"
+
+msgid "settings.ai.provider_hint"
+msgstr "OpenAI, OpenRouter, and OpenCode Go use their hosted endpoints. Choose OpenAI-compatible for Ollama, vLLM, or any other /v1 server."
+
+msgid "settings.ai.provider_openai"
+msgstr "OpenAI"
+
+msgid "settings.ai.provider_openrouter"
+msgstr "OpenRouter"
+
+msgid "settings.ai.provider_custom"
+msgstr "OpenAI-compatible"
+
+msgid "settings.ai.base_url"
+msgstr "Base URL"
+
+msgid "settings.ai.base_url_placeholder"
+msgstr "https://example.com/v1"
+
+msgid "settings.ai.base_url_hint"
+msgstr "Leave blank to use the provider default (%s)."
+
+msgid "settings.ai.base_url_custom_hint"
+msgstr "Required for an OpenAI-compatible server, for example http://localhost:11434/v1."
+
+msgid "settings.ai.model"
+msgstr "Model"
+
+msgid "settings.ai.model_placeholder"
+msgstr "Model id"
+
+msgid "settings.ai.model_hint"
+msgstr "Leave blank to use the provider default (%s)."
+
+msgid "settings.ai.model_custom_hint"
+msgstr "Model id required for an OpenAI-compatible server."
+
+msgid "settings.ai.max_steps"
+msgstr "Max tool steps"
+
+msgid "settings.ai.max_steps_hint"
+msgstr "Maximum model/tool iterations per request (1–20)."
+
+msgid "settings.ai.max_steps_error"
+msgstr "Max tool steps must be between 1 and 20."
+
+msgid "settings.ai.api_key"
+msgstr "API key"
+
+msgid "settings.ai.api_key_keep"
+msgstr "Configured (%s) — leave blank to keep"
+
+msgid "settings.ai.api_key_placeholder"
+msgstr "Enter API key"
+
+msgid "settings.ai.api_key_set"
+msgstr "An API key is configured (%s). Leave blank to keep it."
+
+msgid "settings.ai.api_key_missing"
+msgstr "No API key configured."
+
+msgid "settings.ai.key_will_clear"
+msgstr "The stored API key will be removed when you save."
+
+msgid "settings.ai.clear_key"
+msgstr "Clear stored API key"
+
+msgid "settings.ai.keep_key"
+msgstr "Keep stored key"
+
+msgid "settings.ai.save"
+msgstr "Save AI settings"
+
+msgid "settings.ai.saved"
+msgstr "AI settings saved."
+
+msgid "settings.ai.configured"
+msgstr "AI assistant is configured"
+
+msgid "settings.ai.not_configured"
+msgstr "AI assistant is not configured."
+
+msgid "settings.ai.open_assistant"
+msgstr "Open AI assistant"
+
+msgid "settings.ai.storage_note"
+msgstr "Settings are stored on the server in .kaizengo/ai.json (API key file permissions 0600). Environment variables are used as fallback."
+
+msgid "settings.ai.provider_opencode_go"
+msgstr "OpenCode Go"

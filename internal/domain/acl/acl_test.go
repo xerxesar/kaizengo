@@ -134,6 +134,25 @@ func TestEvaluateRecordDomain(t *testing.T) {
 	}
 }
 
+func TestEvaluateRecordDomainNoRecordRead(t *testing.T) {
+	dom, _ := ParseDomain(`[["authorId","=","$user.id"]]`)
+	entries := []Entry{{
+		ID: "1", Effect: EffectAllow, Resource: "ai.session", Actions: []string{ActRead},
+		Fields: []string{FieldsAll}, Domain: dom, Priority: 0, Active: true,
+	}}
+	p := PrincipalContext{UserID: "u1"}
+	// Collection-level read access: rows are narrowed by ListDomain.
+	d := Evaluate(entries, Check{Resource: "ai.session", Action: ActRead}, p)
+	if !d.Allowed {
+		t.Fatal("domain-scoped read should grant collection access")
+	}
+	// Writes still require a record to evaluate the domain.
+	w := Evaluate(entries, Check{Resource: "ai.session", Action: ActUpdate}, p)
+	if w.Allowed {
+		t.Fatal("domain-scoped update without a record must deny")
+	}
+}
+
 func TestBuildListFilter(t *testing.T) {
 	dom, _ := ParseDomain(`[["authorId","=","$user.id"]]`)
 	entries := []Entry{{

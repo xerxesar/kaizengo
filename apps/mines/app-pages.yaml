@@ -1,4 +1,8 @@
 pages:
+  - name: MinesMap
+    view:
+      col:
+        - component: map
   - name: BoreholeList
     view:
       col:

@@ -6,7 +6,11 @@ depends:
   - identity
   - auth
   - permissions
+  - maps
 autoInstall: true
+
+security:
+  - security.yaml
 
 nav:
   label: Mines
@@ -23,7 +27,7 @@ models:
         required: true
         default: surface
         values: [drilling, surface]
-      - { name: isDrilling, type: bool, compute: 'category == "drilling"' }
+      - { name: isDrilling, type: bool, compute: 'category == "drilling"', depends: [category] }
       - { name: code, type: string, unique: true }
       - { name: sequence, type: int, default: 10 }
       - { name: active, type: bool, default: true }
@@ -103,18 +107,38 @@ models:
   - name: borehole
     internal: true
     fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: BH/
+        padding: 5
       - name: name
         type: code
         readonly: true
         unique: true
         prefix: BH
         padding: 4
-      - { name: holeNumber, type: string, required: true, unique: true }
-      - { name: projectCode, type: string, default: SH }
       - name: holeType
         type: enum
+        default: powder
         values: [powder, core]
-      - { name: driller, type: string }
+      - name: drillerId
+        type: many2one
+        relation: identity.user
+        onDelete: set null
+      - { name: driller, type: string, related: drillerId.name }
+      - name: assistantDrillerIds
+        type: many2many
+        relation: identity.user
+      - name: expertIds
+        type: many2many
+        relation: identity.user
+      - { name: showPeople, type: bool, default: false }
+      - name: coordFormat
+        type: enum
+        default: latlon
+        values: [latlon, utm]
       - name: coordSystem
         type: enum
         required: true
@@ -142,9 +166,28 @@ models:
       - name: coreDiameter
         type: enum
         values: [NQ, HQ, PQ]
-      - { name: diameterDisplay, type: string }
-      - { name: sampleCount, type: int }
+      - name: diameterDisplay
+        type: string
+        compute: hook
+        depends: [holeType, diameterMm, coreDiameter]
+      - { name: sampleCount, type: int, compute: hook, depends: [sampleIds], store: false }
       - { name: notes, type: text }
+      - { name: showMap, type: bool, compute: hook, depends: [latitude], store: false }
+      - name: state
+        type: enum
+        readonly: true
+        required: true
+        default: draft
+        indexed: true
+        values: [draft, submitted, in_progress, completed]
+        lifecycle:
+          transitions:
+            - { id: submitBorehole, from: [draft], to: [submitted], command: submitBorehole }
+            - { id: startBorehole, from: [draft, submitted], to: [in_progress], command: startBorehole }
+            - { id: completeBorehole, from: [submitted, in_progress], to: [completed], command: completeBorehole }
+            - { id: resetBoreholeDraft, from: [submitted, in_progress], to: [draft], command: resetBoreholeDraft }
+            - { id: returnBoreholeToInProgress, from: [completed], to: [in_progress], command: returnBoreholeToInProgress }
+            - { id: returnBoreholeToSubmitted, from: [in_progress], to: [submitted], command: returnBoreholeToSubmitted }
       - { name: projectId, type: string, readonly: true }
       - name: progressIds
         type: one2many
@@ -170,37 +213,47 @@ models:
         padding: 4
       - { name: reportDate, type: date, required: true }
       - { name: equipment, type: string, required: true }
+      - { name: equipmentId, type: string }
       - { name: equipmentCode, type: string }
       - name: shiftType
         type: enum
         required: true
         default: day
         values: [day, night]
-      - { name: driller, type: string }
-      - { name: assistantDrillers, type: string }
+      - name: drillerId
+        type: many2one
+        relation: identity.user
+        onDelete: set null
+      - { name: driller, type: string, related: drillerId.name }
+      - name: assistantDrillerIds
+        type: many2many
+        relation: identity.user
       - name: logIds
         type: many2many
         relation: log
+      - { name: usedLogIds, type: many2many, relation: log }
       - name: lineIds
         type: one2many
         relation: drilling_line
         inverse: drillingId
-      - { name: holeCount, type: int }
-      - { name: meters, type: number }
-      - { name: sampleCount, type: int }
+      - { name: boreholeIds, type: many2many, relation: borehole }
+      - { name: coveredSampleIds, type: many2many, relation: sample }
+      - { name: holeCount, type: int, compute: hook, depends: [logIds, lineIds], store: false }
+      - { name: meters, type: number, compute: hook, depends: [logIds, lineIds], store: false }
+      - { name: sampleCount, type: int, compute: hook, depends: [logIds, lineIds], store: false }
       - { name: startTime, type: number, validate: { min: 0, max: 24 } }
       - { name: endTime, type: number, validate: { min: 0, max: 24 } }
       - name: stopIds
         type: one2many
         relation: stop
         inverse: drillingId
-      - { name: stopCount, type: int }
-      - { name: stopHours, type: number }
-      - { name: stopCause, type: string }
+      - { name: stopCount, type: int, compute: hook, depends: [stopIds], store: false }
+      - { name: stopHours, type: number, compute: hook, depends: [stopIds], store: false }
+      - { name: stopCause, type: string, compute: hook, depends: [stopIds], store: false }
       - { name: notes, type: text }
     indexes:
       - name: drilling_equipment_date_shift_unique
-        fields: [reportDate, equipment, shiftType]
+        fields: [reportDate, equipmentId, shiftType]
         unique: true
 
   - name: drilling_line
@@ -218,7 +271,7 @@ models:
         onDelete: restrict
       - { name: meterStart, type: number, validate: { min: 0 } }
       - { name: meterEnd, type: number, validate: { min: 0 } }
-      - { name: meters, type: number, compute: 'meterEnd - meterStart' }
+      - { name: meters, type: number, compute: hook, depends: [meterStart, meterEnd] }
     indexes:
       - name: drilling_line_drilling_borehole_unique
         fields: [drillingId, boreholeId]
@@ -234,9 +287,10 @@ models:
         onDelete: cascade
       - { name: reportDate, type: date, related: drillingId.reportDate }
       - { name: equipment, type: string, related: drillingId.equipment }
+      - { name: equipmentId, type: string, related: drillingId.equipmentId }
       - { name: startTime, type: number }
       - { name: endTime, type: number }
-      - { name: duration, type: number, compute: 'endTime - startTime' }
+      - { name: duration, type: number, compute: hook, depends: [startTime, endTime] }
       - name: stopType
         type: enum
         required: true
@@ -251,49 +305,54 @@ models:
         relation: borehole
         required: true
         onDelete: cascade
+      - { name: sequence, type: int, default: 0 }
       - { name: run, type: int }
       - { name: meterFrom, type: number, validate: { min: 0 } }
       - { name: meterTo, type: number, validate: { min: 0 } }
-      - { name: lithologyCode, type: string }
       - name: rockIds
         type: many2many
         relation: rock
-      - { name: rockType, type: string }
-      - { name: analysisSummary, type: text }
+      - { name: analysisSummary, type: text, compute: hook, depends: [sampleIds], store: false }
       - name: veinletIds
         type: many2many
         relation: veinlet
-      - { name: veinletText, type: string }
       - name: mineralizationLineIds
         type: one2many
         relation: log_mineralization
         inverse: logId
-      - { name: mineralizationText, type: string }
       - name: mineralizationIds
         type: many2many
         relation: mineral
-      - { name: mineralizationSummary, type: string }
+      - { name: mineralizationSummary, type: string, compute: hook, depends: [mineralizationLineIds], store: false }
       - name: alterationIds
         type: many2many
         relation: alteration
-      - { name: alterationText, type: string }
       - name: colorIds
         type: many2many
         relation: color
-      - { name: colorText, type: string }
       - { name: recovery, type: number, validate: { min: 0, max: 100 } }
       - { name: rqd, type: number, validate: { min: 0, max: 100 } }
       - { name: box, type: string }
       - { name: drillingDate, type: date }
-      - { name: driller, type: string }
+      - name: drillerId
+        type: many2one
+        relation: identity.user
+        onDelete: set null
+      - { name: driller, type: string, related: drillerId.name }
+      - name: assistantDrillerIds
+        type: many2many
+        relation: identity.user
+      - name: expertIds
+        type: many2many
+        relation: identity.user
       - name: sampleIds
         type: one2many
         relation: sample
         inverse: logId
-      - { name: meterLength, type: number, compute: 'meterTo - meterFrom' }
-      - { name: runLengthCm, type: number, compute: 'meterLength * 100' }
-      - { name: coreLostCm, type: number, compute: 'runLengthCm * (100 - recovery) / 100' }
-      - { name: rqdCm, type: number, compute: 'runLengthCm * rqd / 100' }
+      - { name: meterLength, type: number, compute: hook, depends: [meterFrom, meterTo] }
+      - { name: runLengthCm, type: number, compute: 'meterLength * 100', depends: [meterLength] }
+      - { name: coreLostCm, type: number, compute: 'runLengthCm * (100 - recovery) / 100', depends: [runLengthCm, recovery] }
+      - { name: rqdCm, type: number, compute: 'runLengthCm * rqd / 100', depends: [runLengthCm, rqd] }
 
   - name: log_mineralization
     internal: true
@@ -320,64 +379,91 @@ models:
   - name: sample
     internal: true
     fields:
-      - { name: code, type: string, required: true, unique: true }
+      - { name: code, type: string, readonly: true, unique: true, default: "" }
       - name: samplingTypeId
         type: many2one
         relation: sampling_type
         onDelete: restrict
+        editableIn: [draft]
       - { name: isDrilling, type: bool, related: samplingTypeId.isDrilling }
       - name: originId
         type: many2one
         relation: sample_origin
         onDelete: restrict
+        editableIn: [draft]
       - name: logId
         type: many2one
         relation: log
         onDelete: restrict
-      - { name: place, type: string }
-      - { name: boreholeId, type: many2one, relation: borehole, onDelete: set null }
+        editableIn: [draft]
+      - { name: place, type: string, editableIn: [draft] }
+      - name: boreholeId
+        type: many2one
+        relation: borehole
+        onDelete: set null
       - name: holeType
         type: enum
         values: [powder, core]
         related: boreholeId.holeType
-      - { name: latitude, type: number, validate: { min: -90, max: 90 } }
-      - { name: longitude, type: number, validate: { min: -180, max: 180 } }
-      - { name: mapLatitude, type: number }
-      - { name: mapLongitude, type: number }
-      - { name: depthFrom, type: number, validate: { min: 0 } }
-      - { name: depthTo, type: number, validate: { min: 0 } }
+      - { name: latitude, type: number, validate: { min: -90, max: 90 }, editableIn: [draft] }
+      - { name: longitude, type: number, validate: { min: -180, max: 180 }, editableIn: [draft] }
+      - { name: mapLatitude, type: number, compute: hook, depends: [latitude, boreholeId], store: false }
+      - { name: mapLongitude, type: number, compute: hook, depends: [longitude, boreholeId], store: false }
+      - { name: depthFrom, type: number, validate: { min: 0 }, editableIn: [draft] }
+      - { name: depthTo, type: number, validate: { min: 0 }, editableIn: [draft] }
       - { name: run, type: int, related: logId.run }
       - { name: box, type: string, related: logId.box }
-      - { name: lithology, type: string, related: logId.rockType }
-      - { name: color, type: string }
-      - { name: alteration, type: string }
-      - { name: mineralization, type: string }
-      - { name: recoveredLength, type: number }
-      - { name: intervalLength, type: number, compute: 'depthTo - depthFrom' }
-      - { name: recovery, type: number, validate: { min: 0, max: 100 } }
+      - { name: lithology, type: string, compute: hook, depends: [logId], store: false }
+      - { name: color, type: string, compute: hook, depends: [logId], store: false }
+      - { name: alteration, type: string, compute: hook, depends: [logId], store: false }
+      - { name: mineralization, type: string, compute: hook, depends: [logId], store: false }
+      - { name: recoveredLength, type: number, compute: hook, depends: [depthFrom, depthTo, logId], store: false }
+      - { name: intervalLength, type: number, compute: hook, depends: [depthFrom, depthTo], store: false }
+      - { name: recovery, type: number, compute: hook, depends: [recoveredLength, intervalLength], store: false }
       - name: coreFraction
         type: enum
         values: [full, half, quarter]
-      - { name: reportDate, type: date, indexed: true }
-      - name: requestedElementIds
+        editableIn: [draft]
+      - { name: reportDate, type: date, indexed: true, editableIn: [draft] }
+      - name: attachmentIds
         type: many2many
-        relation: element
+        relation: maps.attachment
       - name: resultIds
         type: one2many
         relation: sample_result
         inverse: sampleId
-      - { name: resultSummary, type: string }
+      - { name: resultSummary, type: string, compute: hook, depends: [resultIds], store: false }
+      - { name: resultByBatchHtml, type: text, compute: hook, depends: [batchIds, resultIds], store: false }
+      - { name: showMap, type: bool, compute: hook, depends: [latitude], store: false }
+      - { name: batchCount, type: int, compute: hook, depends: [batchIds], store: false }
+      - name: elementIds
+        type: many2many
+        relation: element
+        editableIn: [draft, submitted]
+      - name: batchIds
+        type: many2many
+        relation: batch
+        editableIn: [draft]
       - name: state
         type: enum
+        readonly: true
         required: true
         default: draft
         indexed: true
-        values: [draft, submitted, sent, received, completed]
-      - name: batchId
-        type: many2one
-        relation: batch
-        onDelete: set null
-      - { name: notes, type: text }
+        values: [draft, submitted, in_process, completed]
+        lifecycle:
+          transitions:
+            - { id: submitSample, from: [draft], to: [submitted], command: submitSample }
+            - { id: resetSampleDraft, from: [submitted], to: [draft], command: resetSampleDraft }
+            - { id: completeSample, from: [submitted, in_process], to: [completed], command: completeSample }
+            - { id: returnSampleToInProcess, from: [completed], to: [in_process], command: returnSampleToInProcess }
+            - { id: returnSampleToSubmitted, from: [in_process], to: [submitted], command: returnSampleToSubmitted }
+            - { id: returnSampleToDraft, from: [submitted], to: [draft], command: returnSampleToDraft }
+      - { name: notes, type: text, editableIn: [draft] }
+    indexes:
+      - name: sample_code_unique
+        fields: [code]
+        unique: true
 
   - name: sample_result
     internal: true
@@ -386,6 +472,10 @@ models:
         type: many2one
         relation: sample
         required: true
+        onDelete: cascade
+      - name: batchId
+        type: many2one
+        relation: batch
         onDelete: cascade
       - name: elementId
         type: many2one
@@ -399,34 +489,58 @@ models:
         onDelete: restrict
       - { name: unit, type: string, related: unitId.name }
     indexes:
-      - name: sample_result_sample_element_unique
-        fields: [sampleId, elementId]
+      - name: sample_result_sample_batch_element_unique
+        fields: [sampleId, batchId, elementId]
         unique: true
 
   - name: batch
     internal: true
     fields:
-      - { name: code, type: string, required: true, unique: true }
-      - { name: reportDate, type: date, required: true }
-      - { name: laboratory, type: string }
+      - { name: code, type: string, readonly: true, unique: true, default: "" }
+      - { name: reportDate, type: date, required: true, editableIn: [draft] }
+      - { name: laboratory, type: string, editableIn: [draft] }
+      - name: laboratoryId
+        type: many2one
+        relation: identity.company
+        onDelete: set null
+        editableIn: [draft]
       - name: elementIds
         type: many2many
         relation: element
+        editableIn: [draft]
+      - name: analysisAttachmentIds
+        type: many2many
+        relation: maps.attachment
+        editableIn: [draft]
       - name: companyId
         type: many2one
         relation: identity.company
         onDelete: set null
+        editableIn: [draft]
       - name: state
         type: enum
+        readonly: true
         required: true
         default: draft
+        indexed: true
         values: [draft, submitted, sent, received, completed]
+        lifecycle:
+          transitions:
+            - { id: submitBatch, from: [draft], to: [submitted], command: submitBatch }
+            - { id: sendBatch, from: [draft, submitted], to: [sent], command: sendBatch }
+            - { id: receiveBatch, from: [sent], to: [received], command: receiveBatch }
+            - { id: completeBatch, from: [received], to: [completed], command: completeBatch }
+            - { id: returnBatchToReceived, from: [completed], to: [received], command: returnBatchToReceived }
+            - { id: returnBatchToSent, from: [received], to: [sent], command: returnBatchToSent }
+            - { id: returnBatchToSubmitted, from: [sent], to: [submitted], command: returnBatchToSubmitted }
+            - { id: returnBatchToDraft, from: [submitted], to: [draft], command: returnBatchToDraft }
       - name: sampleIds
-        type: one2many
+        type: many2many
         relation: sample
-        inverse: batchId
-      - { name: sampleCount, type: int }
-      - { name: notes, type: text }
+        editableIn: [draft]
+      - { name: sampleCount, type: int, compute: hook, depends: [sampleIds], store: false }
+      - { name: showMap, type: bool, compute: hook, depends: [sampleIds], store: false }
+      - { name: notes, type: text, editableIn: [draft] }
 
 queries:
   - { name: samplingTypes, list: sampling_type }
@@ -521,12 +635,140 @@ commands:
   - { name: createBatch, create: batch }
   - { name: updateBatch, update: batch }
   - { name: deleteBatch, delete: batch }
+  - name: submitBorehole
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: submitted, values: [submitted] }
+    returns: borehole
+  - name: startBorehole
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: in_progress, values: [in_progress] }
+    returns: borehole
+  - name: completeBorehole
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: completed, values: [completed] }
+    returns: borehole
+  - name: resetBoreholeDraft
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: draft, values: [draft] }
+    returns: borehole
+  - name: returnBoreholeToInProgress
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: in_progress, values: [in_progress] }
+    returns: borehole
+  - name: returnBoreholeToSubmitted
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: submitted, values: [submitted] }
+    returns: borehole
+  - name: submitSample
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: submitted, values: [submitted] }
+    returns: sample
+  - name: resetSampleDraft
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: draft, values: [draft] }
+    returns: sample
+  - name: completeSample
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: completed, values: [completed] }
+    returns: sample
+  - name: returnSampleToInProcess
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: in_process, values: [in_process] }
+    returns: sample
+  - name: returnSampleToSubmitted
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: submitted, values: [submitted] }
+    returns: sample
+  - name: returnSampleToDraft
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: draft, values: [draft] }
+    returns: sample
+  - name: prepareSampleResults
+    args:
+      - { name: id, type: string, required: true }
+    returns: sample
+  - name: submitBatch
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: submitted, values: [submitted] }
+    returns: batch
+  - name: sendBatch
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: sent, values: [sent] }
+    returns: batch
+  - name: receiveBatch
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: received, values: [received] }
+    returns: batch
+  - name: completeBatch
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: completed, values: [completed] }
+    returns: batch
+  - name: returnBatchToReceived
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: received, values: [received] }
+    returns: batch
+  - name: returnBatchToSent
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: sent, values: [sent] }
+    returns: batch
+  - name: returnBatchToSubmitted
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: submitted, values: [submitted] }
+    returns: batch
+  - name: returnBatchToDraft
+    args:
+      - { name: id, type: string, required: true }
+      - { name: state, type: enum, default: draft, values: [draft] }
+    returns: batch
+  - name: prepareBatchResults
+    args:
+      - { name: id, type: string, required: true }
+    returns: batch
+  - name: sendSamplesForAnalysis
+    args:
+      - { name: sampleIds, type: many2many, relation: sample, required: true }
+      - { name: reportDate, type: date, required: true }
+      - { name: laboratory, type: string }
+      - { name: elementIds, type: many2many, relation: element, required: true }
+      - { name: notes, type: text }
+    returns: batch
+  - name: sendSamples
+    args:
+      - { name: sampleIds, type: many2many, relation: sample, required: true }
+      - { name: reportDate, type: date, required: true }
+      - { name: laboratory, type: string }
+      - { name: elementIds, type: many2many, relation: element, required: true }
+      - { name: notes, type: text }
+    returns: batch
 
 menus:
   - id: exploration
     labelKey: mines.menu.exploration
     order: 1
     children:
+      - id: map
+        labelKey: mines.menu.map
+        order: 0
+        view: MinesMap
       - id: boreholes
         labelKey: mines.menu.boreholes
         order: 1

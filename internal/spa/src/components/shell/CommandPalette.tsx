@@ -1,8 +1,17 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { motion } from 'motion/react'
 import { Dialog } from '@/components/ui/dialog'
-import { appPath, isPlainLeftClick, t } from '@/lib'
+import {
+  appPath,
+  fetchAppMenus,
+  isPlaceholderMenu,
+  isPlainLeftClick,
+  menuPagePath,
+  menuRouteOf,
+  t,
+} from '@/lib'
 import type { NavEntry } from '@/lib/nav'
+import type { MenuItem } from '@/lib/types'
 import {
   fetchPlatformCatalog,
   fetchShellCommands,
@@ -14,21 +23,44 @@ import {
 
 type Item = {
   key: string
-  group: 'apps' | 'queries' | 'commands' | 'shell'
+  group: 'apps' | 'menus' | 'queries' | 'commands' | 'shell'
   label: string
   detail: string
   href?: string
   run: () => void
 }
 
+type AppMenu = {
+  app: NavEntry
+  items: MenuItem[]
+}
+
+type MenuLeaf = {
+  item: MenuItem
+  parents: string[]
+}
+
+function flattenMenuLeaves(items: MenuItem[], parents: string[] = []): MenuLeaf[] {
+  const out: MenuLeaf[] = []
+  for (const item of items) {
+    if (item.children?.length) {
+      out.push(...flattenMenuLeaves(item.children, [...parents, item.label]))
+    } else if (!isPlaceholderMenu(item)) {
+      out.push({ item, parents })
+    }
+  }
+  return out
+}
+
 const GROUP_LABEL: Record<Item['group'], string> = {
   apps: 'shell.palette.group_apps',
+  menus: 'shell.palette.group_menus',
   queries: 'shell.palette.group_queries',
   commands: 'shell.palette.group_commands',
   shell: 'shell.palette.group_shell',
 }
 
-const GROUP_ORDER: Item['group'][] = ['apps', 'queries', 'commands', 'shell']
+const GROUP_ORDER: Item['group'][] = ['apps', 'menus', 'queries', 'commands', 'shell']
 
 const MAX_ITEMS = 60
 
@@ -55,6 +87,7 @@ export function CommandPalette({ open, onOpenChange, apps, onNavigate }: Props) 
   const [active, setActive] = useState(0)
   const [ops, setOps] = useState<PlatformOperation[]>([])
   const [commands, setCommands] = useState<ShellCommand[]>([])
+  const [appMenus, setAppMenus] = useState<AppMenu[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
 
@@ -63,13 +96,32 @@ export function CommandPalette({ open, onOpenChange, apps, onNavigate }: Props) 
     setFilter('')
     setActive(0)
     requestAnimationFrame(() => inputRef.current?.focus())
-    void Promise.all([fetchPlatformCatalog(), fetchShellCommands()])
-      .then(([o, c]) => {
-        setOps(o)
-        setCommands(c)
+    let cancelled = false
+    fetchPlatformCatalog()
+      .then((o) => {
+        if (!cancelled) setOps(o)
       })
       .catch(() => {})
-  }, [open])
+    fetchShellCommands()
+      .then((c) => {
+        if (!cancelled) setCommands(c)
+      })
+      .catch(() => {})
+    Promise.all(
+      apps.map((app) =>
+        fetchAppMenus(app.id)
+          .then((items) => ({ app, items }))
+          .catch(() => ({ app, items: [] as MenuItem[] })),
+      ),
+    )
+      .then((menus) => {
+        if (!cancelled) setAppMenus(menus)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [open, apps])
 
   function close(then: () => void) {
     onOpenChange(false)
@@ -85,6 +137,19 @@ export function CommandPalette({ open, onOpenChange, apps, onNavigate }: Props) 
       href: appPath(a.route),
       run: () => close(() => onNavigate(a.route)),
     })),
+    ...appMenus.flatMap(({ app, items }) =>
+      flattenMenuLeaves(items).map(({ item, parents }): Item => {
+        const page = menuRouteOf(item)
+        return {
+          key: `menu:${app.id}:${[...parents, item.id].join('/')}`,
+          group: 'menus',
+          label: item.label,
+          detail: [app.title, ...parents].join(' › '),
+          href: menuPagePath(app.route, page),
+          run: () => close(() => onNavigate(`${app.route}/${page}`)),
+        }
+      }),
+    ),
     ...ops.map<Item>((op) => {
       const line = operationLine(op)
       const required = op.args.filter((a) => a.required)

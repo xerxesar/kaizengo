@@ -49,10 +49,13 @@ Model lists and forms on a page come from `app.yaml` `components` + `layout`. Re
 ## Forms
 
 - `KForm` + `KFormField` with `command` or `model` — same CQRS resolve pattern.
+- `KForm` tracks dirty fields vs a loaded baseline (`Discard` resets, Save skips unchanged edits), validates required/length/pattern/min/max from `{app}Views` field metadata (inline errors + error summary), and guards unsaved changes on close/record switch (`beforeunload`, `requestConfirm`). Success uses `showToast` (`ToastHost` in the shell). Embedded one2many lines buffer drafts in create mode and save after the parent is created.
+- Collections (`KTable` / query `KCollection`) own server-side sorting (`?sort=`), column visibility/density/width prefs (`KCollectionSettings` + localStorage), batched relation labels, multi-select with `BulkActionBar` (bulk delete, eligible spec `actions:`, CSV/JSON export), skeleton loading, and keyboard grid navigation. `KFilterCriteriaDialog` uses type-aware value editors (relation picker, date, enum/bool).
 - Declarative **`actions:`** on a form or collection component (see `spec-apps.mdc`) render command buttons in the shell page title header (beside the screen title) or table actions column (`KViewActions`). Plain `chrome="plain"` forms keep actions in the footer. Save/Cancel still use the form footer when the form is editable. Relations panels register a toggle in the same shell header via `useRegisterPageHeaderAction`.
 - Forms and collections show a header with refresh (`k-data-refresh`, Alt+Shift+R) in front of the title. Collection titles come from component `label` / `labelKey` (else the model name). After a successful save (or delete), `KForm` / `useKQuery` bump the screen `dataRevision` so visible collections and sibling forms refetch. `refreshToken` remains for pages outside `ScreenRecordProvider`.
 - `chrome="plain"` for dialogs: no card header, no bordered form groups, Cancel+Save in the form footer. Default `panel` chrome wraps each `group:` node in the form `view:` tree in a bordered section with `labelKey` / `label` at the top. Never show raw i18n keys as labels.
 - many2one / many2many render a searchable relation picker; submit labels fall back to `k.form.save` / `k.form.create` when the app has no key.
+- Dropdown inputs support autocomplete mode via `autocomplete: true` + `candidateMode: shadow | list` on form field items (or `DropdownInput` / `Autocomplete` from `@/components/ui`). `autoCompleteFields: [code, id]` limits relation search/shadow matching to those fields; default uses the display-label precedence fields.
 
 ## Collection row click (`itemClick` / `itemForm` / `itemOpen`)
 

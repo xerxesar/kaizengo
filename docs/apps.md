@@ -21,7 +21,7 @@ kaizengo is organized as a **platform kernel** plus **apps** (products):
 | `permissions` | RBAC service + Identity Access UI (`exports.menus`); guards engine CRUD — see [ACL system](acl.md) |
 | `settings` | Locale, default calendar, shell title |
 
-Compiled-in apps (see `apps/apps.go`) include **home**, **auth**, **identity**, **permissions**, **appman**, **settings**, **hellospec**, **typesense**, **audit**, **automation**, **procure**, **inventory**, **mines**, and **billing**. The workflow testbed (**automation**, **procure**, **inventory**, **billing**) auto-installs, and the purchase flow is `workflows:` in `apps/procure/app.yaml`. **mines** is the mining exploration surface (surveys, samples, boreholes) with an empty placeholder Excavation menu. Additional sample trees such as `apps/status` may exist in the repo without a blank import until you wire them in. See [auth.md](auth.md) for identity and permissions.
+Compiled-in apps (see `apps/apps.go`) include **home**, **auth**, **identity**, **permissions**, **appman**, **settings**, **hellospec**, **typesense**, **audit**, **automation**, **procure**, **inventory**, **maps**, **mines**, and **billing**. The workflow testbed (**automation**, **procure**, **inventory**, **billing**) auto-installs, and the purchase flow is `workflows:` in `apps/procure/app.yaml`. **mines** is the mining exploration surface (surveys, samples, boreholes) with an exploration map (`kind: map`, first layer boreholes) and an empty placeholder Excavation menu. Additional sample trees such as `apps/status` may exist in the repo without a blank import until you wire them in. See [auth.md](auth.md) for identity and permissions.
 For the module convention, see [Go SDK](internals/go-sdk.md).
 
 Every app has an **`app.yaml`** manifest (name, depends, nav, locales, models). Apps using **`internal/runtime/engine`** (`hellospec`, `status`, `identity`, `auth`) are spec-driven; others load the spec for manifest/nav and keep custom `Setup` code.
@@ -109,3 +109,5 @@ Platform start applies any `apps/<name>/migrations/*.sql` still pending and stam
 If the domain tip and the new code both changed the same path, the stamp stays put. Open the app in App Manager and choose per path (keep the tip, or take the new code). `upgradeApp` finishes that blocked app: pass `resolutions` (`[{"path","side"}]` with `ours`/`tip` or `theirs`/`code`), `force` (take code on every path), or `acceptDrift` (keep a migration file whose bytes changed after it was applied). A data-migration gate finishes on that same app page. A clean version bump does not need `upgradeApp`.
 
 Empty `KaizenGo_APPS` / `*` no longer means “every compiled app” — it means installed + auto-install.
+
+**maps** is a headless (`spa: false`) global attachment store for maps: `maps.attachment` rows are keyed by `mapKey` and hold imported image overlays or normalized point-set layers shared across map views.

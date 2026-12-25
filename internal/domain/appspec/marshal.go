@@ -35,8 +35,9 @@ func MarshalDomain(spec AppSpec) ([]byte, error) {
 	}
 	for _, m := range spec.Models {
 		om := outModel{
-			Name: m.Name, Internal: m.Internal, Virtual: m.Virtual, Search: m.Search,
-			Filters: m.Filters, Charts: m.Charts, Indexes: m.Indexes, Context: m.Context,
+			Name: m.Name, Internal: m.Internal, Virtual: m.Virtual, History: m.History,
+			Search: m.Search, Filters: m.Filters, Charts: m.Charts, Indexes: m.Indexes,
+			Context: m.Context,
 		}
 		for _, f := range m.Fields {
 			om.Fields = append(om.Fields, outFieldOf(f))
@@ -119,6 +120,7 @@ type outModel struct {
 	Name     string             `yaml:"name"`
 	Internal bool               `yaml:"internal,omitempty"`
 	Virtual  bool               `yaml:"virtual,omitempty"`
+	History  *bool              `yaml:"history,omitempty"`
 	Fields   []outField         `yaml:"fields,omitempty"`
 	Search   *SearchSpec        `yaml:"search,omitempty"`
 	Filters  []FilterPresetSpec `yaml:"filters,omitempty"`
@@ -128,25 +130,28 @@ type outModel struct {
 }
 
 type outField struct {
-	Name     string       `yaml:"name"`
-	Type     string       `yaml:"type,omitempty"`
-	Required bool         `yaml:"required,omitempty"`
-	Indexed  bool         `yaml:"indexed,omitempty"`
-	Unique   bool         `yaml:"unique,omitempty"`
-	Readonly bool         `yaml:"readonly,omitempty"`
-	Default  any          `yaml:"default,omitempty"`
-	Values   []string     `yaml:"values,omitempty,flow"`
-	Relation string       `yaml:"relation,omitempty"`
-	Inverse  string       `yaml:"inverse,omitempty"`
-	OnDelete string       `yaml:"onDelete,omitempty"`
-	Compute  string       `yaml:"compute,omitempty"`
-	Related  string       `yaml:"related,omitempty"`
-	Depends  []string     `yaml:"depends,omitempty,flow"`
-	Store    *bool        `yaml:"store,omitempty"`
-	Prefix   string       `yaml:"prefix,omitempty"`
-	Padding  int          `yaml:"padding,omitempty"`
-	Sequence string       `yaml:"sequence,omitempty"`
-	Validate *outValidate `yaml:"validate,omitempty"`
+	Name       string         `yaml:"name"`
+	Type       string         `yaml:"type,omitempty"`
+	Required   bool           `yaml:"required,omitempty"`
+	Indexed    bool           `yaml:"indexed,omitempty"`
+	Unique     bool           `yaml:"unique,omitempty"`
+	Readonly   bool           `yaml:"readonly,omitempty"`
+	Default    any            `yaml:"default,omitempty"`
+	Values     []string       `yaml:"values,omitempty,flow"`
+	Relation   string         `yaml:"relation,omitempty"`
+	Inverse    string         `yaml:"inverse,omitempty"`
+	OnDelete   string         `yaml:"onDelete,omitempty"`
+	Compute    string         `yaml:"compute,omitempty"`
+	Related    string         `yaml:"related,omitempty"`
+	Depends    []string       `yaml:"depends,omitempty,flow"`
+	Store      *bool          `yaml:"store,omitempty"`
+	Prefix     string         `yaml:"prefix,omitempty"`
+	Padding    int            `yaml:"padding,omitempty"`
+	Sequence   string         `yaml:"sequence,omitempty"`
+	Validate   *outValidate   `yaml:"validate,omitempty"`
+	Lifecycle  *LifecycleSpec `yaml:"lifecycle,omitempty"`
+	EditableIn []string       `yaml:"editableIn,omitempty,flow"`
+	History    *bool          `yaml:"history,omitempty"`
 }
 
 type outValidate struct {
@@ -202,6 +207,7 @@ func outFieldOf(f FieldSpec) outField {
 		Default: f.Default, Values: f.Values, Relation: f.Relation, Inverse: f.Inverse, OnDelete: f.OnDelete,
 		Compute: f.Compute, Related: f.Related, Depends: f.Depends, Store: f.Store,
 		Prefix: f.Prefix, Padding: f.Padding, Sequence: f.Sequence,
+		Lifecycle: f.Lifecycle, EditableIn: f.EditableIn, History: f.History,
 	}
 	v := f.Validate
 	if v.MinLength != 0 || v.MaxLength != 0 || v.Pattern != "" || v.Min != nil || v.Max != nil {

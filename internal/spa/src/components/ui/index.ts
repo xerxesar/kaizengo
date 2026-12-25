@@ -1,4 +1,5 @@
 export { Button, buttonVariants } from './button'
+export { SparklesIcon, type SparklesIconHandle } from './sparkles-icon'
 export { Input } from './input'
 export { Label } from './label'
 export { Alert, alertVariants } from './alert'
@@ -15,6 +16,13 @@ export {
   DropdownMenuGroup,
 } from './dropdown-menu'
 export { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './select'
+export {
+  Autocomplete,
+  type AutocompleteCandidateMode,
+  type AutocompleteOption,
+  type AutocompleteProps,
+} from './autocomplete'
+export { DropdownInput, type DropdownInputProps } from './dropdown-input'
 export { Textarea } from './textarea'
 export { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './dialog'
 export { TreeView, type TreeExpandState, type TreeNode, type TreeViewProps } from './tree-view'

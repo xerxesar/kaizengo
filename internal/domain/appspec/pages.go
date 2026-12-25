@@ -135,6 +135,9 @@ func columnsToFormView(cols []ViewColumnSpec) FormViewLayout {
 		item.Width = c.Width
 		item.Align = c.Align
 		item.Widget = c.Widget
+		item.Autocomplete = c.Autocomplete
+		item.CandidateMode = c.CandidateMode
+		item.AutoCompleteFields = append([]string(nil), c.AutoCompleteFields...)
 		item.Span = c.Span
 		item.Order = c.Order
 		item.Hidden = c.Hidden
@@ -176,11 +179,11 @@ func hoistPageComponents(components *[]PageComponentSpec, add []ViewComponentSpe
 			return fmt.Errorf("pageComponent %q has an invalid id", c.ID)
 		}
 		normalized := normalizeComponentView(c)
-		if _, ok := seen[c.ID]; ok {
+		if _, ok := seen[normalized.ID]; ok {
 			continue
 		}
 		*components = append(*components, PageComponentSpec(normalized))
-		seen[c.ID] = struct{}{}
+		seen[normalized.ID] = struct{}{}
 	}
 	return nil
 }
@@ -191,6 +194,83 @@ func normalizeComponentView(c ViewComponentSpec) ViewComponentSpec {
 		c.Columns = nil
 	}
 	return c
+}
+
+// normalizeLegacyViews disambiguates component ids shared by legacy `views:`
+// entries (e.g. every screen using component id "list"). The first page keeps
+// the original id; later collisions get a page-scoped id and the page's layout
+// and itemForm references are rewritten to match.
+func normalizeLegacyViews(views []ViewSpec) []ViewSpec {
+	used := map[string]struct{}{}
+	out := make([]ViewSpec, len(views))
+	for i, v := range views {
+		nv := v
+		if len(v.Components) > 0 {
+			renames := map[string]string{}
+			comps := make([]ViewComponentSpec, len(v.Components))
+			for j, c := range v.Components {
+				normalized := normalizeComponentView(c)
+				id := strings.TrimSpace(normalized.ID)
+				if id != "" {
+					if _, exists := used[id]; exists {
+						newID := uniqueLegacyComponentID(v.Name, id, used)
+						renames[id] = newID
+						normalized.ID = newID
+					}
+				}
+				comps[j] = normalized
+			}
+			for j := range comps {
+				if next, ok := renames[strings.TrimSpace(comps[j].ItemForm)]; ok {
+					comps[j].ItemForm = next
+				}
+			}
+			for _, c := range comps {
+				if id := strings.TrimSpace(c.ID); id != "" {
+					used[id] = struct{}{}
+				}
+			}
+			nv.Components = comps
+			nv.Layout = rewriteLayoutComponentRefs(v.ResolvedLayout(), renames)
+		}
+		out[i] = nv
+	}
+	return out
+}
+
+func uniqueLegacyComponentID(pageName, oldID string, used map[string]struct{}) string {
+	candidate := defaultPageComponentID(pageName) + "_" + oldID
+	if !nameRe.MatchString(candidate) {
+		candidate = "component_" + strings.ToLower(oldID)
+	}
+	if _, exists := used[candidate]; !exists {
+		return candidate
+	}
+	for n := 2; ; n++ {
+		next := fmt.Sprintf("%s_%d", candidate, n)
+		if _, exists := used[next]; !exists {
+			return next
+		}
+	}
+}
+
+func rewriteLayoutComponentRefs(node ViewLayoutSpec, renames map[string]string) ViewLayoutSpec {
+	out := node
+	if len(renames) == 0 {
+		return out
+	}
+	if ref := strings.TrimSpace(out.Component); ref != "" {
+		if next, ok := renames[ref]; ok {
+			out.Component = next
+		}
+	}
+	if len(node.Items) > 0 {
+		out.Items = make([]ViewLayoutSpec, len(node.Items))
+		for i, child := range node.Items {
+			out.Items[i] = rewriteLayoutComponentRefs(child, renames)
+		}
+	}
+	return out
 }
 
 func legacyViewToPage(v ViewSpec) (PageSpec, []PageComponentSpec, error) {
@@ -216,9 +296,10 @@ func legacyViewToPage(v ViewSpec) (PageSpec, []PageComponentSpec, error) {
 		ID: id, Kind: v.Kind, Model: v.Model, Label: v.Label, LabelKey: v.LabelKey,
 		DefaultView: v.DefaultView, Views: v.Views, GroupBy: v.GroupBy,
 		Filters: v.Filters, ItemClick: v.ItemClick, ItemForm: v.ItemForm, ItemOpen: v.ItemOpen,
-		Actions: append([]ViewActionSpec(nil), v.Actions...),
+		Actions:  append([]ViewActionSpec(nil), v.Actions...),
 		FormView: v.FormView,
 		Columns:  v.Columns,
+		Map:      v.Map,
 	}
 	pc = normalizeComponentView(pc)
 	layout := v.ResolvedLayout()
@@ -413,9 +494,10 @@ func NormalizeAuthoring(s AppSpec) (AppSpec, error) {
 	if len(s.Views) == 0 {
 		return s, nil
 	}
+	views := normalizeLegacyViews(s.Views)
 	var pages []PageSpec
 	var components []PageComponentSpec
-	for _, v := range s.Views {
+	for _, v := range views {
 		p, pcs, err := legacyViewToPage(v)
 		if err != nil {
 			return AppSpec{}, err

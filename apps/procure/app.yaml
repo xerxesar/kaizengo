@@ -12,6 +12,8 @@ depends:
 uses:
   - workflow.engine
   - jobs.engine
+security:
+  - security.yaml
 autoInstall: true
 
 nav:
@@ -29,15 +31,22 @@ models:
         unique: true
         prefix: PR/
         padding: 5
-      - { name: title, type: string, required: true }
-      - { name: amount, type: int, required: true }
-      - { name: failReceipt, type: bool }
+      - { name: title, type: string, required: true, editableIn: [draft] }
+      - { name: amount, type: int, required: true, editableIn: [draft] }
+      - { name: failReceipt, type: bool, editableIn: [draft] }
       - name: status
         type: enum
         required: true
         readonly: true
         default: draft
         values: [draft, approval, approved, purchasing, done, rejected, failed]
+        lifecycle:
+          transitions:
+            - { id: requestApproval, from: [draft], to: [approval], command: requestApproval }
+            - { id: decide, from: [approval], to: [approved, rejected], command: approveRequest }
+            - { id: startPurchasing, from: [approved], to: [purchasing], command: startPurchasing }
+            - { id: complete, from: [purchasing], to: [done], system: true }
+            - { id: fail, from: [draft, approval, approved, purchasing], to: [failed], system: true }
       - { name: workflowRunId, type: string, readonly: true }
       - name: lines
         type: one2many
@@ -78,8 +87,6 @@ commands:
         required: true
         values: [approved, rejected]
     returns: purchase_request
-    criteria:
-      - [status, "=", approval]
   - name: startPurchasing
     args:
       - { name: id, type: string, required: true }

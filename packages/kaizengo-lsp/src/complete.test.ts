@@ -132,7 +132,7 @@ models:
     assert.ok(labels(views).includes("GreetingForm"));
     assert.ok(labels(views).includes("GreetingBoard"));
 
-    const direction = completeAt(file, text, "layout: col");
+    const direction = completeAt(file, text, "view: col");
     assert.deepEqual(labels(direction), ["column", "row"]);
   });
 });

@@ -342,6 +342,7 @@ func mergeOneModel3(ancestor, ours, theirs ModelSpec, opts MergeOpts, anc bool) 
 
 	out.Internal, conflicts = pickBool3(prefix+".internal", ancestor.Internal, ours.Internal, theirs.Internal, opts, anc, conflicts)
 	out.Virtual, conflicts = pickBool3(prefix+".virtual", ancestor.Virtual, ours.Virtual, theirs.Virtual, opts, anc, conflicts)
+	out.History = pickOptionalBool3(prefix+".history", ancestor.History, ours.History, theirs.History, opts, anc, &conflicts)
 
 	switch {
 	case reflect.DeepEqual(ours.Search, theirs.Search):
@@ -369,6 +370,34 @@ func mergeOneModel3(ancestor, ours, theirs ModelSpec, opts MergeOpts, anc bool) 
 	out.Filters, conflicts = mergeKeyed3(prefix+".filters", ancestor.Filters, ours.Filters, theirs.Filters, opts, anc, conflicts, func(f FilterPresetSpec) string { return f.ID })
 	out.Charts, conflicts = mergeKeyed3(prefix+".charts", ancestor.Charts, ours.Charts, theirs.Charts, opts, anc, conflicts, func(c ChartPresetSpec) string { return c.ID })
 	return out, conflicts
+}
+
+func pickOptionalBool3(
+	path string,
+	ancestor, ours, theirs *bool,
+	opts MergeOpts,
+	anc bool,
+	conflicts *[]Conflict,
+) *bool {
+	if reflect.DeepEqual(ours, theirs) {
+		return ours
+	}
+	if reflect.DeepEqual(ancestor, ours) {
+		return theirs
+	}
+	if reflect.DeepEqual(ancestor, theirs) {
+		return ours
+	}
+	if take, still := takeTheirs(path, opts); !still {
+		if take {
+			return theirs
+		}
+		return ours
+	}
+	*conflicts = append(*conflicts, Conflict{
+		Path: path, Ancestor: sideText(ancestor), Ours: sideText(ours), Theirs: sideText(theirs),
+	})
+	return ours
 }
 
 func pickBool3(path string, ancestor, ours, theirs bool, opts MergeOpts, anc bool, conflicts []Conflict) (bool, []Conflict) {

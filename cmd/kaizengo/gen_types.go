@@ -1,13 +1,14 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
-	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/dev/codegen"
+	"kaizengo/internal/domain/appspec"
 )
 
 func runGenTypes(args []string) error {
@@ -15,6 +16,10 @@ func runGenTypes(args []string) error {
 }
 
 func generateAppTypes(args []string, verbose bool) error {
+	return generateAppTypesContext(context.Background(), args, verbose)
+}
+
+func generateAppTypesContext(ctx context.Context, args []string, verbose bool) error {
 	root, err := findModuleRoot()
 	if err != nil {
 		return err
@@ -51,10 +56,16 @@ func generateAppTypes(args []string, verbose bool) error {
 
 	var specs []appspec.AppSpec
 	for _, name := range apps {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		appDir := filepath.Join(appsRoot, name)
 		spec, err := appspec.LoadFile(filepath.Join(appDir, "app.yaml"))
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
+		}
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		specs = append(specs, spec)
 		if err := codegen.GenerateAppTypes(spec, appDir); err != nil {
@@ -75,6 +86,9 @@ func generateAppTypes(args []string, verbose bool) error {
 		if n > 0 {
 			logf("generated apps/%s/locale/template.pot (%d keys)\n", name, n)
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	if !single {
 		n, err := codegen.GeneratePlatformLocaleTemplate(root, specs)

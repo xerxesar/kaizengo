@@ -1,0 +1,3715 @@
+# Mines exploration RBAC mirrored from Odoo groups:
+# Exploration User / Manager / Admin; member keeps baseline access.
+roles:
+  - name: member
+    label: Member
+  - name: exploration_user
+    label: Exploration User
+  - name: exploration_manager
+    label: Exploration Manager
+  - name: exploration_admin
+    label: Exploration Admin
+
+entries:
+  - name: mines-member-model-sampling_type
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.sampling_type
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-sample_origin
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.sample_origin
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-rock
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.rock
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-veinlet
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.veinlet
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-alteration
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.alteration
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-mineral
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.mineral
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-color
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.color
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-element
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.element
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-unit
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.unit
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-borehole
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.borehole
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-drilling
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.drilling
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-drilling_line
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.drilling_line
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-stop
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.stop
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-log
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.log
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-log_mineralization
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.log_mineralization
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-member-model-sample
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.sample
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-sample_result
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.sample_result
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-member-model-batch
+    role: member
+    effect: allow
+    kind: model
+    resource: mines.batch
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-sampling_type
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.sampling_type
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-sample_origin
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.sample_origin
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-rock
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.rock
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-veinlet
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.veinlet
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-alteration
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.alteration
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-mineral
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.mineral
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-color
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.color
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-element
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.element
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-unit
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.unit
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-borehole
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.borehole
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-drilling
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.drilling
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-drilling_line
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.drilling_line
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-stop
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.stop
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-log
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.log
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-log_mineralization
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.log_mineralization
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_user-model-sample
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.sample
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-sample_result
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.sample_result
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_user-model-batch
+    role: exploration_user
+    effect: allow
+    kind: model
+    resource: mines.batch
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-sampling_type
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.sampling_type
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-sample_origin
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.sample_origin
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-rock
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.rock
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-veinlet
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.veinlet
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-alteration
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.alteration
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-mineral
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.mineral
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-color
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.color
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-element
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.element
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-unit
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.unit
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-borehole
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.borehole
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-drilling
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.drilling
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-drilling_line
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.drilling_line
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-stop
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.stop
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-log
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.log
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-log_mineralization
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.log_mineralization
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-sample
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.sample
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-sample_result
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.sample_result
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_manager-model-batch
+    role: exploration_manager
+    effect: allow
+    kind: model
+    resource: mines.batch
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-sampling_type
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.sampling_type
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-sample_origin
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.sample_origin
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-rock
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.rock
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-veinlet
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.veinlet
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-alteration
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.alteration
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-mineral
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.mineral
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-color
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.color
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-element
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.element
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-unit
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.unit
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-borehole
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.borehole
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-drilling
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.drilling
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-drilling_line
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.drilling_line
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-stop
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.stop
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-log
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.log
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-log_mineralization
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.log_mineralization
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-sample
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.sample
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-sample_result
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.sample_result
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-exploration_admin-model-batch
+    role: exploration_admin
+    effect: allow
+    kind: model
+    resource: mines.batch
+    actions: [read, create, update, delete]
+    fields: "*"
+
+  - name: mines-member-views
+    role: member
+    effect: allow
+    kind: view
+    resource: "mines.view.*"
+
+  - name: mines-member-view-minesmap
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.MinesMap
+
+  - name: mines-member-view-boreholelist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.BoreholeList
+
+  - name: mines-member-view-boreholeform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.BoreholeForm
+
+  - name: mines-member-view-drillinglist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.DrillingList
+
+  - name: mines-member-view-drillingform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.DrillingForm
+
+  - name: mines-member-view-stoplist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.StopList
+
+  - name: mines-member-view-stopform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.StopForm
+
+  - name: mines-member-view-logform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.LogForm
+
+  - name: mines-member-view-samplelist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.SampleList
+
+  - name: mines-member-view-sampleform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.SampleForm
+
+  - name: mines-member-view-sampleresultform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.SampleResultForm
+
+  - name: mines-member-view-batchlist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.BatchList
+
+  - name: mines-member-view-batchform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.BatchForm
+
+  - name: mines-member-view-rocklist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.RockList
+
+  - name: mines-member-view-rockform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.RockForm
+
+  - name: mines-member-view-veinletlist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.VeinletList
+
+  - name: mines-member-view-veinletform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.VeinletForm
+
+  - name: mines-member-view-minerallist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.MineralList
+
+  - name: mines-member-view-mineralform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.MineralForm
+
+  - name: mines-member-view-alterationlist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.AlterationList
+
+  - name: mines-member-view-alterationform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.AlterationForm
+
+  - name: mines-member-view-colorlist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.ColorList
+
+  - name: mines-member-view-colorform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.ColorForm
+
+  - name: mines-member-view-elementlist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.ElementList
+
+  - name: mines-member-view-elementform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.ElementForm
+
+  - name: mines-member-view-unitlist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.UnitList
+
+  - name: mines-member-view-unitform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.UnitForm
+
+  - name: mines-member-view-samplingtypelist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.SamplingTypeList
+
+  - name: mines-member-view-samplingtypeform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.SamplingTypeForm
+
+  - name: mines-member-view-sampleoriginlist
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.SampleOriginList
+
+  - name: mines-member-view-sampleoriginform
+    role: member
+    effect: allow
+    kind: view
+    resource: mines.view.SampleOriginForm
+
+  - name: mines-exploration_user-views
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: "mines.view.*"
+
+  - name: mines-exploration_user-view-minesmap
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.MinesMap
+
+  - name: mines-exploration_user-view-boreholelist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.BoreholeList
+
+  - name: mines-exploration_user-view-boreholeform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.BoreholeForm
+
+  - name: mines-exploration_user-view-drillinglist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.DrillingList
+
+  - name: mines-exploration_user-view-drillingform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.DrillingForm
+
+  - name: mines-exploration_user-view-stoplist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.StopList
+
+  - name: mines-exploration_user-view-stopform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.StopForm
+
+  - name: mines-exploration_user-view-logform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.LogForm
+
+  - name: mines-exploration_user-view-samplelist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.SampleList
+
+  - name: mines-exploration_user-view-sampleform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.SampleForm
+
+  - name: mines-exploration_user-view-sampleresultform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.SampleResultForm
+
+  - name: mines-exploration_user-view-batchlist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.BatchList
+
+  - name: mines-exploration_user-view-batchform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.BatchForm
+
+  - name: mines-exploration_user-view-rocklist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.RockList
+
+  - name: mines-exploration_user-view-rockform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.RockForm
+
+  - name: mines-exploration_user-view-veinletlist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.VeinletList
+
+  - name: mines-exploration_user-view-veinletform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.VeinletForm
+
+  - name: mines-exploration_user-view-minerallist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.MineralList
+
+  - name: mines-exploration_user-view-mineralform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.MineralForm
+
+  - name: mines-exploration_user-view-alterationlist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.AlterationList
+
+  - name: mines-exploration_user-view-alterationform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.AlterationForm
+
+  - name: mines-exploration_user-view-colorlist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.ColorList
+
+  - name: mines-exploration_user-view-colorform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.ColorForm
+
+  - name: mines-exploration_user-view-elementlist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.ElementList
+
+  - name: mines-exploration_user-view-elementform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.ElementForm
+
+  - name: mines-exploration_user-view-unitlist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.UnitList
+
+  - name: mines-exploration_user-view-unitform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.UnitForm
+
+  - name: mines-exploration_user-view-samplingtypelist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.SamplingTypeList
+
+  - name: mines-exploration_user-view-samplingtypeform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.SamplingTypeForm
+
+  - name: mines-exploration_user-view-sampleoriginlist
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.SampleOriginList
+
+  - name: mines-exploration_user-view-sampleoriginform
+    role: exploration_user
+    effect: allow
+    kind: view
+    resource: mines.view.SampleOriginForm
+
+  - name: mines-exploration_manager-views
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: "mines.view.*"
+
+  - name: mines-exploration_manager-view-minesmap
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.MinesMap
+
+  - name: mines-exploration_manager-view-boreholelist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.BoreholeList
+
+  - name: mines-exploration_manager-view-boreholeform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.BoreholeForm
+
+  - name: mines-exploration_manager-view-drillinglist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.DrillingList
+
+  - name: mines-exploration_manager-view-drillingform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.DrillingForm
+
+  - name: mines-exploration_manager-view-stoplist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.StopList
+
+  - name: mines-exploration_manager-view-stopform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.StopForm
+
+  - name: mines-exploration_manager-view-logform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.LogForm
+
+  - name: mines-exploration_manager-view-samplelist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.SampleList
+
+  - name: mines-exploration_manager-view-sampleform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.SampleForm
+
+  - name: mines-exploration_manager-view-sampleresultform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.SampleResultForm
+
+  - name: mines-exploration_manager-view-batchlist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.BatchList
+
+  - name: mines-exploration_manager-view-batchform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.BatchForm
+
+  - name: mines-exploration_manager-view-rocklist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.RockList
+
+  - name: mines-exploration_manager-view-rockform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.RockForm
+
+  - name: mines-exploration_manager-view-veinletlist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.VeinletList
+
+  - name: mines-exploration_manager-view-veinletform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.VeinletForm
+
+  - name: mines-exploration_manager-view-minerallist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.MineralList
+
+  - name: mines-exploration_manager-view-mineralform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.MineralForm
+
+  - name: mines-exploration_manager-view-alterationlist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.AlterationList
+
+  - name: mines-exploration_manager-view-alterationform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.AlterationForm
+
+  - name: mines-exploration_manager-view-colorlist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.ColorList
+
+  - name: mines-exploration_manager-view-colorform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.ColorForm
+
+  - name: mines-exploration_manager-view-elementlist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.ElementList
+
+  - name: mines-exploration_manager-view-elementform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.ElementForm
+
+  - name: mines-exploration_manager-view-unitlist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.UnitList
+
+  - name: mines-exploration_manager-view-unitform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.UnitForm
+
+  - name: mines-exploration_manager-view-samplingtypelist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.SamplingTypeList
+
+  - name: mines-exploration_manager-view-samplingtypeform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.SamplingTypeForm
+
+  - name: mines-exploration_manager-view-sampleoriginlist
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.SampleOriginList
+
+  - name: mines-exploration_manager-view-sampleoriginform
+    role: exploration_manager
+    effect: allow
+    kind: view
+    resource: mines.view.SampleOriginForm
+
+  - name: mines-exploration_admin-views
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: "mines.view.*"
+
+  - name: mines-exploration_admin-view-minesmap
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.MinesMap
+
+  - name: mines-exploration_admin-view-boreholelist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.BoreholeList
+
+  - name: mines-exploration_admin-view-boreholeform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.BoreholeForm
+
+  - name: mines-exploration_admin-view-drillinglist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.DrillingList
+
+  - name: mines-exploration_admin-view-drillingform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.DrillingForm
+
+  - name: mines-exploration_admin-view-stoplist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.StopList
+
+  - name: mines-exploration_admin-view-stopform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.StopForm
+
+  - name: mines-exploration_admin-view-logform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.LogForm
+
+  - name: mines-exploration_admin-view-samplelist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.SampleList
+
+  - name: mines-exploration_admin-view-sampleform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.SampleForm
+
+  - name: mines-exploration_admin-view-sampleresultform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.SampleResultForm
+
+  - name: mines-exploration_admin-view-batchlist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.BatchList
+
+  - name: mines-exploration_admin-view-batchform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.BatchForm
+
+  - name: mines-exploration_admin-view-rocklist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.RockList
+
+  - name: mines-exploration_admin-view-rockform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.RockForm
+
+  - name: mines-exploration_admin-view-veinletlist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.VeinletList
+
+  - name: mines-exploration_admin-view-veinletform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.VeinletForm
+
+  - name: mines-exploration_admin-view-minerallist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.MineralList
+
+  - name: mines-exploration_admin-view-mineralform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.MineralForm
+
+  - name: mines-exploration_admin-view-alterationlist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.AlterationList
+
+  - name: mines-exploration_admin-view-alterationform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.AlterationForm
+
+  - name: mines-exploration_admin-view-colorlist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.ColorList
+
+  - name: mines-exploration_admin-view-colorform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.ColorForm
+
+  - name: mines-exploration_admin-view-elementlist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.ElementList
+
+  - name: mines-exploration_admin-view-elementform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.ElementForm
+
+  - name: mines-exploration_admin-view-unitlist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.UnitList
+
+  - name: mines-exploration_admin-view-unitform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.UnitForm
+
+  - name: mines-exploration_admin-view-samplingtypelist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.SamplingTypeList
+
+  - name: mines-exploration_admin-view-samplingtypeform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.SamplingTypeForm
+
+  - name: mines-exploration_admin-view-sampleoriginlist
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.SampleOriginList
+
+  - name: mines-exploration_admin-view-sampleoriginform
+    role: exploration_admin
+    effect: allow
+    kind: view
+    resource: mines.view.SampleOriginForm
+
+  - name: mines-member-query-samplingTypes
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesSamplingTypes
+
+  - name: mines-member-query-samplingType
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesSamplingType
+
+  - name: mines-member-query-sampleOrigins
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleOrigins
+
+  - name: mines-member-query-sampleOrigin
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleOrigin
+
+  - name: mines-member-query-rocks
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesRocks
+
+  - name: mines-member-query-rock
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesRock
+
+  - name: mines-member-query-veinlets
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesVeinlets
+
+  - name: mines-member-query-veinlet
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesVeinlet
+
+  - name: mines-member-query-alterations
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesAlterations
+
+  - name: mines-member-query-alteration
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesAlteration
+
+  - name: mines-member-query-minerals
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesMinerals
+
+  - name: mines-member-query-mineral
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesMineral
+
+  - name: mines-member-query-colors
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesColors
+
+  - name: mines-member-query-color
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesColor
+
+  - name: mines-member-query-elements
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesElements
+
+  - name: mines-member-query-element
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesElement
+
+  - name: mines-member-query-units
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesUnits
+
+  - name: mines-member-query-unit
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesUnit
+
+  - name: mines-member-query-boreholes
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesBoreholes
+
+  - name: mines-member-query-borehole
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesBorehole
+
+  - name: mines-member-query-drillings
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrillings
+
+  - name: mines-member-query-drilling
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrilling
+
+  - name: mines-member-query-drillingLines
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrillingLines
+
+  - name: mines-member-query-drillingLine
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrillingLine
+
+  - name: mines-member-query-stops
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesStops
+
+  - name: mines-member-query-stop
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesStop
+
+  - name: mines-member-query-logs
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesLogs
+
+  - name: mines-member-query-log
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesLog
+
+  - name: mines-member-query-logMineralizations
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesLogMineralizations
+
+  - name: mines-member-query-logMineralization
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesLogMineralization
+
+  - name: mines-member-query-samples
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesSamples
+
+  - name: mines-member-query-sample
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesSample
+
+  - name: mines-member-query-sampleResults
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleResults
+
+  - name: mines-member-query-sampleResult
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleResult
+
+  - name: mines-member-query-batches
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesBatches
+
+  - name: mines-member-query-batch
+    role: member
+    effect: allow
+    kind: query
+    resource: mines.query.minesBatch
+
+  - name: mines-exploration_user-query-samplingTypes
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesSamplingTypes
+
+  - name: mines-exploration_user-query-samplingType
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesSamplingType
+
+  - name: mines-exploration_user-query-sampleOrigins
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleOrigins
+
+  - name: mines-exploration_user-query-sampleOrigin
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleOrigin
+
+  - name: mines-exploration_user-query-rocks
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesRocks
+
+  - name: mines-exploration_user-query-rock
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesRock
+
+  - name: mines-exploration_user-query-veinlets
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesVeinlets
+
+  - name: mines-exploration_user-query-veinlet
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesVeinlet
+
+  - name: mines-exploration_user-query-alterations
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesAlterations
+
+  - name: mines-exploration_user-query-alteration
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesAlteration
+
+  - name: mines-exploration_user-query-minerals
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesMinerals
+
+  - name: mines-exploration_user-query-mineral
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesMineral
+
+  - name: mines-exploration_user-query-colors
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesColors
+
+  - name: mines-exploration_user-query-color
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesColor
+
+  - name: mines-exploration_user-query-elements
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesElements
+
+  - name: mines-exploration_user-query-element
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesElement
+
+  - name: mines-exploration_user-query-units
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesUnits
+
+  - name: mines-exploration_user-query-unit
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesUnit
+
+  - name: mines-exploration_user-query-boreholes
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesBoreholes
+
+  - name: mines-exploration_user-query-borehole
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesBorehole
+
+  - name: mines-exploration_user-query-drillings
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrillings
+
+  - name: mines-exploration_user-query-drilling
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrilling
+
+  - name: mines-exploration_user-query-drillingLines
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrillingLines
+
+  - name: mines-exploration_user-query-drillingLine
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrillingLine
+
+  - name: mines-exploration_user-query-stops
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesStops
+
+  - name: mines-exploration_user-query-stop
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesStop
+
+  - name: mines-exploration_user-query-logs
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesLogs
+
+  - name: mines-exploration_user-query-log
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesLog
+
+  - name: mines-exploration_user-query-logMineralizations
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesLogMineralizations
+
+  - name: mines-exploration_user-query-logMineralization
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesLogMineralization
+
+  - name: mines-exploration_user-query-samples
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesSamples
+
+  - name: mines-exploration_user-query-sample
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesSample
+
+  - name: mines-exploration_user-query-sampleResults
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleResults
+
+  - name: mines-exploration_user-query-sampleResult
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleResult
+
+  - name: mines-exploration_user-query-batches
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesBatches
+
+  - name: mines-exploration_user-query-batch
+    role: exploration_user
+    effect: allow
+    kind: query
+    resource: mines.query.minesBatch
+
+  - name: mines-exploration_manager-query-samplingTypes
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesSamplingTypes
+
+  - name: mines-exploration_manager-query-samplingType
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesSamplingType
+
+  - name: mines-exploration_manager-query-sampleOrigins
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleOrigins
+
+  - name: mines-exploration_manager-query-sampleOrigin
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleOrigin
+
+  - name: mines-exploration_manager-query-rocks
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesRocks
+
+  - name: mines-exploration_manager-query-rock
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesRock
+
+  - name: mines-exploration_manager-query-veinlets
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesVeinlets
+
+  - name: mines-exploration_manager-query-veinlet
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesVeinlet
+
+  - name: mines-exploration_manager-query-alterations
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesAlterations
+
+  - name: mines-exploration_manager-query-alteration
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesAlteration
+
+  - name: mines-exploration_manager-query-minerals
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesMinerals
+
+  - name: mines-exploration_manager-query-mineral
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesMineral
+
+  - name: mines-exploration_manager-query-colors
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesColors
+
+  - name: mines-exploration_manager-query-color
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesColor
+
+  - name: mines-exploration_manager-query-elements
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesElements
+
+  - name: mines-exploration_manager-query-element
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesElement
+
+  - name: mines-exploration_manager-query-units
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesUnits
+
+  - name: mines-exploration_manager-query-unit
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesUnit
+
+  - name: mines-exploration_manager-query-boreholes
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesBoreholes
+
+  - name: mines-exploration_manager-query-borehole
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesBorehole
+
+  - name: mines-exploration_manager-query-drillings
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrillings
+
+  - name: mines-exploration_manager-query-drilling
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrilling
+
+  - name: mines-exploration_manager-query-drillingLines
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrillingLines
+
+  - name: mines-exploration_manager-query-drillingLine
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrillingLine
+
+  - name: mines-exploration_manager-query-stops
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesStops
+
+  - name: mines-exploration_manager-query-stop
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesStop
+
+  - name: mines-exploration_manager-query-logs
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesLogs
+
+  - name: mines-exploration_manager-query-log
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesLog
+
+  - name: mines-exploration_manager-query-logMineralizations
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesLogMineralizations
+
+  - name: mines-exploration_manager-query-logMineralization
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesLogMineralization
+
+  - name: mines-exploration_manager-query-samples
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesSamples
+
+  - name: mines-exploration_manager-query-sample
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesSample
+
+  - name: mines-exploration_manager-query-sampleResults
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleResults
+
+  - name: mines-exploration_manager-query-sampleResult
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleResult
+
+  - name: mines-exploration_manager-query-batches
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesBatches
+
+  - name: mines-exploration_manager-query-batch
+    role: exploration_manager
+    effect: allow
+    kind: query
+    resource: mines.query.minesBatch
+
+  - name: mines-exploration_admin-query-samplingTypes
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesSamplingTypes
+
+  - name: mines-exploration_admin-query-samplingType
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesSamplingType
+
+  - name: mines-exploration_admin-query-sampleOrigins
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleOrigins
+
+  - name: mines-exploration_admin-query-sampleOrigin
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleOrigin
+
+  - name: mines-exploration_admin-query-rocks
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesRocks
+
+  - name: mines-exploration_admin-query-rock
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesRock
+
+  - name: mines-exploration_admin-query-veinlets
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesVeinlets
+
+  - name: mines-exploration_admin-query-veinlet
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesVeinlet
+
+  - name: mines-exploration_admin-query-alterations
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesAlterations
+
+  - name: mines-exploration_admin-query-alteration
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesAlteration
+
+  - name: mines-exploration_admin-query-minerals
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesMinerals
+
+  - name: mines-exploration_admin-query-mineral
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesMineral
+
+  - name: mines-exploration_admin-query-colors
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesColors
+
+  - name: mines-exploration_admin-query-color
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesColor
+
+  - name: mines-exploration_admin-query-elements
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesElements
+
+  - name: mines-exploration_admin-query-element
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesElement
+
+  - name: mines-exploration_admin-query-units
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesUnits
+
+  - name: mines-exploration_admin-query-unit
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesUnit
+
+  - name: mines-exploration_admin-query-boreholes
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesBoreholes
+
+  - name: mines-exploration_admin-query-borehole
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesBorehole
+
+  - name: mines-exploration_admin-query-drillings
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrillings
+
+  - name: mines-exploration_admin-query-drilling
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrilling
+
+  - name: mines-exploration_admin-query-drillingLines
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrillingLines
+
+  - name: mines-exploration_admin-query-drillingLine
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesDrillingLine
+
+  - name: mines-exploration_admin-query-stops
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesStops
+
+  - name: mines-exploration_admin-query-stop
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesStop
+
+  - name: mines-exploration_admin-query-logs
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesLogs
+
+  - name: mines-exploration_admin-query-log
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesLog
+
+  - name: mines-exploration_admin-query-logMineralizations
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesLogMineralizations
+
+  - name: mines-exploration_admin-query-logMineralization
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesLogMineralization
+
+  - name: mines-exploration_admin-query-samples
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesSamples
+
+  - name: mines-exploration_admin-query-sample
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesSample
+
+  - name: mines-exploration_admin-query-sampleResults
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleResults
+
+  - name: mines-exploration_admin-query-sampleResult
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesSampleResult
+
+  - name: mines-exploration_admin-query-batches
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesBatches
+
+  - name: mines-exploration_admin-query-batch
+    role: exploration_admin
+    effect: allow
+    kind: query
+    resource: mines.query.minesBatch
+
+  - name: mines-member-cmd-createSamplingType
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSamplingType
+
+  - name: mines-member-cmd-updateSamplingType
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSamplingType
+
+  - name: mines-member-cmd-createSampleOrigin
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSampleOrigin
+
+  - name: mines-member-cmd-updateSampleOrigin
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSampleOrigin
+
+  - name: mines-member-cmd-createRock
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateRock
+
+  - name: mines-member-cmd-updateRock
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateRock
+
+  - name: mines-member-cmd-createVeinlet
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateVeinlet
+
+  - name: mines-member-cmd-updateVeinlet
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateVeinlet
+
+  - name: mines-member-cmd-createAlteration
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateAlteration
+
+  - name: mines-member-cmd-updateAlteration
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateAlteration
+
+  - name: mines-member-cmd-createMineral
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateMineral
+
+  - name: mines-member-cmd-updateMineral
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateMineral
+
+  - name: mines-member-cmd-createColor
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateColor
+
+  - name: mines-member-cmd-updateColor
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateColor
+
+  - name: mines-member-cmd-createElement
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateElement
+
+  - name: mines-member-cmd-updateElement
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateElement
+
+  - name: mines-member-cmd-createUnit
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateUnit
+
+  - name: mines-member-cmd-updateUnit
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateUnit
+
+  - name: mines-member-cmd-createBorehole
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateBorehole
+
+  - name: mines-member-cmd-updateBorehole
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateBorehole
+
+  - name: mines-member-cmd-createDrilling
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateDrilling
+
+  - name: mines-member-cmd-updateDrilling
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateDrilling
+
+  - name: mines-member-cmd-createDrillingLine
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateDrillingLine
+
+  - name: mines-member-cmd-updateDrillingLine
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateDrillingLine
+
+  - name: mines-member-cmd-createStop
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateStop
+
+  - name: mines-member-cmd-updateStop
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateStop
+
+  - name: mines-member-cmd-createLog
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateLog
+
+  - name: mines-member-cmd-updateLog
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateLog
+
+  - name: mines-member-cmd-createLogMineralization
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateLogMineralization
+
+  - name: mines-member-cmd-updateLogMineralization
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateLogMineralization
+
+  - name: mines-member-cmd-createSample
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSample
+
+  - name: mines-member-cmd-updateSample
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSample
+
+  - name: mines-member-cmd-createSampleResult
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSampleResult
+
+  - name: mines-member-cmd-updateSampleResult
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSampleResult
+
+  - name: mines-member-cmd-createBatch
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateBatch
+
+  - name: mines-member-cmd-updateBatch
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateBatch
+
+  - name: mines-member-cmd-submitBorehole
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesSubmitBorehole
+
+  - name: mines-member-cmd-startBorehole
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesStartBorehole
+
+  - name: mines-member-cmd-completeBorehole
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCompleteBorehole
+
+  - name: mines-member-cmd-resetBoreholeDraft
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesResetBoreholeDraft
+
+  - name: mines-member-cmd-submitSample
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesSubmitSample
+
+  - name: mines-member-cmd-resetSampleDraft
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesResetSampleDraft
+
+  - name: mines-member-cmd-completeSample
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCompleteSample
+
+  - name: mines-member-cmd-prepareSampleResults
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesPrepareSampleResults
+
+  - name: mines-member-cmd-submitBatch
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesSubmitBatch
+
+  - name: mines-member-cmd-sendBatch
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesSendBatch
+
+  - name: mines-member-cmd-receiveBatch
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesReceiveBatch
+
+  - name: mines-member-cmd-completeBatch
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesCompleteBatch
+
+  - name: mines-member-cmd-prepareBatchResults
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesPrepareBatchResults
+
+  - name: mines-member-cmd-sendSamplesForAnalysis
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesSendSamplesForAnalysis
+
+  - name: mines-member-cmd-sendSamples
+    role: member
+    effect: allow
+    kind: command
+    resource: mines.command.minesSendSamples
+
+  - name: mines-exploration_user-cmd-createSamplingType
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSamplingType
+
+  - name: mines-exploration_user-cmd-updateSamplingType
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSamplingType
+
+  - name: mines-exploration_user-cmd-createSampleOrigin
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSampleOrigin
+
+  - name: mines-exploration_user-cmd-updateSampleOrigin
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSampleOrigin
+
+  - name: mines-exploration_user-cmd-createRock
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateRock
+
+  - name: mines-exploration_user-cmd-updateRock
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateRock
+
+  - name: mines-exploration_user-cmd-createVeinlet
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateVeinlet
+
+  - name: mines-exploration_user-cmd-updateVeinlet
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateVeinlet
+
+  - name: mines-exploration_user-cmd-createAlteration
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateAlteration
+
+  - name: mines-exploration_user-cmd-updateAlteration
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateAlteration
+
+  - name: mines-exploration_user-cmd-createMineral
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateMineral
+
+  - name: mines-exploration_user-cmd-updateMineral
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateMineral
+
+  - name: mines-exploration_user-cmd-createColor
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateColor
+
+  - name: mines-exploration_user-cmd-updateColor
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateColor
+
+  - name: mines-exploration_user-cmd-createElement
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateElement
+
+  - name: mines-exploration_user-cmd-updateElement
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateElement
+
+  - name: mines-exploration_user-cmd-createUnit
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateUnit
+
+  - name: mines-exploration_user-cmd-updateUnit
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateUnit
+
+  - name: mines-exploration_user-cmd-createBorehole
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateBorehole
+
+  - name: mines-exploration_user-cmd-updateBorehole
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateBorehole
+
+  - name: mines-exploration_user-cmd-createDrilling
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateDrilling
+
+  - name: mines-exploration_user-cmd-updateDrilling
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateDrilling
+
+  - name: mines-exploration_user-cmd-createDrillingLine
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateDrillingLine
+
+  - name: mines-exploration_user-cmd-updateDrillingLine
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateDrillingLine
+
+  - name: mines-exploration_user-cmd-createStop
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateStop
+
+  - name: mines-exploration_user-cmd-updateStop
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateStop
+
+  - name: mines-exploration_user-cmd-createLog
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateLog
+
+  - name: mines-exploration_user-cmd-updateLog
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateLog
+
+  - name: mines-exploration_user-cmd-createLogMineralization
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateLogMineralization
+
+  - name: mines-exploration_user-cmd-updateLogMineralization
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateLogMineralization
+
+  - name: mines-exploration_user-cmd-createSample
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSample
+
+  - name: mines-exploration_user-cmd-updateSample
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSample
+
+  - name: mines-exploration_user-cmd-createSampleResult
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSampleResult
+
+  - name: mines-exploration_user-cmd-updateSampleResult
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSampleResult
+
+  - name: mines-exploration_user-cmd-createBatch
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateBatch
+
+  - name: mines-exploration_user-cmd-updateBatch
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateBatch
+
+  - name: mines-exploration_user-cmd-submitBorehole
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesSubmitBorehole
+
+  - name: mines-exploration_user-cmd-startBorehole
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesStartBorehole
+
+  - name: mines-exploration_user-cmd-completeBorehole
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCompleteBorehole
+
+  - name: mines-exploration_user-cmd-resetBoreholeDraft
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesResetBoreholeDraft
+
+  - name: mines-exploration_user-cmd-submitSample
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesSubmitSample
+
+  - name: mines-exploration_user-cmd-resetSampleDraft
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesResetSampleDraft
+
+  - name: mines-exploration_user-cmd-completeSample
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCompleteSample
+
+  - name: mines-exploration_user-cmd-prepareSampleResults
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesPrepareSampleResults
+
+  - name: mines-exploration_user-cmd-submitBatch
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesSubmitBatch
+
+  - name: mines-exploration_user-cmd-sendBatch
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesSendBatch
+
+  - name: mines-exploration_user-cmd-receiveBatch
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesReceiveBatch
+
+  - name: mines-exploration_user-cmd-completeBatch
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesCompleteBatch
+
+  - name: mines-exploration_user-cmd-prepareBatchResults
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesPrepareBatchResults
+
+  - name: mines-exploration_user-cmd-sendSamplesForAnalysis
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesSendSamplesForAnalysis
+
+  - name: mines-exploration_user-cmd-sendSamples
+    role: exploration_user
+    effect: allow
+    kind: command
+    resource: mines.command.minesSendSamples
+
+  - name: mines-exploration_manager-cmd-createSamplingType
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSamplingType
+
+  - name: mines-exploration_manager-cmd-updateSamplingType
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSamplingType
+
+  - name: mines-exploration_manager-cmd-deleteSamplingType
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteSamplingType
+
+  - name: mines-exploration_manager-cmd-createSampleOrigin
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSampleOrigin
+
+  - name: mines-exploration_manager-cmd-updateSampleOrigin
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSampleOrigin
+
+  - name: mines-exploration_manager-cmd-deleteSampleOrigin
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteSampleOrigin
+
+  - name: mines-exploration_manager-cmd-createRock
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateRock
+
+  - name: mines-exploration_manager-cmd-updateRock
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateRock
+
+  - name: mines-exploration_manager-cmd-deleteRock
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteRock
+
+  - name: mines-exploration_manager-cmd-createVeinlet
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateVeinlet
+
+  - name: mines-exploration_manager-cmd-updateVeinlet
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateVeinlet
+
+  - name: mines-exploration_manager-cmd-deleteVeinlet
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteVeinlet
+
+  - name: mines-exploration_manager-cmd-createAlteration
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateAlteration
+
+  - name: mines-exploration_manager-cmd-updateAlteration
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateAlteration
+
+  - name: mines-exploration_manager-cmd-deleteAlteration
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteAlteration
+
+  - name: mines-exploration_manager-cmd-createMineral
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateMineral
+
+  - name: mines-exploration_manager-cmd-updateMineral
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateMineral
+
+  - name: mines-exploration_manager-cmd-deleteMineral
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteMineral
+
+  - name: mines-exploration_manager-cmd-createColor
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateColor
+
+  - name: mines-exploration_manager-cmd-updateColor
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateColor
+
+  - name: mines-exploration_manager-cmd-deleteColor
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteColor
+
+  - name: mines-exploration_manager-cmd-createElement
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateElement
+
+  - name: mines-exploration_manager-cmd-updateElement
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateElement
+
+  - name: mines-exploration_manager-cmd-deleteElement
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteElement
+
+  - name: mines-exploration_manager-cmd-createUnit
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateUnit
+
+  - name: mines-exploration_manager-cmd-updateUnit
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateUnit
+
+  - name: mines-exploration_manager-cmd-deleteUnit
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteUnit
+
+  - name: mines-exploration_manager-cmd-createBorehole
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateBorehole
+
+  - name: mines-exploration_manager-cmd-updateBorehole
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateBorehole
+
+  - name: mines-exploration_manager-cmd-deleteBorehole
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteBorehole
+
+  - name: mines-exploration_manager-cmd-createDrilling
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateDrilling
+
+  - name: mines-exploration_manager-cmd-updateDrilling
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateDrilling
+
+  - name: mines-exploration_manager-cmd-deleteDrilling
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteDrilling
+
+  - name: mines-exploration_manager-cmd-createDrillingLine
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateDrillingLine
+
+  - name: mines-exploration_manager-cmd-updateDrillingLine
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateDrillingLine
+
+  - name: mines-exploration_manager-cmd-deleteDrillingLine
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteDrillingLine
+
+  - name: mines-exploration_manager-cmd-createStop
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateStop
+
+  - name: mines-exploration_manager-cmd-updateStop
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateStop
+
+  - name: mines-exploration_manager-cmd-deleteStop
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteStop
+
+  - name: mines-exploration_manager-cmd-createLog
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateLog
+
+  - name: mines-exploration_manager-cmd-updateLog
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateLog
+
+  - name: mines-exploration_manager-cmd-deleteLog
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteLog
+
+  - name: mines-exploration_manager-cmd-createLogMineralization
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateLogMineralization
+
+  - name: mines-exploration_manager-cmd-updateLogMineralization
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateLogMineralization
+
+  - name: mines-exploration_manager-cmd-deleteLogMineralization
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteLogMineralization
+
+  - name: mines-exploration_manager-cmd-createSample
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSample
+
+  - name: mines-exploration_manager-cmd-updateSample
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSample
+
+  - name: mines-exploration_manager-cmd-deleteSample
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteSample
+
+  - name: mines-exploration_manager-cmd-createSampleResult
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSampleResult
+
+  - name: mines-exploration_manager-cmd-updateSampleResult
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSampleResult
+
+  - name: mines-exploration_manager-cmd-deleteSampleResult
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteSampleResult
+
+  - name: mines-exploration_manager-cmd-createBatch
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateBatch
+
+  - name: mines-exploration_manager-cmd-updateBatch
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateBatch
+
+  - name: mines-exploration_manager-cmd-deleteBatch
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteBatch
+
+  - name: mines-exploration_manager-cmd-submitBorehole
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesSubmitBorehole
+
+  - name: mines-exploration_manager-cmd-startBorehole
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesStartBorehole
+
+  - name: mines-exploration_manager-cmd-completeBorehole
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCompleteBorehole
+
+  - name: mines-exploration_manager-cmd-resetBoreholeDraft
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesResetBoreholeDraft
+
+  - name: mines-exploration_manager-cmd-submitSample
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesSubmitSample
+
+  - name: mines-exploration_manager-cmd-resetSampleDraft
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesResetSampleDraft
+
+  - name: mines-exploration_manager-cmd-completeSample
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCompleteSample
+
+  - name: mines-exploration_manager-cmd-prepareSampleResults
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesPrepareSampleResults
+
+  - name: mines-exploration_manager-cmd-submitBatch
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesSubmitBatch
+
+  - name: mines-exploration_manager-cmd-sendBatch
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesSendBatch
+
+  - name: mines-exploration_manager-cmd-receiveBatch
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesReceiveBatch
+
+  - name: mines-exploration_manager-cmd-completeBatch
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesCompleteBatch
+
+  - name: mines-exploration_manager-cmd-prepareBatchResults
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesPrepareBatchResults
+
+  - name: mines-exploration_manager-cmd-sendSamplesForAnalysis
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesSendSamplesForAnalysis
+
+  - name: mines-exploration_manager-cmd-sendSamples
+    role: exploration_manager
+    effect: allow
+    kind: command
+    resource: mines.command.minesSendSamples
+
+  - name: mines-exploration_admin-cmd-createSamplingType
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSamplingType
+
+  - name: mines-exploration_admin-cmd-updateSamplingType
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSamplingType
+
+  - name: mines-exploration_admin-cmd-deleteSamplingType
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteSamplingType
+
+  - name: mines-exploration_admin-cmd-createSampleOrigin
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSampleOrigin
+
+  - name: mines-exploration_admin-cmd-updateSampleOrigin
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSampleOrigin
+
+  - name: mines-exploration_admin-cmd-deleteSampleOrigin
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteSampleOrigin
+
+  - name: mines-exploration_admin-cmd-createRock
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateRock
+
+  - name: mines-exploration_admin-cmd-updateRock
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateRock
+
+  - name: mines-exploration_admin-cmd-deleteRock
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteRock
+
+  - name: mines-exploration_admin-cmd-createVeinlet
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateVeinlet
+
+  - name: mines-exploration_admin-cmd-updateVeinlet
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateVeinlet
+
+  - name: mines-exploration_admin-cmd-deleteVeinlet
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteVeinlet
+
+  - name: mines-exploration_admin-cmd-createAlteration
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateAlteration
+
+  - name: mines-exploration_admin-cmd-updateAlteration
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateAlteration
+
+  - name: mines-exploration_admin-cmd-deleteAlteration
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteAlteration
+
+  - name: mines-exploration_admin-cmd-createMineral
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateMineral
+
+  - name: mines-exploration_admin-cmd-updateMineral
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateMineral
+
+  - name: mines-exploration_admin-cmd-deleteMineral
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteMineral
+
+  - name: mines-exploration_admin-cmd-createColor
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateColor
+
+  - name: mines-exploration_admin-cmd-updateColor
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateColor
+
+  - name: mines-exploration_admin-cmd-deleteColor
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteColor
+
+  - name: mines-exploration_admin-cmd-createElement
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateElement
+
+  - name: mines-exploration_admin-cmd-updateElement
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateElement
+
+  - name: mines-exploration_admin-cmd-deleteElement
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteElement
+
+  - name: mines-exploration_admin-cmd-createUnit
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateUnit
+
+  - name: mines-exploration_admin-cmd-updateUnit
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateUnit
+
+  - name: mines-exploration_admin-cmd-deleteUnit
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteUnit
+
+  - name: mines-exploration_admin-cmd-createBorehole
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateBorehole
+
+  - name: mines-exploration_admin-cmd-updateBorehole
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateBorehole
+
+  - name: mines-exploration_admin-cmd-deleteBorehole
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteBorehole
+
+  - name: mines-exploration_admin-cmd-createDrilling
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateDrilling
+
+  - name: mines-exploration_admin-cmd-updateDrilling
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateDrilling
+
+  - name: mines-exploration_admin-cmd-deleteDrilling
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteDrilling
+
+  - name: mines-exploration_admin-cmd-createDrillingLine
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateDrillingLine
+
+  - name: mines-exploration_admin-cmd-updateDrillingLine
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateDrillingLine
+
+  - name: mines-exploration_admin-cmd-deleteDrillingLine
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteDrillingLine
+
+  - name: mines-exploration_admin-cmd-createStop
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateStop
+
+  - name: mines-exploration_admin-cmd-updateStop
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateStop
+
+  - name: mines-exploration_admin-cmd-deleteStop
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteStop
+
+  - name: mines-exploration_admin-cmd-createLog
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateLog
+
+  - name: mines-exploration_admin-cmd-updateLog
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateLog
+
+  - name: mines-exploration_admin-cmd-deleteLog
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteLog
+
+  - name: mines-exploration_admin-cmd-createLogMineralization
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateLogMineralization
+
+  - name: mines-exploration_admin-cmd-updateLogMineralization
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateLogMineralization
+
+  - name: mines-exploration_admin-cmd-deleteLogMineralization
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteLogMineralization
+
+  - name: mines-exploration_admin-cmd-createSample
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSample
+
+  - name: mines-exploration_admin-cmd-updateSample
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSample
+
+  - name: mines-exploration_admin-cmd-deleteSample
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteSample
+
+  - name: mines-exploration_admin-cmd-createSampleResult
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateSampleResult
+
+  - name: mines-exploration_admin-cmd-updateSampleResult
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateSampleResult
+
+  - name: mines-exploration_admin-cmd-deleteSampleResult
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteSampleResult
+
+  - name: mines-exploration_admin-cmd-createBatch
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCreateBatch
+
+  - name: mines-exploration_admin-cmd-updateBatch
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesUpdateBatch
+
+  - name: mines-exploration_admin-cmd-deleteBatch
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesDeleteBatch
+
+  - name: mines-exploration_admin-cmd-submitBorehole
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesSubmitBorehole
+
+  - name: mines-exploration_admin-cmd-startBorehole
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesStartBorehole
+
+  - name: mines-exploration_admin-cmd-completeBorehole
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCompleteBorehole
+
+  - name: mines-exploration_admin-cmd-resetBoreholeDraft
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesResetBoreholeDraft
+
+  - name: mines-exploration_admin-cmd-returnBoreholeToInProgress
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesReturnBoreholeToInProgress
+
+  - name: mines-exploration_admin-cmd-returnBoreholeToSubmitted
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesReturnBoreholeToSubmitted
+
+  - name: mines-exploration_admin-cmd-submitSample
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesSubmitSample
+
+  - name: mines-exploration_admin-cmd-resetSampleDraft
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesResetSampleDraft
+
+  - name: mines-exploration_admin-cmd-completeSample
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCompleteSample
+
+  - name: mines-exploration_admin-cmd-returnSampleToInProcess
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesReturnSampleToInProcess
+
+  - name: mines-exploration_admin-cmd-returnSampleToSubmitted
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesReturnSampleToSubmitted
+
+  - name: mines-exploration_admin-cmd-returnSampleToDraft
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesReturnSampleToDraft
+
+  - name: mines-exploration_admin-cmd-prepareSampleResults
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesPrepareSampleResults
+
+  - name: mines-exploration_admin-cmd-submitBatch
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesSubmitBatch
+
+  - name: mines-exploration_admin-cmd-sendBatch
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesSendBatch
+
+  - name: mines-exploration_admin-cmd-receiveBatch
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesReceiveBatch
+
+  - name: mines-exploration_admin-cmd-completeBatch
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesCompleteBatch
+
+  - name: mines-exploration_admin-cmd-returnBatchToReceived
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesReturnBatchToReceived
+
+  - name: mines-exploration_admin-cmd-returnBatchToSent
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesReturnBatchToSent
+
+  - name: mines-exploration_admin-cmd-returnBatchToSubmitted
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesReturnBatchToSubmitted
+
+  - name: mines-exploration_admin-cmd-returnBatchToDraft
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesReturnBatchToDraft
+
+  - name: mines-exploration_admin-cmd-prepareBatchResults
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesPrepareBatchResults
+
+  - name: mines-exploration_admin-cmd-sendSamplesForAnalysis
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesSendSamplesForAnalysis
+
+  - name: mines-exploration_admin-cmd-sendSamples
+    role: exploration_admin
+    effect: allow
+    kind: command
+    resource: mines.command.minesSendSamples
+

@@ -41,6 +41,7 @@ export function aggregateChart(
     yField?: string
     measure?: MeasureKind
     seriesField?: string
+    labelValue?: (field: string, value: string) => string
   },
 ): ChartDatum[] {
   const measure = options?.measure ?? (options?.yField ? 'sum' : 'count')
@@ -64,9 +65,16 @@ export function aggregateChart(
   return order.map((key) => {
     const groupRows = buckets.get(key)!
     const [label, series] = seriesField ? key.split('\0') : [key, undefined]
+    const displayLabel = label
+      ? (options?.labelValue?.(xField, label) ?? label)
+      : '(empty)'
+    const displaySeries =
+      series && seriesField
+        ? (options?.labelValue?.(seriesField, series) ?? series)
+        : series || undefined
     return {
-      label: label || '(empty)',
-      series: series || undefined,
+      label: displayLabel,
+      series: displaySeries,
       value: measureValue(groupRows, measure, measureField),
     }
   })
@@ -87,8 +95,18 @@ function compositeKey(row: Record<string, unknown>, fields: string[]): string {
   return fields.map((f) => String(row[f] ?? '')).join('\0')
 }
 
-function compositeLabel(row: Record<string, unknown>, fields: string[]): string {
-  return fields.map((f) => String(row[f] ?? '') || '(empty)').join(' / ')
+function compositeLabel(
+  row: Record<string, unknown>,
+  fields: string[],
+  labelValue?: (field: string, value: string) => string,
+): string {
+  return fields
+    .map((f) => {
+      const raw = String(row[f] ?? '')
+      if (!raw) return '(empty)'
+      return labelValue?.(f, raw) ?? raw
+    })
+    .join(' / ')
 }
 
 export function buildPivot(
@@ -98,6 +116,7 @@ export function buildPivot(
   options?: {
     measureField?: string
     measure?: MeasureKind
+    labelValue?: (field: string, value: string) => string
   },
 ): PivotData {
   const measure = options?.measure ?? (options?.measureField ? 'sum' : 'count')
@@ -115,14 +134,14 @@ export function buildPivot(
     if (!rowLabels.has(rowKey)) {
       rowLabels.set(
         rowKey,
-        rowFields.length ? compositeLabel(row, rowFields) : 'All',
+        rowFields.length ? compositeLabel(row, rowFields, options?.labelValue) : 'All',
       )
       rowOrder.push(rowKey)
     }
     if (!colLabels.has(colKey)) {
       colLabels.set(
         colKey,
-        colFields.length ? compositeLabel(row, colFields) : 'Total',
+        colFields.length ? compositeLabel(row, colFields, options?.labelValue) : 'Total',
       )
       colOrder.push(colKey)
     }

@@ -10,7 +10,7 @@ func (s *modelService) reindexAll(ctx context.Context) (int, error) {
 	if !search.ShouldIndex(s.spec.Name, s.model.Name) {
 		return 0, nil
 	}
-	rows, err := s.pool.Query(ctx, `
+	rows, err := s.db(ctx).Query(ctx, `
 		SELECT `+s.selectList()+` FROM `+s.qtable()+` WHERE deleted = false`,
 	)
 	if err != nil {

@@ -3,11 +3,17 @@
 /** Enum for borehole.holeType. */
 export type BoreholeHoleType = "powder" | "core"
 
+/** Enum for borehole.coordFormat. */
+export type BoreholeCoordFormat = "latlon" | "utm"
+
 /** Enum for borehole.coordSystem. */
 export type BoreholeCoordSystem = "32637" | "32638" | "32639" | "32640" | "32641"
 
 /** Enum for borehole.coreDiameter. */
 export type BoreholeCoreDiameter = "NQ" | "HQ" | "PQ"
+
+/** Enum for borehole.state. */
+export type BoreholeState = "draft" | "submitted" | "in_progress" | "completed"
 
 /** Record for mines.borehole. */
 export type Borehole = {
@@ -17,11 +23,15 @@ export type Borehole = {
   deleted: boolean
   createdAt: string
   updatedAt: string
+  code: string | null // readonly
   name: string | null // readonly
-  holeNumber: string // required
-  projectCode: string | null // default=SH
   holeType: BoreholeHoleType | null // default=powder
-  driller: string | null
+  drillerId: string | null
+  driller: string | null // computed
+  assistantDrillerIds: string[]
+  expertIds: string[]
+  showPeople: boolean | null // default=false
+  coordFormat: BoreholeCoordFormat | null // default=latlon
   coordSystem: BoreholeCoordSystem // default=32639, required
   latitude: number // required
   longitude: number // required
@@ -37,9 +47,11 @@ export type Borehole = {
   dip: number | null
   diameterMm: number | null
   coreDiameter: BoreholeCoreDiameter | null // default=NQ
-  diameterDisplay: string | null
-  sampleCount: number | null
+  diameterDisplay: string | null // computed
+  sampleCount: number | null // computed
   notes: string | null
+  showMap: boolean | null // computed
+  state: BoreholeState // readonly, default=draft, required
   projectId: string | null // readonly
   progressIds: string[]
   logIds: string[]

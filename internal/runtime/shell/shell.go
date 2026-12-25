@@ -47,7 +47,10 @@ func init() {
 		"ls":       {"ls [app]", "List queries and commands", cmdLs},
 		"describe": {"describe <app.op>", "Arguments and return fields of an operation", cmdDescribe},
 		"query":    {"query <app.op> [key=value …] [--fields a,b] [--all] [--json]", "Run a query", cmdInvoke("query", "query")},
+		"export":   {"export <app.list> [key=value …] [--fields a,b] [--all] [--format csv|json]", "Export query rows as CSV or JSON", cmdExport},
 		"run":      {"run <app.op> [key=value …] [--fields a,b] [--all] [--json]", "Run a command", cmdInvoke("command", "run")},
+		"batch":    {batchUsage, "Run command mutations atomically in one transaction with $ref links", cmdBatch},
+		"open":     {"open <app> [page] | open <app>.<model> [id=<id>] [--new] [--form=<view>] [--new-tab]", "Open a page, list, or form in the SPA", cmdOpen},
 		"domain":   {domainUsage, "Show, apply, revert, back up, and restore app domains", cmdDomain},
 		"plugins":  {"plugins", "External Go apps loaded over gRPC", cmdPlugins},
 		"gql":      {"gql <document> [variables-json]", "Run raw GraphQL", cmdGQL},
@@ -102,6 +105,23 @@ func Run(ctx context.Context, ex Executor, input string) Result {
 
 func fail(err error) Result {
 	return Result{OK: false, Output: "error: " + err.Error()}
+}
+
+func argDetails(a opArg) string {
+	var details []string
+	if a.Required {
+		details = append(details, "required")
+	}
+	if a.Default != "" {
+		details = append(details, "default: "+a.Default)
+	}
+	if len(a.Values) > 0 {
+		details = append(details, "one of: "+strings.Join(a.Values, ", "))
+	}
+	if a.Description != "" {
+		details = append(details, a.Description)
+	}
+	return strings.Join(details, "; ")
 }
 
 func cmdWhoami(s *session, _ []string) (string, any, error) {
@@ -181,16 +201,18 @@ func cmdDescribe(s *session, args []string) (string, any, error) {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s.%s  (%s, GraphQL %s %s)\n", op.App, op.Name, op.Kind, op.Operation, op.Field)
+	if op.Description != "" {
+		fmt.Fprintf(&b, "%s\n", op.Description)
+	}
 	rows := [][]string{}
 	for _, a := range op.Args {
-		req := ""
-		if a.Required {
-			req = "required"
+		rows = append(rows, []string{a.Name, a.Type, argDetails(a)})
+		for _, in := range a.InputFields {
+			rows = append(rows, []string{a.Name + "." + in.Name, in.Type, argDetails(in)})
 		}
-		rows = append(rows, []string{a.Name, a.Type, req})
 	}
 	if len(rows) > 0 {
-		b.WriteString(table([]string{"arg", "type", ""}, rows))
+		b.WriteString(table([]string{"arg", "type", "details"}, rows))
 		b.WriteString("\n")
 	}
 	fmt.Fprintf(&b, "returns %s", op.Returns)

@@ -18,7 +18,6 @@ export const roleWriteFields: ModelField[] = [
 export const userWriteFields: ModelField[] = [
   { key: 'name', label: 'Name', type: 'string', required: true },
   { key: 'email', label: 'Email', type: 'string', required: true },
-  { key: 'status', label: 'Status', type: 'string', required: true },
 ]
 
 export const membershipWriteFields: ModelField[] = [
