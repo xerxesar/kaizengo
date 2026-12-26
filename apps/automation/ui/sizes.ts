@@ -5,6 +5,7 @@ export function nodeSize(kind: string): { width: number; height: number } {
     case 'condition':
       return { width: 192, height: 192 }
     case 'hold':
+    case 'task':
     case 'job':
       return { width: 188, height: 76 }
     case 'action':
@@ -20,6 +21,7 @@ export function minNodeSize(kind: string): { width: number; height: number } {
     case 'condition':
       return { width: 160, height: 160 }
     case 'hold':
+    case 'task':
     case 'job':
       return { width: 140, height: 56 }
     case 'action':

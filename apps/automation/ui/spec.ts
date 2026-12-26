@@ -38,6 +38,23 @@ export type WfFlow = {
   layout?: WfLayout
 }
 
+export type WfTaskEscalation = {
+  afterMinutes?: number
+  repeatMinutes?: number
+  max?: number
+  to?: string
+  level?: string
+}
+
+export type WfTaskAction = {
+  action?: string
+  to?: string
+  message?: string
+  level?: string
+  sendMail?: boolean
+  workflow?: string
+}
+
 export type WfStep = {
   id: string
   /** Canvas label; `id` stays the stable graph key. */
@@ -63,6 +80,14 @@ export type WfStep = {
   as?: string
   persist?: boolean
   sendMail?: boolean
+  task?: string
+  name?: string
+  taskKind?: string
+  escalation?: WfTaskEscalation
+  onRequest?: WfTaskAction[]
+  onEscalate?: WfTaskAction[]
+  onApprove?: WfTaskAction[]
+  onReject?: WfTaskAction[]
 }
 
 export type WfTrigger = {
@@ -243,6 +268,44 @@ function canonicalStep(type: string): { type: string } {
   return { type: type.trim() }
 }
 
+function normalizeTaskEscalation(raw: unknown): WfTaskEscalation | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const e = raw as Record<string, unknown>
+  const out: WfTaskEscalation = {}
+  for (const key of ['afterMinutes', 'repeatMinutes', 'max'] as const) {
+    const n = Number(e[key])
+    if (Number.isFinite(n) && n > 0) out[key] = n
+  }
+  const to = text(e.to)
+  if (to) out.to = to
+  const level = text(e.level)
+  if (level) out.level = level
+  return Object.keys(out).length ? out : undefined
+}
+
+function normalizeTaskActions(raw: unknown): WfTaskAction[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const out: WfTaskAction[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const a = item as Record<string, unknown>
+    const action: WfTaskAction = {}
+    const kind = text(a.action)
+    if (kind) action.action = kind
+    const to = text(a.to)
+    if (to) action.to = to
+    const message = text(a.message)
+    if (message) action.message = message
+    const level = text(a.level)
+    if (level) action.level = level
+    if (a.sendMail === true) action.sendMail = true
+    const workflow = text(a.workflow)
+    if (workflow) action.workflow = workflow
+    if (Object.keys(action).length) out.push(action)
+  }
+  return out.length ? out : undefined
+}
+
 function normalizeStep(raw: unknown): WfStep {
   const s = (raw ?? {}) as Partial<WfStep> & { signal?: string; assignees?: string }
   const kind = canonicalStep(runnerStepType(s))
@@ -268,6 +331,14 @@ function normalizeStep(raw: unknown): WfStep {
     as: text(s.as),
     persist: s.persist ? true : undefined,
     sendMail: s.sendMail ? true : undefined,
+    task: text(s.task),
+    name: text(s.name),
+    taskKind: text(s.taskKind),
+    escalation: normalizeTaskEscalation(s.escalation),
+    onRequest: normalizeTaskActions(s.onRequest),
+    onEscalate: normalizeTaskActions(s.onEscalate),
+    onApprove: normalizeTaskActions(s.onApprove),
+    onReject: normalizeTaskActions(s.onReject),
   }
 }
 
@@ -318,6 +389,14 @@ function compact(w: Wf): Wf {
       if (s.as?.trim()) step.as = s.as.trim()
       if (s.persist) step.persist = true
       if (s.sendMail) step.sendMail = true
+      if (s.task?.trim()) step.task = s.task.trim()
+      if (s.name?.trim()) step.name = s.name.trim()
+      if (s.taskKind?.trim()) step.taskKind = s.taskKind.trim()
+      if (s.escalation && Object.keys(s.escalation).length) step.escalation = s.escalation
+      if (s.onRequest?.length) step.onRequest = s.onRequest
+      if (s.onEscalate?.length) step.onEscalate = s.onEscalate
+      if (s.onApprove?.length) step.onApprove = s.onApprove
+      if (s.onReject?.length) step.onReject = s.onReject
       return step
     }),
   }

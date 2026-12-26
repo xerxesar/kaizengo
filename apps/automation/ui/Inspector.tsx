@@ -14,6 +14,7 @@ import {
   applyActionMode,
   defaultStep,
   isActionStep,
+  isTaskStep,
   isJobStep,
   isWaitStep,
   PALETTE_KINDS,
@@ -21,10 +22,11 @@ import {
   type ActionMode,
   type PaletteKind,
 } from './kinds'
-import { TRIGGER_ID, incomingCount, parseArgs, argsText, type Wf, type WfStep } from './spec'
+import { TRIGGER_ID, incomingCount, parseArgs, argsText, type Wf, type WfTaskEscalation, type WfStep } from './spec'
 import { useEditorCatalog } from './useEditorCatalog'
 
 const CONDITION_OPS = ['gte', 'gt', 'lte', 'lt', 'eq', 'neq'] as const
+const TASK_KINDS = ['approval', 'quality_control', 'review', 'query', 'contact', 'report'] as const
 const ACTION_MODES: ActionMode[] = ['command', 'query', 'notify']
 
 function paletteLabel(kind: PaletteKind): string {
@@ -37,7 +39,7 @@ function SelectionBadge({ kind }: { kind: 'trigger' | PaletteKind }) {
   const tone =
     kind === 'trigger'
       ? 'text-[var(--kg-primary)] border-[var(--kg-primary)]/30 bg-[var(--kg-primary)]/10'
-      : kind === 'hold' || kind === 'job'
+      : kind === 'hold' || kind === 'task' || kind === 'job'
         ? 'text-[var(--kg-warning)] border-[var(--kg-warning)]/30 bg-[var(--kg-warning)]/10'
         : kind === 'condition'
           ? 'text-[var(--kg-primary)] border-[var(--kg-primary)]/30 bg-[var(--kg-primary)]/10'
@@ -151,6 +153,16 @@ export function WorkflowInspector({
   const headline = isTrigger
     ? workflow.trigger.schedule || workflow.trigger.command || t('workflow.editor.trigger_pick')
     : step?.title || step?.id || t('workflow.editor.inspector_empty')
+
+  function patchEscalation(patch: Partial<WfTaskEscalation>) {
+    if (!step) return
+    const next: WfTaskEscalation = { ...(step.escalation ?? {}) }
+    for (const [key, value] of Object.entries(patch) as [keyof WfTaskEscalation, unknown][]) {
+      if (value === undefined || value === '') delete next[key]
+      else (next as Record<string, unknown>)[key] = value
+    }
+    patchStep(step.id, { ...step, escalation: Object.keys(next).length ? next : undefined })
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} className={step?.type === 'condition' ? 'max-w-3xl' : 'max-w-2xl'}>
@@ -409,6 +421,76 @@ export function WorkflowInspector({
                   )}
                 </>
               )}
+            </InspectorSection>
+          ) : null}
+          {isTaskStep(step) ? (
+            <InspectorSection title={t('workflow.editor.section_task')} hint={t('workflow.editor.hint_task')}>
+              <Field label={t('workflow.editor.task_ref')} hint={t('workflow.editor.hint_task_ref')}>
+                <Input
+                  value={step.task ?? ''}
+                  placeholder="Inventory QC"
+                  onChange={(e) =>
+                    patchStep(step.id, { ...step, task: e.target.value || undefined, name: e.target.value ? undefined : step.name, taskKind: e.target.value ? undefined : step.taskKind })
+                  }
+                />
+              </Field>
+              <SelectField
+                label={t('workflow.editor.task_kind')}
+                hint={t('workflow.editor.hint_task_kind')}
+                value={(step.taskKind || 'approval') as 'approval' | 'quality_control' | 'review' | 'query' | 'contact' | 'report'}
+                onChange={(taskKind) => patchStep(step.id, { ...step, taskKind })}
+                options={TASK_KINDS.map((kind) => ({ value: kind, label: kind.replace('_', ' ') }))}
+              />
+              <Field label={t('workflow.editor.task_name')} hint={t('workflow.editor.hint_task_name')}>
+                <Input
+                  value={step.name ?? ''}
+                  disabled={Boolean(step.task?.trim())}
+                  onChange={(e) => patchStep(step.id, { ...step, name: e.target.value || undefined })}
+                />
+              </Field>
+              <Field label={t('workflow.editor.escalation_after')} hint={t('workflow.editor.hint_escalation')}>
+                <Input
+                  type="number"
+                  min={0}
+                  value={step.escalation?.afterMinutes ?? ''}
+                  onChange={(e) =>
+                    patchEscalation({ afterMinutes: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) })
+                  }
+                />
+              </Field>
+              <Field label={t('workflow.editor.escalation_repeat')}>
+                <Input
+                  type="number"
+                  min={0}
+                  value={step.escalation?.repeatMinutes ?? ''}
+                  onChange={(e) =>
+                    patchEscalation({ repeatMinutes: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) })
+                  }
+                />
+              </Field>
+              <Field label={t('workflow.editor.escalation_max')}>
+                <Input
+                  type="number"
+                  min={0}
+                  value={step.escalation?.max ?? ''}
+                  onChange={(e) =>
+                    patchEscalation({ max: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) })
+                  }
+                />
+              </Field>
+              <Field label={t('workflow.editor.escalation_to')} hint={t('workflow.editor.hint_audience')}>
+                <Input
+                  value={step.escalation?.to ?? ''}
+                  placeholder="role:manager"
+                  onChange={(e) => patchEscalation({ to: e.target.value || undefined })}
+                />
+              </Field>
+              <SelectField
+                label={t('workflow.editor.escalation_level')}
+                value={(step.escalation?.level || 'warning') as 'critical' | 'warning' | 'normal' | 'info'}
+                onChange={(level) => patchEscalation({ level })}
+                options={['critical', 'warning', 'normal', 'info'].map((level) => ({ value: level, label: level }))}
+              />
             </InspectorSection>
           ) : null}
           {isWaitStep(step) ? (

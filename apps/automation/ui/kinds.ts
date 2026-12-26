@@ -1,9 +1,9 @@
 import type { WfStep } from './spec'
 
 /** Canvas palette kinds (YAML runner types differ — see defaultStep / actionMode). */
-export type PaletteKind = 'action' | 'hold' | 'condition' | 'job' | 'trigger'
+export type PaletteKind = 'action' | 'hold' | 'task' | 'condition' | 'job' | 'trigger'
 
-export const PALETTE_KINDS: PaletteKind[] = ['action', 'hold', 'condition', 'job']
+export const PALETTE_KINDS: PaletteKind[] = ['action', 'hold', 'task', 'condition', 'job']
 
 /** Action invokes command, query, or a notification (`type: notify` in YAML). */
 export type ActionMode = 'command' | 'query' | 'notify'
@@ -12,6 +12,8 @@ export function paletteKind(step: WfStep | { type: string }): PaletteKind {
   switch (step.type) {
     case 'hold':
       return 'hold'
+    case 'task':
+      return 'task'
     case 'condition':
       return 'condition'
     case 'job':
@@ -26,7 +28,7 @@ export function runnerStepType(step: Partial<WfStep> & { type?: string }): strin
   const t = String(step.type ?? '').trim().toLowerCase()
   if (t === 'event') return 'notify'
   if (t === 'job') return 'job'
-  if (t === 'notify' || t === 'hold' || t === 'command' || t === 'query' || t === 'condition') {
+  if (t === 'notify' || t === 'hold' || t === 'task' || t === 'command' || t === 'query' || t === 'condition') {
     return t
   }
   if (step.field?.trim() || step.op?.trim() || step.criteria?.trim()) return 'condition'
@@ -53,6 +55,10 @@ export function isWaitStep(step: WfStep): boolean {
   return step.type === 'hold'
 }
 
+export function isTaskStep(step: WfStep): boolean {
+  return step.type === 'task'
+}
+
 export function isJobStep(step: WfStep): boolean {
   return step.type === 'job' || paletteKind(step) === 'job'
 }
@@ -63,6 +69,8 @@ export function defaultStep(palette: PaletteKind, id: string): WfStep {
       return { id, type: 'condition', field: '$.input.', op: 'gte', value: '' }
     case 'hold':
       return { id, type: 'hold', command: '' }
+    case 'task':
+      return { id, type: 'task', name: '', taskKind: 'approval' }
     case 'job':
       return {
         id,

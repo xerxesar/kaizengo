@@ -246,6 +246,26 @@ msgstr ""
 msgid "workflow.editor.edge_yes"
 msgstr ""
 
+#: ui/Inspector.tsx
+msgid "workflow.editor.escalation_after"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.escalation_level"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.escalation_max"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.escalation_repeat"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.escalation_to"
+msgstr ""
+
 #: ui/nodeView.tsx
 msgid "workflow.editor.flip_ports"
 msgstr ""
@@ -267,6 +287,10 @@ msgid "workflow.editor.hint_action_mode"
 msgstr ""
 
 #: ui/Inspector.tsx
+msgid "workflow.editor.hint_audience"
+msgstr ""
+
+#: ui/Inspector.tsx
 msgid "workflow.editor.hint_command_ref"
 msgstr ""
 
@@ -280,6 +304,10 @@ msgstr ""
 
 #: ui/Inspector.tsx
 msgid "workflow.editor.hint_condition_value"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.hint_escalation"
 msgstr ""
 
 #: ui/Inspector.tsx
@@ -324,6 +352,22 @@ msgstr ""
 
 #: ui/Inspector.tsx
 msgid "workflow.editor.hint_step_type"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.hint_task"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.hint_task_kind"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.hint_task_name"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.hint_task_ref"
 msgstr ""
 
 #: ui/Inspector.tsx
@@ -442,6 +486,10 @@ msgstr ""
 msgid "workflow.editor.section_step"
 msgstr ""
 
+#: ui/Inspector.tsx
+msgid "workflow.editor.section_task"
+msgstr ""
+
 #: ui/Inspector.tsx ui/nodeView.tsx
 msgid "workflow.editor.start"
 msgstr ""
@@ -460,6 +508,18 @@ msgstr ""
 
 #: ui/Editor.tsx
 msgid "workflow.editor.subtitle_short"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.task_kind"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.task_name"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.task_ref"
 msgstr ""
 
 #: ui/Editor.tsx

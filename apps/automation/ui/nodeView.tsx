@@ -110,6 +110,7 @@ function kindClass(variant: string): string {
     case 'trigger':
       return 'text-[var(--kg-primary)]'
     case 'hold':
+    case 'task':
       return 'text-[var(--kg-warning)]'
     case 'job':
       return 'text-[var(--kg-danger)]'
@@ -152,6 +153,7 @@ function shellStyle(variant: string, color: string, active: boolean): CSSPropert
         background: `color-mix(in srgb, ${color} 12%, var(--kg-surface))`,
       }
     case 'hold':
+    case 'task':
       return {
         ...base,
         borderRadius: 'var(--kg-radius)',

@@ -584,3 +584,51 @@ msgstr "Workflow"
 
 msgid "workflow.jobs.send_mail"
 msgstr "Send mail too"
+
+msgid "workflow.editor.kind_task"
+msgstr "Task"
+
+msgid "workflow.editor.section_task"
+msgstr "Task"
+
+msgid "workflow.editor.hint_task"
+msgstr "Wait for a task request. Reference a named task or configure one inline."
+
+msgid "workflow.editor.task_ref"
+msgstr "Task reference"
+
+msgid "workflow.editor.hint_task_ref"
+msgstr "Name or id of a task configured in the Tasks app."
+
+msgid "workflow.editor.task_name"
+msgstr "Inline task name"
+
+msgid "workflow.editor.hint_task_name"
+msgstr "Used when no named task is referenced."
+
+msgid "workflow.editor.escalation_after"
+msgstr "Escalate after (minutes)"
+
+msgid "workflow.editor.hint_escalation"
+msgstr "Minutes before the first escalation. Zero disables escalation."
+
+msgid "workflow.editor.escalation_repeat"
+msgstr "Repeat every (minutes)"
+
+msgid "workflow.editor.escalation_max"
+msgstr "Maximum escalations"
+
+msgid "workflow.editor.escalation_to"
+msgstr "Escalate to"
+
+msgid "workflow.editor.hint_audience"
+msgstr "Audience such as role:manager or user:<id>."
+
+msgid "workflow.editor.escalation_level"
+msgstr "Escalation level"
+
+msgid "workflow.editor.task_kind"
+msgstr "Task kind"
+
+msgid "workflow.editor.hint_task_kind"
+msgstr "Category such as approval, quality control, review, query, contact, or report."

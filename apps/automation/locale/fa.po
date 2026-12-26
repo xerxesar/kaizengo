@@ -584,3 +584,51 @@ msgstr "گردش‌کار"
 
 msgid "workflow.jobs.send_mail"
 msgstr "ارسال نامه نیز"
+
+msgid "workflow.editor.kind_task"
+msgstr "وظیفه"
+
+msgid "workflow.editor.section_task"
+msgstr "وظیفه"
+
+msgid "workflow.editor.hint_task"
+msgstr "در انتظار درخواست وظیفه."
+
+msgid "workflow.editor.task_ref"
+msgstr "مرجع وظیفه"
+
+msgid "workflow.editor.hint_task_ref"
+msgstr "نام یا شناسه وظیفه تعریف‌شده در برنامه وظایف."
+
+msgid "workflow.editor.task_name"
+msgstr "نام وظیفه داخلی"
+
+msgid "workflow.editor.hint_task_name"
+msgstr "وقتی وظیفه نام‌دار ارجاع نشده باشد."
+
+msgid "workflow.editor.escalation_after"
+msgstr "ارتقا پس از (دقیقه)"
+
+msgid "workflow.editor.hint_escalation"
+msgstr "مدت تا اولین ارتقا. صفر ارتقا را غیرفعال می‌کند."
+
+msgid "workflow.editor.escalation_repeat"
+msgstr "تکرار هر (دقیقه)"
+
+msgid "workflow.editor.escalation_max"
+msgstr "حداکثر ارتقاها"
+
+msgid "workflow.editor.escalation_to"
+msgstr "ارتقا به"
+
+msgid "workflow.editor.hint_audience"
+msgstr "مخاطب مانند role:manager یا user:<id>."
+
+msgid "workflow.editor.escalation_level"
+msgstr "سطح ارتقا"
+
+msgid "workflow.editor.task_kind"
+msgstr "نوع وظیفه"
+
+msgid "workflow.editor.hint_task_kind"
+msgstr "دسته‌بندی مانند تأیید، کنترل کیفیت، بازبینی، پرسش، تماس یا گزارش."
