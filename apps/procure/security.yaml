@@ -102,15 +102,6 @@ entries:
     kind: query
     resource: procure.query.procurePurchaseRequestLine
 
-  - name: procure-approver-cmd-approve
-    role: approver
-    kind: command
-    resource: procure.command.procureApproveRequest
-  - name: procure-approver-cmd-start-purchasing
-    role: approver
-    kind: command
-    resource: procure.command.procureStartPurchasing
-
   - name: procure-approver-request-read
     role: approver
     kind: model

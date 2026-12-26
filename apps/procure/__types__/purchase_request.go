@@ -9,9 +9,7 @@ type PurchaseRequestStatus string
 
 const (
 	PurchaseRequestStatusDraft      PurchaseRequestStatus = "draft"
-	PurchaseRequestStatusApproval   PurchaseRequestStatus = "approval"
-	PurchaseRequestStatusApproved   PurchaseRequestStatus = "approved"
-	PurchaseRequestStatusPurchasing PurchaseRequestStatus = "purchasing"
+	PurchaseRequestStatusInprogress PurchaseRequestStatus = "inprogress"
 	PurchaseRequestStatusDone       PurchaseRequestStatus = "done"
 	PurchaseRequestStatusRejected   PurchaseRequestStatus = "rejected"
 	PurchaseRequestStatusFailed     PurchaseRequestStatus = "failed"
@@ -20,7 +18,7 @@ const (
 // Valid reports whether v is a known PurchaseRequestStatus value.
 func (v PurchaseRequestStatus) Valid() bool {
 	switch v {
-	case PurchaseRequestStatusDraft, PurchaseRequestStatusApproval, PurchaseRequestStatusApproved, PurchaseRequestStatusPurchasing, PurchaseRequestStatusDone, PurchaseRequestStatusRejected, PurchaseRequestStatusFailed:
+	case PurchaseRequestStatusDraft, PurchaseRequestStatusInprogress, PurchaseRequestStatusDone, PurchaseRequestStatusRejected, PurchaseRequestStatusFailed:
 		return true
 	default:
 		return false

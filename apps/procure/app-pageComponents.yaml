@@ -15,30 +15,6 @@ pageComponents:
           id: $.record.id
         domain:
           - [workflowRunId, "=", ""]
-      - id: approve
-        labelKey: procure.approval.approve
-        command: approveRequest
-        args:
-          id: $.record.id
-          status: approved
-        domain:
-          - [workflowRunId, "!=", ""]
-      - id: reject
-        labelKey: procure.approval.reject
-        command: approveRequest
-        variant: danger
-        args:
-          id: $.record.id
-          status: rejected
-        domain:
-          - [workflowRunId, "!=", ""]
-      - id: startPurchasing
-        labelKey: procure.purchasing.start
-        command: startPurchasing
-        args:
-          id: $.record.id
-        domain:
-          - [workflowRunId, "!=", ""]
     view:
       col:
         - { field: code, width: 7rem }
@@ -137,7 +113,7 @@ pageComponents:
       - id: approval
         labelKey: procure.filter.approval
         domain:
-          - [status, "=", approval]
+          - [status, "=", inprogress]
       - id: draft
         labelKey: procure.filter.draft
         domain:

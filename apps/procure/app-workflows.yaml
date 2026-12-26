@@ -6,7 +6,7 @@ workflows:
       model: purchase_request
       statusField: status
       runField: workflowRunId
-      start: approval
+      start: inprogress
       done: done
       fail: failed
       reject: rejected
@@ -18,115 +18,18 @@ workflows:
         - from: byAmount
           to: notifyRoutine
           when: "no"
-        - from: gateApproved
+        - from: notifyHighx
+          to: inventoryQc
+        - from: notifyRoutine
+          to: inventoryQc
+        - from: inventoryQc
           to: draftReceipt
-          when: "yes"
-          offsets:
-            - 0
-            - 232.67254151583563
-            - -70.87662369526828
-        - from: gateApproved
-          to: escalateHourly
-          when: "no"
-          input: run
         - from: draftReceipt
           to: draftInvoice
-          offsets:
-            - 0
-            - 150.9456199623171
-            - -76.05006505030985
         - from: draftInvoice
           to: notifyDone
-          offsets:
-            - 0
-            - 145.6146356773652
-            - -67.23003944640732
         - from: trigger
           to: byAmount
-        - from: escalateHourly
-          to: managerNudge
-        - from: escalateHourly
-          to: criticalNotify
-        - from: gateApproved
-          to: escalateHourly
-          when: "yes"
-          input: release
-          offsets:
-            - 0
-            - -69.31275258792857
-            - 145.1541457717436
-        - from: waitApprove
-          to: gateApproved
-        - from: notifyHighx
-          to: waitApprove
-        - from: notifyRoutine
-          to: waitApprove
-      layout:
-        byAmount:
-          x: 188
-          "y": 176
-          w: 192
-          h: 192
-        criticalNotify:
-          x: -77.40016754139538
-          "y": 426.58285323910366
-          w: 196
-          h: 72
-        draftInvoice:
-          x: 447.7606623818215
-          "y": 1005.9073095050295
-          w: 196
-          h: 72
-          r: 3
-        draftReceipt:
-          x: 450.26892430185603
-          "y": 833.482820772821
-          w: 196
-          h: 72
-          r: 3
-        escalateHourly:
-          x: -111.14268630927612
-          "y": 1141.9395625203745
-          w: 188
-          h: 76
-          r: 1
-        managerNudge:
-          x: -111.14268630927612
-          "y": 980
-          w: 196
-          h: 72
-        gateApproved:
-          x: 112.59033810881793
-          "y": 906.9991370508782
-          w: 192
-          h: 192
-          f: true
-        notifyDone:
-          x: 454.2063685364683
-          "y": 1144.4651712448517
-          w: 196
-          h: 72
-          r: 3
-        notifyHighx:
-          x: 150.79441468828702
-          "y": 427.5205585311713
-          w: 196
-          h: 72
-        notifyRoutine:
-          x: 363.81601782798464
-          "y": 427.0348455105144
-          w: 196
-          h: 72
-        trigger:
-          x: 200
-          "y": 48
-          w: 168
-          h: 52
-        waitApprove:
-          x: 113.52112113801414
-          "y": 761.634280324737
-          w: 188
-          h: 76
     steps:
       - id: byAmount
         type: condition
@@ -141,32 +44,28 @@ workflows:
         type: notify
         to: role:admin
         message: Routine purchase request
-      - id: gateApproved
-        type: condition
-        field: $.input.status
-        op: eq
-        value: approved
-      - id: escalateHourly
-        title: escalateMinutely
-        type: job
-        schedule: '* * * * *'
-        persist: true
-      - id: managerNudge
-        type: notify
-        to: role:manager
-        message: Purchase request still awaiting approval
-      - id: criticalNotify
-        type: notify
-        to: role:admin
-        level: critical
-        message: Critical — approval overdue
-      - id: waitApprove
-        type: hold
-        command: approveRequest
+      - id: inventoryQc
+        type: task
+        taskKind: approval
+        name: Purchase Approval
+        escalation:
+          afterMinutes: 1
+          repeatMinutes: 1
+          max: 3
+          to: role:manager
+          level: warning
+        onEscalate:
+          - action: notify
+            to: role:manager
+            message: Purchase request still awaiting approval
+            level: warning
+          - action: notify
+            to: role:admin
+            message: Critical — approval overdue
+            level: critical
       - id: draftReceipt
         type: command
         command: inventory.createReceiptDraft
-        status: purchasing
         args:
           fail: $.input.failReceipt
           requestId: $.input.id

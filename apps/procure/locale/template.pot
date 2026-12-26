@@ -15,14 +15,6 @@ msgid "nav.procure"
 msgstr ""
 
 #: app-pageComponents.yaml
-msgid "procure.approval.approve"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "procure.approval.reject"
-msgstr ""
-
-#: app-pageComponents.yaml
 msgid "procure.approval.request"
 msgstr ""
 
@@ -39,14 +31,6 @@ msgid "procure.empty"
 msgstr ""
 
 #: app.yaml
-msgid "procure.enum.purchase_request.status.approval"
-msgstr ""
-
-#: app.yaml
-msgid "procure.enum.purchase_request.status.approved"
-msgstr ""
-
-#: app.yaml
 msgid "procure.enum.purchase_request.status.done"
 msgstr ""
 
@@ -59,7 +43,7 @@ msgid "procure.enum.purchase_request.status.failed"
 msgstr ""
 
 #: app.yaml
-msgid "procure.enum.purchase_request.status.purchasing"
+msgid "procure.enum.purchase_request.status.inprogress"
 msgstr ""
 
 #: app.yaml
@@ -160,10 +144,6 @@ msgstr ""
 
 #: app.yaml
 msgid "procure.ping"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "procure.purchasing.start"
 msgstr ""
 
 #: app-pageComponents.yaml

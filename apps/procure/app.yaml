@@ -1,17 +1,19 @@
 name: procure
 title: Purchasing
-summary: Purchase requests that start the approval workflow
+summary: Purchase requests that start the task approval workflow
 depends:
   - home
   - identity
   - auth
   - permissions
   - automation
+  - task
   - inventory
   - billing
 uses:
   - workflow.engine
   - jobs.engine
+  - task.engine
 security:
   - security.yaml
 autoInstall: true
@@ -39,14 +41,13 @@ models:
         required: true
         readonly: true
         default: draft
-        values: [draft, approval, approved, purchasing, done, rejected, failed]
+        values: [draft, inprogress, done, rejected, failed]
         lifecycle:
           transitions:
-            - { id: requestApproval, from: [draft], to: [approval], command: requestApproval }
-            - { id: decide, from: [approval], to: [approved, rejected], command: approveRequest }
-            - { id: startPurchasing, from: [approved], to: [purchasing], command: startPurchasing }
-            - { id: complete, from: [purchasing], to: [done], system: true }
-            - { id: fail, from: [draft, approval, approved, purchasing], to: [failed], system: true }
+            - { id: requestApproval, from: [draft], to: [inprogress], command: requestApproval }
+            - { id: reject, from: [inprogress], to: [rejected], system: true }
+            - { id: complete, from: [inprogress], to: [done], system: true }
+            - { id: fail, from: [draft, inprogress], to: [failed], system: true }
       - { name: workflowRunId, type: string, readonly: true }
       - name: lines
         type: one2many
@@ -79,29 +80,14 @@ commands:
   - { name: createPurchaseRequestLine, create: purchase_request_line }
   - { name: updatePurchaseRequestLine, update: purchase_request_line }
   - { name: deletePurchaseRequestLine, delete: purchase_request_line }
-  - name: approveRequest
-    args:
-      - { name: id, type: string, required: true }
-      - name: status
-        type: enum
-        required: true
-        values: [approved, rejected]
-    returns: purchase_request
-  - name: startPurchasing
-    args:
-      - { name: id, type: string, required: true }
-      - name: status
-        type: enum
-        default: purchasing
-        values: [purchasing]
-    returns: purchase_request
   - name: requestApproval
     args:
       - { name: id, type: string, required: true }
       - name: status
         type: enum
-        default: approval
-        values: [approval]
+        required: true
+        default: inprogress
+        values: [inprogress]
     returns: purchase_request
 
 menus:
