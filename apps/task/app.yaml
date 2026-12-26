@@ -1,0 +1,319 @@
+name: task
+title: Tasks
+summary: Reusable tasks — approvals, quality control, review, query, contact, report — with gates, escalation, and triggers
+depends:
+  - home
+  - identity
+  - auth
+  - permissions
+  - automation
+provides:
+  - task.engine
+uses:
+  - workflow.engine
+  - jobs.engine
+security:
+  - security.yaml
+autoInstall: true
+
+nav:
+  label: Tasks
+  route: task
+  order: 59
+
+models:
+  - name: task
+    internal: true
+    fields:
+      - name: kind
+        type: enum
+        required: true
+        default: approval
+        values: [approval, quality_control, review, query, contact, report]
+      - { name: name, type: string, required: true, unique: true }
+      - { name: targetApp, type: string }
+      - { name: targetModel, type: string }
+      - { name: targetStatus, type: string }
+      - { name: statusField, type: string, default: status }
+      - { name: active, type: bool, default: true }
+      - { name: escalateAfter, type: int, default: 0 }
+      - { name: repeatEvery, type: int, default: 0 }
+      - { name: maxEscalations, type: int, default: 0 }
+      - { name: escalateTo, type: string }
+      - name: escalateLevel
+        type: enum
+        default: warning
+        values: [critical, warning, normal, info]
+      - name: triggers
+        type: one2many
+        relation: task_trigger
+        inverse: taskId
+  - name: task_trigger
+    internal: true
+    fields:
+      - name: taskId
+        type: many2one
+        relation: task
+        required: true
+        onDelete: cascade
+      - name: event
+        type: enum
+        required: true
+        default: escalate
+        values: [request, escalate, approve, reject]
+      - name: action
+        type: enum
+        required: true
+        default: notify
+        values: [notify, workflow]
+      - { name: to, type: string }
+      - { name: message, type: string }
+      - name: level
+        type: enum
+        default: normal
+        values: [critical, warning, normal, info]
+      - { name: sendMail, type: bool }
+      - { name: workflow, type: string }
+  - name: task_request
+    internal: true
+    fields:
+      - name: kind
+        type: enum
+        required: true
+        default: approval
+        values: [approval, quality_control, review, query, contact, report]
+      - { name: name, type: string, required: true }
+      - { name: taskKey, type: string }
+      - name: taskId
+        type: many2one
+        relation: task
+        onDelete: set null
+      - { name: targetApp, type: string, required: true }
+      - { name: targetModel, type: string, required: true }
+      - { name: targetRecordId, type: string, required: true }
+      - { name: targetStatus, type: string }
+      - { name: statusField, type: string, default: status }
+      - name: status
+        type: enum
+        required: true
+        readonly: true
+        default: pending
+        values: [pending, approved, rejected, cancelled]
+      - { name: workflowRunId, type: string }
+      - { name: stepKey, type: string }
+      - { name: requestedBy, type: string }
+      - { name: decidedBy, type: string }
+      - { name: decidedAt, type: datetime }
+      - { name: comment, type: string }
+      - { name: escalationCount, type: int, default: 0 }
+      - { name: nextEscalationAt, type: datetime }
+      - { name: lastEscalatedAt, type: datetime }
+      - { name: config, type: text }
+
+queries:
+  - { name: tasks, list: task }
+  - { name: task, get: task }
+  - { name: taskTriggers, list: task_trigger }
+  - { name: taskTrigger, get: task_trigger }
+  - { name: taskRequests, list: task_request }
+  - { name: taskRequest, get: task_request }
+
+commands:
+  - { name: createTask, create: task }
+  - { name: updateTask, update: task }
+  - { name: deleteTask, delete: task }
+  - { name: createTaskTrigger, create: task_trigger }
+  - { name: updateTaskTrigger, update: task_trigger }
+  - { name: deleteTaskTrigger, delete: task_trigger }
+  - name: decideTask
+    args:
+      - { name: id, type: string, required: true }
+      - name: status
+        type: enum
+        required: true
+        values: [approved, rejected]
+      - { name: comment, type: string }
+    returns: task_request
+
+pageComponents:
+  - id: tasks_list
+    kind: collection
+    model: task
+    label: Task definitions
+    defaultView: table
+    views: [table]
+    itemForm: tasks_form
+    itemOpen: dialog
+    actions:
+      - id: delete
+        label: Delete
+        command: deleteTask
+        variant: danger
+        args:
+          id: $.record.id
+    view:
+      col:
+        - { field: kind, width: 9rem, widget: status }
+        - { field: name, width: 2fr }
+        - { field: targetApp }
+        - { field: targetModel }
+        - { field: targetStatus }
+        - { field: active, width: 6rem }
+        - { field: escalateAfter, width: 7rem }
+        - { field: repeatEvery, width: 7rem }
+        - { field: maxEscalations, width: 7rem }
+  - id: tasks_form
+    kind: form
+    model: task
+    actions:
+      - id: delete
+        label: Delete
+        command: deleteTask
+        variant: danger
+        args:
+          id: $.record.id
+    view:
+      col:
+        - group:
+            label: Task
+            col:
+              - { field: kind, widget: status }
+              - { field: name, span: 2 }
+              - { field: active }
+              - { field: targetApp }
+              - { field: targetModel }
+              - { field: targetStatus }
+              - { field: statusField }
+        - group:
+            label: Escalation
+            col:
+              - { field: escalateAfter }
+              - { field: repeatEvery }
+              - { field: maxEscalations }
+              - { field: escalateLevel }
+              - { field: escalateTo, span: 2 }
+        - notebook:
+            tabs:
+              - label: Triggers
+                component: task_triggers
+  - id: task_triggers
+    kind: collection
+    model: task_trigger
+    label: Triggers
+    defaultView: table
+    views: [table]
+    parentLink: taskId
+    linesAddRow: end
+    view:
+      col:
+        - { field: event, width: 9rem, widget: status }
+        - { field: action, width: 8rem }
+        - { field: to, width: 12rem }
+        - { field: level, width: 8rem, widget: status }
+        - { field: message, width: 2fr }
+        - { field: workflow, width: 12rem }
+        - { field: sendMail, width: 5rem }
+  - id: task_requests_list
+    kind: collection
+    model: task_request
+    label: Task requests
+    defaultView: table
+    views: [table, kanban]
+    groupBy: [status, targetApp]
+    itemForm: task_requests_form
+    itemOpen: dialog
+    actions:
+      - id: approve
+        label: Approve
+        command: decideTask
+        args:
+          id: $.record.id
+          status: approved
+        domain:
+          - [status, "=", pending]
+      - id: reject
+        label: Reject
+        command: decideTask
+        variant: danger
+        args:
+          id: $.record.id
+          status: rejected
+        domain:
+          - [status, "=", pending]
+    view:
+      col:
+        - { field: kind, width: 9rem, widget: status }
+        - { field: name, width: 2fr }
+        - { field: targetApp }
+        - { field: targetModel }
+        - { field: targetRecordId }
+        - { field: status, width: 8rem, widget: status }
+        - { field: escalationCount, width: 7rem }
+  - id: task_requests_form
+    kind: form
+    model: task_request
+    actions:
+      - id: approve
+        label: Approve
+        command: decideTask
+        args:
+          id: $.record.id
+          status: approved
+        domain:
+          - [status, "=", pending]
+      - id: reject
+        label: Reject
+        command: decideTask
+        variant: danger
+        args:
+          id: $.record.id
+          status: rejected
+        domain:
+          - [status, "=", pending]
+    view:
+      col:
+        - group:
+            label: Task request
+            col:
+              - { field: kind, widget: status }
+              - { field: name, span: 2 }
+              - { field: status }
+              - { field: targetApp }
+              - { field: targetModel }
+              - { field: targetRecordId }
+              - { field: targetStatus }
+              - { field: workflowRunId, span: 2 }
+              - { field: stepKey }
+        - group:
+            label: Decision
+            col:
+              - { field: decidedBy }
+              - { field: decidedAt }
+              - { field: comment, span: 2 }
+        - group:
+            label: Escalation
+            col:
+              - { field: escalationCount }
+              - { field: nextEscalationAt }
+              - { field: lastEscalatedAt }
+pages:
+  - name: Definitions
+    path: views/Definitions.page.tsx
+    view:
+      col:
+        - component: tasks_list
+  - name: Requests
+    path: views/Requests.page.tsx
+    view:
+      col:
+        - component: task_requests_list
+
+menus:
+  - id: task_definitions
+    label: Definitions
+    view: Definitions
+    order: 1
+  - id: task_requests
+    label: Requests
+    view: Requests
+    order: 2

@@ -4,6 +4,7 @@ package apps
 import (
 	_ "kaizengo/apps/ai"
 	_ "kaizengo/apps/appman"
+	_ "kaizengo/apps/task"
 	_ "kaizengo/apps/audit"
 	_ "kaizengo/apps/auth"
 	_ "kaizengo/apps/automation"

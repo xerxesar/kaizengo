@@ -1,0 +1,110 @@
+# Task ACL: members configure tasks and decide requests; approvers triage the queue.
+roles:
+  - name: approver
+    label: Approver
+
+entries:
+  - name: task-member-view-definitions
+    role: member
+    kind: view
+    resource: task.view.Definitions
+  - name: task-member-view-requests
+    role: member
+    kind: view
+    resource: task.view.Requests
+
+  - name: task-member-query-tasks
+    role: member
+    kind: query
+    resource: task.query.taskTasks
+  - name: task-member-query-task
+    role: member
+    kind: query
+    resource: task.query.taskTask
+  - name: task-member-query-triggers
+    role: member
+    kind: query
+    resource: task.query.taskTaskTriggers
+  - name: task-member-query-trigger
+    role: member
+    kind: query
+    resource: task.query.taskTaskTrigger
+  - name: task-member-query-requests
+    role: member
+    kind: query
+    resource: task.query.taskTaskRequests
+  - name: task-member-query-request
+    role: member
+    kind: query
+    resource: task.query.taskTaskRequest
+
+  - name: task-member-cmd-create-task
+    role: member
+    kind: command
+    resource: task.command.taskCreateTask
+  - name: task-member-cmd-update-task
+    role: member
+    kind: command
+    resource: task.command.taskUpdateTask
+  - name: task-member-cmd-delete-task
+    role: member
+    kind: command
+    resource: task.command.taskDeleteTask
+  - name: task-member-cmd-create-trigger
+    role: member
+    kind: command
+    resource: task.command.taskCreateTaskTrigger
+  - name: task-member-cmd-update-trigger
+    role: member
+    kind: command
+    resource: task.command.taskUpdateTaskTrigger
+  - name: task-member-cmd-delete-trigger
+    role: member
+    kind: command
+    resource: task.command.taskDeleteTaskTrigger
+  - name: task-member-cmd-decide
+    role: member
+    kind: command
+    resource: task.command.taskDecideTask
+
+  - name: task-member-task-crud
+    role: member
+    kind: model
+    resource: task.task
+    actions: [read, create, update, delete]
+    fields: "*"
+  - name: task-member-trigger-crud
+    role: member
+    kind: model
+    resource: task.task_trigger
+    actions: [read, create, update, delete]
+    fields: "*"
+  - name: task-member-request-crud
+    role: member
+    kind: model
+    resource: task.task_request
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: task-approver-view-requests
+    role: approver
+    kind: view
+    resource: task.view.Requests
+  - name: task-approver-query-requests
+    role: approver
+    kind: query
+    resource: task.query.taskTaskRequests
+  - name: task-approver-query-request
+    role: approver
+    kind: query
+    resource: task.query.taskTaskRequest
+  - name: task-approver-cmd-decide
+    role: approver
+    kind: command
+    resource: task.command.taskDecideTask
+  - name: task-approver-request-read
+    role: approver
+    kind: model
+    resource: task.task_request
+    actions: [read]
+    fields: "*"
