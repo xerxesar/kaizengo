@@ -19,6 +19,7 @@ func (rt *Runtime) Dismiss(ctx context.Context, orgID, runID string) (Run, error
 		return run, nil
 	}
 	rt.unregisterCommandWaitsForRun(runID)
+	rt.cancelRunTasks(ctx, run)
 	rt.disarmRunJobs(ctx, runID)
 	const msg = "dismissed"
 	if err := rt.store.CancelActiveSteps(ctx, runID, RunDismissed, msg); err != nil {

@@ -46,6 +46,7 @@ type Runtime struct {
 	byCommand    map[string][]bound
 	byName       map[string]bound
 	commandWaits map[string][]commandWait
+	taskGate     TaskGate
 	jobRT        *job.Runtime
 	wake         chan struct{}
 	cancel       context.CancelFunc
@@ -381,6 +382,8 @@ func (rt *Runtime) execute(ctx context.Context, step *Step) error {
 			orgID: run.OrgID, runID: run.ID, stepID: step.ID, command: cmd,
 		})
 		return rt.store.FinishStep(ctx, run.ID, step.ID, StepWaiting, RunWaiting, "", nil)
+	case appspec.StepTask:
+		return rt.openTaskStep(ctx, run, step)
 	case appspec.StepCondition:
 		ok, err := evalConditionStep(step.Spec, run.Input, outputs)
 		if err != nil {
@@ -481,6 +484,7 @@ func (rt *Runtime) succeed(ctx context.Context, run Run, step *Step, output map[
 
 func (rt *Runtime) fail(ctx context.Context, run Run, step *Step, cause error) error {
 	rt.disarmRunJobs(ctx, run.ID)
+	rt.cancelRunTasks(ctx, run)
 	msg := cause.Error()
 	_ = rt.deliver(ctx, run, step.Key, NoteFailure, "", "role:admin",
 		fmt.Sprintf("%s step %s failed: %s", run.Workflow, step.Key, msg), true)
@@ -489,7 +493,7 @@ func (rt *Runtime) fail(ctx context.Context, run Run, step *Step, cause error) e
 			fmt.Sprintf("%s step %s failed: %s", run.Workflow, step.Key, msg), true)
 	}
 	value := run.Definition.Record.Fail
-	if strings.Contains(msg, "approval rejected") && run.Definition.Record.Reject != "" {
+	if (strings.Contains(msg, "approval rejected") || strings.Contains(msg, "task rejected")) && run.Definition.Record.Reject != "" {
 		value = run.Definition.Record.Reject
 	}
 	if value != "" {
