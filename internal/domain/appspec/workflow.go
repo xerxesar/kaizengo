@@ -13,6 +13,7 @@ const (
 	StepQuery     = "query"
 	StepCondition = "condition"
 	StepJob       = "job"
+	StepTask      = "task"
 )
 
 // WorkflowSpec is a durable process owned by one app.
@@ -78,6 +79,15 @@ type WorkflowStepSpec struct {
 	Persist  bool   `yaml:"persist,omitempty"`
 	// SendMail also writes a Home mail row for notify steps and inline job notify (default false).
 	SendMail bool `yaml:"sendMail,omitempty"`
+	// task steps reference a configured task by name/id, or define one inline with Name.
+	Task       string              `yaml:"task,omitempty"`
+	Name       string              `yaml:"name,omitempty"`
+	TaskKind   string              `yaml:"taskKind,omitempty"`
+	Escalation *TaskEscalationSpec `yaml:"escalation,omitempty"`
+	OnRequest  []TaskActionSpec    `yaml:"onRequest,omitempty"`
+	OnEscalate []TaskActionSpec    `yaml:"onEscalate,omitempty"`
+	OnApprove  []TaskActionSpec    `yaml:"onApprove,omitempty"`
+	OnReject   []TaskActionSpec    `yaml:"onReject,omitempty"`
 }
 
 // Kind returns the step type: notify, hold, command, query, condition, or job.
@@ -200,8 +210,12 @@ func validateWorkflows(s AppSpec) error {
 				if err := validateJobStep(s, w.Name, step); err != nil {
 					return err
 				}
+			case StepTask:
+				if err := validateTaskStep(w.Name, step); err != nil {
+					return err
+				}
 			default:
-				return fmt.Errorf("workflow %q step %q: type must be notify, hold, command, query, condition, or job", w.Name, step.ID)
+				return fmt.Errorf("workflow %q step %q: type must be notify, hold, command, query, condition, job, or task", w.Name, step.ID)
 			}
 		}
 		if err := validateWorkflowLifecycle(s, w); err != nil {
