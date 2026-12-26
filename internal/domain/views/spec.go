@@ -16,6 +16,8 @@ type Column struct {
 	Key                string
 	Label              string
 	Width              string
+	MinWidth           string
+	MaxWidth           string
 	Align              string
 	Hidden             bool
 	VisibleWhen        string

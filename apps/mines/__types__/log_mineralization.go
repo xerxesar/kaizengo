@@ -37,7 +37,7 @@ type LogMineralization struct {
 	MineralId        string                            `json:"mineralId"`        // required
 	MineralCode      string                            `json:"mineralCode"`      // computed
 	ObservationLevel LogMineralizationObservationLevel `json:"observationLevel"` // default=v
-	CompanyId        string                            `json:"companyId"`
 	ProjectId        string                            `json:"projectId"`
 	SiteId           string                            `json:"siteId"`
+	CompanyId        string                            `json:"companyId"`
 }

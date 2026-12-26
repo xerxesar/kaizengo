@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { DropdownInput } from '@/components/ui/dropdown-input'
 import type { BatchChange, ModelField, ModelRecord } from '@/lib/model-client'
 import { buildDeleteChange, buildWriteChange } from '@/lib/model-client'
+import { resolveFieldWidget } from '@/lib/field-widgets'
 import type { Domain } from './search/types'
 import { useScreenRecordOptional } from './k-screen-record'
 import { useKQuery } from './useKQuery'
@@ -78,6 +79,8 @@ type EditorOptions = {
   app: string
   column: Column<ModelRecord>
   field: ModelField | undefined
+  record: ModelRecord
+  setField: (key: string, value: unknown) => void
   value: unknown
   disabled: boolean
   placeholder: string
@@ -96,6 +99,27 @@ function cellEditor(options: EditorOptions) {
   const autocomplete = Boolean(
     field?.autocomplete || field?.candidateMode || column.autocomplete || column.candidateMode,
   )
+  const Widget = resolveFieldWidget(widget)
+
+  if (Widget) {
+    return (
+      <Widget
+        value={value}
+        record={options.record}
+        field={{
+          key: column.key,
+          label: options.ariaLabel,
+          type,
+          values,
+        }}
+        onChange={onChange}
+        setField={options.setField}
+        readOnly={disabled || Boolean(field?.readonly)}
+        surface="collection"
+      />
+    )
+  }
+
   if (field?.readonly) {
     return <span className="text-sm text-[var(--kg-text)]">{String(value ?? '')}</span>
   }
@@ -159,7 +183,7 @@ function cellEditor(options: EditorOptions) {
     return (
       <Input
         type="number"
-        className="h-8 w-full min-w-[4rem] border-transparent bg-transparent px-2 shadow-none focus-visible:border-[var(--kg-border)] focus-visible:bg-[var(--kg-surface)]"
+        className="h-8 w-full min-w-0 border-transparent bg-transparent px-2 shadow-none focus-visible:border-[var(--kg-border)] focus-visible:bg-[var(--kg-surface)]"
         value={value == null || value === '' ? '' : String(value)}
         disabled={disabled}
         aria-label={options.ariaLabel}
@@ -176,7 +200,7 @@ function cellEditor(options: EditorOptions) {
     return (
       <Input
         type="date"
-        className="h-8 w-full border-transparent bg-transparent px-2 shadow-none focus-visible:border-[var(--kg-border)] focus-visible:bg-[var(--kg-surface)]"
+        className="h-8 w-full min-w-0 border-transparent bg-transparent px-2 shadow-none focus-visible:border-[var(--kg-border)] focus-visible:bg-[var(--kg-surface)]"
         value={value == null ? '' : String(value)}
         disabled={disabled}
         aria-label={options.ariaLabel}
@@ -188,7 +212,7 @@ function cellEditor(options: EditorOptions) {
 
   return (
     <Input
-      className="h-8 w-full border-transparent bg-transparent px-2 shadow-none focus-visible:border-[var(--kg-border)] focus-visible:bg-[var(--kg-surface)]"
+      className="h-8 w-full min-w-0 border-transparent bg-transparent px-2 shadow-none focus-visible:border-[var(--kg-border)] focus-visible:bg-[var(--kg-surface)]"
       value={value == null ? '' : String(value)}
       disabled={disabled}
       aria-label={options.ariaLabel}
@@ -600,18 +624,23 @@ export function KFormEmbeddedCollection(props: Props) {
     onCellChange: (row, column, value) => {
       setCell(String(row.id), column.key, value)
     },
-    editor: ({ row, column, value, disabled, onCommit, onBlur }) =>
-      cellEditor({
+    editor: ({ row, column, value, disabled, onCommit, onBlur }) => {
+      const rowId = String(row.id)
+      const mergedRow = { ...row, ...(edits[rowId] ?? {}) }
+      return cellEditor({
         app: props.app,
         column,
         field: fieldMap.get(column.key),
+        record: mergedRow,
+        setField: (key, next) => setCell(rowId, key, next),
         value,
         disabled,
         placeholder: selectPlaceholder,
         ariaLabel: column.label,
         onChange: onCommit,
         onBlur,
-      }),
+      })
+    },
     addRow: showInlineAdd
       ? {
           label: addLabel,

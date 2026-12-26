@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
@@ -48,6 +49,10 @@ export type AutocompleteProps = {
   clearable?: boolean
   clearLabel?: string
   removeLabel?: (label: string) => string
+  /** Optional control rendered at the end inside the input box (e.g. details button). */
+  endAdornment?: ReactNode
+  /** Optional inline style for selected chips in multiple mode. */
+  chipStyle?: (option: AutocompleteOption) => CSSProperties | undefined
   /** Additional selected options used for chip/single-value labels outside `options`. */
   selectedOptions?: AutocompleteOption[]
   onQueryChange?: (query: string) => void
@@ -115,6 +120,8 @@ export function Autocomplete({
   clearable = false,
   clearLabel = 'Clear',
   removeLabel,
+  endAdornment,
+  chipStyle,
   selectedOptions,
   onQueryChange,
   onOpenChange,
@@ -224,8 +231,9 @@ export function Autocomplete({
       if (!selectedValues.includes(option.value)) {
         onChange?.([...selectedValues, option.value])
       }
+      const wasShadow = candidateMode === 'shadow'
       resetQuery()
-      changeOpen(true)
+      changeOpen(!wasShadow)
       inputRef.current?.focus()
       return
     }
@@ -286,7 +294,12 @@ export function Autocomplete({
     function onDocMouseDown(event: MouseEvent) {
       const target = event.target as Node | null
       if (!target) return
-      if (rootRef.current?.contains(target)) return
+      if (rootRef.current?.contains(target)) {
+        if ((target as HTMLElement).closest?.('[data-autocomplete-end]')) {
+          finishRef.current()
+        }
+        return
+      }
       if (menuRef.current?.contains(target)) return
       if (rootRef.current?.contains(document.activeElement)) return
       finishRef.current()
@@ -437,6 +450,7 @@ export function Autocomplete({
       ? createPortal(
           <div
             ref={menuRef}
+            data-k-autocomplete-menu=""
             style={{
               position: 'fixed',
               top: menuRect.top,
@@ -517,14 +531,17 @@ export function Autocomplete({
         aria-disabled={disabled || undefined}
         onClick={(event) => {
           if (disabled) return
-          if (event.target === event.currentTarget) inputRef.current?.focus()
+          const target = event.target as HTMLElement
+          if (target.closest('button')) return
+          inputRef.current?.focus()
         }}
       >
         {multiple
           ? selectedResolved.map((item) => (
               <span
                 key={item.value}
-                className="inline-flex max-w-full items-center gap-1 rounded-[var(--kg-radius-pill)] bg-[var(--kg-info-bg)] px-2 py-0.5 text-xs font-medium text-[var(--kg-info)]"
+                className="inline-flex max-w-full items-center gap-1 rounded-[var(--kg-radius-pill)] border border-transparent bg-[var(--kg-info-bg)] px-2 py-0.5 text-xs font-medium text-[var(--kg-info)]"
+                style={chipStyle?.(item)}
               >
                 <span className="max-w-[12rem] truncate">{item.label}</span>
                 <button
@@ -545,7 +562,7 @@ export function Autocomplete({
             ))
           : null}
 
-        <div className="relative flex min-w-[4rem] flex-1 items-center">
+        <div className="relative flex min-w-0 flex-1 items-center">
           <input
             ref={inputRef}
             id={id}
@@ -600,6 +617,12 @@ export function Autocomplete({
           >
             <X className="h-3.5 w-3.5" aria-hidden />
           </button>
+        ) : null}
+
+        {endAdornment ? (
+          <span data-autocomplete-end="" className="inline-flex shrink-0 items-center">
+            {endAdornment}
+          </span>
         ) : null}
       </div>
       {menu}

@@ -13,7 +13,7 @@ export type DrillingLine = {
   meterStart: number | null
   meterEnd: number | null
   meters: number | null // computed
-  companyId: string | null
   projectId: string | null
   siteId: string | null
+  companyId: string | null
 }

@@ -36,7 +36,7 @@ type CatalogItem struct {
 	Unit        string          `json:"unit"`
 	Description string          `json:"description"`
 	Active      bool            `json:"active"` // default=true
-	CompanyId   string          `json:"companyId"`
 	ProjectId   string          `json:"projectId"`
 	SiteId      string          `json:"siteId"`
+	CompanyId   string          `json:"companyId"`
 }

@@ -56,6 +56,6 @@ export type Borehole = {
   progressIds: string[]
   logIds: string[]
   sampleIds: string[]
-  companyId: string | null
   siteId: string | null
+  companyId: string | null
 }

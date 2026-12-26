@@ -3,6 +3,7 @@ package mines
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strconv"
@@ -513,6 +514,8 @@ func stopHooks() engine.Hooks {
 func logHooks() engine.Hooks {
 	return engine.Hooks{
 		BeforeCreate: beforeCreateLog,
+		AfterCreate:  syncLogMineralizationEntries,
+		AfterUpdate:  syncLogMineralizationEntries,
 		Compute: map[string]func(engine.HookContext) (any, error){
 			"meterLength":           computeLogMeterLength,
 			"analysisSummary":       computeLogAnalysisSummary,
@@ -586,6 +589,11 @@ func carryLogDefaults(hc engine.HookContext, prev engine.Record) {
 			hc.Fields[key] = stringIDs(prev[key])
 		}
 	}
+	entries := str(hc.Fields["mineralizationEntries"])
+	prevEntries := str(prev["mineralizationEntries"])
+	if (entries == "" || entries == "[]") && prevEntries != "" && prevEntries != "[]" {
+		hc.Fields["mineralizationEntries"] = prevEntries
+	}
 	if num(hc.Fields["recovery"]) == 0 {
 		hc.Fields["recovery"] = num(prev["recovery"])
 	}
@@ -642,14 +650,151 @@ func computeLogAnalysisSummary(hc engine.HookContext) (any, error) {
 	return strings.Join(parts, " | "), nil
 }
 
-func computeLogMineralizationSummary(hc engine.HookContext) (any, error) {
-	db := dbFor(hc)
-	id := str(hc.Fields["id"])
-	if db == nil || id == "" {
-		id = hc.RecordID
+// Mineralization levels in display/summary order: v (vein) → h (host).
+var mineralizationLevelOrder = []string{"v", "v-l", "l", "l-h", "h"}
+
+type mineralizationEntry struct {
+	MineralID string `json:"mineralId"`
+	Level     string `json:"level"`
+}
+
+func normalizeMineralizationLevel(raw string) string {
+	value := strings.ToLower(strings.TrimSpace(raw))
+	for _, level := range mineralizationLevelOrder {
+		if value == level {
+			return value
+		}
 	}
-	if db == nil || id == "" {
-		return "", nil
+	return "v"
+}
+
+func parseMineralizationEntries(raw any) []mineralizationEntry {
+	if raw == nil {
+		return nil
+	}
+	text := ""
+	switch value := raw.(type) {
+	case string:
+		text = strings.TrimSpace(value)
+	default:
+		data, err := json.Marshal(value)
+		if err != nil {
+			return nil
+		}
+		text = strings.TrimSpace(string(data))
+	}
+	if text == "" || text == "null" {
+		return nil
+	}
+	var items []map[string]any
+	if err := json.Unmarshal([]byte(text), &items); err != nil {
+		return nil
+	}
+	out := make([]mineralizationEntry, 0, len(items))
+	seen := map[string]struct{}{}
+	for _, item := range items {
+		mineralID := str(item["mineralId"])
+		if mineralID == "" {
+			mineralID = str(item["mineral_id"])
+		}
+		if mineralID == "" {
+			continue
+		}
+		if _, dup := seen[mineralID]; dup {
+			continue
+		}
+		level := ""
+		for _, key := range []string{"level", "observationLevel", "observation_level"} {
+			if value := str(item[key]); value != "" {
+				level = value
+				break
+			}
+		}
+		seen[mineralID] = struct{}{}
+		out = append(out, mineralizationEntry{
+			MineralID: mineralID,
+			Level:     normalizeMineralizationLevel(level),
+		})
+	}
+	return out
+}
+
+// syncLogMineralizationEntries keeps log_mineralization lines in sync with
+// the inline JSON entries edited in the logsheet.
+func syncLogMineralizationEntries(hc engine.HookContext) error {
+	if hc.Models == nil {
+		return nil
+	}
+	if _, ok := hc.Fields["mineralizationEntries"]; !ok {
+		return nil
+	}
+	logID := str(hc.RecordID)
+	if logID == "" {
+		logID = str(hc.Record["id"])
+	}
+	if logID == "" {
+		return nil
+	}
+	entries := parseMineralizationEntries(hc.Fields["mineralizationEntries"])
+	desired := make(map[string]string, len(entries))
+	for _, entry := range entries {
+		desired[entry.MineralID] = entry.Level
+	}
+	existing, err := hc.Models.ListBy(hc.Context, hc.OrgID, "log_mineralization", "logId", logID)
+	if err != nil {
+		return err
+	}
+	ctx := writeCtx(hc.Context)
+	present := map[string]bool{}
+	for _, line := range existing {
+		lineID := str(line["id"])
+		mineralID := str(line["mineralId"])
+		if lineID == "" || mineralID == "" {
+			continue
+		}
+		level, keep := desired[mineralID]
+		if !keep {
+			if err := hc.Models.Delete(ctx, hc.OrgID, "log_mineralization", lineID); err != nil {
+				return err
+			}
+			continue
+		}
+		present[mineralID] = true
+		if normalizeMineralizationLevel(str(line["observationLevel"])) != level {
+			if _, err := hc.Models.Update(ctx, hc.OrgID, "log_mineralization", lineID, map[string]any{
+				"observationLevel": level,
+			}); err != nil {
+				return err
+			}
+		}
+	}
+	for _, entry := range entries {
+		if present[entry.MineralID] {
+			continue
+		}
+		if _, err := hc.Models.Create(ctx, hc.OrgID, hc.UserID, "log_mineralization", map[string]any{
+			"logId":            logID,
+			"mineralId":        entry.MineralID,
+			"observationLevel": entry.Level,
+		}); err != nil {
+			return err
+		}
+	}
+	if hc.Record != nil {
+		hc.Record["mineralizationSummary"] = mineralizationSummary(hc, logID)
+		ids := make([]string, 0, len(entries))
+		for _, entry := range entries {
+			ids = append(ids, entry.MineralID)
+		}
+		hc.Record["mineralizationIds"] = ids
+	}
+	return nil
+}
+
+func mineralizationSummary(hc engine.HookContext, logID string) string {
+	db := dbFor(hc)
+	if db == nil || logID == "" {
+		return ""
 	}
 	rows, err := db.Pool().Query(hc.Context, fmt.Sprintf(`
 		SELECT m.code, m.name, lm.observation_level
@@ -657,12 +802,13 @@ func computeLogMineralizationSummary(hc engine.HookContext) (any, error) {
 		LEFT JOIN %s m ON m.id = lm.mineral_id
 		WHERE lm.org_id = $1 AND lm.deleted = false AND lm.log_id = $2
 		ORDER BY lm.created_at, lm.id`,
-		qtable(hc, "log_mineralizations"), qtable(hc, "minerals")), hc.OrgID, id)
+		qtable(hc, "log_mineralizations"), qtable(hc, "minerals")), hc.OrgID, logID)
 	if err != nil {
-		return "", nil
+		return ""
 	}
 	defer rows.Close()
-	var parts []string
+
+	groups := map[string][]string{}
 	for rows.Next() {
 		var code, name, level sql.NullString
 		if err := rows.Scan(&code, &name, &level); err != nil {
@@ -675,12 +821,27 @@ func computeLogMineralizationSummary(hc engine.HookContext) (any, error) {
 		if label == "" {
 			continue
 		}
-		if level.Valid && strings.TrimSpace(level.String) != "" {
-			label = fmt.Sprintf("%s(%s)", strings.TrimSpace(level.String), label)
-		}
-		parts = append(parts, label)
+		key := normalizeMineralizationLevel(level.String)
+		groups[key] = append(groups[key], label)
 	}
-	return strings.Join(parts, "، "), nil
+
+	parts := make([]string, 0, len(groups))
+	for _, level := range mineralizationLevelOrder {
+		labels := groups[level]
+		if len(labels) == 0 {
+			continue
+		}
+		parts = append(parts, fmt.Sprintf("%s(%s)", level, strings.Join(labels, ",")))
+	}
+	return strings.Join(parts, ", ")
+}
+
+func computeLogMineralizationSummary(hc engine.HookContext) (any, error) {
+	id := str(hc.Fields["id"])
+	if id == "" {
+		id = hc.RecordID
+	}
+	return mineralizationSummary(hc, id), nil
 }
 
 // ---------------------------------------------------------------- Log mineralization
@@ -1146,41 +1307,7 @@ func sampleLogNameList(hc engine.HookContext, junction, table, column string) (a
 }
 
 func computeSampleMineralization(hc engine.HookContext) (any, error) {
-	db := dbFor(hc)
-	logID := sampleLogID(hc)
-	if db == nil || logID == "" {
-		return "", nil
-	}
-	rows, err := db.Pool().Query(hc.Context, fmt.Sprintf(`
-		SELECT m.code, m.name, lm.observation_level
-		FROM %s lm
-		LEFT JOIN %s m ON m.id = lm.mineral_id
-		WHERE lm.org_id = $1 AND lm.deleted = false AND lm.log_id = $2
-		ORDER BY lm.created_at, lm.id`,
-		qtable(hc, "log_mineralizations"), qtable(hc, "minerals")), hc.OrgID, logID)
-	if err != nil {
-		return "", nil
-	}
-	defer rows.Close()
-	var parts []string
-	for rows.Next() {
-		var code, name, level sql.NullString
-		if err := rows.Scan(&code, &name, &level); err != nil {
-			continue
-		}
-		label := strings.TrimSpace(code.String)
-		if label == "" {
-			label = strings.TrimSpace(name.String)
-		}
-		if label == "" {
-			continue
-		}
-		if level.Valid && strings.TrimSpace(level.String) != "" {
-			label = fmt.Sprintf("%s(%s)", strings.TrimSpace(level.String), label)
-		}
-		parts = append(parts, label)
-	}
-	return strings.Join(parts, "، "), nil
+	return mineralizationSummary(hc, sampleLogID(hc)), nil
 }
 
 func computeSampleIntervalLength(hc engine.HookContext) (any, error) {

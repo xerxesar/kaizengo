@@ -37,6 +37,7 @@ pages:
         - component: stop_form
 
   - name: LogForm
+    path: views/LogForm.page.tsx
     view:
       row:
         resizable: true

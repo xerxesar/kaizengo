@@ -159,6 +159,12 @@ func marshalFormField(item ViewFormItem) (any, error) {
 	if item.Width != "" {
 		body["width"] = item.Width
 	}
+	if item.MinWidth != "" {
+		body["minWidth"] = item.MinWidth
+	}
+	if item.MaxWidth != "" {
+		body["maxWidth"] = item.MaxWidth
+	}
 	if item.Align != "" {
 		body["align"] = item.Align
 	}

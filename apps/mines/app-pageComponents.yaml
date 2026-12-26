@@ -215,20 +215,20 @@ pageComponents:
     linesAddRow: end
     view:
       col:
-        - { field: sequence, width: 4rem }
-        - { field: run, width: 5rem }
-        - { field: meterFrom, width: 7rem }
-        - { field: meterTo, width: 7rem }
-        - { field: rockIds, width: 10rem, autocomplete: true, candidateMode: shadow }
-        - { field: veinletIds, width: 9rem }
-        - { field: alterationIds, width: 9rem }
+        - { field: sequence, width: 4rem, visibleWhen: false }
+        - { field: run, width: 6rem }
+        - { field: meterFrom, width: 6rem }
+        - { field: meterTo, width: 6rem }
+        - { field: rockIds, width: 12rem, autocomplete: true, candidateMode: shadow }
+        - { field: veinletIds, width: 12rem }
+        - { field: alterationIds, width: 12rem }
         - { field: colorIds, width: 8rem }
-        - { field: mineralizationIds, width: 10rem }
-        - { field: mineralizationSummary, width: 12rem }
-        - { field: recovery, width: 7rem }
-        - { field: rqd, width: 7rem }
-        - { field: box, width: 7rem }
-        - { field: drillingDate, width: 8rem }
+        - { field: mineralizationEntries, width: 22rem, widget: mineralization }
+        # - { field: mineralizationSummary, width: 14rem, widget: mineralizationSummary }
+        - { field: recovery, width: 6rem }
+        - { field: rqd, width: 6rem }
+        - { field: box, width: 6rem }
+        - { field: drillingDate, width: 9rem }
         - { field: drillerId, width: 9rem, visibleWhen: showPeople }
         - { field: assistantDrillerIds, width: 10rem, visibleWhen: showPeople }
         - { field: expertIds, width: 10rem, visibleWhen: showPeople }
@@ -388,8 +388,8 @@ pageComponents:
               - { field: veinletIds, span: 1/2, widget: relation }
               - { field: alterationIds, span: 1/2, widget: relation }
               - { field: colorIds, span: 1/2, widget: relation }
-              - { field: mineralizationIds, span: 1/2, widget: relation }
-              - { field: mineralizationSummary, span: 1/2 }
+              - { field: mineralizationEntries, span: 1/2, widget: mineralization }
+              - { field: mineralizationSummary, span: 1/2, widget: mineralizationSummary }
               - { field: recovery, span: 1/4 }
               - { field: rqd, span: 1/4 }
               - { field: runLengthCm, span: 1/4 }

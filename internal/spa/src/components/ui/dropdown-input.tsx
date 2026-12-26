@@ -84,7 +84,7 @@ export function DropdownInput({
         aria-invalid={invalid || undefined}
         className={cn(
           compact &&
-            'h-8 w-full border-transparent bg-transparent px-2 text-sm shadow-none focus-visible:border-[var(--kg-border)] focus-visible:bg-[var(--kg-surface)]',
+            'h-8 w-full min-w-0 border-transparent bg-transparent px-2 text-sm shadow-none focus-visible:border-[var(--kg-border)] focus-visible:bg-[var(--kg-surface)]',
           className,
         )}
       >

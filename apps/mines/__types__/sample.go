@@ -104,7 +104,7 @@ type Sample struct {
 	BatchIds          []string           `json:"batchIds"`
 	State             SampleState        `json:"state"` // readonly, default=draft, required
 	Notes             string             `json:"notes"`
-	CompanyId         string             `json:"companyId"`
 	ProjectId         string             `json:"projectId"`
 	SiteId            string             `json:"siteId"`
+	CompanyId         string             `json:"companyId"`
 }

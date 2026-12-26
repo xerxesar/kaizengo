@@ -21,6 +21,7 @@ type Log struct {
 	AnalysisSummary       string    `json:"analysisSummary"` // computed
 	VeinletIds            []string  `json:"veinletIds"`
 	MineralizationLineIds []string  `json:"mineralizationLineIds"`
+	MineralizationEntries string    `json:"mineralizationEntries"` // default=[]
 	MineralizationIds     []string  `json:"mineralizationIds"`
 	MineralizationSummary string    `json:"mineralizationSummary"` // computed
 	AlterationIds         []string  `json:"alterationIds"`

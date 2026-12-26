@@ -393,6 +393,9 @@ msgstr "کانی‌سازی"
 msgid "mines.field.mineralization"
 msgstr "کانه‌زایی"
 
+msgid "mines.field.mineralizationEntries"
+msgstr "مشاهدات کانی‌سازی"
+
 msgid "mines.field.mineralizationIds"
 msgstr "کانی‌سازی"
 
@@ -944,3 +947,20 @@ msgstr "تصاویر و پیوست‌ها"
 msgid "mines.field.equipmentId"
 msgstr "شناسه دستگاه"
 
+msgid "mines.mineralization.placeholder"
+msgstr "تایپ v(Py)…"
+
+msgid "mines.mineralization.search"
+msgstr "جستجو یا تایپ v(Py)…"
+
+msgid "mines.mineralization.no_matches"
+msgstr "موردی یافت نشد"
+
+msgid "mines.mineralization.empty"
+msgstr "کانی‌ای انتخاب نشده است"
+
+msgid "mines.mineralization.remove"
+msgstr "حذف {name}"
+
+msgid "mines.mineralization.open"
+msgstr "ویرایش سطح کانی‌سازی"

@@ -393,6 +393,9 @@ msgstr "Mineral"
 msgid "mines.field.mineralization"
 msgstr "Mineralization"
 
+msgid "mines.field.mineralizationEntries"
+msgstr "Mineralization observations"
+
 msgid "mines.field.mineralizationIds"
 msgstr "Minerals"
 
@@ -944,3 +947,20 @@ msgstr "Attachments"
 msgid "mines.field.equipmentId"
 msgstr "Equipment ID"
 
+msgid "mines.mineralization.placeholder"
+msgstr "Type v(Py)…"
+
+msgid "mines.mineralization.search"
+msgstr "Search or type v(Py)…"
+
+msgid "mines.mineralization.no_matches"
+msgstr "No matches"
+
+msgid "mines.mineralization.empty"
+msgstr "No minerals selected"
+
+msgid "mines.mineralization.remove"
+msgstr "Remove {name}"
+
+msgid "mines.mineralization.open"
+msgstr "Edit mineralization levels"

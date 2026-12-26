@@ -17,6 +17,7 @@ export type Log = {
   analysisSummary: string | null // computed
   veinletIds: string[]
   mineralizationLineIds: string[]
+  mineralizationEntries: string | null // default=[]
   mineralizationIds: string[]
   mineralizationSummary: string | null // computed
   alterationIds: string[]

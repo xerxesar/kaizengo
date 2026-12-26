@@ -16,6 +16,8 @@ var viewNameRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
 type ViewColumnSpec struct {
 	Field              string      `yaml:"field"`
 	Width              string      `yaml:"width,omitempty"`
+	MinWidth           string      `yaml:"minWidth,omitempty"`
+	MaxWidth           string      `yaml:"maxWidth,omitempty"`
 	Align              string      `yaml:"align,omitempty"`
 	Widget             string      `yaml:"widget,omitempty"`
 	Autocomplete       bool        `yaml:"autocomplete,omitempty"`

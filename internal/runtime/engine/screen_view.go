@@ -273,8 +273,8 @@ func columnsFromView(m appspec.ModelSpec, cols []appspec.ViewColumnSpec) []views
 			label = pascal(f.Name)
 		}
 		out = append(out, views.Column{
-			Key: c.Field, Label: label, Width: c.Width, Align: c.Align,
-			Hidden: c.Hidden, VisibleWhen: c.VisibleWhen, Widget: c.Widget,
+			Key: c.Field, Label: label, Width: c.Width, MinWidth: c.MinWidth, MaxWidth: c.MaxWidth,
+			Align: c.Align, Hidden: c.Hidden, VisibleWhen: c.VisibleWhen, Widget: c.Widget,
 			Autocomplete: c.Autocomplete, CandidateMode: c.CandidateMode,
 			AutoCompleteFields: append([]string(nil), c.AutoCompleteFields...),
 			Span:               c.Span.Int(), Order: c.Order,

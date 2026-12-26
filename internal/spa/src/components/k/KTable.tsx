@@ -230,13 +230,35 @@ function isTruthyBool(value: unknown): boolean {
   return value === true || value === 'true' || value === 1 || value === '1'
 }
 
+const FIXED_WIDTH_RE = /^\d*\.?\d+(?:px|rem|em|ch|ex|cm|mm|in|pt|pc)$/i
+
 function widthStyle(
   column: Column<Record<string, unknown>>,
   widths?: Record<string, number>,
 ): CSSProperties | undefined {
+  const minWidth = column.minWidth?.trim() || undefined
+  const maxWidth = column.maxWidth?.trim() || undefined
   const saved = widths?.[column.key]
-  if (saved) return { width: `${saved}px`, minWidth: `${saved}px`, maxWidth: `${saved}px` }
-  return column.width ? { width: column.width } : undefined
+  if (saved) {
+    return {
+      width: `${saved}px`,
+      minWidth: minWidth ?? `${saved}px`,
+      maxWidth: maxWidth ?? `${saved}px`,
+    }
+  }
+  const width = column.width?.trim()
+  if (!width) {
+    if (!minWidth && !maxWidth) return undefined
+    return { minWidth, maxWidth }
+  }
+  if (FIXED_WIDTH_RE.test(width)) {
+    return {
+      width,
+      minWidth: minWidth ?? width,
+      maxWidth: maxWidth ?? width,
+    }
+  }
+  return { width, minWidth, maxWidth }
 }
 
 /** Kaizen table: TanStack-powered sorting, grouping, selection, context menus. */
@@ -463,7 +485,7 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
     const editConfig = props.edit
     if (!editConfig) return
     const target = e.target as HTMLElement
-    if (target.closest('[role="combobox"]')) return
+    if (target.closest('[role="combobox"], [data-k-widget-control]')) return
     const cell = target.closest<HTMLElement>('[data-table-cell]')
     if (!cell) return
     const columnKey = cell.getAttribute('data-col-key') ?? ''

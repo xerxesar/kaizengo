@@ -591,6 +591,10 @@ msgid "mines.field.mineralization"
 msgstr ""
 
 #: app.yaml
+msgid "mines.field.mineralizationEntries"
+msgstr ""
+
+#: app.yaml
 msgid "mines.field.mineralizationIds"
 msgstr ""
 

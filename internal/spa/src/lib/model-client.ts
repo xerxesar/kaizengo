@@ -4,6 +4,8 @@ export type ModelColumn = {
   key: string
   label: string
   width?: string
+  minWidth?: string
+  maxWidth?: string
   align?: string
   widget?: string | null
   autocomplete?: boolean | null
@@ -375,7 +377,7 @@ export async function fetchModelViews(app: string): Promise<ModelView[]> {
       const data = await gql<Record<string, ModelView[]>>(`query {
         ${field} {
           name kind model label labelKey
-          columns { key label width align widget autocomplete candidateMode autoCompleteFields span order group hidden visibleWhen }
+          columns { key label width minWidth maxWidth align widget autocomplete candidateMode autoCompleteFields span order group hidden visibleWhen }
           fields { key label type required readonly editableIn relation inverse values default span widget autocomplete candidateMode autoCompleteFields group order width align hidden validate { minLength maxLength pattern min max } }
           filterPresets { id label labelKey domain q searchIn groupBy }
           chartPresets { id label labelKey type types xField yField seriesField measure }

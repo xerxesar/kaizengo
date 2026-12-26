@@ -13,7 +13,7 @@ export type Membership = {
   role: string | null
   effectiveFrom: string | null
   effectiveTo: string | null
+  companyId: string | null
   projectId: string | null
   siteId: string | null
-  companyId: string | null
 }

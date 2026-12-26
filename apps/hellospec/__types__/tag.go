@@ -13,7 +13,7 @@ type Tag struct {
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 	Name      string    `json:"name"` // required
-	SiteId    string    `json:"siteId"`
 	CompanyId string    `json:"companyId"`
 	ProjectId string    `json:"projectId"`
+	SiteId    string    `json:"siteId"`
 }

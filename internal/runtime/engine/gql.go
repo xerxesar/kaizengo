@@ -636,6 +636,8 @@ func newViewType(name string, host *module.Host) *graphql.Object {
 			"key":           &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
 			"label":         &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
 			"width":         &graphql.Field{Type: graphql.String},
+			"minWidth":      &graphql.Field{Type: graphql.String},
+			"maxWidth":      &graphql.Field{Type: graphql.String},
 			"align":         &graphql.Field{Type: graphql.String},
 			"hidden":        &graphql.Field{Type: graphql.Boolean},
 			"visibleWhen":   &graphql.Field{Type: graphql.String},

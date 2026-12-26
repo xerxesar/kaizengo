@@ -9,6 +9,8 @@ export type Column<T> = {
   key: string
   label: string
   width?: string
+  minWidth?: string
+  maxWidth?: string
   align?: 'left' | 'center' | 'right'
   mono?: boolean
   widget?: string

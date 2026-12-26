@@ -320,10 +320,11 @@ models:
         type: one2many
         relation: log_mineralization
         inverse: logId
+      - { name: mineralizationEntries, type: json, default: '[]' }
       - name: mineralizationIds
         type: many2many
         relation: mineral
-      - { name: mineralizationSummary, type: string, compute: hook, depends: [mineralizationLineIds], store: false }
+      - { name: mineralizationSummary, type: string, compute: hook, depends: [mineralizationLineIds, mineralizationEntries], store: false }
       - name: alterationIds
         type: many2many
         relation: alteration
@@ -370,6 +371,7 @@ models:
       - { name: mineralCode, type: string, related: mineralId.code }
       - name: observationLevel
         type: enum
+        default: v
         values: [v, v-l, l, l-h, h]
     indexes:
       - name: log_mineralization_log_mineral_unique

@@ -244,6 +244,8 @@ function buildColumns(
     key: string
     label: string
     width?: string
+    minWidth?: string
+    maxWidth?: string
     align?: string
     widget?: string | null
     autocomplete?: boolean | null
@@ -261,6 +263,8 @@ function buildColumns(
       key: col.key,
       label: humanizeLabel(col.label || col.key),
       width: col.width,
+      minWidth: col.minWidth,
+      maxWidth: col.maxWidth,
       align: (col.align as 'left' | 'center' | 'right' | undefined) ?? 'left',
       widget: col.widget?.trim() || undefined,
       autocomplete: Boolean(
