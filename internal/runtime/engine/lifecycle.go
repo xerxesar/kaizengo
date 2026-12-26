@@ -127,7 +127,23 @@ func (r *ModelRegistry) SetLifecycleStatus(ctx context.Context, orgID, model, id
 
 	lifecycle, ok := svc.model.LifecycleField()
 	if !ok {
-		_, err := svc.Update(WithInternal(ctx), orgID, id, map[string]any{field: value})
+		rec, err := r.loadCommandRecord(ctx, orgID, model, id)
+		if err != nil {
+			return err
+		}
+		current := strings.TrimSpace(fmt.Sprint(rec[field]))
+		target := strings.TrimSpace(value)
+		if current == target {
+			return nil
+		}
+		if err := checkLifecycleGuards(LifecycleTransition{
+			Context: ctx, Host: svc.host, OrgID: orgID,
+			App: svc.spec.Name, Model: model, RecordID: id,
+			Field: field, From: current, To: target, Record: rec, System: true,
+		}); err != nil {
+			return err
+		}
+		_, err = svc.Update(WithInternal(ctx), orgID, id, map[string]any{field: target})
 		return err
 	}
 
@@ -151,6 +167,14 @@ func (r *ModelRegistry) SetLifecycleStatus(ctx context.Context, orgID, model, id
 			"model %q lifecycle: cannot move %s from %q to %q",
 			model, field, current, target,
 		)
+	}
+
+	if err := checkLifecycleGuards(LifecycleTransition{
+		Context: ctx, Host: svc.host, OrgID: orgID,
+		App: svc.spec.Name, Model: model, RecordID: id,
+		Field: field, From: current, To: target, Record: rec, System: true,
+	}); err != nil {
+		return err
 	}
 
 	_, err = svc.Update(WithInternal(ctx), orgID, id, map[string]any{field: target})

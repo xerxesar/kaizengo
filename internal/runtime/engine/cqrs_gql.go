@@ -381,7 +381,17 @@ func buildCommandPatchField(
 
 			modelSpec, _ := modelByName(spec, modelName)
 			_, _, hasTransition := modelSpec.LifecycleTransitionForCommand(c.Name)
-			needsRecord := c.Criteria.Active() || hasTransition
+			lifecycleField, hasLifecycle := modelSpec.LifecycleField()
+			touchesLifecycle := false
+			if hasLifecycle {
+				for _, arg := range c.Args {
+					if arg.Name == lifecycleField.Name {
+						touchesLifecycle = true
+						break
+					}
+				}
+			}
+			needsRecord := c.Criteria.Active() || hasTransition || touchesLifecycle
 
 			var rec Record
 			var err error
@@ -402,6 +412,19 @@ func buildCommandPatchField(
 			if hasTransition {
 				if err := validateLifecycleTransition(modelSpec, c.Name, rec, fields); err != nil {
 					return nil, err
+				}
+			}
+			if touchesLifecycle && hasLifecycle {
+				from := strings.TrimSpace(fmt.Sprint(rec[lifecycleField.Name]))
+				to := strings.TrimSpace(fmt.Sprint(fields[lifecycleField.Name]))
+				if to != "" && to != from {
+					if err := checkLifecycleGuards(LifecycleTransition{
+						Context: ctx, Host: host, OrgID: orgID,
+						App: spec.Name, Model: modelName, RecordID: id,
+						Field: lifecycleField.Name, From: from, To: to, Record: rec,
+					}); err != nil {
+						return nil, err
+					}
 				}
 			}
 
