@@ -156,7 +156,7 @@ Commands: `help`, `whoami`, `apps`, `ls`, `describe`, `query`, `run`, `domain li
 
 ## 11. Workflow runs
 
-Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/automation` is the Automation surface for runs, approvals, and jobs. Jobs are `jobs:` on the owning app; a schedule that passes while the process is down is a failed run and is not executed late. Sample processes (`procure`, `inventory`, `billing`) are compiled apps, not dynamic domains.
+Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/automation` is the Automation surface for runs and the workflow editor; `apps/task` owns task steps and kinds (approval, quality control, review, query, contact, report), task requests, escalation, triggers, and lifecycle gates (a model cannot leave a guarded status while a task is pending or required). Jobs are `jobs:` on the owning app; a schedule that passes while the process is down is a failed run and is not executed late. Sample processes (`procure`, `inventory`, `billing`) are compiled apps, not dynamic domains.
 
 ---
 

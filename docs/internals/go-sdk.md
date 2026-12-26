@@ -199,6 +199,8 @@ fields:
 
 The engine verifies a transition command's current state is in `from` and its patched state is in `to`; patch commands bound to a transition must declare the lifecycle field arg. `system: true` transitions have no command and are used by trusted writers (workflow runtime `SetLifecycleStatus`). View actions bound to transition commands derive their state `domain` automatically.
 
+Lifecycle guards (`engine.OnLifecycleTransition`) run for command transitions and trusted `SetLifecycleStatus` writes. The `task` app uses a guard to refuse leaving a status while a task request is pending or a configured task targeting that status is not approved; workflow `task` steps open those requests and resume on decision.
+
 ```yaml
 commands:
   - name: approveRequest
