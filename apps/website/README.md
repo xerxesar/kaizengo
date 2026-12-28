@@ -28,9 +28,9 @@ apps/website/
   ui/               # WordPress-style content manager, sites manager, metadata editors (no Puck)
   views/            # WebsiteSites / WebsiteContent page entrypoints
   boilerplate/      # Minimal Next.js site starter (simple block set)
-  demo/             # Full-feature demo site with every block and example content
-  kaizengo/         # KaizenGo product website
 ```
+
+The full Demo site and the KaizenGo product website live outside this repo in `~/Projects/kaizengo-websites/demo/` and `~/Projects/kaizengo-websites/kaizengo/`.
 
 ## Public serving (platform port only)
 
@@ -45,9 +45,11 @@ DELETE /api/website/sites/{siteId}/dist   # remove the uploaded build
 
 - `/s/<siteSlug>` redirects to `/s/<siteSlug>/` so relative asset URLs resolve inside the site base.
 - Dist uploads are staff-only (session + ACL), stored under `WEBSITE_DIST_DIR` (default `.kaizengo/website/dist/<org>/<site>/`), with zip-slip checks, 100 MB compressed / 256 MB unpacked limits, and single-top-level-folder normalization.
-- Builds should use `/s/<siteSlug>/` as `basePath`/public base (or relative asset URLs). A zip may contain `index.html` at the root or inside one top-level folder.
+- Builds served under the platform base use `/s/<siteSlug>/` as `basePath`/public base (or relative asset URLs). A zip may contain `index.html` at the root or inside one top-level folder.
+- For a custom domain root (for example `https://example.com/`), Next.js sites support `NEXT_PUBLIC_SITE_ROOT=1`, which removes `/s/<siteSlug>` base path and root redirects and rewrites seed/theme asset URLs at runtime. When serving the static `out/` folder from nginx, reverse-proxy `/api/`, `/auth/`, `/graphql` and `/static/` to the KaizenGo backend (otherwise `POST /api/...` returns nginx `405`). See `docs/operations/website-hosting.md` for the full nginx example and troubleshooting.
+- Proxy mode keeps `/s/<siteSlug>/...` paths intact when forwarding to `proxyUrl`; the target frontend must run with the matching base path. Next dev/standalone proxies `/api`, `/auth`, `/graphql` and `/static` to `KAIZENGO_API_URL`.
 - Each site has one dist, tracked by `distVersion` / `distUploadedAt` on the `site` record. Multiple sites per org are supported.
-- Uploading a dist asks whether to seed from `public/kaizen-seed.json` in the build. Seeding updates site options shown in the site edit form (theme, SEO, locales, etc.), page definitions, content types, categories, tags, posts and redirects; it is idempotent by natural key.
+- Uploading a dist asks whether to seed from `public/kaizen-seed.json` in the build. Seeding updates site options shown in the site edit form (theme, SEO, locales, etc.), page definitions, content types, categories, tags, posts and redirects; it is idempotent by natural key. Pages/posts in different locales that share a slug get a shared `translationId` so translation links work. Seeding does not delete stale records removed from the seed.
 
 ## Content API (published-only)
 
@@ -92,15 +94,23 @@ The readonly `author` relation is an `identity.user` many2one auto-stamped by a 
   - Content type editor: name, title, description, active, schema JSON.
   - Categories / Tags managers: create/edit/delete per site with slug, description, active, sort order.
 
-## Demo website (KaizenGo itself)
+## KaizenGo product website
 
-The KaizenGo marketing site lives at `data/website/` (ignored by git, local data dir). It is a static SPA using the public content API with hash routing so it works at any `/s/<siteSlug>/` base path. On boot the seed creates the `kaizengo` site with Home, Platform, Apps, Developers pages and four published articles (unless the site already exists).
+The KaizenGo marketing site lives at `~/Projects/kaizengo-websites/kaizengo/`. It is a statically exported Next.js site using the public GraphQL API at runtime, Persian-first (`fa`, RTL) with English (`en`) linked translations, real KaizenGo branding/screenshots, and custom Puck blocks such as `HeroNetwork` and `KaizenFlow`.
 
 ```bash
-make website-demo-zip   # -> bin/website-demo.zip
-# Upload the zip in Website → Sites → KaizenGo → Upload website dist (.zip)
+cd ~/Projects/kaizengo-websites/kaizengo
+NEXT_PUBLIC_SITE_SLUG=kaizengo npm run build
+# Upload out/ (or ../out.zip) in Website → Sites → KaizenGo → Upload website dist (.zip)
 # Open http://localhost:8080/s/kaizengo/
+
+# Root custom domain build:
+NEXT_PUBLIC_SITE_ROOT=1 NEXT_PUBLIC_SITE_SLUG=kaizengo npm run build
 ```
+
+The Demo site at `~/Projects/kaizengo-websites/demo/` is the full-feature reference with every Puck block, multiple pages, posts, taxonomies and a showcase seed.
+
+See `docs/apps/website.md` for architecture and seed translation linking, and `docs/operations/website-hosting.md` for root-domain deployment, nginx API proxying and troubleshooting.
 
 ## Public GraphQL API
 
@@ -130,6 +140,7 @@ All three share the same architecture:
 - **KaizenGo SDK** (`lib/kaizengo/`): public content API, authenticated session auth (`client.auth.login/logout/me`, `useKaizenGoAuth`), page editing + Puck state saving (`client.editor.*`), and API helpers (`client.request/query/staffQuery`, typed errors)
 - **Seed file** (`public/kaizen-seed.json`): seeds site options (theme, SEO, locales), content types, categories, tags, pages, posts and redirects when uploading the dist and choosing **Upload & seed**
 - Static export dist with live content updates after publish, plus blog list/detail, theme variables, SEO metadata
+- Deployment modes: platform base `/s/<siteSlug>/` by default, proxy mode preserving that path, or root domain via `NEXT_PUBLIC_SITE_ROOT=1` (removes base path/root redirect, rewrites links and legacy seed asset URLs, and works with nginx API proxying)
 
 See each site's README (`apps/website/boilerplate/README.md`, `~/Projects/kaizengo-websites/demo/README.md`, `~/Projects/kaizengo-websites/kaizengo/README.md`) for setup, builds, environment variables, seed schema and adding blocks.
 

@@ -1,4 +1,4 @@
-.PHONY: spa-build generate build run debug spa-dev dev tidy cli kaizen plugins proto new-app db-up db-down db-logs docs docs-build lsp lsp-test vscode-ext vscode-ext-test vscode-ext-vsix zed-ext release
+.PHONY: spa-build generate build run debug spa-dev dev tidy cli kaizen plugins proto new-app db-up db-down db-logs docs docs-build docs-check lsp lsp-test vscode-ext vscode-ext-test vscode-ext-vsix zed-ext release
 
 # DEBUG=1: disable inlining/optimizations so breakpoints behave (make build|run|dev-server DEBUG=1).
 DEBUG ?= 0
@@ -170,6 +170,9 @@ docs:
 
 docs-build:
 	$(ZENSICAL) build
+
+docs-check:
+	python3 scripts/check_docs.py
 
 # KaizenGo language server (used by Zed and the VS Code/Cursor extension).
 lsp:

@@ -158,7 +158,7 @@ You can drive the open-count StatCard from `todoOpenCount()` instead of filterin
 ## Layout rules
 
 - One `.page.tsx` file per menu view under `apps/<app>/views/`.
-- Import `t`, `StatCard`, `listModelRecords`, `navigateApp`, and `menuPagePath` from `@/lib`. Import `KAppStatus` (and widgets like `KTreeView` when you need platform loading/empty chrome) from `@/k`. Import presentational pieces from `@/components/ui`. See [UI primitives vs K components](../../internals/react-spa.md#ui-primitives-vs-k-components).
+- Import `t`, `StatCard`, `listModelRecords`, `navigateApp`, and `menuPagePath` from `@/lib`. Import `KAppStatus` (and widgets like `KTreeView` when you need platform loading/empty chrome) from `@/k`. Import presentational pieces from `@/components/ui`. See [UI primitives vs K components](../../guides/react-spa.md#ui-primitives-vs-k-components).
 - Navigate with `navigateApp(menuPagePath('todo', 'task_list'))`.
 - `make dev` hot-reloads React views. New Go (`gql.go`, `service.go`) needs a process restart.
 

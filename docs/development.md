@@ -1,3 +1,4 @@
+<!-- legacy redirect stub -->
 # Development (moved)
 
-See **[Development](development/index.md)** · **[Workflow](development/workflow.md)**.
+See **[Getting Started](getting-started/run-the-platform.md)** · **[Development workflow](getting-started/dev-workflow.md)** · **[Guides](guides/apps-system.md)**.

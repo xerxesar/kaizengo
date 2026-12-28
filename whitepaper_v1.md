@@ -794,7 +794,7 @@ Early implementations may use a small in-code role matrix (for example `admin` a
 
 The `permissions` app provides a host service used by identity GraphQL guards and other apps (such as counter). Roles are assigned per user/org; evaluation happens through `Can` / `MustAllow`. There is intentionally no permissions SPA yet — authorization is a platform service first, a management UI second.
 
-Authentication for the reference host uses HTTP session cookies (`kg_session`) and optional Bearer session IDs, with `/auth/login`, `/auth/logout`, and `/auth/me` owned by the identity app. GraphQL and the nav catalog require an authenticated principal. See `docs/auth.md`.
+Authentication for the reference host uses HTTP session cookies (`kg_session`) and optional Bearer session IDs, with `/auth/login`, `/auth/logout`, and `/auth/me` owned by the identity app. GraphQL and the nav catalog require an authenticated principal. See `docs/guides/auth.md`.
 
 ---
 
@@ -1027,7 +1027,7 @@ Language alone is insufficient for operations. Calendars, first day of week, num
 
 Locale packs are gettext **`.po` files** under `apps/<name>/locale/` and embedded platform catalogs for nav keys. Apps load catalogs in `Setup`; the shell and modules consume translations through GraphQL `i18n` and `@kaizengo/ui` helpers (`fetchI18n`, `syncDocumentLocale`). Farsi registers as RTL and flips `document.documentElement.dir`.
 
-Shared presentation lives in the **core React shell** (`internal/spa`: `@/k`, `@/lib`, Carbon-inspired themes). Product views compile into that bundle so operational apps share layout, tables, and forms without forking the shell. Details: `docs/development/platform.md`, `docs/internals/react-spa.md`.
+Shared presentation lives in the **core React shell** (`internal/spa`: `@/k`, `@/lib`, Carbon-inspired themes). Product views compile into that bundle so operational apps share layout, tables, and forms without forking the shell. Details: `docs/guides/platform-apis.md`, `docs/guides/react-spa.md`.
 
 ---
 

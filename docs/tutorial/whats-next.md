@@ -6,7 +6,7 @@ These are the usual next stops after that.
 
 ## Stay on the spec path
 
-- **More fields** — edit `app.yaml`, add a SQL column on the read-model table, run `make generate`.
+- **More fields** — edit `app.yaml`, add a SQL column on the model table, run `make generate`.
 - **Enums** — `type: enum` plus `values:`. Generated Go gets a typed string and `Valid()`.
 - **Search** — under the model, set `search.collection` and `search.fields` (see `hellospec`).
 - **i18n** — add `locale/fa.po` (and a `locales:` entry) for RTL; `t('todo.empty')` in React and `i18n.T("todo.empty")` in Go share the same catalog.
@@ -21,7 +21,7 @@ These are the usual next stops after that.
 | Locale, calendar, shell title | `settings` |
 | Install / upgrade apps | `appman` |
 
-Consume users from GraphQL ([capabilities](../capabilities.md)), not by importing another app’s Go types.
+Consume users from GraphQL ([capabilities](../guides/capabilities.md)), not by importing another app’s Go types.
 
 ## When to write more Go
 
@@ -31,7 +31,7 @@ Addons that listen to *other* apps use `extension.Register` / `extends:` in `app
 
 ## Where to read next
 
-[Development](../development/index.md) covers install and day-to-day workflow. [Platform](../platform.md) covers auth, ACL, GraphQL, and the CLI. [Internals](../internals/index.md) explain boot order, the Host bag, and data-flow maps. Package notes: [Go SDK](../internals/go-sdk.md), [React SPA](../internals/react-spa.md).
+[Getting Started](../getting-started/dev-workflow.md) covers install and day-to-day workflow. [Guides](../guides/apps-system.md) cover apps, [auth](../guides/auth.md), [ACL](../guides/acl.md), [GraphQL](../guides/graphql.md), and the [CLI](../guides/cli.md). [Internals](../reference/internals.md) explain boot order, the Host bag, and data-flow maps. Package notes: [Go SDK](../guides/go-sdk.md), [React SPA](../guides/react-spa.md).
 
 ## Reference in this repo
 
@@ -49,7 +49,7 @@ Addons that listen to *other* apps use `extension.Register` / `extends:` in `app
 KaizenGo_APPS=home,identity,auth,permissions,appman,todo ./bin/server
 ```
 
-Without `KaizenGo_APPS`, the process loads **installed** apps plus `autoInstall` (the shell). Install Inventory from **Apps** so its migrations run.
+Without `KaizenGo_APPS`, the process loads **installed** apps plus `autoInstall` (the shell). Install an opt-in app such as HelloSpec from **Apps** so its migrations run.
 
 ## Docs site
 

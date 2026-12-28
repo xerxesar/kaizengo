@@ -53,6 +53,7 @@
   },
   "instructions": [
     ".opencode/instructions/codegraph.md",
-    ".opencode/instructions/memory.md"
+    ".opencode/instructions/memory.md",
+    ".opencode/instructions/documentation.md"
   ]
 }

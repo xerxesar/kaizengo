@@ -1,3 +1,4 @@
+<!-- legacy redirect stub -->
 # SDK architecture (moved)
 
-See **[Go SDK](internals/go-sdk.md)** and **[React SPA](internals/react-spa.md)**. Host mechanics: **[Internals](internals/index.md)**.
+See **[Go SDK](guides/go-sdk.md)**, **[React SPA](guides/react-spa.md)**, and **[Internals](reference/internals.md)**.

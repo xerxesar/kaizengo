@@ -21,7 +21,7 @@ App-specific UI stays in `apps/<name>/ui/`; import platform pieces via `@/k` and
 
 ## Workflow
 
-- Check `docs/` (especially `docs/internals/`) before low-level / package changes; **keep docs in sync**.
+- Check `docs/` (especially `docs/guides/` and `docs/reference/`) before low-level / package changes; **keep docs in sync** following `docs/guides/documentation.md` and `.cursor/rules/documentation.mdc`.
 - Match existing structure (`hellospec` for CQRS pages, `components/k` for list widgets).
 - Do not invent parallel fetch/search/pagination/hotkey layers when `useKQuery` / `K*` / keymap already cover it.
 - Prefer small, focused diffs; no drive-by refactors or unsolicited markdown unless asked.

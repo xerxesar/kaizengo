@@ -1,0 +1,17 @@
+---
+description: Documentation structure, sync, and validation rules
+alwaysApply: true
+---
+
+# Documentation rules
+
+Canonical guide: `docs/guides/documentation.md`. Repo docs workspace: `docs/README.md`.
+
+- Update docs in the same change when touching `app.yaml`, routes, public GraphQL fields, env vars, install/autoInstall behavior, workflows/jobs, deploy commands, or public K APIs.
+- New app guides go in `docs/apps/<app>.md`; add a row to `docs/apps/index.md` and a nav entry in `zensical.toml`. Cross-app concepts go in `docs/guides/`, deploy runbooks in `docs/operations/`, lookup/reference in `docs/reference/`, roadmap in `docs/roadmap/`.
+- Keep env vars in `docs/reference/environment.md` only; link there instead of duplicating tables.
+- Verify names/routes/commands/env vars against code before documenting; never invent content. Use one canonical page per topic and link rather than duplicate.
+- Label real legacy names as legacy; don't revive removed concepts (event store, Mongo projections, Solid, `packages/sdk-*`).
+- Use one `# Title`, kebab-case filenames, relative `.md` links with anchors, and language-tagged code fences.
+- Whenever moving a page, update nav + inbound links and leave a legacy redirect stub marked `<!-- legacy redirect stub -->` at the old path (unless the URL is unchanged, e.g. `/apps/`). Stubs never go in nav.
+- Finish docs changes with `make docs-check`, `make docs-build`, and `git diff --check`.

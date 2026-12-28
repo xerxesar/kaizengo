@@ -3,7 +3,9 @@
 kaizengo is organized as a **platform kernel** plus **apps** (products):
 
 - **Platform** (`internal/platform`, `internal/host/auth`) — shared features and extension points (time calendars, i18n, sessions, …). Drivers blank-import to register.
-- **Apps** (`apps/*`) — loadable products that *use* the platform. Customize by forking an app, not by patching another app (see [Platform APIs](development/platform.md)).
+- **Apps** (`apps/*`) — loadable products that *use* the platform. Customize by forking an app, not by patching another (see [Platform APIs](platform-apis.md)).
+
+This guide covers app structure, lifecycle, Host wiring, install/upgrade, and uninstall. For the catalog of bundled apps, see **[Apps catalog](../apps/index.md)**.
 
 ## Concepts
 
@@ -19,12 +21,9 @@ kaizengo is organized as a **platform kernel** plus **apps** (products):
 | `identity` | Users, org structure, memberships |
 | `auth` | Login, sessions, `/auth/*`, `me` query |
 | `permissions` | RBAC service + Identity Access UI (`exports.menus`); guards engine CRUD — see [ACL system](acl.md) |
-| `settings` | Locale, default calendar, shell title |
+| `settings` | Locale, default calendar, shell title, AI settings, keymap |
 
-Compiled-in apps (see `apps/apps.go`) include **home**, **auth**, **identity**, **permissions**, **appman**, **settings**, **hellospec**, **typesense**, **audit**, **automation**, **task**, **procure**, **inventory**, **maps**, **mines**, **billing**, and **forms**. **forms** is the interactive form builder: staff design multi-page question forms under **Questions** in a visual designer (SurveyJS definition JSON stored on `question_form.definition`; custom designer UI, no commercial form-builder dependency) and share private token links; customers render the same JSON with the MIT SurveyJS renderer (no account) and submit **Responses**. Definitions may declare a `calculations` list: each calculation has a `baseValue` and changes through option effects (`add` / `subtract` / `reset` to 0) attached to choices, with an optional formula for derived values (over question keys, calculation keys, `has`, `count`, `iif`, …); values are evaluated live in the browser and authoritatively in Go on save/approve, and the primary calculation becomes the response total. Question content supports images (per-question image or markdown `![alt](url)` in titles/descriptions), choices support image URLs (`imagepicker`), and customers can upload images (`file` questions) through token-scoped asset endpoints backed by the internal `form_asset` model (PNG/JPEG/WebP/GIF up to 5 MB). Image-picker choices display their labels beneath the images with bare URLs/domains auto-linked, inside a wide responsive survey layout. The designer's **Import JSON / Export JSON** accepts plain SurveyJS form JSON or a KaizenGo export (`{ format, meta, definition }`), normalizing pages/questions/choices/effects/calculations and warning about unsupported types or unknown effect targets. The workflow testbed (**automation**, **task**, **procure**, **inventory**, **billing**) auto-installs, and the purchase flow is `workflows:` in `apps/procure/app.yaml` using a `task` step from the **task** app. **mines** is the mining exploration surface (surveys, samples, boreholes) with an exploration map (`kind: map`, first layer boreholes) and an empty placeholder Excavation menu. **website** is the multi-site CMS and static website host: `apps/website` provides sites, pages, content types/entries, published snapshots and redirects in the Go engine, a WordPress-style Content panel and a separate Sites panel in the SPA, a published-only content API at `/api/website/public/...`, and per-site prebuilt web dist upload/serving on the platform port at `/s/<siteSlug>/*` (no separate frontend process; see `apps/website/README.md`). Media is deferred until the central S3 storage app exists; image fields currently accept URLs. Additional sample trees such as `apps/status` may exist in the repo without a blank import until you wire them in. See [auth.md](auth.md) for identity and permissions.
-For the module convention, see [Go SDK](internals/go-sdk.md).
-
-Every app has an **`app.yaml`** manifest (name, depends, nav, locales, models). Apps using **`internal/runtime/engine`** (`hellospec`, `status`, `identity`, `auth`) are spec-driven; others load the spec for manifest/nav and keep custom `Setup` code.
+Every app has an **`app.yaml`** manifest (name, depends, nav, locales, models). Most apps run through `internal/runtime/engine`; apps such as `auth`, `forms`, `website`, `mines`, `home`, `identity`, `automation`, `task`, and `appman` add custom `Setup`/`Mount` code for services, hooks, HTTP routes, or public screens.
 
 ```text
 apps/<name>/
@@ -40,7 +39,8 @@ apps/<name>/
 1. Blank import → `init()` → `module.Register(&App{})`
 2. `module.Load` resolves dependencies (`Depends`)
 3. **Setup** (all apps, dep order): provide services, register nav, register GraphQL fields
-4. **Mount** (all apps, dep order): HTTP routes, static assets
+4. **OnStart** hooks run after all Setup phases
+5. **Mount** (all apps, dep order): HTTP routes, static assets
 
 ```go
 type App interface {
@@ -65,16 +65,16 @@ host.GQL.RegisterQuery("…", &graphql.Field{…})
 host.GQL.RegisterMutation("…", &graphql.Field{…})
 ```
 
-`Provide` / `Lookup` is in-process only. Cross-process capability providers are planned via go-plugin + gRPC ([grpc-plugins.md](grpc-plugins.md)).
+`Provide` / `Lookup` is in-process only. Cross-process capability providers use go-plugin + gRPC ([external Go apps](grpc-plugins.md)).
 
 ## Shell injection
 
 The core SPA (after login):
 
-1. `GET /api/apps` → nav catalog (requires session; see [auth.md](auth.md))
+1. `GET /api/apps` → nav catalog (requires session; see [Auth](auth.md))
 2. On route change → `ViewHost` resolves menu metadata → `apps/<app>/views/<View>.page.tsx` or dynamic `ModelRecordPage`
 
-All views compile into the single central SPA at `internal/spa`. See [React SPA](internals/react-spa.md).
+All views compile into the single central SPA at `internal/spa`. See [React SPA](react-spa.md).
 
 ## Creating an app without touching core
 
@@ -91,11 +91,13 @@ app.MustLoadLocales("myapp")
 app.RegisterNavFromSpec(host, "myapp", spec)
 ```
 
+See the [CLI guide](cli.md) and [App checklist](../reference/app-checklist.md).
+
 ## Enable / disable / install
 
 Compiled-in apps appear in **App Manager**. Only **installed** apps are Setup/Mounted (nav, GraphQL, migrations).
 
-Platform apps (`home`, `identity`, `auth`, `permissions`, `appman`, `settings`) set `autoInstall: true` and load on first boot.
+Most bundled product apps (`home`, `identity`, `auth`, `permissions`, `appman`, `settings`, `automation`, `task`, `procure`, `inventory`, `billing`, `forms`, `website`, `mines`, `maps`, `ai`) set `autoInstall: true` and load on first boot. Opt-in samples/addons (`hellospec`, `typesense`, `audit`) require installation or `KaizenGo_APPS`. `apps/status` is not compiled in until wired into `apps/apps.go`.
 
 ```bash
 # Dev override: load exactly this list (still compiled in)
@@ -108,7 +110,7 @@ Platform start applies any `apps/<name>/migrations/*.sql` still pending and stam
 
 If the domain tip and the new code both changed the same path, the stamp stays put. Open the app in App Manager and choose per path (keep the tip, or take the new code). `upgradeApp` finishes that blocked app: pass `resolutions` (`[{"path","side"}]` with `ours`/`tip` or `theirs`/`code`), `force` (take code on every path), or `acceptDrift` (keep a migration file whose bytes changed after it was applied). A data-migration gate finishes on that same app page. A clean version bump does not need `upgradeApp`.
 
-Empty `KaizenGo_APPS` / `*` no longer means “every compiled app” — it means installed + auto-install.
+Empty `KaizenGo_APPS` / `*` does not mean “every compiled app” — it means installed + auto-install.
 
 ### Uninstalling an app
 
@@ -120,4 +122,11 @@ There is no live uninstall for a compiled app in a running process; removal is a
 
 Data is retained by design (same rule as domain delete): the app schema and its tables stay in place; dropping a schema is a separate, manual, destructive step. Core apps (`home`, `identity`, `auth`, `permissions`, …) behave the same once dependents are repointed — removing one while dependents still declare it fails boot loudly at dependency resolution instead of resurrecting a ghost app. Subset boots (`KaizenGo_APPS=…`) never trigger orphan cleanup because the module registry still contains the app.
 
-**maps** is a headless (`spa: false`) global attachment store for maps: `maps.attachment` rows are keyed by `mapKey` and hold imported image overlays or normalized point-set layers shared across map views.
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| **Capability** | Named contract an app `provides` and another `uses` (`identity.users`, `workflow.engine`); validated at startup |
+| **Extension point** | Named lifecycle hook (`model.<app>.<model>.beforeCreate`, `model.*.*.afterCreate`, `platform.search.query`) with ordered handlers |
+| **Addon** | Opt-in app that extends other apps through extension points/exports (for example `typesense`, `audit`) |
+| **Provider** | App or external plugin that supplies a capability or out-of-process handlers |

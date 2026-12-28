@@ -1,0 +1,87 @@
+# Environment reference
+
+Canonical list of environment variables used by the server, CLIs, apps, and generated website projects. Set local development defaults in `.env` (loaded by `make dev` / `make run`); production bundles source `.env` through `run.sh`.
+
+## Core server
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ADDR` | `:8080` | HTTP listen address |
+| `KaizenGo_APPS` | unset | Comma-separated app list to load. Unset/empty = installed + `autoInstall`; `*` is not “all compiled” |
+| `KaizenGo_POSTGRES_DSN` | unset | PostgreSQL connection DSN; also seeds the initial database name in the catalog when missing |
+| `KaizenGo_DATABASES_CONFIG` | `.kaizengo/databases.json` | Path to the database catalog JSON (names, selection, master password hash) |
+| `NEW_PASSWORD` | unset | Plaintext master password for the database manager; hashed once on restart then cleared |
+| `KaizenGo_PLUGINS` | unset | Comma-separated external gRPC plugin binaries launched at boot |
+| `KaizenGo_<APP>_SCHEMA` | app name | Per-app Postgres schema override (e.g. `KaizenGo_IDENTITY_SCHEMA`, `KaizenGo_AUTH_SCHEMA`, `KaizenGo_PERMISSIONS_SCHEMA`) |
+| `KaizenGo_DEV` | unset | Internal dev mode flag set by `kaizengo dev`; enables the Vite proxy/dev reload helpers |
+| `KaizenGo_DEV_AUTO_RELOAD` | unset | Refresh the active view when the API restarts on its own (`make dev DEV_AUTO_RELOAD=1`) |
+| `KaizenGo_DEV_SPEC_AUTO_RELOAD` | `1` | Watch YAML saves and reload spec/API (`make dev SPEC_AUTO_RELOAD=0` disables) |
+
+## Auth, identity, and permissions
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `KaizenGo_ADMIN_EMAIL` | `admin@kaizengo.local` | Seed admin email for identity/auth/permissions/forms/website seeds |
+| `KaizenGo_ADMIN_PASSWORD` | `changeme` | Seed admin password. The server logs a warning when the default is used |
+| `KaizenGo_IDENTITY_SCHEMA` | `identity` | Identity app schema |
+| `KaizenGo_AUTH_SCHEMA` | `auth` | Auth app schema |
+| `KaizenGo_PERMISSIONS_SCHEMA` | `permissions` | Permissions app schema |
+
+## AI assistant
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `KaizenGo_AI_CONFIG` | `.kaizengo/ai.json` | Persisted AI settings file (mode `0600`) written by Settings → AI assistant |
+| `KaizenGo_AI_PROVIDER` | `openai` (or inferred from base URL) | `openai`, `openrouter`, `opencode-go`, or `custom` |
+| `KaizenGo_AI_MODEL` | provider default (`gpt-4o-mini` OpenAI, `openai/gpt-4o-mini` OpenRouter, `deepseek-v4.1-flash` OpenCode Go) | Model id |
+| `KaizenGo_AI_API_KEY` | unset | Provider API key (required for OpenAI/OpenRouter; optional for a custom URL) |
+| `KaizenGo_AI_BASE_URL` | provider default | Override the OpenAI-compatible base URL |
+| `KaizenGo_AI_MAX_STEPS` | `8` | Max model/tool iterations per request (capped at 20) |
+| `KaizenGo_AI_REFERER` | unset | OpenRouter `HTTP-Referer` header |
+
+Legacy/provider-specific fallbacks are also accepted when the corresponding `KaizenGo_AI_*` value is empty: `OPENAI_MODEL`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENROUTER_MODEL`, `OPENROUTER_API_KEY`, `OPENCODE_API_KEY`, `OPENCODE_MODEL`, `OPENCODE_GO_BASE_URL`, `OPENCODE_GO_MODEL`. See [AI assistant](../apps/ai.md).
+
+## Search
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `KaizenGo_TYPESENSE_URL` | unset | Enable the Typesense search backend; requires the `typesense` addon |
+| `KaizenGo_TYPESENSE_API_KEY` | unset | Typesense API key |
+| `KaizenGo_SEARCH_CONFIG` | `.kaizengo/search.json` | Persisted model-index overrides written by the Search settings UI |
+
+## Website backend
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `WEBSITE_DIST_DIR` | `.kaizengo/website/dist/<org>/<site>/` | Root directory for uploaded website dists served under `/s/<siteSlug>/` |
+
+See [Website app](../apps/website.md) and [Website hosting](../operations/website-hosting.md).
+
+## Frontend and Next.js
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_SITE_SLUG` | `kaizengo` | Website slug; default Next base path `/s/<slug>` |
+| `NEXT_PUBLIC_SITE_ROOT` | unset | `1`/`true` builds/runs at domain root (no `/s/<slug>` base or root redirect) |
+| `NEXT_PUBLIC_BASE_PATH` | derived | Set by Next config (`/s/<slug>` or `/`); consumed by `siteBasePath()` |
+| `NEXT_PUBLIC_KAIZENGO_API_URL` | current origin | Browser-visible KaizenGo API origin override |
+| `NEXT_PUBLIC_KAIZENGO_PLATFORM_URL` | same as API | Optional separate origin for auth/staff GraphQL |
+| `KAIZENGO_API_URL` / `KAIZENGO_DEV_API_URL` | `http://localhost:8080` | Server-side / Next dev proxy backend target |
+| `NEXT_OUTPUT=standalone` | unset | Next standalone server mode instead of static export (enables production rewrite/redirect proxy) |
+
+## CLI
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `KAIZEN_URL` | `http://localhost:8080` | Native `kaizen` server base URL (`--url` overrides) |
+| `KAIZEN_DB` | remembered from login | Database selected on login (`--db` overrides) |
+| `KAIZEN_EMAIL` / `KAIZEN_PASSWORD` | unset | Non-interactive `kaizen login` credentials |
+
+See [CLI](../guides/cli.md).
+
+## Related
+
+- [Installation](../getting-started/installation.md)
+- [Run the platform](../getting-started/run-the-platform.md)
+- [Development workflow](../getting-started/dev-workflow.md)
+- [Operations: release bundle](../operations/release.md) · [Databases](../operations/databases.md)

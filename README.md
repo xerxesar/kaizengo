@@ -15,7 +15,7 @@
 
 ---
 
-KaizenGo is a platform for building integrated operational software: a single host that registers apps, serves a shared React shell with login, and composes GraphQL from a spec. The architecture favors **continuous improvement** — add apps without forking the core, wire services through a registry, and localize with `.po` catalogs. See [Architecture](docs/architecture.md).
+KaizenGo is a platform for building integrated operational software: a single host that registers apps, serves a shared React shell with login, and composes GraphQL from a spec. The architecture favors **continuous improvement** — add apps without forking the core, wire services through a registry, and localize with `.po` catalogs. See [Architecture](docs/guides/architecture.md).
 
 ## Features
 
@@ -29,15 +29,15 @@ KaizenGo is a platform for building integrated operational software: a single ho
 | API | Composable GraphQL field registry (auth-protected) |
 | Tooling | `kaizengo` CLI for scaffolding new apps; language server for `app.yaml` navigation in VS Code/Cursor and Zed |
 
-Built-in apps include **Identity**, **Clock**, **Counter**, **Settings**, **Status**, **Oracle**, and a **Notes** example, plus a backend **Permissions** service. Industry products (e.g. KMiner for mining operations) can be built on the same foundation.
+Bundled apps include **Home**, **Auth**, **Identity**, **Permissions**, **App Manager**, **Settings**, **Automation** (workflows/jobs), **Tasks**, **Purchasing**, **Inventory**, **Billing**, **Forms**, **Website CMS & hosting**, **Mines** (exploration), **Maps**, and **AI**, plus the opt-in **Typesense**, **Audit**, and **HelloSpec** sample apps. Industry products can be built on the same foundation — see the [app catalog](docs/apps/index.md) and [apps system guide](docs/guides/apps-system.md).
 
 
 ## Requirements
 
-- **Go** 1.22+ (module targets 1.26)
+- **Go** 1.26+ (see `go.mod`)
 - **Node.js** 20+ and **npm** (core SPA and app builds)
 
-See [Installation](docs/installation.md) for full setup.
+See [Installation](docs/getting-started/installation.md) for full setup.
 
 ## Quick start
 
@@ -55,19 +55,22 @@ cd internal/spa && npm install && cd -
 make dev   # Go :8080 + Vite :5173/app/ — shell and every app view hot-reload together
 ```
 
-Open **http://localhost:5173/app/home/home** (or `http://localhost:8080/` — both land on Home). Sign in with `admin@kaizengo.local` / `changeme`. See [Development](docs/development/index.md) and [Auth](docs/auth.md).
+Open **http://localhost:5173/app/home/home** (or `http://localhost:8080/` — both land on Home). Sign in with `admin@kaizengo.local` / `changeme`. See [Development workflow](docs/getting-started/dev-workflow.md) and [Auth](docs/guides/auth.md).
 
 
 ## Documentation
 
 | Guide | Description |
 |-------|-------------|
-| [Docs index](docs/index.md) | Overview and site map |
-| [Architecture](docs/architecture.md) | 3+1 layers, GraphQL vs gRPC, CLI |
+| [Docs index](docs/index.md) | Overview and role-based site map |
+| [Getting Started](docs/getting-started/installation.md) | Install, run the platform, daily dev workflow |
 | [Tutorial](docs/tutorial/index.md) | Build a spec-driven Kaizen app |
-| [Development](docs/development/index.md) | Install, workflow, platform APIs |
-| [Platform](docs/platform.md) | Apps, auth, ACL, GraphQL, CLI |
-| [Reference](docs/internals/index.md) | Internals, Go SDK, React SPA |
+| [Guides](docs/guides/apps-system.md) | Architecture, lifecycles, apps system, platform APIs, domains/revisions, Go SDK, React SPA, auth, ACL, GraphQL, CLI, workflows/jobs, gRPC |
+| [Apps](docs/apps/index.md) | Catalog and per-app guides — [Forms](docs/apps/forms.md), [Website](docs/apps/website.md), [Mines](docs/apps/mines.md), [Automation](docs/apps/automation.md), [Task](docs/apps/task.md), [Purchasing](docs/apps/procure.md), [Inventory](docs/apps/inventory.md), [Billing](docs/apps/billing.md), [AI](docs/apps/ai.md), [Maps](docs/apps/maps.md), [Typesense](docs/apps/typesense.md), [Audit](docs/apps/audit.md) |
+| [Operations](docs/operations/release.md) | Release bundle, databases/backups, website hosting |
+| [Reference](docs/reference/internals.md) | Internals, environment variables, app checklist |
+| [Roadmap](docs/roadmap/extension-platform.md) | Cross-app extension platform plan |
+| [Documentation guidelines](docs/guides/documentation.md) | How docs are organized, written, and validated |
 | [Whitepaper (v1)](whitepaper_v1.md) | Vision, problem space, and platform design |
 
 ## Create a new app
@@ -78,7 +81,7 @@ make cli
 make generate && make dev   # views under apps/myapp/views/ hot-reload in the shell
 ```
 
-Details: [CLI](docs/cli.md) · [Apps system](docs/apps.md) · [React SPA](docs/internals/react-spa.md)
+Details: [CLI](docs/guides/cli.md) · [Apps system](docs/guides/apps-system.md) · [React SPA](docs/guides/react-spa.md)
 
 ## Editor tooling
 
@@ -92,11 +95,10 @@ The KaizenGo language server adds spec navigation, hover, completion, and diagno
 
 ```text
 apps/           # Registered apps (home, automation, identity, hellospec, settings, …)
-packages/
-  sdk-go/       # Go app SDK contracts (appspec, acl, i18n, views, plugin)
+packages/       # Editor tooling (LSP, VS Code/Cursor, Zed)
 cmd/            # server, kaizen runtime CLI, kaizengo scaffolding CLI
 docs/           # Developer guides
-internal/       # Platform kernel (module host, auth, config, i18n, GraphQL)
+internal/       # Platform kernel and contracts (domain, runtime, host, platform, SPA)
 static/         # Shared assets (favicon, CSS)
 whitepaper_v1.md
 ```

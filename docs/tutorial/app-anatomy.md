@@ -74,7 +74,7 @@ import (
 
 - **Login and sessions** — `apps/auth`
 - **Users and orgs** — `apps/identity`
-- **ACL** — `apps/permissions` + `internal/domain/acl` (engine enforces models, menus, queries, and custom APIs). App-specific grants go in `security.yaml` — see [ACL system](../acl.md), not hand-written seed Go.
+- **ACL** — `apps/permissions` + `internal/domain/acl` (engine enforces models, menus, queries, and custom APIs). App-specific grants go in `security.yaml` — see [ACL system](../guides/acl.md), not hand-written seed Go.
 - **Shell chrome** — `internal/spa` + `internal/runtime/shell` (HTTP mount); inbox models live in `apps/home`
 
 Your app declares `depends: [home, identity, auth, permissions]` so those pieces are loaded first. It should not import their service packages for ordinary CRUD.

@@ -6,6 +6,14 @@ on:
       - main
     paths:
       - "docs/**"
+      - "scripts/check_docs.py"
+      - "zensical.toml"
+      - "requirements-docs.txt"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "scripts/check_docs.py"
       - "zensical.toml"
       - "requirements-docs.txt"
       - ".github/workflows/docs.yml"
@@ -21,7 +29,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - run: pip install -r requirements-docs.txt
+      - run: python3 scripts/check_docs.py
+      - run: zensical build --clean
+
   deploy:
+    if: github.event_name != 'pull_request'
+    needs: check
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -91,7 +91,7 @@ Everything is automatic for spec screens (`app.yaml` / `pageComponents`); no per
 
 - `apps/home/keymap.yaml`: `form-discard`, `record_prev`, `record_next` (`data-keymap-id` wired).
 - `apps/home/locale/en.po` + `fa.po`: add all new `k.table.*`, `k.filter.*`, `k.form.*`, `k.validate.*`, `k.relation.*`, `k.lines.*`, `keymap.shell.*` keys; run `kaizengo gen-types home`.
-- Docs: sync `docs/internals/react-spa.md` and `.cursor/rules/k-components.mdc` for new table/form features.
+- Docs: sync `docs/guides/react-spa.md` and `.cursor/rules/k-components.mdc` for new table/form features.
 - Verify:
   - `go test ./internal/runtime/engine/... ./internal/domain/...`
   - `go build ./...`

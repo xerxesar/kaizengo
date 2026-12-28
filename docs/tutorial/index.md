@@ -17,7 +17,7 @@ Expected time: about 30 minutes for the spec path, plus 20 minutes for advanced.
 
 | Tool | Why |
 |------|-----|
-| Go 1.22+ | Server and `kaizengo` CLI |
+| Go 1.26+ (see `go.mod`) | Server and `kaizengo` CLI |
 | Node.js 20+ | Core React shell |
 | Docker | Local Postgres (`make db-up`) |
 
@@ -33,7 +33,7 @@ Those are the usual ways to fight the platform. Pages 1–4 stay on the spec/eng
 
 ## Path
 
-1. [Run the platform](run-the-platform.md)
+1. [Run the platform](../getting-started/run-the-platform.md)
 2. [App anatomy](app-anatomy.md)
 3. [Build the Todo app](build-an-app.md)
 4. [Hooks](hooks.md)

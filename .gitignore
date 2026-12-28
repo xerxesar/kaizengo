@@ -24,3 +24,5 @@ __debug*
 __types__/
 *.tsbuildinfo
 out.zip
+__pycache__/
+*.pyc

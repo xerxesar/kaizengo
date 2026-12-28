@@ -4,7 +4,7 @@ Enterprise Operations Platform (EOP). Spec-driven apps under `apps/`, React SPA 
 
 ## Architecture (3+1)
 
-Canonical map: [`docs/architecture.md`](docs/architecture.md).
+Canonical map: [`docs/guides/architecture.md`](docs/guides/architecture.md).
 
 | Layer | Code |
 |-------|------|
@@ -40,7 +40,7 @@ internal/
 | Translations in hooks | `internal/platform/i18n` |
 | Install / domain store helpers | `internal/runtime/install` |
 
-See [`docs/internals/go-sdk.md`](docs/internals/go-sdk.md).
+See [`docs/guides/go-sdk.md`](docs/guides/go-sdk.md) and [`docs/guides/react-spa.md`](docs/guides/react-spa.md).
 
 ## Stack map (frontend)
 
@@ -57,15 +57,27 @@ Do **not** reintroduce Solid or `packages/sdk-solid`.
 
 ## Before changing code
 
-1. Read matching docs under `docs/` (especially `docs/internals/`).
+1. Read matching docs under `docs/` (especially `docs/guides/` and `docs/reference/`).
 2. Prefer `apps/hellospec` and `internal/spa/src/components/k`.
-3. Keep docs in sync when you change `internal/` layout or public K APIs.
+3. Keep docs in sync when you change `app.yaml`, routes, GraphQL/env surface, install defaults, workflows, `internal/` layout, or public K APIs.
+
+## Documentation guidelines
+
+Canonical guide: [`docs/guides/documentation.md`](docs/guides/documentation.md).
+Agent rules: [`.opencode/instructions/documentation.md`](.opencode/instructions/documentation.md) (loaded via `.opencode/opencode.json`) and [`.cursor/rules/documentation.mdc`](.cursor/rules/documentation.mdc).
+
+- App guides live in `docs/apps/<app>.md`; update `docs/apps/index.md` and `zensical.toml` nav with them.
+- Global env vars live only in `docs/reference/environment.md`.
+- Cross-app workflow/job concepts live in `docs/guides/workflows-jobs.md`; app UI/API detail goes in the app guide.
+- Verify names/routes/commands/env vars against code; never invent APIs. Keep moved-page redirect stubs marked `<!-- legacy redirect stub -->` and out of nav.
+- Before finishing docs changes run `make docs-check`, `make docs-build`, and `git diff --check`.
 
 ## Cursor rules
 
 | Rule | When |
 |------|------|
 | `.cursor/rules/project.mdc` | Always |
+| `.cursor/rules/documentation.mdc` | Docs, READMEs, guides |
 | `.cursor/rules/k-components.mdc` | K* widgets, `useKQuery` |
 | `.cursor/rules/keymap.mdc` | Hotkeys |
 | `.cursor/rules/spa-views.mdc` | `views/*.page.tsx` |
