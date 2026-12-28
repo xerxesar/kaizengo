@@ -113,23 +113,5 @@ func (rt *Runtime) FinishTaskStep(ctx context.Context, orgID, runID, stepKey str
 	for k, v := range output {
 		overlay[k] = v
 	}
-	if err := rt.store.MergeRunInput(ctx, run.ID, overlay); err != nil {
-		return err
-	}
-	if fresh, _, err := rt.store.GetRun(ctx, run.ID); err == nil {
-		run = fresh
-	}
-	wait := Step{RunID: run.ID, ID: step.ID, Key: step.Key, Spec: step.Spec}
-	if err := rt.succeed(ctx, run, &wait, output); err != nil {
-		return err
-	}
-	run, _, err = rt.store.GetRun(ctx, run.ID)
-	if err != nil {
-		return err
-	}
-	if err := rt.syncInputConditions(ctx, run); err != nil {
-		return err
-	}
-	rt.kick()
-	return nil
+	return rt.resumeWaitingStep(ctx, run.ID, step.ID, output, overlay)
 }

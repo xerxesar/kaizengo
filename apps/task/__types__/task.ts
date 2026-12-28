@@ -27,7 +27,7 @@ export type Task = {
   escalateTo: string | null
   escalateLevel: TaskEscalateLevel | null // default=warning
   triggers: string[]
-  companyId: string | null
   projectId: string | null
   siteId: string | null
+  companyId: string | null
 }

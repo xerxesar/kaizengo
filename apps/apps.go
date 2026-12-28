@@ -4,11 +4,11 @@ package apps
 import (
 	_ "kaizengo/apps/ai"
 	_ "kaizengo/apps/appman"
-	_ "kaizengo/apps/task"
 	_ "kaizengo/apps/audit"
 	_ "kaizengo/apps/auth"
 	_ "kaizengo/apps/automation"
 	_ "kaizengo/apps/billing"
+	_ "kaizengo/apps/forms"
 	_ "kaizengo/apps/hellospec"
 	_ "kaizengo/apps/home"
 	_ "kaizengo/apps/identity"
@@ -18,5 +18,6 @@ import (
 	_ "kaizengo/apps/permissions"
 	_ "kaizengo/apps/procure"
 	_ "kaizengo/apps/settings"
+	_ "kaizengo/apps/task"
 	_ "kaizengo/apps/typesense"
 )

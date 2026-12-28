@@ -22,6 +22,10 @@ pageComponents:
         - { field: status, width: 9rem, widget: status }
         - { field: amount }
         - { field: failReceipt }
+  - id: recent
+    kind: recent
+    model: purchase_request
+    labelKey: procure.collection.recent
   - id: relations
     kind: relations
     model: purchase_request

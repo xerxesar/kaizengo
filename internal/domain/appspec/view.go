@@ -138,7 +138,7 @@ func validateDynamicView(v ViewSpec, models map[string]ModelSpec) error {
 	if v.Kind == "map" {
 		return validateMapView(v, models)
 	}
-	if v.Kind == "history" {
+	if v.Kind == "history" || v.Kind == "tasks" || v.Kind == "recent" {
 		if _, ok := models[v.Model]; !ok {
 			return fmt.Errorf("view %q references unknown model %q", v.Name, v.Model)
 		}

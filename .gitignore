@@ -17,3 +17,6 @@ data/
 node_modules
 __debug*
 .codegraph/
+.next/
+.next.trace
+.nexttrace

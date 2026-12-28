@@ -17,8 +17,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { KCollection, type KCollectionView } from '@/components/k/KCollection'
 import { KForm } from '@/components/k/KForm'
 import { KHistoryPanel } from '@/components/k/KHistoryPanel'
+import { KTasksPanel } from '@/components/k/KTasksPanel'
 import { KMapView } from '@/components/k/KMapView'
 import { KRelationsPanel } from '@/components/k/KRelationsPanel'
+import { KRecentPanel } from '@/components/k/KRecentPanel'
 import { useKViewActions } from '@/components/k/KViewActions'
 import type { KCollectionItemClick, KCollectionItemOpen } from '@/components/k/k-collection-click'
 import { fetchModelViews, type ModelLayoutNode, type ModelView } from '@/lib/model-client'
@@ -370,7 +372,7 @@ function ResizableTracks({
 
 type SideSlotMeta = {
   id: string
-  kind: 'relations' | 'history'
+  kind: 'relations' | 'history' | 'tasks' | 'recent'
   label?: string | null
   labelKey?: string | null
 }
@@ -416,10 +418,10 @@ export function SpecLayout() {
           const comp = views.find((item) => item.name === `${view}.${id}`)
           if (!comp) continue
           if (comp.kind === 'form') forms.add(id)
-          if (comp.kind !== 'relations' && comp.kind !== 'history') continue
+          if (comp.kind !== 'relations' && comp.kind !== 'history' && comp.kind !== 'tasks' && comp.kind !== 'recent') continue
           slots.push({
             id,
-            kind: comp.kind === 'history' ? 'history' : 'relations',
+            kind: comp.kind === 'history' ? 'history' : comp.kind === 'tasks' ? 'tasks' : comp.kind === 'recent' ? 'recent' : 'relations',
             label: comp.label,
             labelKey: comp.labelKey,
           })
@@ -539,6 +541,12 @@ export function SpecScreen({ id }: { id: string }) {
   }
   if (spec.kind === 'history') {
     return <KHistoryPanel app={app} spec={spec} parentModelRef={modelRef} />
+  }
+  if (spec.kind === 'tasks') {
+    return <KTasksPanel app={app} spec={spec} parentModelRef={modelRef} />
+  }
+  if (spec.kind === 'recent') {
+    return <KRecentPanel app={app} spec={spec} parentModelRef={modelRef} />
   }
   if (spec.kind === 'map') {
     return <KMapView app={app} spec={spec} />

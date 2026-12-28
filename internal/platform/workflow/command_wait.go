@@ -89,32 +89,49 @@ func (rt *Runtime) finishCommandWait(ctx context.Context, w commandWait, overlay
 	if !overlayMatchesSubjects(run.Context, run.Input, overlay) {
 		return nil
 	}
-	if err := rt.store.MergeRunInput(ctx, run.ID, overlay); err != nil {
-		return err
-	}
-	run, steps, err = rt.store.GetRun(ctx, w.runID)
-	if err != nil {
-		return err
-	}
-	for i := range steps {
-		if steps[i].ID == w.stepID {
-			step = &steps[i]
-			break
-		}
-	}
 	rt.unregisterCommandWait(w.runID, w.stepID)
 	if holdEndsInReject(run, overlay) {
+		if err := rt.store.MergeRunInput(ctx, run.ID, overlay); err != nil {
+			return err
+		}
 		if err := rt.fail(ctx, run, step, fmt.Errorf("approval rejected")); err != nil {
 			return err
 		}
 		rt.kick()
 		return nil
 	}
-	wait := Step{RunID: run.ID, ID: step.ID, Key: step.Key, Spec: step.Spec}
-	if err := rt.succeed(ctx, run, &wait, map[string]any{"command": w.command}); err != nil {
+	return rt.resumeWaitingStep(ctx, run.ID, step.ID, map[string]any{"command": w.command}, overlay)
+}
+
+// resumeWaitingStep merges overlay into the run input, succeeds one waiting
+// step with output, re-syncs input conditions, and wakes the runner. Shared
+// by hold-command resumes and task-step decisions; callers validate that the
+// step is waiting and handle their own reject/fail branch first.
+func (rt *Runtime) resumeWaitingStep(ctx context.Context, runID, stepID string, output, overlay map[string]any) error {
+	if len(overlay) > 0 {
+		if err := rt.store.MergeRunInput(ctx, runID, overlay); err != nil {
+			return err
+		}
+	}
+	run, steps, err := rt.store.GetRun(ctx, runID)
+	if err != nil {
 		return err
 	}
-	run, _, err = rt.store.GetRun(ctx, run.ID)
+	var step *Step
+	for i := range steps {
+		if steps[i].ID == stepID {
+			step = &steps[i]
+			break
+		}
+	}
+	if step == nil {
+		return nil
+	}
+	wait := Step{RunID: run.ID, ID: step.ID, Key: step.Key, Spec: step.Spec}
+	if err := rt.succeed(ctx, run, &wait, output); err != nil {
+		return err
+	}
+	run, _, err = rt.store.GetRun(ctx, runID)
 	if err != nil {
 		return err
 	}

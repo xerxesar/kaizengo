@@ -67,7 +67,7 @@ type Task struct {
 	EscalateTo     string            `json:"escalateTo"`
 	EscalateLevel  TaskEscalateLevel `json:"escalateLevel"` // default=warning
 	Triggers       []string          `json:"triggers"`
-	CompanyId      string            `json:"companyId"`
 	ProjectId      string            `json:"projectId"`
 	SiteId         string            `json:"siteId"`
+	CompanyId      string            `json:"companyId"`
 }

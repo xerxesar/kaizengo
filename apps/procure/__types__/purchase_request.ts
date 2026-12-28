@@ -18,7 +18,7 @@ export type PurchaseRequest = {
   status: PurchaseRequestStatus // readonly, default=draft, required
   workflowRunId: string | null // readonly
   lines: string[]
-  companyId: string | null
   projectId: string | null
   siteId: string | null
+  companyId: string | null
 }

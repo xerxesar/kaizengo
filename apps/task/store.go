@@ -23,12 +23,6 @@ type Store interface {
 	Delete(ctx context.Context, orgID, model, id string) error
 }
 
-type skipTaskHooksKey struct{}
-
-func skipTaskHooks(ctx context.Context) context.Context {
-	return context.WithValue(ctx, skipTaskHooksKey{}, true)
-}
-
 type modelStore struct {
 	host *module.Host
 }
@@ -66,7 +60,7 @@ func (s modelStore) Create(ctx context.Context, orgID, authorID, model string, f
 	if err != nil {
 		return nil, err
 	}
-	return reg.Create(engine.WithInternal(skipTaskHooks(ctx)), orgID, authorID, model, fields)
+	return reg.Create(engine.WithInternal(ctx), orgID, authorID, model, fields)
 }
 
 func (s modelStore) Update(ctx context.Context, orgID, model, id string, fields map[string]any) (engine.Record, error) {
@@ -74,7 +68,7 @@ func (s modelStore) Update(ctx context.Context, orgID, model, id string, fields 
 	if err != nil {
 		return nil, err
 	}
-	return reg.Update(engine.WithInternal(skipTaskHooks(ctx)), orgID, model, id, fields)
+	return reg.Update(engine.WithInternal(ctx), orgID, model, id, fields)
 }
 
 func (s modelStore) Delete(ctx context.Context, orgID, model, id string) error {
@@ -82,7 +76,7 @@ func (s modelStore) Delete(ctx context.Context, orgID, model, id string) error {
 	if err != nil {
 		return err
 	}
-	return reg.Delete(engine.WithInternal(skipTaskHooks(ctx)), orgID, model, id)
+	return reg.Delete(engine.WithInternal(ctx), orgID, model, id)
 }
 
 // MemoryStore is an in-process Store for tests and embedding.

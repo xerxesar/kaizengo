@@ -25,7 +25,7 @@ export type TaskTrigger = {
   level: TaskTriggerLevel | null // default=normal
   sendMail: boolean | null
   workflow: string | null
+  siteId: string | null
   companyId: string | null
   projectId: string | null
-  siteId: string | null
 }

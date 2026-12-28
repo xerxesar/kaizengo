@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	idtypes "kaizengo/apps/identity/__types__"
 	iauth "kaizengo/internal/host/auth"
@@ -16,6 +17,11 @@ import (
 const Name = "auth"
 
 const sessionDuration = 7 * 24 * time.Hour
+
+const (
+	minPasswordLength = 8
+	maxPasswordBytes  = 72
+)
 
 type RoleLookup func(ctx context.Context, userID, orgID string) ([]string, error)
 
@@ -153,6 +159,58 @@ func (s *Service) SetPassword(ctx context.Context, userID, password string) erro
 		return err
 	}
 	return s.store.SetPassword(ctx, userID, string(hash))
+}
+
+// ChangePassword verifies the current password before setting a new one and
+// keeps only the caller's active session.
+func (s *Service) ChangePassword(ctx context.Context, userID, currentPassword, newPassword, keepSessionID string) error {
+	if err := validatePassword(newPassword); err != nil {
+		return err
+	}
+	hash, err := s.store.GetPasswordHash(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("current password is incorrect")
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(currentPassword)); err != nil {
+		return fmt.Errorf("current password is incorrect")
+	}
+	return s.setPasswordAndRevokeSessions(ctx, userID, newPassword, keepSessionID)
+}
+
+// ResetPassword sets a password for a user in the caller's organization.
+func (s *Service) ResetPassword(ctx context.Context, userID, orgID, newPassword, keepSessionID string) error {
+	if err := validatePassword(newPassword); err != nil {
+		return err
+	}
+	rec, err := s.users.GetByID(ctx, "user", userID)
+	if err != nil {
+		return fmt.Errorf("user not found")
+	}
+	if fmt.Sprint(rec["orgId"]) != orgID {
+		return iauth.ErrForbidden
+	}
+	return s.setPasswordAndRevokeSessions(ctx, userID, newPassword, keepSessionID)
+}
+
+func (s *Service) setPasswordAndRevokeSessions(ctx context.Context, userID, password, keepSessionID string) error {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	if err := s.store.SetPassword(ctx, userID, string(hash)); err != nil {
+		return err
+	}
+	return s.store.DeleteUserSessions(ctx, userID, keepSessionID)
+}
+
+func validatePassword(password string) error {
+	if utf8.RuneCountInString(password) < minPasswordLength {
+		return fmt.Errorf("new password must be at least %d characters", minPasswordLength)
+	}
+	if len(password) > maxPasswordBytes {
+		return fmt.Errorf("new password must be at most %d bytes", maxPasswordBytes)
+	}
+	return nil
 }
 
 func (s *Service) HasAnyCredentials(ctx context.Context) (bool, error) {

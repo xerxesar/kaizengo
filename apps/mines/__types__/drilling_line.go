@@ -17,7 +17,7 @@ type DrillingLine struct {
 	MeterStart float64   `json:"meterStart"`
 	MeterEnd   float64   `json:"meterEnd"`
 	Meters     float64   `json:"meters"` // computed
+	CompanyId  string    `json:"companyId"`
 	ProjectId  string    `json:"projectId"`
 	SiteId     string    `json:"siteId"`
-	CompanyId  string    `json:"companyId"`
 }

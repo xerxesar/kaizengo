@@ -31,11 +31,42 @@ services:
       --api-key=kaizengo-dev-key
       --enable-cors
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8108/health || exit 1"]
+      # The Typesense image has no curl/wget; probe /health with bash /dev/tcp.
+      test:
+        [
+          "CMD",
+          "bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/8108 && printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '\"ok\":true' <&3",
+        ]
       interval: 5s
       timeout: 5s
       retries: 5
+      start_period: 10s
+
+  kaizengo:
+    profiles: ["release"]
+    build:
+      context: .
+      dockerfile: Dockerfile.release
+    container_name: kaizengo-server
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      ADDR: ":8080"
+      KaizenGo_POSTGRES_DSN: postgres://kaizengo:kaizengo@postgres:5432/kaizengo?sslmode=disable
+      KaizenGo_TYPESENSE_URL: http://typesense:8108
+      KaizenGo_TYPESENSE_API_KEY: kaizengo-dev-key
+    volumes:
+      - kaizengo_state:/app/.kaizengo
+    depends_on:
+      postgres:
+        condition: service_healthy
+      typesense:
+        condition: service_healthy
 
 volumes:
   kaizengo_pgdata:
   kaizengo_typesense_data:
+  kaizengo_state:

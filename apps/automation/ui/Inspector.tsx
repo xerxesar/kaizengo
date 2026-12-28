@@ -93,6 +93,7 @@ function SelectField<T extends string>({
   onChange,
   options,
   className,
+  disabled,
 }: {
   label: string
   hint?: string
@@ -100,10 +101,11 @@ function SelectField<T extends string>({
   onChange: (v: T) => void
   options: { value: T; label: string }[]
   className?: string
+  disabled?: boolean
 }) {
   return (
     <Field label={label} hint={hint} className={className}>
-      <Select value={value} onValueChange={(v) => onChange(v as T)}>
+      <Select value={value} disabled={disabled} onValueChange={(v) => onChange(v as T)}>
         <SelectTrigger className="h-9 border border-[var(--kg-border)] px-2 text-xs">
           <SelectValue />
         </SelectTrigger>
@@ -429,12 +431,16 @@ export function WorkflowInspector({
                 <Input
                   value={step.task ?? ''}
                   placeholder="Inventory QC"
-                  onChange={(e) =>
-                    patchStep(step.id, { ...step, task: e.target.value || undefined, name: e.target.value ? undefined : step.name, taskKind: e.target.value ? undefined : step.taskKind })
-                  }
+                  onChange={(e) => {
+                    const ref = e.target.value || undefined
+                    patchStep(step.id, ref
+                      ? { ...step, task: ref, name: undefined, taskKind: undefined, escalation: undefined, onRequest: undefined, onEscalate: undefined, onApprove: undefined, onReject: undefined }
+                      : { ...step, task: undefined })
+                  }}
                 />
               </Field>
               <SelectField
+                disabled={Boolean(step.task?.trim())}
                 label={t('workflow.editor.task_kind')}
                 hint={t('workflow.editor.hint_task_kind')}
                 value={(step.taskKind || 'approval') as 'approval' | 'quality_control' | 'review' | 'query' | 'contact' | 'report'}
@@ -452,6 +458,7 @@ export function WorkflowInspector({
                 <Input
                   type="number"
                   min={0}
+                  disabled={Boolean(step.task?.trim())}
                   value={step.escalation?.afterMinutes ?? ''}
                   onChange={(e) =>
                     patchEscalation({ afterMinutes: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) })
@@ -462,6 +469,7 @@ export function WorkflowInspector({
                 <Input
                   type="number"
                   min={0}
+                  disabled={Boolean(step.task?.trim())}
                   value={step.escalation?.repeatMinutes ?? ''}
                   onChange={(e) =>
                     patchEscalation({ repeatMinutes: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) })
@@ -472,6 +480,7 @@ export function WorkflowInspector({
                 <Input
                   type="number"
                   min={0}
+                  disabled={Boolean(step.task?.trim())}
                   value={step.escalation?.max ?? ''}
                   onChange={(e) =>
                     patchEscalation({ max: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) })
@@ -481,6 +490,7 @@ export function WorkflowInspector({
               <Field label={t('workflow.editor.escalation_to')} hint={t('workflow.editor.hint_audience')}>
                 <Input
                   value={step.escalation?.to ?? ''}
+                  disabled={Boolean(step.task?.trim())}
                   placeholder="role:manager"
                   onChange={(e) => patchEscalation({ to: e.target.value || undefined })}
                 />

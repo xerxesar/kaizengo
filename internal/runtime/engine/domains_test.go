@@ -616,3 +616,58 @@ func TestCustomizedWorkflowConflictsAgainstCodeBaseline(t *testing.T) {
 		t.Fatalf("untouched workflow should take the seed, got %+v msg=%q", untouched.Conflicts, untouched.Spec.Workflows[0].Steps[0].Message)
 	}
 }
+
+func TestMountStoredTipSkipsOrphanedCompiledTip(t *testing.T) {
+	compiledTip := app.DomainRevision{App: "approval", Layer: app.LayerRevision, Source: SourceCompiled, Spec: "name: approval\n"}
+	if mountStoredTip(compiledTip, false) {
+		t.Fatal("pure compiled tip with no compiled module must not mount (renamed/removed app resurrects)")
+	}
+	if mountStoredTip(compiledTip, true) {
+		t.Fatal("compiled module already mounts its tip")
+	}
+	dynamicTip := app.DomainRevision{App: "crm", Layer: app.LayerRevision, Source: SourceGraphQL, Spec: "name: crm\n"}
+	if !mountStoredTip(dynamicTip, false) {
+		t.Fatal("runtime-created dynamic app should mount")
+	}
+	customized := app.DomainRevision{App: "legacy", Layer: app.LayerRevision, Source: SourceRebase, Spec: "name: legacy\n"}
+	if !mountStoredTip(customized, false) {
+		t.Fatal("customized tip should mount as dynamic")
+	}
+	if mountStoredTip(app.DomainRevision{App: "gone", Source: SourceGraphQL, Spec: "  "}, false) {
+		t.Fatal("empty tip must not mount")
+	}
+	legacyBase := app.DomainRevision{App: "old", Layer: app.LayerBase, Spec: "name: old\n"}
+	if mountStoredTip(legacyBase, false) {
+		t.Fatal("legacy base (pure code) tip must not mount")
+	}
+}
+
+func TestCompiledOriginFromHistory(t *testing.T) {
+	// Customized formerly-compiled app: latest tip is graphql, but history
+	// contains the compiled seed. LoadAll must treat it as an orphan, not a
+	// dynamic app, once its module leaves the registry.
+	customized := []app.DomainRevision{
+		{App: "approval", Source: SourceGraphQL, Layer: app.LayerRevision},
+		{App: "approval", Source: SourceCompiled, Layer: app.LayerRevision},
+	}
+	if !compiledOrigin(customized) {
+		t.Fatal("compiled seed in history marks compiled origin")
+	}
+	if !compiledOrigin([]app.DomainRevision{{App: "x", Source: SourceBaseline}}) {
+		t.Fatal("baseline ancestor marks compiled origin")
+	}
+	if !compiledOrigin([]app.DomainRevision{{App: "x", Layer: app.LayerBase}}) {
+		t.Fatal("legacy base layer marks compiled origin")
+	}
+	dynamicOnly := []app.DomainRevision{
+		{App: "crm", Source: SourceGraphQL, Layer: app.LayerRevision},
+		{App: "crm", Source: SourceRestore, Layer: app.LayerRevision},
+		{App: "crm", Source: "plugin:notes", Layer: app.LayerRevision},
+	}
+	if compiledOrigin(dynamicOnly) {
+		t.Fatal("genuine dynamic/plugin history must not mark compiled origin")
+	}
+	if compiledOrigin(nil) {
+		t.Fatal("empty history is not compiled origin")
+	}
+}

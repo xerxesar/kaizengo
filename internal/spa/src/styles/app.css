@@ -143,7 +143,7 @@ main {
 }
 
 .admin-badge {
-  margin-inline-start: var(--kg-space-02);
+  margin-inline-start: var(--kg-space-01);
   border-radius: var(--kg-radius-sm);
   background: color-mix(in srgb, var(--kg-shell-text) 12%, transparent);
   color: var(--kg-shell-text);
@@ -153,10 +153,13 @@ main {
   padding: 0.1rem 0.35rem;
 }
 
-.logout-btn {
+.user-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kg-space-01);
   height: var(--kg-control-height-sm);
   margin-inline-start: var(--kg-space-02);
-  padding: 0 var(--kg-space-03);
+  padding: 0 var(--kg-space-02);
   border: 0;
   border-radius: var(--kg-radius);
   background: transparent;
@@ -167,11 +170,12 @@ main {
   transition: background 70ms cubic-bezier(0.2, 0, 0.38, 0.9);
 }
 
-.logout-btn:hover {
+.user-menu-trigger:hover,
+.user-menu-trigger[data-state='open'] {
   background: var(--kg-shell-hover);
 }
 
-.logout-btn:focus-visible {
+.user-menu-trigger:focus-visible {
   outline: 2px solid var(--kg-primary);
   outline-offset: -2px;
 }
@@ -791,7 +795,7 @@ main {
     display: none;
   }
 
-  .shell-bar .logout-btn {
+  .shell-bar .user-menu-trigger {
     padding-inline: var(--kg-space-02);
   }
 

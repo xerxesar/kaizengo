@@ -15,6 +15,7 @@ const (
 	autoHistoryFormWeight    = 10
 	viewKindRelations        = "relations"
 	viewKindHistory          = "history"
+	viewKindTasks            = "tasks"
 	viewKindForm             = "form"
 	historyComponentIDSuffix = "_history"
 )
@@ -38,38 +39,65 @@ type historyInjection struct {
 	screenName            string
 	components            map[string]appspec.ViewComponentSpec
 	explicitHistoryModels map[string]bool
+	explicitTasksModels   map[string]bool
+	taskTargetModels      map[string]bool
 	usedIDs               map[string]bool
 	addedIDs              []string
 	addedViews            []views.View
 }
 
-func newHistoryInjection(sc appspec.ViewSpec) *historyInjection {
+func newHistoryInjection(sc appspec.ViewSpec, taskTargets map[string]bool) *historyInjection {
 	injection := &historyInjection{
 		screenName:            sc.Name,
 		components:            make(map[string]appspec.ViewComponentSpec, len(sc.Components)),
 		explicitHistoryModels: make(map[string]bool),
+		explicitTasksModels:   make(map[string]bool),
+		taskTargetModels:      taskTargets,
 		usedIDs:               make(map[string]bool, len(sc.Components)),
+	}
+	if injection.taskTargetModels == nil {
+		injection.taskTargetModels = map[string]bool{}
 	}
 	for _, component := range sc.Components {
 		injection.components[component.ID] = component
 		injection.usedIDs[component.ID] = true
-		if strings.TrimSpace(component.Kind) == viewKindHistory {
+		switch strings.TrimSpace(component.Kind) {
+		case viewKindHistory:
 			injection.explicitHistoryModels[strings.TrimSpace(component.Model)] = true
+		case viewKindTasks:
+			injection.explicitTasksModels[strings.TrimSpace(component.Model)] = true
 		}
 	}
 	return injection
 }
 
-func (h *historyInjection) shouldAddHistory(componentID string) bool {
+func (h *historyInjection) formComponent(componentID string) (appspec.ViewComponentSpec, bool) {
 	component, ok := h.components[strings.TrimSpace(componentID)]
 	if !ok || strings.TrimSpace(component.Kind) != viewKindForm {
+		return appspec.ViewComponentSpec{}, false
+	}
+	if strings.TrimSpace(component.Model) == "" {
+		return appspec.ViewComponentSpec{}, false
+	}
+	return component, true
+}
+
+func (h *historyInjection) shouldAddHistory(componentID string) bool {
+	component, ok := h.formComponent(componentID)
+	return ok && !h.explicitHistoryModels[strings.TrimSpace(component.Model)]
+}
+
+func (h *historyInjection) shouldAddTasks(componentID string) bool {
+	component, ok := h.formComponent(componentID)
+	if !ok {
 		return false
 	}
 	model := strings.TrimSpace(component.Model)
-	if model == "" {
-		return false
-	}
-	return !h.explicitHistoryModels[model]
+	return h.taskTargetModels[model] && !h.explicitTasksModels[model]
+}
+
+func (h *historyInjection) shouldAddSidePanel(componentID string) bool {
+	return h.shouldAddHistory(componentID) || h.shouldAddTasks(componentID)
 }
 
 func (h *historyInjection) relationsShape(siblings []views.LayoutNode) layoutTrackShape {
@@ -86,7 +114,7 @@ func (h *historyInjection) relationsShape(siblings []views.LayoutNode) layoutTra
 }
 
 func (h *historyInjection) historyLeaf(component appspec.ViewComponentSpec, shape layoutTrackShape) views.LayoutNode {
-	id := h.uniqueHistoryID(component.ID)
+	id := h.uniqueSideID(component.ID, historyComponentIDSuffix)
 	h.usedIDs[id] = true
 	h.addedIDs = append(h.addedIDs, id)
 	h.addedViews = append(h.addedViews, views.View{
@@ -103,10 +131,28 @@ func (h *historyInjection) historyLeaf(component appspec.ViewComponentSpec, shap
 	}
 }
 
-func (h *historyInjection) uniqueHistoryID(formID string) string {
-	base := strings.TrimSpace(formID) + historyComponentIDSuffix
-	if base == historyComponentIDSuffix {
-		base = "form" + historyComponentIDSuffix
+func (h *historyInjection) tasksLeaf(component appspec.ViewComponentSpec, shape layoutTrackShape) views.LayoutNode {
+	id := h.uniqueSideID(component.ID, taskComponentSuffix)
+	h.usedIDs[id] = true
+	h.addedIDs = append(h.addedIDs, id)
+	h.addedViews = append(h.addedViews, views.View{
+		Name:     h.screenName + "." + id,
+		Kind:     views.TasksView,
+		Model:    component.Model,
+		Label:    autoTasksLabel,
+		LabelKey: autoTasksLabelKey,
+	})
+	return views.LayoutNode{
+		Component: id,
+		Span:      shape.span,
+		Size:      shape.size,
+	}
+}
+
+func (h *historyInjection) uniqueSideID(formID, suffix string) string {
+	base := strings.TrimSpace(formID) + suffix
+	if base == suffix {
+		base = "form" + suffix
 	}
 	candidate := base
 	for suffix := 2; h.usedIDs[candidate]; suffix++ {
@@ -117,7 +163,7 @@ func (h *historyInjection) uniqueHistoryID(formID string) string {
 
 func (h *historyInjection) expand(node views.LayoutNode, parentDirection string) []views.LayoutNode {
 	if node.Component != "" && len(node.Items) == 0 {
-		if !h.shouldAddHistory(node.Component) {
+		if !h.shouldAddSidePanel(node.Component) {
 			return []views.LayoutNode{node}
 		}
 		return h.formWithHistory(node, parentDirection, layoutTrackShape{span: autoHistoryDefaultSpan})
@@ -133,7 +179,7 @@ func (h *historyInjection) expand(node views.LayoutNode, parentDirection string)
 	shape := h.relationsShape(node.Items)
 	items := make([]views.LayoutNode, 0, len(node.Items)+1)
 	for _, child := range node.Items {
-		if child.Component != "" && len(child.Items) == 0 && h.shouldAddHistory(child.Component) {
+		if child.Component != "" && len(child.Items) == 0 && h.shouldAddSidePanel(child.Component) {
 			items = append(items, h.formWithHistory(child, direction, shape)...)
 			continue
 		}
@@ -152,20 +198,30 @@ func (h *historyInjection) formWithHistory(
 	if !ok {
 		return []views.LayoutNode{formNode}
 	}
-	historyNode := h.historyLeaf(component, shape)
+	var leaves []views.LayoutNode
+	if h.shouldAddHistory(component.ID) {
+		leaves = append(leaves, h.historyLeaf(component, shape))
+	}
+	if h.shouldAddTasks(component.ID) {
+		leaves = append(leaves, h.tasksLeaf(component, shape))
+	}
+	if len(leaves) == 0 {
+		return []views.LayoutNode{formNode}
+	}
 	if parentDirection == "row" {
-		return []views.LayoutNode{formNode, historyNode}
+		return append([]views.LayoutNode{formNode}, leaves...)
 	}
 
 	innerForm := formNode
 	if innerForm.Span <= 0 && strings.TrimSpace(innerForm.Size) == "" {
 		innerForm.Span = autoHistoryFormWeight
 	}
+	items := append([]views.LayoutNode{innerForm}, leaves...)
 	return []views.LayoutNode{{
 		Direction: "row",
 		Resizable: true,
 		Size:      formNode.Size,
 		Span:      formNode.Span,
-		Items:     []views.LayoutNode{innerForm, historyNode},
+		Items:     items,
 	}}
 }

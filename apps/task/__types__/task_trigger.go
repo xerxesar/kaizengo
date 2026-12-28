@@ -78,7 +78,7 @@ type TaskTrigger struct {
 	Level     TaskTriggerLevel  `json:"level"` // default=normal
 	SendMail  bool              `json:"sendMail"`
 	Workflow  string            `json:"workflow"`
+	SiteId    string            `json:"siteId"`
 	CompanyId string            `json:"companyId"`
 	ProjectId string            `json:"projectId"`
-	SiteId    string            `json:"siteId"`
 }

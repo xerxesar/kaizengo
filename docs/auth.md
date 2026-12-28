@@ -61,6 +61,17 @@ Core wraps these with `auth.RequireAuth` (401 without a valid principal):
 
 `internal/spa` gates the UI on `/auth/me`. Login lives in `src/Login.tsx`. SPA fetches use `credentials: 'include'` so the session cookie is sent.
 
+### Password changes
+
+Passwords require at least 8 characters (and at most 72 bytes for bcrypt).
+
+| Flow | GraphQL mutation | Authorization |
+|------|------------------|---------------|
+| Own account (`navbar user menu → My account`, `/account`) | `changePassword(currentPassword, newPassword)` | Valid session; verifies the current password |
+| Organization users (`Identity → Users`) | `setUserPassword(userId, newPassword)` | `update` on `identity.user` (admin wildcard by default) |
+
+Both flows revoke the user's other active sessions. Self-service keeps the calling session; an admin resetting another user's password signs that user out everywhere.
+
 ```bash
 # After login in the browser, or with curl:
 curl -c cookies.txt -s http://localhost:8080/auth/login \
@@ -75,7 +86,7 @@ curl -b cookies.txt -s http://localhost:8080/graphql \
 
 ## Auth app
 
-`apps/auth` — credentials, sessions, `/auth/*`, and the `me` GraphQL field. Spec-driven (`engine.New`); no SPA.
+`apps/auth` — credentials, sessions, `/auth/*`, and the `me` query plus password mutations. Spec-driven (`engine.New`); no SPA.
 
 | Piece | Detail |
 |-------|--------|

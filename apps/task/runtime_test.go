@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/workflow"
 	"kaizengo/internal/runtime/engine"
 )
@@ -580,5 +581,39 @@ func TestTaskKindFlowsIntoRequestAndConfig(t *testing.T) {
 	cfg := configFromRequest(rec)
 	if cfg.Kind != "quality_control" {
 		t.Fatalf("config kind %q", cfg.Kind)
+	}
+}
+
+func TestDecideTaskHandlerDecidesAndSurfacesErrors(t *testing.T) {
+	host := module.NewHost(nil, nil)
+	h := &hookRecorder{}
+	store := NewMemoryStore()
+	rt := New(store, h.hooks())
+	host.Provide(ServiceName, rt)
+	ctx := context.Background()
+	out, err := openReq(rt, inlineTaskStep(), "run-1", "qc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hctx := engine.HandlerCtx{Context: ctx, OrgID: "org", UserID: "approver", Host: host}
+	got, err := handleDecideTask(hctx, map[string]any{
+		"id": out["requestId"], "status": "approved", "comment": "via handler",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec, ok := got.(engine.Record)
+	if !ok || rec["status"] != "approved" || rec["decidedBy"] != "approver" {
+		t.Fatalf("handler result rec=%v ok=%v", got, ok)
+	}
+	if len(h.resumes) != 1 || !h.resumes[0].approved {
+		t.Fatalf("resumes %+v", h.resumes)
+	}
+	// Second decide must surface an error to the caller (not be swallowed).
+	if _, err := handleDecideTask(hctx, map[string]any{"id": out["requestId"], "status": "approved"}); err == nil {
+		t.Fatal("expected already-decided error from handler")
+	}
+	if _, err := handleDecideTask(hctx, map[string]any{"status": "approved"}); err == nil {
+		t.Fatal("expected missing id error from handler")
 	}
 }

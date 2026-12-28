@@ -8,13 +8,16 @@ import (
 )
 
 func TestSplitInstalledDropsMissingDirs(t *testing.T) {
-	present := toSet([]string{"appman", "home", "inventory"})
-	keep, drop := splitInstalled([]string{"catalog", "home", "inventory"}, present)
+	// known = present on disk AND compiled-in. "ghost" is present in the
+	// set's caller sense only if wired; here it is absent from known, so it
+	// drops like a deleted dir. "catalog" was deleted from disk entirely.
+	known := toSet([]string{"appman", "home", "inventory"})
+	keep, drop := splitInstalled([]string{"catalog", "ghost", "home", "inventory"}, known)
 	if !reflect.DeepEqual(keep, []string{"home", "inventory"}) {
 		t.Fatalf("keep = %v, want [core inventory]", keep)
 	}
-	if !reflect.DeepEqual(drop, []string{"catalog"}) {
-		t.Fatalf("drop = %v, want [catalog]", drop)
+	if !reflect.DeepEqual(drop, []string{"catalog", "ghost"}) {
+		t.Fatalf("drop = %v, want [catalog ghost]", drop)
 	}
 }
 

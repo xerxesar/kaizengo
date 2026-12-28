@@ -325,7 +325,31 @@ msgid "identity.users.suspended_hint"
 msgstr "حساب معلق نمی‌تواند وارد شود. نقش‌های دسترسی تا وقتی حذفشان نکنید باقی می‌مانند."
 
 msgid "identity.users.password_hint"
-msgstr "ایجاد پرونده کاربر رمز ورود تنظیم نمی‌کند. رمز هنگام seed شدن حساب صادر می‌شود."
+msgstr "ایجاد پرونده کاربر رمز ورود تنظیم نمی‌کند. پس از ایجاد حساب، رمز را از بخش جزئیات کاربر تنظیم کنید."
+
+msgid "identity.users.password_title"
+msgstr "رمز عبور"
+
+msgid "identity.users.password_desc"
+msgstr "رمز ورود جدیدی برای این کاربر تنظیم کنید. سایر نشست‌های فعال او خارج می‌شوند."
+
+msgid "identity.users.new_password"
+msgstr "رمز عبور جدید"
+
+msgid "identity.users.confirm_password"
+msgstr "تکرار رمز عبور جدید"
+
+msgid "identity.users.set_password"
+msgstr "تنظیم رمز عبور"
+
+msgid "identity.users.password_too_short"
+msgstr "رمز عبور جدید باید حداقل %d کاراکتر باشد."
+
+msgid "identity.users.password_mismatch"
+msgstr "رمز عبورهای جدید یکسان نیستند."
+
+msgid "identity.users.password_set"
+msgstr "رمز عبور به‌روز شد."
 
 msgid "identity.users.create_title"
 msgstr "ایجاد کاربر"

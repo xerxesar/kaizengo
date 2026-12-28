@@ -42,6 +42,54 @@ msgstr "Admin"
 msgid "shell.sign_out"
 msgstr "Sign out"
 
+msgid "shell.account.title"
+msgstr "My account"
+
+msgid "shell.account.profile"
+msgstr "Profile"
+
+msgid "shell.account.name"
+msgstr "Name"
+
+msgid "shell.account.email"
+msgstr "Email"
+
+msgid "shell.account.roles"
+msgstr "Roles"
+
+msgid "shell.account.no_roles"
+msgstr "No roles"
+
+msgid "shell.account.password"
+msgstr "Change password"
+
+msgid "shell.account.password_desc"
+msgstr "Update the password used to sign in to your account. Other active sessions will be signed out."
+
+msgid "shell.account.current_password"
+msgstr "Current password"
+
+msgid "shell.account.new_password"
+msgstr "New password"
+
+msgid "shell.account.confirm_password"
+msgstr "Confirm new password"
+
+msgid "shell.account.password_hint"
+msgstr "At least %d characters."
+
+msgid "shell.account.password_too_short"
+msgstr "New password must be at least %d characters."
+
+msgid "shell.account.password_mismatch"
+msgstr "New passwords do not match."
+
+msgid "shell.account.password_changed"
+msgstr "Password changed."
+
+msgid "shell.account.submit"
+msgstr "Update password"
+
 msgid "shell.welcome"
 msgstr "Welcome, %s"
 
@@ -1142,3 +1190,54 @@ msgstr "Wheel to zoom · drag to pan · click to place the active point · Ctrl+
 
 msgid "k.map.point_scale"
 msgstr "Point scale"
+
+msgid "k.tasks.title"
+msgstr "Tasks"
+
+msgid "k.tasks.pending"
+msgstr "pending"
+
+msgid "k.tasks.refresh"
+msgstr "Refresh tasks"
+
+msgid "k.tasks.loading"
+msgstr "Loading tasks…"
+
+msgid "k.tasks.empty"
+msgstr "No tasks yet"
+
+msgid "k.tasks.empty_hint"
+msgstr "Approval, QC, review and other tasks for this record appear here."
+
+msgid "k.tasks.save_first"
+msgstr "Save the record to see its tasks."
+
+msgid "k.tasks.target"
+msgstr "Target"
+
+msgid "k.tasks.requested_by"
+msgstr "Requested by"
+
+msgid "k.tasks.decided_by"
+msgstr "Decided by"
+
+msgid "k.tasks.escalations"
+msgstr "Escalations"
+
+msgid "k.tasks.next"
+msgstr "next"
+
+msgid "k.tasks.last"
+msgstr "last"
+
+msgid "k.tasks.approve"
+msgstr "Approve"
+
+msgid "k.tasks.reject"
+msgstr "Reject"
+
+msgid "k.tasks.approved"
+msgstr "Task approved"
+
+msgid "k.tasks.rejected"
+msgstr "Task rejected"

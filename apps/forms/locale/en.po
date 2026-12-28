@@ -1,0 +1,583 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "nav.forms"
+msgstr "Forms"
+
+msgid "forms.menu.questions"
+msgstr "Questions"
+
+msgid "forms.menu.question_forms"
+msgstr "Question forms"
+
+msgid "forms.menu.responses"
+msgstr "Responses"
+
+msgid "forms.menu.response_list"
+msgstr "Responses"
+
+msgid "forms.collection.recent"
+msgstr "Recent responses"
+
+msgid "forms.form.response"
+msgstr "Response"
+
+msgid "forms.form.link"
+msgstr "Response link"
+
+msgid "forms.form.summary"
+msgstr "Summary"
+
+msgid "forms.form.question_form"
+msgstr "Question form"
+
+msgid "forms.form.section"
+msgstr "Section (step)"
+
+msgid "forms.form.question"
+msgstr "Question"
+
+msgid "forms.form.option"
+msgstr "Option"
+
+msgid "forms.filter.sent"
+msgstr "Sent"
+
+msgid "forms.filter.answered"
+msgstr "Answered"
+
+msgid "forms.filter.approved"
+msgstr "Approved"
+
+msgid "forms.action.share"
+msgstr "Generate / renew customer link"
+
+msgid "forms.field.name"
+msgstr "Name"
+
+msgid "forms.field.title"
+msgstr "Title"
+
+msgid "forms.field.kind"
+msgstr "Kind"
+
+msgid "forms.field.description"
+msgstr "Description"
+
+msgid "forms.field.currency"
+msgstr "Currency"
+
+msgid "forms.field.active"
+msgstr "Active"
+
+msgid "forms.field.sections"
+msgstr "Sections"
+
+msgid "forms.field.responses"
+msgstr "Responses"
+
+msgid "forms.field.formId"
+msgstr "Question form"
+
+msgid "forms.field.order"
+msgstr "Order"
+
+msgid "forms.field.questions"
+msgstr "Questions"
+
+msgid "forms.field.sectionId"
+msgstr "Section"
+
+msgid "forms.field.key"
+msgstr "Key"
+
+msgid "forms.field.label"
+msgstr "Label"
+
+msgid "forms.field.helpText"
+msgstr "Help text"
+
+msgid "forms.field.fieldType"
+msgstr "Question type"
+
+msgid "forms.field.required"
+msgstr "Required"
+
+msgid "forms.field.options"
+msgstr "Options"
+
+msgid "forms.field.questionId"
+msgstr "Question"
+
+msgid "forms.field.value"
+msgstr "Value"
+
+msgid "forms.field.customerCompany"
+msgstr "Customer company"
+
+msgid "forms.field.customerName"
+msgstr "Customer name"
+
+msgid "forms.field.customerPhone"
+msgstr "Customer phone"
+
+msgid "forms.field.customerEmail"
+msgstr "Customer email"
+
+msgid "forms.field.customerNote"
+msgstr "Customer note"
+
+msgid "forms.field.status"
+msgstr "Status"
+
+msgid "forms.field.total"
+msgstr "Total"
+
+msgid "forms.field.answers"
+msgstr "Answers"
+
+msgid "forms.field.shareToken"
+msgstr "Share token"
+
+msgid "forms.field.shareExpiresAt"
+msgstr "Link expires at"
+
+msgid "forms.field.approvedAt"
+msgstr "Approved at"
+
+msgid "forms.field.answersSummary"
+msgstr "Response summary"
+
+msgid "forms.field.shareLink"
+msgstr "Customer link"
+
+msgid "forms.status.draft"
+msgstr "Draft"
+
+msgid "forms.status.sent"
+msgstr "Sent"
+
+msgid "forms.status.answered"
+msgstr "Answered"
+
+msgid "forms.status.approved"
+msgstr "Approved"
+
+msgid "forms.status.rejected"
+msgstr "Rejected"
+
+msgid "forms.field.status.draft"
+msgstr "Draft"
+
+msgid "forms.field.status.sent"
+msgstr "Sent"
+
+msgid "forms.field.status.answered"
+msgstr "Answered"
+
+msgid "forms.field.status.approved"
+msgstr "Approved"
+
+msgid "forms.field.status.rejected"
+msgstr "Rejected"
+
+msgid "forms.kind.website"
+msgstr "Website"
+
+msgid "forms.kind.service"
+msgstr "Service"
+
+msgid "forms.kind.custom"
+msgstr "Custom"
+
+msgid "forms.wizard.step_of"
+msgstr "Step %d of %d"
+
+msgid "forms.wizard.next"
+msgstr "Next"
+
+msgid "forms.wizard.back"
+msgstr "Back"
+
+msgid "forms.wizard.approve"
+msgstr "Approve & send"
+
+msgid "forms.wizard.saving"
+msgstr "Saving draft…"
+
+msgid "forms.wizard.draft_saved"
+msgstr "Draft saved"
+
+msgid "forms.wizard.required_hint"
+msgstr "This question is required"
+
+msgid "forms.public.load_error_title"
+msgstr "Couldn't load this form"
+
+msgid "forms.public.load_error_desc"
+msgstr "Check your connection and try again."
+
+msgid "forms.public.loading"
+msgstr "Loading form…"
+
+msgid "forms.public.retry"
+msgstr "Try again"
+
+msgid "forms.public.not_found"
+msgstr "This form link is invalid or has been revoked."
+
+msgid "forms.public.breakdown"
+msgstr "Calculation details"
+
+msgid "forms.public.summary_title"
+msgstr "Response summary"
+
+msgid "forms.public.expired_title"
+msgstr "This link has expired"
+
+msgid "forms.public.expired_desc"
+msgstr "Please contact us for a new form link."
+
+msgid "forms.public.approved_title"
+msgstr "Response approved"
+
+msgid "forms.public.approved_desc"
+msgstr "Thank you — your selections were recorded. We will contact you shortly to next steps."
+
+msgid "forms.public.readonly_note"
+msgstr "This response is finalized and read-only."
+
+msgid "forms.currency.IRR"
+msgstr "IRR"
+
+msgid "forms.designer.save"
+msgstr "Save"
+
+msgid "forms.designer.saving"
+msgstr "Saving…"
+
+msgid "forms.designer.saved"
+msgstr "Saved"
+
+msgid "forms.designer.share"
+msgstr "Share"
+
+msgid "forms.designer.share_title"
+msgstr "Share form link"
+
+msgid "forms.designer.share_hint"
+msgstr "Anyone with this link can open the form and submit a response. Regenerating the link invalidates the old one."
+
+msgid "forms.designer.copy_link"
+msgstr "Copy link"
+
+msgid "forms.designer.copied"
+msgstr "Copied!"
+
+msgid "forms.designer.regenerate"
+msgstr "Regenerate link"
+
+msgid "forms.designer.close"
+msgstr "Close"
+
+msgid "forms.designer.delete"
+msgstr "Delete form"
+
+msgid "forms.designer.delete_confirm"
+msgstr "Delete this form? Its responses are kept separately only if the database allows it; this cannot be undone."
+
+msgid "forms.designer.design"
+msgstr "Design"
+
+msgid "forms.designer.preview"
+msgstr "Preview"
+
+msgid "forms.designer.add_page"
+msgstr "Add page"
+
+msgid "forms.designer.add_question"
+msgstr "Add question"
+
+msgid "forms.designer.add_option"
+msgstr "Add option"
+
+msgid "forms.designer.page_title"
+msgstr "Page title"
+
+msgid "forms.designer.question_title"
+msgstr "Question"
+
+msgid "forms.designer.required"
+msgstr "Required"
+
+msgid "forms.designer.option_text"
+msgstr "Option text"
+
+msgid "forms.designer.option_value"
+msgstr "Value"
+
+msgid "forms.designer.type_single"
+msgstr "Single choice"
+
+msgid "forms.designer.type_multi"
+msgstr "Multiple choice"
+
+msgid "forms.designer.type_text"
+msgstr "Short text"
+
+msgid "forms.designer.type_long"
+msgstr "Long text"
+
+msgid "forms.designer.type_email"
+msgstr "Email"
+
+msgid "forms.designer.type_phone"
+msgstr "Phone"
+
+msgid "forms.designer.type_number"
+msgstr "Number"
+
+msgid "forms.designer.type_image_single"
+msgstr "Image choices (single)"
+
+msgid "forms.designer.type_image_multi"
+msgstr "Image choices (multi)"
+
+msgid "forms.designer.type_file_single"
+msgstr "Image upload"
+
+msgid "forms.designer.type_file_multi"
+msgstr "Image uploads (multiple)"
+
+msgid "forms.designer.option_image"
+msgstr "Image URL"
+
+msgid "forms.designer.question_image"
+msgstr "Question image"
+
+msgid "forms.designer.image_url"
+msgstr "Image URL"
+
+msgid "forms.designer.upload_image"
+msgstr "Upload image"
+
+msgid "forms.designer.remove_image"
+msgstr "Remove image"
+
+msgid "forms.designer.upload_failed"
+msgstr "Upload failed"
+
+msgid "forms.designer.answer_upload_single"
+msgstr "Customer uploads an image"
+
+msgid "forms.designer.answer_upload_multi"
+msgstr "Customer uploads images"
+
+msgid "forms.designer.unsaved"
+msgstr "Save the form before sharing its link."
+
+msgid "forms.designer.load_failed"
+msgstr "Failed to load form."
+
+msgid "forms.designer.pages"
+msgstr "Pages"
+
+msgid "forms.designer.palette"
+msgstr "Add question"
+
+msgid "forms.designer.page_fallback"
+msgstr "Page %d"
+
+msgid "forms.designer.help_placeholder"
+msgstr "Help text (optional)"
+
+msgid "forms.designer.answer_placeholder"
+msgstr "Customer's answer"
+
+msgid "forms.designer.remove_option"
+msgstr "Remove option"
+
+msgid "forms.designer.duplicate"
+msgstr "Duplicate"
+
+msgid "forms.designer.move_up"
+msgstr "Move up"
+
+msgid "forms.designer.move_down"
+msgstr "Move down"
+
+msgid "forms.designer.delete_question"
+msgstr "Delete question"
+
+msgid "forms.designer.delete_page"
+msgstr "Delete page"
+
+msgid "forms.designer.drag_hint"
+msgstr "Drag to reorder"
+
+msgid "forms.designer.empty_page"
+msgstr "No questions yet. Add one from the question palette."
+
+msgid "forms.designer.question_settings"
+msgstr "Question"
+
+msgid "forms.designer.back_to_page"
+msgstr "Page settings"
+
+msgid "forms.designer.type"
+msgstr "Type"
+
+msgid "forms.designer.key"
+msgstr "Key"
+
+msgid "forms.designer.key_hint"
+msgstr "Field key stored in response answers"
+
+msgid "forms.designer.select_hint"
+msgstr "Select a question on the canvas to edit its type, key and required flag."
+
+msgid "forms.designer.form_settings"
+msgstr "Form settings"
+
+msgid "forms.designer.unsaved_changes"
+msgstr "Unsaved changes"
+
+msgid "forms.designer.calculations"
+msgstr "Calculations"
+
+msgid "forms.calc.help"
+msgstr "Value calculations start at their base value and change through option effects (add, subtract, reset) defined on question choices. An optional formula can derive a calculation from question keys, calculation keys, and functions: has('question', 'value'), count('question'), iif(condition, a, b), sum(), max(), min(), round(x, digits), floor(), ceil(), abs()."
+
+msgid "forms.calc.questions"
+msgstr "Question keys"
+
+msgid "forms.calc.empty"
+msgstr "No calculations yet. Add one to compute totals or derived values from answers."
+
+msgid "forms.calc.add"
+msgstr "Add calculation"
+
+msgid "forms.calc.label"
+msgstr "Label"
+
+msgid "forms.calc.key"
+msgstr "Key"
+
+msgid "forms.calc.expression"
+msgstr "Formula"
+
+msgid "forms.calc.expression_placeholder"
+msgstr "Formula (optional), e.g. round(PRICE_EST / 12)"
+
+msgid "forms.calc.format"
+msgstr "Format"
+
+msgid "forms.calc.format_currency"
+msgstr "Currency"
+
+msgid "forms.calc.format_number"
+msgstr "Number"
+
+msgid "forms.calc.primary"
+msgstr "Primary total"
+
+msgid "forms.calc.delete"
+msgstr "Delete calculation"
+
+msgid "forms.calc.syntax_error"
+msgstr "Invalid formula"
+
+msgid "forms.calc.base_value"
+msgstr "Base value"
+
+msgid "forms.calc.formula"
+msgstr "Formula (optional)"
+
+msgid "forms.effects.summary"
+msgstr "Effects (%d)"
+
+msgid "forms.effects.add"
+msgstr "Add effect"
+
+msgid "forms.effects.calculation"
+msgstr "Calculation"
+
+msgid "forms.effects.operation"
+msgstr "Operation"
+
+msgid "forms.effects.add_op"
+msgstr "Add (+)"
+
+msgid "forms.effects.subtract_op"
+msgstr "Subtract (−)"
+
+msgid "forms.effects.reset_op"
+msgstr "Reset to 0"
+
+msgid "forms.effects.value"
+msgstr "Amount"
+
+msgid "forms.effects.remove"
+msgstr "Remove effect"
+
+msgid "forms.effects.none"
+msgstr "No value calculations defined. Create one in the Calculations tab first."
+
+msgid "forms.json.import"
+msgstr "Import JSON"
+
+msgid "forms.json.export"
+msgstr "Export JSON"
+
+msgid "forms.json.import_title"
+msgstr "Import form JSON"
+
+msgid "forms.json.import_hint"
+msgstr "Paste SurveyJS form JSON or a KaizenGo forms export ({ meta, definition }). Imported content replaces the designer state; save to persist."
+
+msgid "forms.json.choose_file"
+msgstr "Choose JSON file"
+
+msgid "forms.json.import_action"
+msgstr "Import"
+
+msgid "forms.json.cancel"
+msgstr "Cancel"
+
+msgid "forms.json.import_failed"
+msgstr "Import failed"
+
+msgid "forms.json.import_warnings"
+msgstr "Imported with warnings"
+
+msgid "forms.responses.refresh"
+msgstr "Refresh responses"
+
+msgid "forms.responses.open_all"
+msgstr "Open all responses"
+
+msgid "forms.responses.empty"
+msgstr "No responses for this form yet."
+
+msgid "forms.responses.save_first"
+msgstr "Save the form to see its responses."
+
+msgid "forms.responses.error"
+msgstr "Could not load responses"
+
+msgid "forms.responses.retry"
+msgstr "Retry"
+
+msgid "forms.responses.loading"
+msgstr "Loading responses…"
+
+msgid "forms.response.loading"
+msgstr "Loading response…"
+
+msgid "forms.response.not_found"
+msgstr "Response not found"
+
+msgid "forms.response.details"
+msgstr "Response details"

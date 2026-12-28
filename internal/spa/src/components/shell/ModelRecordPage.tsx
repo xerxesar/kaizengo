@@ -1,5 +1,5 @@
 import { startTransition, useEffect, useRef, useState } from 'react'
-import { KAppStatus, KCollection, KForm, KHistoryPanel, KTable } from '@/k'
+import { KAppStatus, KCollection, KForm, KHistoryPanel, KTable, KTasksPanel } from '@/k'
 import { SpecLayout, SpecScreen, buildItemClickFromSpec } from '@/lib/page-view'
 import type { KCollectionView } from '@/components/k/KCollection'
 import { Progress } from '@/components/ui/progress'
@@ -36,12 +36,10 @@ export function ModelRecordPage() {
           <div className="kg-sticky-form min-w-0 flex-1">
             <KForm model={modelRef} />
           </div>
-          <KHistoryPanel
-            app={app}
-            model={model}
-            recordId={selected}
-            className="lg:w-[21rem] lg:shrink-0"
-          />
+          <div className="flex w-full flex-col gap-4 lg:w-[21rem] lg:shrink-0">
+            <KTasksPanel app={app} model={model} recordId={selected} />
+            <KHistoryPanel app={app} model={model} recordId={selected} />
+          </div>
         </div>
         <KAppStatus app={app} />
       </>
@@ -105,12 +103,10 @@ function SpecView(props: { app: string; name: string }) {
         <div className="kg-sticky-form min-w-0 flex-1">
           <KForm model={modelRef} view={view.name} />
         </div>
-        <KHistoryPanel
-          app={props.app}
-          model={view.model}
-          parentModelRef={modelRef}
-          className="lg:w-[21rem] lg:shrink-0"
-        />
+        <div className="flex w-full flex-col gap-4 lg:w-[21rem] lg:shrink-0">
+          <KTasksPanel app={props.app} model={view.model} parentModelRef={modelRef} />
+          <KHistoryPanel app={props.app} model={view.model} parentModelRef={modelRef} />
+        </div>
       </div>
     )
   }

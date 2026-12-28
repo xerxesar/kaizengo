@@ -1,0 +1,5 @@
+# Dockerfile.release only needs the staged release bundle.
+*
+!Dockerfile.release
+!bin/release/current
+!bin/release/current/**

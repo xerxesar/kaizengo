@@ -22,7 +22,7 @@ func appendDeclaredViews(spec appspec.AppSpec, out []views.View) []views.View {
 	}
 	for _, sc := range spec.Views {
 		if len(sc.Components) > 0 {
-			out = publishScreen(out, sc)
+			out = publishScreen(out, spec, sc)
 		}
 		if sc.HasLayout() {
 			out = publishLayout(spec, out, sc)
@@ -34,8 +34,8 @@ func appendDeclaredViews(spec appspec.AppSpec, out []views.View) []views.View {
 	return out
 }
 
-func publishScreen(out []views.View, sc appspec.ViewSpec) []views.View {
-	injection := newHistoryInjection(sc)
+func publishScreen(out []views.View, spec appspec.AppSpec, sc appspec.ViewSpec) []views.View {
+	injection := newHistoryInjection(sc, taskTargetModels(spec))
 	root := layoutNode(sc.ResolvedLayout())
 	expanded := injection.expand(root, "column")
 	tree := expanded[0]
@@ -82,6 +82,8 @@ func publishLayout(spec appspec.AppSpec, out []views.View, sc appspec.ViewSpec) 
 			next = publishRelationsView(spec, sc, m)
 		} else if sc.Kind == "history" {
 			next = publishHistoryView(sc)
+		} else if sc.Kind == "tasks" {
+			next = publishTasksView(sc)
 		} else {
 			var base views.View
 			if sc.Kind == "form" {

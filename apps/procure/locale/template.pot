@@ -18,6 +18,10 @@ msgstr ""
 msgid "procure.approval.request"
 msgstr ""
 
+#: app-pageComponents.yaml
+msgid "procure.collection.recent"
+msgstr ""
+
 #: app.yaml
 msgid "procure.create"
 msgstr ""

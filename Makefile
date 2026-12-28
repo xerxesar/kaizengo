@@ -1,4 +1,4 @@
-.PHONY: spa-build generate build run debug spa-dev dev tidy cli kaizen plugins proto new-app db-up db-down db-logs docs docs-build lsp lsp-test vscode-ext vscode-ext-test vscode-ext-vsix zed-ext
+.PHONY: spa-build generate build run debug spa-dev dev tidy cli kaizen plugins proto new-app db-up db-down db-logs docs docs-build lsp lsp-test vscode-ext vscode-ext-test vscode-ext-vsix zed-ext release
 
 # DEBUG=1: disable inlining/optimizations so breakpoints behave (make build|run|dev-server DEBUG=1).
 DEBUG ?= 0
@@ -26,6 +26,33 @@ build: generate spa-build
 
 run: generate spa-build
 	go run $(GO_DEBUG_FLAGS) ./cmd/server
+
+# Stage a self-contained directory + tarball (binary plus the runtime files it
+# reads relative to CWD: SPA dist, static assets, app specs/locales/migrations).
+RELEASE_VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+RELEASE_NAME := kaizengo-$(RELEASE_VERSION)-$(shell go env GOOS)-$(shell go env GOARCH)
+RELEASE_ROOT := bin/release
+# Stable staged path used by Dockerfile.release / docker-compose.yml.
+RELEASE_DIR := $(RELEASE_ROOT)/current
+
+release: build
+	rm -rf "$(RELEASE_DIR)" "$(RELEASE_ROOT)/$(RELEASE_NAME).tar.gz"
+	mkdir -p "$(RELEASE_DIR)/internal/spa" "$(RELEASE_DIR)/.kaizengo-example"
+	cp .env.example "$(RELEASE_DIR)/.env.example"
+	cp scripts/ai.json.example "$(RELEASE_DIR)/.kaizengo-example/ai.json"
+	cp bin/server "$(RELEASE_DIR)/server"
+	install -m 0755 scripts/run-release.sh "$(RELEASE_DIR)/run.sh"
+	cp -R internal/spa/dist "$(RELEASE_DIR)/internal/spa/dist"
+	cp -R static "$(RELEASE_DIR)/static"
+	@# *.page.tsx paths are validated at runtime even though views are bundled in dist/.
+	@find apps -type f \( -name '*.yaml' -o -name '*.po' -o -name '*.sql' -o -path '*/views/*' \) | while read -r f; do \
+		mkdir -p "$(RELEASE_DIR)/$$(dirname "$$f")"; \
+		cp "$$f" "$(RELEASE_DIR)/$$f"; \
+	done
+	tar -C "$(RELEASE_ROOT)" --transform "s,^current,$(RELEASE_NAME)," \
+		-czf "$(RELEASE_ROOT)/$(RELEASE_NAME).tar.gz" current
+	@echo "Release staged: $(RELEASE_DIR)"
+	@echo "Tarball:        $(RELEASE_ROOT)/$(RELEASE_NAME).tar.gz"
 
 # API under Delve (install: go install github.com/go-delve/delve/cmd/dlv@latest).
 # Cursor: Run → "Attach to Server (make debug)" while this runs, set breakpoints, then Continue.

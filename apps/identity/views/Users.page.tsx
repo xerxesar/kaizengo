@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -60,6 +60,8 @@ type Membership = {
 type StatusFilter = 'all' | 'active' | 'suspended' | 'invited' | 'unassigned'
 
 const STATUSES = ['active', 'suspended', 'invited'] as const
+
+const MIN_PASSWORD_LENGTH = 8
 
 const USER_STATUS_COMMANDS: Record<string, string> = {
   active: 'identityActivateUser',
@@ -631,6 +633,20 @@ export default function Users() {
                   </div>
                 </form>
 
+                <UserPasswordSection
+                  key={selected.id}
+                  userId={selected.id}
+                  disabled={saving}
+                  onError={(message) => {
+                    setNotice('')
+                    setError(message)
+                  }}
+                  onSuccess={() => {
+                    setError('')
+                    setNotice(t('identity.users.password_set'))
+                  }}
+                />
+
                 <section className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="m-0 text-sm font-semibold">{t('identity.users.security_roles')}</h3>
@@ -969,6 +985,89 @@ export default function Users() {
 
       <KAppStatus />
     </>
+  )
+}
+
+function UserPasswordSection({
+  userId,
+  disabled,
+  onError,
+  onSuccess,
+}: {
+  userId: string
+  disabled: boolean
+  onError: (message: string) => void
+  onSuccess: () => void
+}) {
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  async function submitPassword(event: FormEvent) {
+    event.preventDefault()
+    onError('')
+
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      onError(t('identity.users.password_too_short', MIN_PASSWORD_LENGTH))
+      return
+    }
+    if (password !== confirm) {
+      onError(t('identity.users.password_mismatch'))
+      return
+    }
+
+    setSaving(true)
+    try {
+      await gqlFetch(
+        `mutation ($userId: ID!, $newPassword: String!) {
+          setUserPassword(userId: $userId, newPassword: $newPassword)
+        }`,
+        { userId, newPassword: password },
+      )
+      setPassword('')
+      setConfirm('')
+      onSuccess()
+    } catch (error) {
+      onError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-3 border-t border-[var(--kg-border)] pt-5">
+      <div>
+        <h3 className="m-0 text-sm font-semibold">{t('identity.users.password_title')}</h3>
+        <p className="m-0 text-xs text-[var(--kg-text-muted)]">{t('identity.users.password_desc')}</p>
+      </div>
+      <form className="flex flex-col gap-3" onSubmit={submitPassword}>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="user-new-password">{t('identity.users.new_password')}</Label>
+          <Input
+            id="user-new-password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="user-confirm-password">{t('identity.users.confirm_password')}</Label>
+          <Input
+            id="user-confirm-password"
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+          />
+        </div>
+        <div className="flex justify-end">
+          <Button type="submit" size="sm" disabled={saving || disabled || !password || !confirm}>
+            {t('identity.users.set_password')}
+          </Button>
+        </div>
+      </form>
+    </section>
   )
 }
 

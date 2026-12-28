@@ -13,7 +13,7 @@ export type Veinlet = {
   shortName: string // required
   sequence: number | null // default=10
   active: boolean | null // default=true
-  siteId: string | null
   companyId: string | null
   projectId: string | null
+  siteId: string | null
 }

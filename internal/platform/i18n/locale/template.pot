@@ -31,6 +31,10 @@ msgid "nav.billing"
 msgstr ""
 
 #: app.yaml
+msgid "nav.forms"
+msgstr ""
+
+#: app.yaml
 msgid "nav.hellospec"
 msgstr ""
 
@@ -64,6 +68,10 @@ msgstr ""
 
 #: app.yaml
 msgid "nav.status"
+msgstr ""
+
+#: app.yaml
+msgid "nav.task"
 msgstr ""
 
 #: app.yaml

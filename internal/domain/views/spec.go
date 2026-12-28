@@ -10,6 +10,7 @@ const (
 	ScreenView    Kind = "screen"
 	RelationsView Kind = "relations"
 	HistoryView   Kind = "history"
+	TasksView     Kind = "tasks"
 )
 
 type Column struct {

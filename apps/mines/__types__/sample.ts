@@ -52,7 +52,7 @@ export type Sample = {
   batchIds: string[]
   state: SampleState // readonly, default=draft, required
   notes: string | null
+  companyId: string | null
   projectId: string | null
   siteId: string | null
-  companyId: string | null
 }

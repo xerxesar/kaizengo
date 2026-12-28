@@ -1,6 +1,6 @@
 import { startTransition, useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
-import { ChevronDownIcon, Eye, EyeOff, LayoutGrid, LayoutGridIcon, Search, SquareTerminal } from 'lucide-react'
+import { ChevronDownIcon, Eye, EyeOff, LayoutGrid, LayoutGridIcon, LogOut, Search, SquareTerminal, UserRound } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { AiChatDock } from '@/components/shell/AiChatDock'
@@ -20,6 +21,7 @@ import { LayoutMain } from '@/components/shell/LayoutMain'
 import { LayoutMenu } from '@/components/shell/LayoutMenu'
 import { Terminal } from '@/components/shell/Terminal'
 import { ViewHost } from '@/components/shell/ViewHost'
+import { PublicViewHost } from '@/components/shell/PublicViewHost'
 import { AuthProvider } from '@/lib/auth-context'
 import { PlacementProvider, usePlacement } from '@/lib/placement'
 import { PlacementSwitcher } from '@/components/shell/PlacementSwitcher'
@@ -45,6 +47,7 @@ import { openTerminal } from '@/lib/platform-shell'
 import { getTheme, themeIconHref, type ThemeId } from '@/lib/theme'
 import type { NavEntry } from '@/lib/nav'
 import { homeAppPath, homeShellPath, isPlainLeftClick, appPath, navigateApp } from '@/lib/menu-route'
+import { AccountPage } from '@/pages/Account'
 import { Login } from '@/pages/Login'
 
 function DebugBar() {
@@ -150,6 +153,7 @@ function Shell() {
   const location = useLocation()
   const appRoute = params.app ?? ''
   const isAiPage = location.pathname.replace(/\/+$/, '') === '/ai'
+  const isAccountPage = location.pathname.replace(/\/+$/, '') === '/account'
   const [lastPagePath, setLastPagePath] = useState(readAiReturnPath)
   const [aiPanel, setAiPanel] = useState(() => loadAiPanelState())
   const aiPanelOpen = aiPanel.open
@@ -404,18 +408,48 @@ function Shell() {
                 aria-label={t('shell.terminal.fullscreen')}
                 onClick={() => openTerminal({ toggleFullscreen: true })}
               />
-              <span className="user-name">{user.name}</span>
-              {user.roles?.includes('admin') ? (
-                <span className="admin-badge">{t('shell.admin')}</span>
-              ) : null}
-              <Button
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="user-menu-trigger"
+                    aria-label={t('shell.account.title')}
+                  >
+                    <UserRound className="h-4 w-4" aria-hidden="true" />
+                    <span className="user-name">{user.name}</span>
+                    {user.roles?.includes('admin') ? (
+                      <span className="admin-badge">{t('shell.admin')}</span>
+                    ) : null}
+                    <ChevronDownIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="normal-case tracking-normal">{user.name}</span>
+                      <span className="break-all text-xs font-normal normal-case tracking-normal text-[var(--kg-text-muted)]">
+                        {user.email}
+                      </span>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem onSelect={() => navigate('/account')}>
+                    <UserRound className="me-2 h-4 w-4" aria-hidden="true" />
+                    {t('shell.account.title')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void handleLogout()}>
+                    <LogOut className="me-2 h-4 w-4" aria-hidden="true" />
+                    {t('shell.sign_out')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <button
                 type="button"
-                className="logout-btn"
+                className="sr-only"
+                tabIndex={-1}
                 data-keymap-id="sign-out"
+                aria-label={t('shell.sign_out')}
                 onClick={() => void handleLogout()}
-              >
-                {t('shell.sign_out')}
-              </Button>
+              />
             </div>
           </header>
 
@@ -427,7 +461,13 @@ function Shell() {
             <div className="kg-shell-main">
               {isAiPage ? null : (
                 <div className="shell-body">
-                  {!appRoute ? (
+                  {isAccountPage ? (
+                    <Layout title={t('shell.account.title')}>
+                      <LayoutMain>
+                        <AccountPage />
+                      </LayoutMain>
+                    </Layout>
+                  ) : !appRoute ? (
                     <Layout title={t('shell.not_found')}>
                       <LayoutMain>
                         <Alert variant="warning">{t('shell.app_not_found')}</Alert>
@@ -516,7 +556,10 @@ export default function App() {
     <BrowserRouter basename="/app">
       <Routes>
         <Route path="/" element={<Navigate to={homeShellPath()} replace />} />
+        <Route path="/pub/:app/:view/*" element={<PublicViewHost />} />
+        <Route path="/pub/:app/:view" element={<PublicViewHost />} />
         <Route path="/ai" element={<Shell />} />
+        <Route path="/account" element={<Shell />} />
         <Route path="/:app/*" element={<Shell />} />
         <Route path="/:app" element={<Shell />} />
         <Route path="*" element={<Navigate to={homeShellPath()} replace />} />

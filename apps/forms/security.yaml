@@ -1,0 +1,30 @@
+# Forms staff ACL: org members with the `member` role design question forms
+# (Questions, visual designer) and manage customer responses (Responses).
+# Admins hold the wildcard entry from the permissions app.
+# Resource ids follow the engine naming: {app}.query.{camelApp}{PascalName}
+# and {app}.command.{camelApp}{PascalName} — keep them exact, otherwise
+# members lose both the operations and view-action buttons (canExecute).
+# Customers never use these entries — the public wizard authenticates with
+# the per-form share token (see public.go), not a session. Each response is
+# created by a visitor opening the form link; a link belongs to the form.
+roles:
+  - name: member
+    label: Member
+
+entries:
+  # --- queries ---
+  - { name: forms-member-q-question-forms, role: member, effect: allow, kind: query, resource: forms.query.formsQuestionForms }
+  - { name: forms-member-q-question-form, role: member, effect: allow, kind: query, resource: forms.query.formsQuestionForm }
+  - { name: forms-member-q-responses, role: member, effect: allow, kind: query, resource: forms.query.formsResponses }
+  - { name: forms-member-q-response, role: member, effect: allow, kind: query, resource: forms.query.formsResponse }
+
+  # --- commands ---
+  - { name: forms-member-c-post-question-form, role: member, effect: allow, kind: command, resource: forms.command.formsPostQuestionForm }
+  - { name: forms-member-c-revise-question-form, role: member, effect: allow, kind: command, resource: forms.command.formsReviseQuestionForm }
+  - { name: forms-member-c-discard-question-form, role: member, effect: allow, kind: command, resource: forms.command.formsDiscardQuestionForm }
+  - { name: forms-member-c-share-question-form, role: member, effect: allow, kind: command, resource: forms.command.formsShareQuestionForm }
+
+  # --- models ---
+  - { name: forms-member-m-question-form, role: member, effect: allow, kind: model, resource: forms.question_form, actions: [read, create, update, delete], fields: "*" }
+  - { name: forms-member-m-response, role: member, effect: allow, kind: model, resource: forms.response, actions: [read, create, update, delete], fields: "*" }
+  - { name: forms-member-m-form-asset, role: member, effect: allow, kind: model, resource: forms.form_asset, actions: [read, create, update, delete], fields: "*" }

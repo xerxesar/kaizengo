@@ -11,6 +11,7 @@ export {
   KTreeView,
   KRelationsPanel,
   KHistoryPanel,
+  KTasksPanel,
   buildKContextMenuItems,
   KChart,
   KChartView,

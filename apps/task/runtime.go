@@ -74,7 +74,7 @@ func New(store Store, hooks Hooks) *Runtime {
 
 // NewFromHost builds the production runtime wired to the workflow app.
 func NewFromHost(host *module.Host) *Runtime {
-	return New(modelStore{host: host}, Hooks{
+	rt := New(modelStore{host: host}, Hooks{
 		Notify: func(ctx context.Context, orgID, audience, message, runID, stepKey, level string, sendMail bool) error {
 			wf, err := workflow.FromHost(host)
 			if err != nil {
@@ -97,6 +97,8 @@ func NewFromHost(host *module.Host) *Runtime {
 			return wf.FinishTaskStep(ctx, orgID, runID, stepKey, approved, output)
 		},
 	})
+	rt.host = host
+	return rt
 }
 
 // FromHost returns the runtime provided by the loaded task app.
@@ -127,12 +129,12 @@ func (rt *Runtime) clock() time.Time {
 	return time.Now()
 }
 
-// Start runs the escalation ticker.
+// Start runs the escalation ticker (15s; escalation times are minute-granular).
 func (rt *Runtime) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	rt.cancel = cancel
 	go func() {
-		ticker := time.NewTicker(time.Second)
+		ticker := time.NewTicker(15 * time.Second) // escalation granularity is minutes
 		defer ticker.Stop()
 		for {
 			select {
@@ -320,18 +322,18 @@ func configFromRequest(rec engine.Record) Config {
 	return cfg
 }
 
-func (rt *Runtime) resolveStepConfig(ctx context.Context, req workflow.TaskStepRequest) (Config, string, string, error) {
+func (rt *Runtime) resolveStepConfig(ctx context.Context, req workflow.TaskStepRequest) (Config, string, error) {
 	ref := strings.TrimSpace(req.Step.Task)
 	if ref == "" {
 		cfg := configFromStep(req.Step)
 		if cfg.Name == "" {
-			return Config{}, "", "", fmt.Errorf("task step %s: name is required", req.StepKey)
+			return Config{}, "", fmt.Errorf("task step %s: name is required", req.StepKey)
 		}
-		return cfg, "", "", nil
+		return cfg, "", nil
 	}
 	rows, err := rt.store.List(ctx, req.OrgID, "task")
 	if err != nil {
-		return Config{}, "", "", err
+		return Config{}, "", err
 	}
 	var found engine.Record
 	for _, row := range rows {
@@ -341,25 +343,25 @@ func (rt *Runtime) resolveStepConfig(ctx context.Context, req workflow.TaskStepR
 		}
 	}
 	if found == nil {
-		return Config{}, "", "", fmt.Errorf("task %q not found", ref)
+		return Config{}, "", fmt.Errorf("task %q not found", ref)
 	}
 	if !recBool(found, "active", true) {
-		return Config{}, "", "", fmt.Errorf("task %q is inactive", ref)
+		return Config{}, "", fmt.Errorf("task %q is inactive", ref)
 	}
 	triggerRows, err := rt.store.List(ctx, req.OrgID, "task_trigger")
 	if err != nil {
-		return Config{}, "", "", err
+		return Config{}, "", err
 	}
 	cfg := configFromTask(found, triggerRows)
 	if cfg.StatusField == "" {
 		cfg.StatusField = "status"
 	}
-	return cfg, recString(found, "id"), cfg.StatusField, nil
+	return cfg, recString(found, "id"), nil
 }
 
 // OpenTaskStep creates a pending task request and fires request triggers.
 func (rt *Runtime) OpenTaskStep(ctx context.Context, req workflow.TaskStepRequest) (map[string]any, error) {
-	cfg, taskID, defStatusField, err := rt.resolveStepConfig(ctx, req)
+	cfg, taskID, err := rt.resolveStepConfig(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -379,9 +381,6 @@ func (rt *Runtime) OpenTaskStep(ctx context.Context, req workflow.TaskStepReques
 	statusField := cfg.StatusField
 	if statusField == "" {
 		statusField = strings.TrimSpace(req.StatusField)
-	}
-	if statusField == "" {
-		statusField = defStatusField
 	}
 	if statusField == "" {
 		statusField = "status"
@@ -432,8 +431,8 @@ func (rt *Runtime) OpenTaskStep(ctx context.Context, req workflow.TaskStepReques
 	}, nil
 }
 
-// Decide updates one pending request directly and runs decision side effects.
-// The GraphQL decideTask patch command updates the row and hooks call AfterDecision.
+// Decide updates one pending request and runs decision side effects
+// synchronously. The decideTask command handler is the only caller path.
 func (rt *Runtime) Decide(ctx context.Context, orgID, userID, requestID, status, comment string) (engine.Record, error) {
 	rec, err := rt.store.Get(ctx, orgID, "task_request", requestID)
 	if err != nil {
@@ -669,12 +668,12 @@ func (rt *Runtime) Escalate(ctx context.Context, now time.Time) error {
 		if recString(rec, "status") != "pending" {
 			continue
 		}
-		cfg := configFromRequest(rec)
-		if cfg.Escalation.AfterMinutes <= 0 {
-			continue
-		}
 		due := parseTimeValue(rec["nextEscalationAt"])
 		if due.IsZero() || now.Before(due) {
+			continue
+		}
+		cfg := configFromRequest(rec)
+		if cfg.Escalation.AfterMinutes <= 0 {
 			continue
 		}
 		count := recInt(rec, "escalationCount")
@@ -715,6 +714,13 @@ func (rt *Runtime) Escalate(ctx context.Context, now time.Time) error {
 	return nil
 }
 
+// matchesTarget reports whether a task request points at the transition's record.
+func matchesTarget(rec engine.Record, ev engine.LifecycleTransition) bool {
+	return strings.EqualFold(recString(rec, "targetApp"), ev.App) &&
+		strings.EqualFold(recString(rec, "targetModel"), ev.Model) &&
+		recString(rec, "targetRecordId") == ev.RecordID
+}
+
 // CheckTransition blocks lifecycle transitions while a task is pending or a required task is not approved.
 func (rt *Runtime) CheckTransition(ctx context.Context, ev engine.LifecycleTransition) error {
 	if rt == nil || rt.store == nil {
@@ -730,12 +736,7 @@ func (rt *Runtime) CheckTransition(ctx context.Context, ev engine.LifecycleTrans
 		return err
 	}
 	for _, rec := range requests {
-		if recString(rec, "status") != "pending" {
-			continue
-		}
-		if !strings.EqualFold(recString(rec, "targetApp"), ev.App) ||
-			!strings.EqualFold(recString(rec, "targetModel"), ev.Model) ||
-			recString(rec, "targetRecordId") != ev.RecordID {
+		if recString(rec, "status") != "pending" || !matchesTarget(rec, ev) {
 			continue
 		}
 		name := recString(rec, "name")
@@ -764,12 +765,7 @@ func (rt *Runtime) CheckTransition(ctx context.Context, ev engine.LifecycleTrans
 		defID := recString(def, "id")
 		approved := false
 		for _, rec := range requests {
-			if recString(rec, "status") != "approved" {
-				continue
-			}
-			if !strings.EqualFold(recString(rec, "targetApp"), ev.App) ||
-				!strings.EqualFold(recString(rec, "targetModel"), ev.Model) ||
-				recString(rec, "targetRecordId") != ev.RecordID {
+			if recString(rec, "status") != "approved" || !matchesTarget(rec, ev) {
 				continue
 			}
 			key := recString(rec, "taskKey")

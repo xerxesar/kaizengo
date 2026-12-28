@@ -325,7 +325,31 @@ msgid "identity.users.suspended_hint"
 msgstr "Suspended accounts cannot sign in. Their access roles stay until you remove them."
 
 msgid "identity.users.password_hint"
-msgstr "Creating a user record does not set a sign-in password. Passwords are issued when an account is seeded."
+msgstr "Creating a user record does not set a sign-in password. Set one from the user details panel after creating the account."
+
+msgid "identity.users.password_title"
+msgstr "Password"
+
+msgid "identity.users.password_desc"
+msgstr "Set a new sign-in password for this user. Their other active sessions will be signed out."
+
+msgid "identity.users.new_password"
+msgstr "New password"
+
+msgid "identity.users.confirm_password"
+msgstr "Confirm new password"
+
+msgid "identity.users.set_password"
+msgstr "Set password"
+
+msgid "identity.users.password_too_short"
+msgstr "New password must be at least %d characters."
+
+msgid "identity.users.password_mismatch"
+msgstr "New passwords do not match."
+
+msgid "identity.users.password_set"
+msgstr "Password updated."
 
 msgid "identity.users.create_title"
 msgstr "Create user"

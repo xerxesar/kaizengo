@@ -15,6 +15,7 @@ const (
 	TypeDate      = "date"
 	TypeDatetime  = "datetime"
 	TypeJSON      = "json"
+	TypeJSONB     = "jsonb"
 	TypeMany2One  = "many2one"
 	TypeOne2Many  = "one2many"
 	TypeMany2Many = "many2many"
@@ -41,7 +42,7 @@ var fieldTypeAliases = map[string]string{
 	"datetime":  TypeDatetime,
 	"timestamp": TypeDatetime,
 	"json":      TypeJSON,
-	"jsonb":     TypeJSON,
+	"jsonb":     TypeJSONB,
 	"many2one":  TypeMany2One,
 	"fk":        TypeMany2One,
 	"relation":  TypeMany2One,

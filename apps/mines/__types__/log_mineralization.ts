@@ -15,7 +15,7 @@ export type LogMineralization = {
   mineralId: string // required
   mineralCode: string | null // computed
   observationLevel: LogMineralizationObservationLevel | null // default=v
+  companyId: string | null
   projectId: string | null
   siteId: string | null
-  companyId: string | null
 }

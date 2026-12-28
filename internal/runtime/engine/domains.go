@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"sort"
@@ -645,8 +646,67 @@ func mustMarshal(spec appspec.AppSpec) string {
 	return string(b)
 }
 
+// mountStoredTip reports whether a stored tip should be mounted by LoadAll:
+// dynamic apps (created or customized at runtime) mount; compiled and
+// pure-code tips mount only through their compiled module. A pure compiled
+// tip whose module was removed/renamed (e.g. approval -> task) must not
+// resurrect the app as a dynamic duplicate.
+func mountStoredTip(tip app.DomainRevision, compiled bool) bool {
+	if compiled || strings.TrimSpace(tip.Spec) == "" {
+		return false
+	}
+	return !isPureCodeTip(&tip)
+}
+
+// compiledOrigin reports whether any stored revision proves the app was
+// once compiled-in (seeded from code, rebased onto code, or a legacy base
+// layer). Genuine dynamic apps only ever carry graphql/restore/plugin
+// revisions, so this distinguishes a removed/renamed compiled app from a
+// database-owned dynamic app of the same name.
+func compiledOrigin(revs []app.DomainRevision) bool {
+	for _, r := range revs {
+		if r.Source == SourceCompiled || r.Source == SourceBaseline || r.Layer == app.LayerBase {
+			return true
+		}
+	}
+	return false
+}
+
+// disableOrphanSecurity best-effort disables ACL entries seeded by a removed
+// compiled app's tip, so its grants cannot silently reactivate if a dynamic
+// app later reuses the name/resources. Re-adding the compiled module
+// re-enables them via its normal security seed. Failures are logged only:
+// boot must not fail because cleanup could not run (e.g. permissions loaded
+// in a subset boot without identity).
+func (d *Domains) disableOrphanSecurity(tip app.DomainRevision) {
+	spec, err := appspec.DecodeDocument([]byte(tip.Spec))
+	if err != nil || len(spec.Security.Entries) == 0 {
+		return
+	}
+	names := make([]string, 0, len(spec.Security.Entries))
+	for _, e := range spec.Security.Entries {
+		if strings.TrimSpace(e.Name) != "" {
+			names = append(names, e.Name)
+		}
+	}
+	if len(names) == 0 {
+		return
+	}
+	if err := ApplySecurity(d.host, appspec.SecuritySpec{Disable: names}); err != nil && d.host.Log != nil {
+		d.host.Log.Warn("domain orphan policies not disabled", "app", tip.App, "err", err)
+	}
+}
+
 // LoadAll mounts every stored app that has no compiled module. A broken
 // definition is recorded (visible in platformDomains) and does not fail boot.
+//
+// Uninstall rule: a stored tip whose history shows compiled origin (seeded
+// or rebased from code) but whose module is no longer in the registry is an
+// orphan of a removed/renamed compiled app. It is skipped (never mounted as
+// a dynamic duplicate), its seeded ACL entries are disabled, and the tip is
+// left in history for inspection or `domain delete`. This applies uniformly
+// to platform, sample, and product apps; genuine dynamic apps have no
+// compiled-origin revision and still mount.
 func (d *Domains) LoadAll(ctx context.Context) error {
 	tips, err := d.store.Tips(ctx)
 	if err != nil {
@@ -657,7 +717,25 @@ func (d *Domains) LoadAll(ctx context.Context) error {
 	names := sortedKeys(tips)
 	for _, name := range names {
 		tip := tips[name]
-		if _, compiled := d.reg.Get(name); compiled || strings.TrimSpace(tip.Spec) == "" {
+		_, compiled := d.reg.Get(name)
+		if compiled || strings.TrimSpace(tip.Spec) == "" {
+			continue
+		}
+		orphan := !mountStoredTip(tip, false)
+		if !orphan {
+			hist, herr := d.store.History(ctx, name)
+			if herr != nil {
+				d.setError(name, herr.Error())
+				d.host.Log.Warn("domain history not read", "app", name, "err", herr)
+				continue
+			}
+			orphan = compiledOrigin(hist)
+		}
+		if orphan {
+			d.disableOrphanSecurity(tip)
+			if d.host.Log != nil {
+				d.host.Log.Info("skipping stored tip for removed compiled app", "app", name, "revision", tip.Revision, "source", tip.Source)
+			}
 			continue
 		}
 		spec, err := d.specFromTip(nil, &tip)
@@ -875,6 +953,7 @@ func mergeWorkflowsDocument(doc, workflowsYAML string, codeBase *appspec.AppSpec
 	if err != nil {
 		return "", err
 	}
+	tipWorkflows := append([]appspec.WorkflowSpec(nil), spec.Workflows...)
 	spec.Workflows = flows
 	if err := spec.Validate(); err == nil {
 		out, err := appspec.MarshalDomain(spec)
@@ -886,7 +965,7 @@ func mergeWorkflowsDocument(doc, workflowsYAML string, codeBase *appspec.AppSpec
 		return "", err
 	}
 	merged := *codeBase
-	merged.Workflows = reconcileWorkflowsWithCode(flows, *codeBase)
+	merged.Workflows = reconcileWorkflowsWithCode(flows, *codeBase, tipWorkflowsByName(tipWorkflows))
 	if err := merged.Validate(); err != nil {
 		return "", err
 	}
@@ -905,7 +984,14 @@ func validateWorkflowSpec(w appspec.WorkflowSpec) error {
 	return stub.Validate()
 }
 
-func reconcileWorkflowsWithCode(flows []appspec.WorkflowSpec, code appspec.AppSpec) []appspec.WorkflowSpec {
+// reconcileWorkflowsWithCode substitutes the code version only for invalid
+// flows the editor left unchanged from the tip (stale snapshots written
+// under older step types). A flow the user actually changed must surface
+// its validation error instead of being silently replaced by code — that
+// masking made e.g. a named task reference with leftover inline escalation
+// appear to save while never applying. Changed invalid flows are kept, so
+// the merged Validate below returns the real error.
+func reconcileWorkflowsWithCode(flows []appspec.WorkflowSpec, code appspec.AppSpec, tipByName map[string]appspec.WorkflowSpec) []appspec.WorkflowSpec {
 	byName := map[string]appspec.WorkflowSpec{}
 	for _, w := range code.Workflows {
 		byName[w.Name] = w
@@ -916,13 +1002,30 @@ func reconcileWorkflowsWithCode(flows []appspec.WorkflowSpec, code appspec.AppSp
 			out[i] = w
 			continue
 		}
-		if bw, ok := byName[w.Name]; ok && validateWorkflowSpec(bw) == nil {
+		if bw, ok := byName[w.Name]; ok && validateWorkflowSpec(bw) == nil && sameWorkflow(w, tipByName[w.Name]) {
 			out[i] = bw
 			continue
 		}
 		out[i] = w
 	}
 	return out
+}
+
+func tipWorkflowsByName(flows []appspec.WorkflowSpec) map[string]appspec.WorkflowSpec {
+	out := make(map[string]appspec.WorkflowSpec, len(flows))
+	for _, w := range flows {
+		out[w.Name] = w
+	}
+	return out
+}
+
+func sameWorkflow(a, b appspec.WorkflowSpec) bool {
+	if a.Name == "" || b.Name == "" {
+		return false
+	}
+	aj, err1 := json.Marshal(a)
+	bj, err2 := json.Marshal(b)
+	return err1 == nil && err2 == nil && string(aj) == string(bj)
 }
 
 func parseWorkflowsYAML(raw string) ([]appspec.WorkflowSpec, error) {

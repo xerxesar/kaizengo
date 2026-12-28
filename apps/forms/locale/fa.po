@@ -1,0 +1,583 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "nav.forms"
+msgstr "فرم‌ها"
+
+msgid "forms.menu.questions"
+msgstr "سؤال‌ها"
+
+msgid "forms.menu.question_forms"
+msgstr "فرم‌های سؤال"
+
+msgid "forms.menu.responses"
+msgstr "پاسخ‌ها"
+
+msgid "forms.menu.response_list"
+msgstr "پاسخ‌ها"
+
+msgid "forms.collection.recent"
+msgstr "پاسخ‌های اخیر"
+
+msgid "forms.form.response"
+msgstr "پاسخ"
+
+msgid "forms.form.link"
+msgstr "لینک پاسخ‌دهی"
+
+msgid "forms.form.summary"
+msgstr "خلاصه"
+
+msgid "forms.form.question_form"
+msgstr "فرم سؤال"
+
+msgid "forms.form.section"
+msgstr "بخش (مرحله)"
+
+msgid "forms.form.question"
+msgstr "سؤال"
+
+msgid "forms.form.option"
+msgstr "گزینه"
+
+msgid "forms.filter.sent"
+msgstr "ارسال‌شده"
+
+msgid "forms.filter.answered"
+msgstr "پاسخ داده شده"
+
+msgid "forms.filter.approved"
+msgstr "تأییدشده"
+
+msgid "forms.action.share"
+msgstr "تولید / تمدید لینک مشتری"
+
+msgid "forms.field.name"
+msgstr "نام"
+
+msgid "forms.field.title"
+msgstr "عنوان"
+
+msgid "forms.field.kind"
+msgstr "نوع"
+
+msgid "forms.field.description"
+msgstr "توضیحات"
+
+msgid "forms.field.currency"
+msgstr "واحد پول"
+
+msgid "forms.field.active"
+msgstr "فعال"
+
+msgid "forms.field.sections"
+msgstr "بخش‌ها"
+
+msgid "forms.field.responses"
+msgstr "پاسخ‌ها"
+
+msgid "forms.field.formId"
+msgstr "فرم سؤال"
+
+msgid "forms.field.order"
+msgstr "ترتیب"
+
+msgid "forms.field.questions"
+msgstr "سؤال‌ها"
+
+msgid "forms.field.sectionId"
+msgstr "بخش"
+
+msgid "forms.field.key"
+msgstr "کلید"
+
+msgid "forms.field.label"
+msgstr "برچسب"
+
+msgid "forms.field.helpText"
+msgstr "متن راهنما"
+
+msgid "forms.field.fieldType"
+msgstr "نوع سؤال"
+
+msgid "forms.field.required"
+msgstr "الزامی"
+
+msgid "forms.field.options"
+msgstr "گزینه‌ها"
+
+msgid "forms.field.questionId"
+msgstr "سؤال"
+
+msgid "forms.field.value"
+msgstr "مقدار"
+
+msgid "forms.field.customerCompany"
+msgstr "شرکت مشتری"
+
+msgid "forms.field.customerName"
+msgstr "نام مشتری"
+
+msgid "forms.field.customerPhone"
+msgstr "تلفن مشتری"
+
+msgid "forms.field.customerEmail"
+msgstr "ایمیل مشتری"
+
+msgid "forms.field.customerNote"
+msgstr "یادداشت مشتری"
+
+msgid "forms.field.status"
+msgstr "وضعیت"
+
+msgid "forms.field.total"
+msgstr "مبلغ کل"
+
+msgid "forms.field.answers"
+msgstr "پاسخ‌ها"
+
+msgid "forms.field.shareToken"
+msgstr "توکن لینک"
+
+msgid "forms.field.shareExpiresAt"
+msgstr "انقضای لینک"
+
+msgid "forms.field.approvedAt"
+msgstr "زمان تأیید"
+
+msgid "forms.field.answersSummary"
+msgstr "خلاصه پاسخ‌ها"
+
+msgid "forms.field.shareLink"
+msgstr "لینک مشتری"
+
+msgid "forms.status.draft"
+msgstr "پیش‌نویس"
+
+msgid "forms.status.sent"
+msgstr "ارسال‌شده"
+
+msgid "forms.status.answered"
+msgstr "در حال تکمیل"
+
+msgid "forms.status.approved"
+msgstr "تأییدشده"
+
+msgid "forms.status.rejected"
+msgstr "ردشده"
+
+msgid "forms.field.status.draft"
+msgstr "پیش‌نویس"
+
+msgid "forms.field.status.sent"
+msgstr "ارسال‌شده"
+
+msgid "forms.field.status.answered"
+msgstr "در حال تکمیل"
+
+msgid "forms.field.status.approved"
+msgstr "تأییدشده"
+
+msgid "forms.field.status.rejected"
+msgstr "ردشده"
+
+msgid "forms.kind.website"
+msgstr "وب‌سایت"
+
+msgid "forms.kind.service"
+msgstr "خدمات"
+
+msgid "forms.kind.custom"
+msgstr "سفارشی"
+
+msgid "forms.wizard.step_of"
+msgstr "گام %d از %d"
+
+msgid "forms.wizard.next"
+msgstr "ادامه"
+
+msgid "forms.wizard.back"
+msgstr "بازگشت"
+
+msgid "forms.wizard.approve"
+msgstr "تأیید و ارسال پاسخ"
+
+msgid "forms.wizard.saving"
+msgstr "در حال ذخیره پیش‌نویس…"
+
+msgid "forms.wizard.draft_saved"
+msgstr "پیش‌نویس ذخیره شد"
+
+msgid "forms.wizard.required_hint"
+msgstr "این سؤال الزامی است"
+
+msgid "forms.public.load_error_title"
+msgstr "بارگذاری فرم ممکن نشد"
+
+msgid "forms.public.load_error_desc"
+msgstr "اتصال خود را بررسی کنید و دوباره تلاش کنید."
+
+msgid "forms.public.loading"
+msgstr "در حال بارگذاری فرم…"
+
+msgid "forms.public.retry"
+msgstr "تلاش دوباره"
+
+msgid "forms.public.not_found"
+msgstr "این لینک فرم نامعتبر است یا باطل شده است."
+
+msgid "forms.public.breakdown"
+msgstr "جزئیات محاسبه"
+
+msgid "forms.public.summary_title"
+msgstr "خلاصه انتخاب‌ها"
+
+msgid "forms.public.expired_title"
+msgstr "مهلت این لینک تمام شده است"
+
+msgid "forms.public.expired_desc"
+msgstr "برای دریافت لینک جدید فرم لطفاً با ما در تماس باشید."
+
+msgid "forms.public.approved_title"
+msgstr "پاسخ تأیید شد"
+
+msgid "forms.public.approved_desc"
+msgstr "از تأیید شما سپاسگزاریم. انتخاب‌های شما ثبت شد و به‌زودی برای مراحل بعدی با شما تماس می‌گیریم."
+
+msgid "forms.public.readonly_note"
+msgstr "این پاسخ نهایی شده و قابل تغییر نیست."
+
+msgid "forms.currency.IRR"
+msgstr "تومان"
+
+msgid "forms.designer.save"
+msgstr "ذخیره"
+
+msgid "forms.designer.saving"
+msgstr "در حال ذخیره…"
+
+msgid "forms.designer.saved"
+msgstr "ذخیره شد"
+
+msgid "forms.designer.share"
+msgstr "اشتراک‌گذاری"
+
+msgid "forms.designer.share_title"
+msgstr "لینک پاسخ‌دهی فرم"
+
+msgid "forms.designer.share_hint"
+msgstr "هرکسی این لینک را داشته باشد می‌تواند فرم را تکمیل و پاسخ ثبت کند. تولید لینک جدید، لینک قبلی را باطل می‌کند."
+
+msgid "forms.designer.copy_link"
+msgstr "کپی لینک"
+
+msgid "forms.designer.copied"
+msgstr "کپی شد!"
+
+msgid "forms.designer.regenerate"
+msgstr "تولید لینک جدید"
+
+msgid "forms.designer.close"
+msgstr "بستن"
+
+msgid "forms.designer.delete"
+msgstr "حذف فرم"
+
+msgid "forms.designer.delete_confirm"
+msgstr "این فرم حذف شود؟ این کار قابل بازگشت نیست."
+
+msgid "forms.designer.design"
+msgstr "طراحی"
+
+msgid "forms.designer.preview"
+msgstr "پیش‌نمایش"
+
+msgid "forms.designer.add_page"
+msgstr "افزودن صفحه"
+
+msgid "forms.designer.add_question"
+msgstr "افزودن سؤال"
+
+msgid "forms.designer.add_option"
+msgstr "افزودن گزینه"
+
+msgid "forms.designer.page_title"
+msgstr "عنوان صفحه"
+
+msgid "forms.designer.question_title"
+msgstr "سؤال"
+
+msgid "forms.designer.required"
+msgstr "الزامی"
+
+msgid "forms.designer.option_text"
+msgstr "متن گزینه"
+
+msgid "forms.designer.option_value"
+msgstr "مقدار"
+
+msgid "forms.designer.type_single"
+msgstr "تک‌انتخابی"
+
+msgid "forms.designer.type_multi"
+msgstr "چندانتخابی"
+
+msgid "forms.designer.type_text"
+msgstr "متن کوتاه"
+
+msgid "forms.designer.type_long"
+msgstr "متن بلند"
+
+msgid "forms.designer.type_email"
+msgstr "ایمیل"
+
+msgid "forms.designer.type_phone"
+msgstr "تلفن"
+
+msgid "forms.designer.type_number"
+msgstr "عدد"
+
+msgid "forms.designer.type_image_single"
+msgstr "گزینه‌های تصویری (تک‌انتخابی)"
+
+msgid "forms.designer.type_image_multi"
+msgstr "گزینه‌های تصویری (چندانتخابی)"
+
+msgid "forms.designer.type_file_single"
+msgstr "بارگذاری تصویر"
+
+msgid "forms.designer.type_file_multi"
+msgstr "بارگذاری چند تصویر"
+
+msgid "forms.designer.option_image"
+msgstr "نشانی تصویر"
+
+msgid "forms.designer.question_image"
+msgstr "تصویر سؤال"
+
+msgid "forms.designer.image_url"
+msgstr "نشانی تصویر"
+
+msgid "forms.designer.upload_image"
+msgstr "بارگذاری تصویر"
+
+msgid "forms.designer.remove_image"
+msgstr "حذف تصویر"
+
+msgid "forms.designer.upload_failed"
+msgstr "بارگذاری ناموفق بود"
+
+msgid "forms.designer.answer_upload_single"
+msgstr "مشتری یک تصویر بارگذاری می‌کند"
+
+msgid "forms.designer.answer_upload_multi"
+msgstr "مشتری چند تصویر بارگذاری می‌کند"
+
+msgid "forms.designer.unsaved"
+msgstr "برای اشتراک لینک ابتدا فرم را ذخیره کنید."
+
+msgid "forms.designer.load_failed"
+msgstr "خطا در بارگذاری فرم."
+
+msgid "forms.designer.pages"
+msgstr "صفحه‌ها"
+
+msgid "forms.designer.palette"
+msgstr "افزودن سؤال"
+
+msgid "forms.designer.page_fallback"
+msgstr "صفحه %d"
+
+msgid "forms.designer.help_placeholder"
+msgstr "متن راهنما (اختیاری)"
+
+msgid "forms.designer.answer_placeholder"
+msgstr "پاسخ مشتری"
+
+msgid "forms.designer.remove_option"
+msgstr "حذف گزینه"
+
+msgid "forms.designer.duplicate"
+msgstr "کپی"
+
+msgid "forms.designer.move_up"
+msgstr "انتقال به بالا"
+
+msgid "forms.designer.move_down"
+msgstr "انتقال به پایین"
+
+msgid "forms.designer.delete_question"
+msgstr "حذف سؤال"
+
+msgid "forms.designer.delete_page"
+msgstr "حذف صفحه"
+
+msgid "forms.designer.drag_hint"
+msgstr "برای جابه‌جایی بکشید"
+
+msgid "forms.designer.empty_page"
+msgstr "هنوز سؤالی نیست. از پالت سؤال‌ها یک مورد اضافه کنید."
+
+msgid "forms.designer.question_settings"
+msgstr "سؤال"
+
+msgid "forms.designer.back_to_page"
+msgstr "تنظیمات صفحه"
+
+msgid "forms.designer.type"
+msgstr "نوع"
+
+msgid "forms.designer.key"
+msgstr "کلید"
+
+msgid "forms.designer.key_hint"
+msgstr "کلید فیلد که در پاسخ‌ها ذخیره می‌شود"
+
+msgid "forms.designer.select_hint"
+msgstr "برای ویرایش نوع، کلید و الزامی‌بودن، یک سؤال را روی بوم انتخاب کنید."
+
+msgid "forms.designer.form_settings"
+msgstr "تنظیمات فرم"
+
+msgid "forms.designer.unsaved_changes"
+msgstr "تغییرات ذخیره‌نشده"
+
+msgid "forms.designer.calculations"
+msgstr "محاسبات"
+
+msgid "forms.calc.help"
+msgstr "محاسبه‌های مقداری از مقدار پایه شروع می‌شوند و با اثرهای گزینه‌ها (افزودن، کاهش، صفر کردن) که روی گزینه‌های سؤال تعریف می‌شوند تغییر می‌کنند. فرمول اختیاری می‌تواند یک محاسبه را از کلید سؤال‌ها، کلید محاسبات و توابع has('سؤال', 'مقدار')، count('سؤال')، iif(شرط, a, b)، sum()، max()، min()، round(x, ارقام)، floor()، ceil()، abs() بسازد."
+
+msgid "forms.calc.questions"
+msgstr "کلید سؤال‌ها"
+
+msgid "forms.calc.empty"
+msgstr "هنوز محاسبه‌ای نیست. برای محاسبه مبلغ کل یا مقادیر مشتق از پاسخ‌ها یک محاسبه اضافه کنید."
+
+msgid "forms.calc.add"
+msgstr "افزودن محاسبه"
+
+msgid "forms.calc.label"
+msgstr "برچسب"
+
+msgid "forms.calc.key"
+msgstr "کلید"
+
+msgid "forms.calc.expression"
+msgstr "فرمول"
+
+msgid "forms.calc.expression_placeholder"
+msgstr "فرمول (اختیاری)، مثلاً round(PRICE_EST / 12)"
+
+msgid "forms.calc.format"
+msgstr "قالب"
+
+msgid "forms.calc.format_currency"
+msgstr "مبلغ"
+
+msgid "forms.calc.format_number"
+msgstr "عدد"
+
+msgid "forms.calc.primary"
+msgstr "مبلغ اصلی"
+
+msgid "forms.calc.delete"
+msgstr "حذف محاسبه"
+
+msgid "forms.calc.syntax_error"
+msgstr "فرمول نامعتبر"
+
+msgid "forms.calc.base_value"
+msgstr "مقدار پایه"
+
+msgid "forms.calc.formula"
+msgstr "فرمول (اختیاری)"
+
+msgid "forms.effects.summary"
+msgstr "اثرها (%d)"
+
+msgid "forms.effects.add"
+msgstr "افزودن اثر"
+
+msgid "forms.effects.calculation"
+msgstr "محاسبه"
+
+msgid "forms.effects.operation"
+msgstr "عملیات"
+
+msgid "forms.effects.add_op"
+msgstr "افزودن (+)"
+
+msgid "forms.effects.subtract_op"
+msgstr "کاهش (−)"
+
+msgid "forms.effects.reset_op"
+msgstr "صفر کردن"
+
+msgid "forms.effects.value"
+msgstr "مقدار"
+
+msgid "forms.effects.remove"
+msgstr "حذف اثر"
+
+msgid "forms.effects.none"
+msgstr "هنوز محاسبه مقداری تعریف نشده. ابتدا در تب محاسبات یک محاسبه بسازید."
+
+msgid "forms.json.import"
+msgstr "ورود JSON"
+
+msgid "forms.json.export"
+msgstr "خروجی JSON"
+
+msgid "forms.json.import_title"
+msgstr "ورود JSON فرم"
+
+msgid "forms.json.import_hint"
+msgstr "JSON فرم SurveyJS یا خروجی فرم‌های KaizenGo ({ meta, definition }) را بچسبانید. محتوای واردشده جایگزین وضعیت طراح می‌شود؛ برای ذخیره، دکمه ذخیره را بزنید."
+
+msgid "forms.json.choose_file"
+msgstr "انتخاب فایل JSON"
+
+msgid "forms.json.import_action"
+msgstr "ورود"
+
+msgid "forms.json.cancel"
+msgstr "انصراف"
+
+msgid "forms.json.import_failed"
+msgstr "ورود ناموفق بود"
+
+msgid "forms.json.import_warnings"
+msgstr "ورود با هشدار انجام شد"
+
+msgid "forms.responses.refresh"
+msgstr "به‌روزرسانی پاسخ‌ها"
+
+msgid "forms.responses.open_all"
+msgstr "مشاهده همه پاسخ‌ها"
+
+msgid "forms.responses.empty"
+msgstr "هنوز پاسخی برای این فرم ثبت نشده است."
+
+msgid "forms.responses.save_first"
+msgstr "برای مشاهده پاسخ‌ها ابتدا فرم را ذخیره کنید."
+
+msgid "forms.responses.error"
+msgstr "خطا در بارگذاری پاسخ‌ها"
+
+msgid "forms.responses.retry"
+msgstr "تلاش دوباره"
+
+msgid "forms.responses.loading"
+msgstr "در حال بارگذاری پاسخ‌ها…"
+
+msgid "forms.response.loading"
+msgstr "در حال بارگذاری پاسخ…"
+
+msgid "forms.response.not_found"
+msgstr "پاسخ یافت نشد"
+
+msgid "forms.response.details"
+msgstr "جزئیات پاسخ"

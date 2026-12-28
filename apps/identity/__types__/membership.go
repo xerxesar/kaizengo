@@ -17,7 +17,7 @@ type Membership struct {
 	Role          string    `json:"role"`
 	EffectiveFrom time.Time `json:"effectiveFrom"`
 	EffectiveTo   time.Time `json:"effectiveTo"`
+	SiteId        string    `json:"siteId"`
 	CompanyId     string    `json:"companyId"`
 	ProjectId     string    `json:"projectId"`
-	SiteId        string    `json:"siteId"`
 }

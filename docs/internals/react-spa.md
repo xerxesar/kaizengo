@@ -369,6 +369,7 @@ Cross-app pages and shell widgets can be registered explicitly in that file when
 - Go owns sessions (`/auth/*`, GraphQL `RequireAuth`).
 - The SPA checks `/auth/me` client-side and mounts Login vs shell.
 - `react-router` basename `/app`; menu-driven views go through **ViewHost** + the registry above (not one file route per menu leaf).
+- Capability pages opt in via `/app/pub/<app>/<View>/*` (**PublicViewHost**, no shell/Login); the page must authenticate with its own token, never a session. Used by the `apps/forms` customer wizard.
 
 ## Dependencies
 

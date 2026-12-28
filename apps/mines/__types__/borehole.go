@@ -141,6 +141,6 @@ type Borehole struct {
 	ProgressIds         []string             `json:"progressIds"`
 	LogIds              []string             `json:"logIds"`
 	SampleIds           []string             `json:"sampleIds"`
-	SiteId              string               `json:"siteId"`
 	CompanyId           string               `json:"companyId"`
+	SiteId              string               `json:"siteId"`
 }

@@ -40,7 +40,7 @@ type PurchaseRequest struct {
 	Status        PurchaseRequestStatus `json:"status"`        // readonly, default=draft, required
 	WorkflowRunId string                `json:"workflowRunId"` // readonly
 	Lines         []string              `json:"lines"`
-	CompanyId     string                `json:"companyId"`
 	ProjectId     string                `json:"projectId"`
 	SiteId        string                `json:"siteId"`
+	CompanyId     string                `json:"companyId"`
 }

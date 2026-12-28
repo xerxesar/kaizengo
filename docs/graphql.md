@@ -85,6 +85,8 @@ Every model create/update/delete appends an entry (actor, timestamp, changed fie
 
 ```graphql
 query { me { id email name roles orgId } }
+mutation { changePassword(currentPassword: "old", newPassword: "new-secret") }
+mutation { setUserPassword(userId: "…", newPassword: "new-secret") }
 ```
 
 **Identity** (`apps/identity` — CQRS public API)

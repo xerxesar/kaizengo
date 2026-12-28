@@ -174,3 +174,106 @@ func TestProcureWorkflowParses(t *testing.T) {
 		t.Fatalf("workflow %+v", spec.Workflows)
 	}
 }
+
+func TestMergeWorkflowsChangedInvalidTaskRefSurfacesError(t *testing.T) {
+	doc := `
+name: procure
+title: Purchasing
+summary: Purchase requests
+models:
+  - name: purchase_request
+    fields:
+      - { name: title, type: string, required: true }
+workflows:
+  - name: purchaseApproval
+    trigger: { command: submitRequest }
+    steps:
+      - { id: qc, type: task, name: Purchase Approval }
+`
+	codeDoc := `
+name: procure
+title: Purchasing
+summary: Purchase requests
+models:
+  - name: purchase_request
+    fields:
+      - { name: title, type: string, required: true }
+workflows:
+  - name: purchaseApproval
+    trigger: { command: submitRequest }
+    steps:
+      - { id: qc, type: task, name: Purchase Approval }
+`
+	codeSpec, err := appspec.Parse([]byte(codeDoc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// User switched the step to a named task reference but left inline
+	// escalation in place: invalid, and changed vs tip, so it must error
+	// instead of silently keeping the code workflow.
+	next := `
+- name: purchaseApproval
+  trigger: { command: submitRequest }
+  steps:
+    - id: qc
+      type: task
+      task: Inventory QC
+      escalation: { afterMinutes: 30 }
+`
+	_, err = mergeWorkflowsDocument(doc, next, &codeSpec)
+	if err == nil {
+		t.Fatal("expected validation error for changed invalid workflow")
+	}
+	if !strings.Contains(err.Error(), "referenced task") {
+		t.Fatalf("error should name the task rule, got: %v", err)
+	}
+}
+
+func TestMergeWorkflowsStaleUnchangedInvalidFlowSubstituted(t *testing.T) {
+	doc := `
+name: procure
+title: Purchasing
+summary: Purchase requests
+models:
+  - name: purchase_request
+    fields:
+      - { name: title, type: string, required: true }
+workflows:
+  - name: purchaseApproval
+    trigger: { command: submitRequest }
+    steps:
+      - { id: notifyHigh, type: hold, signal: approval }
+`
+	codeDoc := `
+name: procure
+title: Purchasing
+summary: Purchase requests
+models:
+  - name: purchase_request
+    fields:
+      - { name: title, type: string, required: true }
+workflows:
+  - name: purchaseApproval
+    trigger: { command: submitRequest }
+    steps:
+      - { id: notifyHigh, type: notify, to: role:admin, message: from code }
+`
+	codeSpec, err := appspec.Parse([]byte(codeDoc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Editor snapshot left the stale invalid flow unchanged: substitute code.
+	next := `
+- name: purchaseApproval
+  trigger: { command: submitRequest }
+  steps:
+    - { id: notifyHigh, type: hold, signal: approval }
+`
+	out, err := mergeWorkflowsDocument(doc, next, &codeSpec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "from code") || strings.Contains(out, "signal: approval") {
+		t.Fatalf("expected code substitution, got:\n%s", out)
+	}
+}

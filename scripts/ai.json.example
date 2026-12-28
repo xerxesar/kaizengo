@@ -1,0 +1,7 @@
+{
+  "_comment": "KaizenGo AI settings. Values here override KaizenGo_AI_* in .env; leave empty to use .env. apiKey is omitted on purpose so KaizenGo_AI_API_KEY in .env works; set it in Settings → AI assistant or add \"apiKey\" here.",
+  "provider": "",
+  "baseUrl": "",
+  "model": "",
+  "maxSteps": 0
+}

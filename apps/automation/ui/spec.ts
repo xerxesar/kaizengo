@@ -389,14 +389,19 @@ function compact(w: Wf): Wf {
       if (s.as?.trim()) step.as = s.as.trim()
       if (s.persist) step.persist = true
       if (s.sendMail) step.sendMail = true
-      if (s.task?.trim()) step.task = s.task.trim()
-      if (s.name?.trim()) step.name = s.name.trim()
-      if (s.taskKind?.trim()) step.taskKind = s.taskKind.trim()
-      if (s.escalation && Object.keys(s.escalation).length) step.escalation = s.escalation
-      if (s.onRequest?.length) step.onRequest = s.onRequest
-      if (s.onEscalate?.length) step.onEscalate = s.onEscalate
-      if (s.onApprove?.length) step.onApprove = s.onApprove
-      if (s.onReject?.length) step.onReject = s.onReject
+      if (s.task?.trim()) {
+        // Named task definition carries kind/escalation/triggers; inline
+        // config alongside a reference fails server validation.
+        step.task = s.task.trim()
+      } else {
+        if (s.name?.trim()) step.name = s.name.trim()
+        if (s.taskKind?.trim()) step.taskKind = s.taskKind.trim()
+        if (s.escalation && Object.keys(s.escalation).length) step.escalation = s.escalation
+        if (s.onRequest?.length) step.onRequest = s.onRequest
+        if (s.onEscalate?.length) step.onEscalate = s.onEscalate
+        if (s.onApprove?.length) step.onApprove = s.onApprove
+        if (s.onReject?.length) step.onReject = s.onReject
+      }
       return step
     }),
   }

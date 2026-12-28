@@ -1,0 +1,16 @@
+# Runs the self-contained Option 1 release staged by `make release`
+# (bin/release/current: server + SPA dist + static + app specs/locales/migrations).
+FROM debian:bookworm-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY bin/release/current/ ./
+
+ENV ADDR=:8080
+EXPOSE 8080
+
+ENTRYPOINT ["./server"]

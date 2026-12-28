@@ -3,7 +3,10 @@ package auth
 import (
 	"fmt"
 
+	"kaizengo/internal/domain/acl"
+	iauth "kaizengo/internal/host/auth"
 	"kaizengo/internal/host/module"
+	sdkgql "kaizengo/internal/runtime/gql"
 
 	"github.com/graphql-go/graphql"
 )
@@ -13,6 +16,50 @@ func registerGQL(host *module.Host, svc *Service) {
 		Type: graphql.NewNonNull(newAuthUserType()),
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			return svc.Me(p.Context)
+		},
+	})
+
+	host.GQL.RegisterMutation("changePassword", &graphql.Field{
+		Type: graphql.NewNonNull(graphql.Boolean),
+		Args: graphql.FieldConfigArgument{
+			"currentPassword": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+			"newPassword":     &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+		},
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			principal, err := iauth.MustPrincipal(p.Context)
+			if err != nil {
+				return nil, err
+			}
+			currentPassword, _ := p.Args["currentPassword"].(string)
+			newPassword, _ := p.Args["newPassword"].(string)
+			if err := svc.ChangePassword(p.Context, principal.UserID, currentPassword, newPassword, principal.SessionID); err != nil {
+				return nil, err
+			}
+			return true, nil
+		},
+	})
+
+	host.GQL.RegisterMutation("setUserPassword", &graphql.Field{
+		Type: graphql.NewNonNull(graphql.Boolean),
+		Args: graphql.FieldConfigArgument{
+			"userId":      &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.ID)},
+			"newPassword": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+		},
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			principal, err := sdkgql.RequireAction(host, acl.ServiceName, p, "identity.user", acl.ActUpdate)
+			if err != nil {
+				return nil, err
+			}
+			userID, _ := p.Args["userId"].(string)
+			newPassword, _ := p.Args["newPassword"].(string)
+			keepSessionID := ""
+			if userID == principal.UserID {
+				keepSessionID = principal.SessionID
+			}
+			if err := svc.ResetPassword(p.Context, userID, principal.OrgID, newPassword, keepSessionID); err != nil {
+				return nil, err
+			}
+			return true, nil
 		},
 	})
 }

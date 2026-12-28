@@ -72,6 +72,41 @@ curl -b cookies.txt -s http://localhost:8080/api/apps
 
 `/api/apps` and `/graphql` require a session. See [auth.md](auth.md).
 
+## Standalone deploy bundle
+
+`make release` builds the server and SPA, then stages a relocatable directory and tarball under `bin/release/`:
+
+```text
+bin/release/current/
+  server
+  run.sh               # loads .env (or .env.example) and execs ./server
+  .env.example         # template keys + comments; copy to .env and edit
+  .kaizengo-example/   # ai.json template; copy to .kaizengo/ai.json if needed
+  internal/spa/dist/   # React shell + all compiled app views
+  static/              # icons, CSS
+  apps/*/              # app.yaml, fragments, locale/*.po, migrations/*.sql, views/*.page.tsx
+```
+
+```bash
+make release
+tar -xzf bin/release/kaizengo-*.tar.gz -C /opt
+cd /opt/kaizengo-<version>-<os>_<arch>
+cp .env.example .env       # optional: customize deployment config
+./run.sh
+```
+
+`run.sh` changes to the bundle directory, sources `.env` when present (falling back to `.env.example`), and execs `./server`. The binary reads the SPA, static assets, and `apps/` specs relative to CWD, and writes `.kaizengo/databases.json` there (override with `KaizenGo_DATABASES_CONFIG`). `.kaizengo-example/ai.json` is a template whose empty fields fall back to `KaizenGo_AI_*` in `.env`; copy it to `.kaizengo/ai.json` if you prefer a file template. `databases.json` and `search.json` are created/updated by the running server. Set `ADDR` for the listen address and `KaizenGo_APPS` to limit loaded apps. External gRPC plugins are separate binaries configured via `KaizenGo_PLUGINS`.
+
+To run the bundle via Docker Compose (Postgres + Typesense + server):
+
+```bash
+make release
+docker compose --profile release up -d --build
+# http://localhost:8080/
+```
+
+The `kaizengo` service is behind the `release` profile, so plain `docker compose up -d postgres` / `make db-up` is unchanged. It mounts a named volume for `/app/.kaizengo` so the database catalog persists across container restarts.
+
 ## Select which apps load
 
 ```bash

@@ -1,0 +1,293 @@
+name: forms
+title: Forms
+summary: Interactive question forms with private response links and live calculations
+depends:
+  - home
+  - identity
+  - auth
+  - permissions
+autoInstall: true
+
+security:
+  - security.yaml
+
+nav:
+  labelKey: nav.forms
+  route: forms
+  order: 58
+
+# Domain language:
+#   question_form  — a designed form (staff build these under Questions with
+#                    the visual designer). Each form owns ONE shareable link
+#                    (shareToken) and stores its SurveyJS definition JSON
+#                    (pages/questions/choices, optional calculation formulas)
+#                    in `definition`. The same JSON renders for customers.
+#   response       — one customer's submission of a form, created when the
+#                    customer opens the form link and starts answering.
+models:
+  - name: question_form
+    internal: true
+    indexes:
+      - name: question_form_share_token
+        fields: [shareToken]
+    fields:
+      - name: name
+        type: string
+        required: true
+        unique: true
+        validate:
+          minLength: 1
+          maxLength: 80
+      - name: title
+        type: string
+        required: true
+      - name: kind
+        type: enum
+        values: [website, service, custom]
+        required: true
+        default: website
+      - name: description
+        type: text
+      - name: currency
+        type: string
+        required: true
+        default: IRR
+      - name: active
+        type: bool
+        default: true
+      # SurveyJS definition JSON: {pages:[{...}], calculations:[...]}.
+      # Calculations hold baseValue + optional formula; choices may carry
+      # `effects` (add/subtract/reset) targeting a calculation key (see calc.go).
+      - name: definition
+        type: json
+      - name: shareToken
+        type: string
+        unique: true
+      - name: shareExpiresAt
+        type: datetime
+      # Relative public link for customers (stored hook compute).
+      - name: shareLink
+        type: string
+        compute: hook
+        depends: [shareToken]
+      - name: responses
+        type: one2many
+        relation: response
+        inverse: formId
+  - name: response
+    internal: true
+    fields:
+      - name: formId
+        type: many2one
+        relation: question_form
+        required: true
+      - name: title
+        type: string
+        required: true
+      - name: customerCompany
+        type: string
+      - name: customerName
+        type: string
+      - name: customerPhone
+        type: string
+      - name: customerEmail
+        type: string
+      - name: customerNote
+        type: text
+      - name: status
+        type: enum
+        values: [draft, sent, answered, approved, rejected]
+        required: true
+        default: draft
+      - name: total
+        type: int
+        default: 0
+        # Primary calculation value snapshot (see calc.go).
+      - name: answers
+        type: json
+      - name: calculations
+        type: json
+      - name: approvedAt
+        type: datetime
+      # Human-readable selection summary for staff lists/forms. Stored hook
+      # compute, refreshed on every write through the model registry.
+      - name: answersSummary
+        type: string
+        compute: hook
+        depends: [answers, formId]
+  # Uploaded images (question media and customer file answers). Content is
+  # base64 text so uploads travel with the database; served only via the
+  # session or public-share-token asset endpoints (see assets.go).
+  - name: form_asset
+    internal: true
+    fields:
+      - name: formId
+        type: many2one
+        relation: question_form
+      - name: fileName
+        type: string
+        required: true
+      - name: mimeType
+        type: string
+        required: true
+      - name: size
+        type: int
+        default: 0
+      - name: content
+        type: text
+        required: true
+
+queries:
+  - { name: questionForms, list: question_form }
+  - { name: questionForm, get: question_form }
+  - { name: responses, list: response }
+  - { name: response, get: response }
+
+commands:
+  - { name: postQuestionForm, create: question_form }
+  - { name: reviseQuestionForm, update: question_form }
+  - { name: discardQuestionForm, delete: question_form }
+  - name: shareQuestionForm
+    args:
+      - { name: id, type: string, required: true }
+    returns: question_form
+
+views:
+  - name: ResponseList
+    view: column
+    components:
+      - id: list
+        kind: collection
+        model: response
+        labelKey: forms.menu.response_list
+        defaultView: table
+        views: [table]
+        itemForm: ResponseForm
+        itemOpen: navigate
+        columns:
+          - { field: title, width: 2fr, order: 1 }
+          - { field: customerCompany, order: 2 }
+          - { field: status, order: 3 }
+          - { field: answersSummary, width: 2fr, order: 4 }
+          - { field: total, order: 5 }
+        filters:
+          - id: sent
+            labelKey: forms.filter.sent
+            domain:
+              - - status
+                - "="
+                - sent
+          - id: answered
+            labelKey: forms.filter.answered
+            domain:
+              - - status
+                - "="
+                - answered
+          - id: approved
+            labelKey: forms.filter.approved
+            domain:
+              - - status
+                - "="
+                - approved
+  - name: ResponseForm
+    path: views/ResponseForm.page.tsx
+    view:
+      row:
+        resizable: true
+        items:
+          - { component: form, span: 5 }
+          - { component: recent, span: 3 }
+    components:
+      - id: recent
+        kind: recent
+        model: response
+        labelKey: forms.collection.recent
+        itemForm: form
+        itemOpen: inline
+      - id: form
+        kind: form
+        model: response
+        view:
+          col:
+            - group:
+                labelKey: forms.form.response
+                col:
+                  - html:
+                      tag: div
+                      columns: 2
+                      children:
+                        - { field: title, span: 2 }
+                        - { field: formId, widget: relation }
+                        - { field: status }
+                        - { field: customerCompany }
+                        - { field: customerName }
+                        - { field: customerPhone }
+                        - { field: customerEmail }
+                        - { field: customerNote, span: 2, widget: textarea }
+            - group:
+                labelKey: forms.form.summary
+                col:
+                  - html:
+                      tag: div
+                      columns: 2
+                      children:
+                        - { field: total }
+                        - { field: approvedAt }
+                        - { field: answersSummary, span: 2 }
+  - name: QuestionForms
+    view: column
+    components:
+      - id: list
+        kind: collection
+        model: question_form
+        labelKey: forms.menu.question_forms
+        defaultView: table
+        views: [table]
+        itemForm: QuestionForm
+        itemOpen: navigate
+        actions:
+          - id: share
+            labelKey: forms.action.share
+            command: shareQuestionForm
+            args: { id: $.record.id }
+        columns:
+          - { field: name, order: 1 }
+          - { field: title, width: 2fr, order: 2 }
+          - { field: kind, order: 3 }
+          - { field: active, order: 4 }
+          - { field: shareLink, width: 2fr, order: 5, widget: forms.copyLink }
+  # Designer page (bespoke React page). The form component is declared so the
+  # catalog publishes the screen + a `QuestionForm.form` entry: `itemForm:
+  # QuestionForm` above resolves to that entry, and the shell renders
+  # views/QuestionForm.page.tsx for this screen (path page wins in resolveView).
+  - name: QuestionForm
+    path: views/QuestionForm.page.tsx
+    view: column
+    components:
+      - id: form
+        kind: form
+        model: question_form
+  - name: PublicResponse
+    path: views/PublicResponse.page.tsx
+
+menus:
+  - id: questions
+    labelKey: forms.menu.questions
+    children:
+      - id: question_forms
+        labelKey: forms.menu.question_forms
+        view: QuestionForms
+  - id: responses
+    labelKey: forms.menu.responses
+    children:
+      - id: response_list
+        labelKey: forms.menu.response_list
+        view: ResponseList
+
+locales:
+  - id: en
+    name: English
+    dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

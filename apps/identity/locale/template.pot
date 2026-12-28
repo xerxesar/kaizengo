@@ -635,6 +635,10 @@ msgid "identity.users.col.status"
 msgstr ""
 
 #: views/Users.page.tsx
+msgid "identity.users.confirm_password"
+msgstr ""
+
+#: views/Users.page.tsx
 msgid "identity.users.count"
 msgstr ""
 
@@ -707,6 +711,10 @@ msgid "identity.users.name"
 msgstr ""
 
 #: views/Users.page.tsx
+msgid "identity.users.new_password"
+msgstr ""
+
+#: views/Users.page.tsx
 msgid "identity.users.no_memberships"
 msgstr ""
 
@@ -731,7 +739,27 @@ msgid "identity.users.org_unit"
 msgstr ""
 
 #: views/Users.page.tsx
+msgid "identity.users.password_desc"
+msgstr ""
+
+#: views/Users.page.tsx
 msgid "identity.users.password_hint"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.password_mismatch"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.password_set"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.password_title"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.password_too_short"
 msgstr ""
 
 #: views/Users.page.tsx
@@ -792,6 +820,10 @@ msgstr ""
 
 #: views/Users.page.tsx
 msgid "identity.users.select"
+msgstr ""
+
+#: views/Users.page.tsx
+msgid "identity.users.set_password"
 msgstr ""
 
 #: views/Users.page.tsx

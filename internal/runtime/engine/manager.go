@@ -124,13 +124,24 @@ func (m *Manager) Wanted(ctx context.Context, envList []string) ([]string, error
 	for _, rec := range installed {
 		installedNames = append(installedNames, rec.Name)
 	}
-	keep, drop := splitInstalled(installedNames, presentSet)
+	// Uninstall cleanup: an installed row whose app is no longer present on
+	// disk or no longer compiled-in (blank import removed) is dropped, not
+	// kept forever. Subset boots (KaizenGo_APPS) do not reach this branch and
+	// the registry still contains unloaded compiled apps, so their rows are
+	// only dropped once the module itself is gone from the binary.
+	knownSet := make(map[string]struct{}, len(presentSet))
+	for _, name := range present {
+		if _, ok := m.reg.Get(name); ok {
+			knownSet[name] = struct{}{}
+		}
+	}
+	keep, drop := splitInstalled(installedNames, knownSet)
 	for _, name := range drop {
 		if err := m.store.Delete(ctx, name); err != nil {
 			return nil, err
 		}
 		if m.host != nil && m.host.Log != nil {
-			m.host.Log.Info("removed missing app from install list", "name", name)
+			m.host.Log.Info("removed uninstalled app from install list", "name", name)
 		}
 	}
 
@@ -628,9 +639,11 @@ func toSet(names []string) map[string]struct{} {
 }
 
 // splitInstalled keeps install rows whose apps still exist on disk.
-func splitInstalled(installed []string, present map[string]struct{}) (keep, drop []string) {
+// splitInstalled partitions installed rows into keep (known: present on disk
+// and compiled-in) and drop (removed/renamed/unwired apps).
+func splitInstalled(installed []string, known map[string]struct{}) (keep, drop []string) {
 	for _, name := range installed {
-		if _, ok := present[name]; ok {
+		if _, ok := known[name]; ok {
 			keep = append(keep, name)
 			continue
 		}

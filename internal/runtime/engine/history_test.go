@@ -278,7 +278,7 @@ func TestPublishScreenInjectsHistoryAfterFormInRow(t *testing.T) {
 			{ID: "relations", Kind: "relations", Model: "purchase_request"},
 		},
 	}
-	out := publishScreen(nil, sc)
+	out := publishScreen(nil, appspec.AppSpec{}, sc)
 	screen := findView(out, "RequestForm")
 	if screen == nil || screen.Layout == nil {
 		t.Fatalf("screen view missing: %+v", out)
@@ -315,7 +315,7 @@ func TestPublishScreenWrapsColumnFormAndHistoryHorizontally(t *testing.T) {
 			{ID: "form", Kind: "form", Model: "topic"},
 		},
 	}
-	out := publishScreen(nil, sc)
+	out := publishScreen(nil, appspec.AppSpec{}, sc)
 	screen := findView(out, "TopicForm")
 	if screen == nil || screen.Layout == nil {
 		t.Fatalf("screen view missing: %+v", out)
@@ -351,7 +351,7 @@ func TestPublishScreenSkipsHistoryWhenExplicit(t *testing.T) {
 			{ID: "audit", Kind: "history", Model: "topic"},
 		},
 	}
-	out := publishScreen(nil, sc)
+	out := publishScreen(nil, appspec.AppSpec{}, sc)
 	screen := findView(out, "CustomForm")
 	if screen == nil || screen.Layout == nil {
 		t.Fatalf("screen view missing: %+v", out)

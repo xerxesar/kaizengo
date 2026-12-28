@@ -158,7 +158,7 @@ type ViewActionSpec struct {
 // SpecScreen id matches ID. Span and size apply when layout is only a direction.
 type ViewComponentSpec struct {
 	ID              string              `yaml:"id"`
-	Kind            string              `yaml:"kind"` // collection | table | kanban | chart | form | relations | history
+	Kind            string              `yaml:"kind"` // collection | table | kanban | chart | form | relations | history | tasks | recent
 	Model           string              `yaml:"model"`
 	Label           string              `yaml:"label,omitempty"`
 	LabelKey        string              `yaml:"labelKey,omitempty"`

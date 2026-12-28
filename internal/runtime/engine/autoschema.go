@@ -154,6 +154,8 @@ func columnType(f appspec.FieldSpec) (sqlType, defaultExpr string) {
 		return "DOUBLE PRECISION", "0"
 	case appspec.TypeBool:
 		return "BOOLEAN", "false"
+	case appspec.TypeJSONB:
+		return "JSONB", "'{}'::jsonb"
 	default:
 		return "TEXT", "''"
 	}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	"time"
 
 	"kaizengo/internal/host/module"
 	"kaizengo/internal/runtime/engine"
@@ -13,10 +12,7 @@ import (
 const appVersion = "0.1.0"
 
 func init() {
-	engine.RegisterModelHooks("task", "task_request", engine.Hooks{
-		BeforeUpdate: beforeTaskRequestUpdate,
-		AfterUpdate:  afterTaskRequestUpdate,
-	})
+	engine.RegisterCommandHandler("task", "decideTask", handleDecideTask)
 	engine.OnLifecycleTransition(guardLifecycleTransition)
 	module.Register(engine.New(engine.Options{
 		AppName:    "task",
@@ -37,6 +33,26 @@ func setup(host *module.Host, _ *engine.EventsSetup) error {
 	return nil
 }
 
+// handleDecideTask is the single decision path: it updates the request and
+// runs triggers/workflow resume synchronously, so side-effect failures
+// surface to the caller instead of being swallowed after commit.
+func handleDecideTask(ctx engine.HandlerCtx, args map[string]any) (any, error) {
+	rt, err := FromHost(ctx.Host)
+	if err != nil {
+		return nil, err
+	}
+	id := strings.TrimSpace(fmt.Sprint(args["id"]))
+	if id == "" || id == "<nil>" {
+		return nil, fmt.Errorf("id is required")
+	}
+	status := strings.TrimSpace(fmt.Sprint(args["status"]))
+	comment := strings.TrimSpace(fmt.Sprint(args["comment"]))
+	if comment == "<nil>" {
+		comment = ""
+	}
+	return rt.Decide(ctx.Context, ctx.OrgID, ctx.UserID, id, status, comment)
+}
+
 func guardLifecycleTransition(ev engine.LifecycleTransition) error {
 	if ev.Host == nil {
 		return nil
@@ -54,55 +70,4 @@ func guardLifecycleTransition(ev engine.LifecycleTransition) error {
 		ctx = context.Background()
 	}
 	return rt.CheckTransition(ctx, ev)
-}
-
-func skipDecisionHooks(ctx context.Context) bool {
-	if ctx == nil {
-		return false
-	}
-	v, _ := ctx.Value(skipTaskHooksKey{}).(bool)
-	return v
-}
-
-func beforeTaskRequestUpdate(hc engine.HookContext) error {
-	if skipDecisionHooks(hc.Context) {
-		return nil
-	}
-	status := normalizeDecision(fmt.Sprint(hc.Fields["status"]))
-	if status == "" {
-		return nil
-	}
-	current := strings.TrimSpace(fmt.Sprint(hc.Record["status"]))
-	if current != "" && current != "pending" {
-		return fmt.Errorf("task request is already %s", current)
-	}
-	hc.Fields["decidedBy"] = hc.UserID
-	hc.Fields["decidedAt"] = time.Now().UTC().Format(time.RFC3339)
-	return nil
-}
-
-func afterTaskRequestUpdate(hc engine.HookContext) error {
-	if skipDecisionHooks(hc.Context) {
-		return nil
-	}
-	status := normalizeDecision(fmt.Sprint(hc.Fields["status"]))
-	if status == "" {
-		return nil
-	}
-	raw, ok := hc.Host.Lookup(ServiceName)
-	if !ok {
-		return nil
-	}
-	rt, ok := raw.(*Runtime)
-	if !ok || rt == nil {
-		return nil
-	}
-	ctx := hc.Context
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	if err := rt.AfterDecision(ctx, hc.OrgID, engine.Record(hc.Record)); err != nil && hc.Host != nil && hc.Host.Log != nil {
-		hc.Host.Log.Warn("task decision", "request", hc.RecordID, "err", err)
-	}
-	return nil
 }

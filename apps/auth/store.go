@@ -76,6 +76,13 @@ func (s *Store) DeleteSession(ctx context.Context, sessionID string) error {
 	return err
 }
 
+func (s *Store) DeleteUserSessions(ctx context.Context, userID, exceptSessionID string) error {
+	_, err := s.pool.Exec(ctx, fmt.Sprintf(
+		`DELETE FROM %s WHERE user_id = $1 AND ($2 = '' OR id <> $2)`, s.t("sessions"),
+	), userID, exceptSessionID)
+	return err
+}
+
 func (s *Store) HasAnyCredentials(ctx context.Context) (bool, error) {
 	var n int
 	err := s.pool.QueryRow(ctx, fmt.Sprintf(`SELECT COUNT(*) FROM %s`, s.t("credentials"))).Scan(&n)

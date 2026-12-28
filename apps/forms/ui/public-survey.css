@@ -1,0 +1,293 @@
+/* Customer-facing form page: page backdrop + SurveyJS theme mapped to the app design tokens. */
+
+.kg-app.kg-public-page {
+  min-height: 100dvh;
+  background:
+    radial-gradient(1100px 460px at 50% -180px, var(--kg-surface) 0%, transparent 70%),
+    var(--kg-bg);
+}
+
+/* app.css sets `main { padding: 0; max-width: none; }` as an unlayered rule,
+   which beats Tailwind utility classes on <main>. These classes own the
+   public page's layout explicitly. */
+.kg-public-main {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 2rem 1rem 1.5rem;
+}
+
+.kg-public-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100dvh;
+  padding: 2.5rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .kg-public-main {
+    padding: 3rem 1.5rem 2.5rem;
+  }
+
+  .kg-public-center {
+    padding: 4rem 1.5rem;
+  }
+}
+
+/* SurveyJS declares its design tokens on the survey root via
+   :where(.sd-theme-root). Declarations on the root element beat inherited
+   values, so the overrides must live on the root itself. */
+.kg-public-survey .sd-root-modern,
+.kg-public-survey .sd-theme-root {
+  --sjs2-typography-font-family-text: var(--kg-font);
+  --sjs2-typography-font-family-component-page-title: var(--kg-font-display);
+
+  --sjs2-color-project-brand-400: var(--kg-primary-hover);
+  --sjs2-color-project-brand-600: var(--kg-primary);
+  --sjs2-color-project-brand-700: var(--kg-primary-hover);
+  --sjs2-color-project-brand-800: var(--kg-primary-active);
+
+  --sjs2-color-bg-basic-primary: var(--kg-surface);
+  --sjs2-color-bg-basic-secondary: var(--kg-field);
+  --sjs2-color-bg-basic-tertiary: var(--kg-surface-muted);
+  --sjs2-color-fg-basic-primary: var(--kg-text);
+  --sjs2-color-border-basic-primary: var(--kg-border-strong);
+  --sjs2-color-border-basic-secondary: var(--kg-border-strong);
+  --sjs2-color-border-basic-secondary-disabled: var(--kg-border);
+  --sjs2-color-border-brand-primary: var(--kg-primary);
+
+  --sjs2-color-bg-neutral-primary: var(--kg-primary);
+  --sjs2-color-bg-neutral-primary-dim: var(--kg-primary-hover);
+  --sjs2-color-bg-neutral-primary-disabled: var(--kg-surface-muted);
+  --sjs2-color-fg-neutral-on-primary: var(--kg-text-on-color);
+  --sjs2-color-border-neutral-on-primary: var(--kg-text-on-color);
+
+  --sjs2-color-bg-alert-primary: var(--kg-danger);
+  --sjs2-color-bg-alert-primary-dim: var(--kg-danger);
+  --sjs2-color-border-alert-primary: var(--kg-danger);
+  --sjs2-color-fg-alert-primary: var(--kg-danger);
+  --sjs2-color-border-positive-primary: var(--kg-success);
+  --sjs2-color-bg-positive-primary: var(--kg-success);
+
+  --sjs2-palette-red-600: var(--kg-danger);
+  --sjs2-palette-red-700: var(--kg-danger);
+  --sjs2-palette-green-600: var(--kg-success);
+  --sjs2-palette-blue-600: var(--kg-info);
+
+  --sjs2-color-utility-body: transparent;
+  --sjs2-color-utility-surface-survey: transparent;
+
+  /* Keep Survey's 8px base scale so multiplied radii stay proportional, and
+     map only the semantic sizes to the app's radius tokens. */
+  --sjs2-base-unit-radius: 8px;
+  --sjs2-radius-x050: calc(var(--kg-radius-sm) / 2);
+  --sjs2-radius-x100: var(--kg-radius-sm);
+  --sjs2-radius-x150: var(--kg-radius);
+  --sjs2-radius-x200: var(--kg-radius-lg);
+  --sjs2-radius-x300: var(--kg-radius-lg);
+}
+
+/* SurveyJS paints a mint backdrop in ::before; the card owns the background. */
+.kg-public-survey .sd-root-modern:before {
+  content: none;
+}
+
+.kg-public-survey .sd-root-modern {
+  color: var(--kg-text);
+  font-family: var(--kg-font);
+  background: transparent;
+  /* The surrounding card owns the outer padding; remove Survey's own gutters. */
+  --sd-base-padding: 0px;
+  --sd-base-vertical-padding: 0px;
+  --sd-page-vertical-padding: 0px;
+  --sjs2-layout-component-page-content-area-padding-horizontal: 0px;
+  --sjs2-layout-component-page-header-padding-horizontal: 0px;
+  --sjs2-layout-component-panel-simple-content-area-padding-horizontal: 0px;
+  --sjs2-layout-component-panel-simple-content-area-padding-top: 0px;
+  --sjs2-layout-component-panel-simple-content-area-padding-bottom: 0px;
+  --sjs2-layout-component-panel-content-area-padding-horizontal: 0px;
+  --sjs2-layout-component-panel-content-area-padding-top: 0px;
+  --sjs2-layout-component-panel-content-area-padding-bottom: 0px;
+  --sjs2-layout-component-panel-header-padding-left: 0px;
+  --sjs2-layout-component-panel-header-padding-right: 0px;
+  --sjs2-layout-component-panel-header-padding-top: 0px;
+  --sjs2-layout-component-panel-header-padding-bottom: 0px;
+  --sjs2-layout-component-panel-footer-padding-left: 0px;
+  --sjs2-layout-component-panel-footer-padding-right: 0px;
+  --sjs2-layout-component-panel-footer-padding-top: 0px;
+  --sjs2-layout-component-panel-footer-padding-bottom: 0px;
+  --sjs2-layout-component-survey-header-padding-horizontal: 0px;
+  --sjs2-layout-component-survey-footer-padding-horizontal: 0px;
+  --sjs2-layout-component-page-content-area-gap-vertical: 1.25rem;
+  --sjs2-layout-component-panel-content-area-gap-vertical: 1.25rem;
+  --sjs2-layout-component-panel-simple-content-area-gap-vertical: 1.25rem;
+  --sjs2-layout-component-survey-box-gap-vertical: 1.25rem;
+  --sjs2-layout-component-survey-box-padding-top: 0px;
+  --sjs2-layout-component-survey-box-padding-bottom: 0px;
+}
+
+.kg-public-survey .sd-body {
+  padding: 0;
+}
+
+/* SurveyJS caps its static body at 720px; the public card owns the width. */
+.kg-public-survey .sd-root-modern .sd-body.sd-body--static {
+  max-width: none;
+}
+
+/* Questions and panels sit flat inside the form card — no nested boxes or
+   double borders. */
+.kg-public-survey .sd-root-modern .sd-question--with-frame,
+.kg-public-survey .sd-root-modern .sd-panel--with-frame {
+  --sd-question-container-background: transparent;
+  --sd-question-container-box-shadow: none;
+  --sd-question-container-border-radius: 0px;
+  --sd-panel-background: transparent;
+  --sd-panel-box-shadow: none;
+  --sd-panel-border-radius: 0px;
+}
+
+.kg-public-survey .sd-root-modern .sd-page__title {
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+}
+
+.kg-public-survey .sd-root-modern .sd-question__content {
+  padding-block: 0.375rem 0;
+}
+
+/* Image-picker cards: equal-width columns, a large image frame above the
+   label, and clickable links in the label text. */
+.kg-public-survey .sd-root-modern .sd-imagepicker {
+  gap: 1rem 1.25rem;
+}
+
+.kg-public-survey .sd-root-modern .sd-imagepicker__item-decorator,
+.kg-public-survey .sd-root-modern .sd-imagepicker__label,
+.kg-public-survey .sd-root-modern .sd-imagepicker__image-container {
+  width: 100%;
+}
+
+.kg-public-survey .sd-root-modern .sd-imagepicker__label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.kg-public-survey .sd-root-modern .sd-imagepicker__image,
+.kg-public-survey .sd-root-modern .sd-imagepicker__no-image {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+}
+
+.kg-public-survey .sd-root-modern .sd-imagepicker__image {
+  border: 1px solid var(--kg-border);
+  border-radius: var(--kg-radius);
+  background: var(--kg-field);
+}
+
+.kg-public-survey .sd-root-modern .sd-imagepicker__item--checked .sd-imagepicker__image {
+  outline: 2px solid var(--kg-primary);
+  outline-offset: 2px;
+}
+
+.kg-public-survey .sd-root-modern .sd-imagepicker__text {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--kg-text);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.kg-public-survey .sd-root-modern .sd-imagepicker__text a {
+  color: var(--kg-primary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.kg-public-survey .sd-root-modern .sd-imagepicker__text a:hover {
+  color: var(--kg-primary-hover);
+}
+
+/* SurveyJS's built-in progress chrome is disabled in PublicForm; the public
+   page renders an app-styled progress bar instead. */
+.kg-public-survey .sd-root-modern .sd-progress,
+.kg-public-survey .sd-root-modern .sd-progress-buttons {
+  display: none;
+}
+
+.kg-public-survey .sd-root-modern .sd-body__navigation {
+  padding: 0.75rem 0 0;
+  gap: 0.75rem;
+}
+
+.kg-public-survey .sd-root-modern .sd-body__navigation .sd-action {
+  min-height: 2.5rem;
+  padding-inline: 1.25rem;
+  border-radius: var(--kg-radius);
+  border: 1px solid transparent;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.kg-public-survey .sd-root-modern .sd-body__navigation .sd-action .sd-action__title {
+  color: inherit;
+  font-weight: 500;
+}
+
+.kg-public-survey .sd-root-modern .sd-body__navigation .sd-navigation__next-btn,
+.kg-public-survey .sd-root-modern .sd-body__navigation .sd-navigation__complete-btn,
+.kg-public-survey .sd-root-modern .sd-body__navigation .sd-navigation__start-btn {
+  background: var(--kg-primary);
+  border-color: var(--kg-primary);
+  color: var(--kg-text-on-color);
+}
+
+.kg-public-survey .sd-root-modern .sd-body__navigation .sd-navigation__next-btn:hover,
+.kg-public-survey .sd-root-modern .sd-body__navigation .sd-navigation__complete-btn:hover,
+.kg-public-survey .sd-root-modern .sd-body__navigation .sd-navigation__start-btn:hover {
+  background: var(--kg-primary-hover);
+  border-color: var(--kg-primary-hover);
+}
+
+.kg-public-survey .sd-root-modern .sd-body__navigation .sd-action:disabled,
+.kg-public-survey .sd-root-modern .sd-body__navigation .sd-action--disabled {
+  background: var(--kg-surface-muted);
+  border-color: var(--kg-border);
+  color: var(--kg-text-muted);
+}
+
+.kg-public-survey .sd-root-modern .sd-body__navigation .sd-navigation__prev-btn {
+  background: var(--kg-surface);
+  border-color: var(--kg-border-strong);
+  color: var(--kg-text);
+}
+
+.kg-public-survey .sd-root-modern .sd-body__navigation .sd-navigation__prev-btn:hover {
+  background: var(--kg-surface-hover);
+}
+
+.kg-public-survey .sd-root-modern :focus-visible {
+  outline: var(--kg-focus-ring);
+  outline-offset: var(--kg-focus-offset);
+}
+
+@media (max-width: 639px) {
+  .kg-public-survey .sd-root-modern .sd-body__navigation .sd-action {
+    min-height: 2.75rem;
+  }
+
+  .kg-public-survey .sd-root-modern input,
+  .kg-public-survey .sd-root-modern textarea,
+  .kg-public-survey .sd-root-modern select {
+    /* Keep iOS from zooming into focused fields. */
+    font-size: 16px;
+  }
+}

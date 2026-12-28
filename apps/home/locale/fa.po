@@ -42,6 +42,54 @@ msgstr "مدیر"
 msgid "shell.sign_out"
 msgstr "خروج"
 
+msgid "shell.account.title"
+msgstr "حساب من"
+
+msgid "shell.account.profile"
+msgstr "مشخصات"
+
+msgid "shell.account.name"
+msgstr "نام"
+
+msgid "shell.account.email"
+msgstr "ایمیل"
+
+msgid "shell.account.roles"
+msgstr "نقش‌ها"
+
+msgid "shell.account.no_roles"
+msgstr "بدون نقش"
+
+msgid "shell.account.password"
+msgstr "تغییر رمز عبور"
+
+msgid "shell.account.password_desc"
+msgstr "رمز عبوری را که برای ورود به حساب استفاده می‌کنید به‌روزرسانی کنید. سایر نشست‌های فعال خارج می‌شوند."
+
+msgid "shell.account.current_password"
+msgstr "رمز عبور فعلی"
+
+msgid "shell.account.new_password"
+msgstr "رمز عبور جدید"
+
+msgid "shell.account.confirm_password"
+msgstr "تکرار رمز عبور جدید"
+
+msgid "shell.account.password_hint"
+msgstr "حداقل %d کاراکتر."
+
+msgid "shell.account.password_too_short"
+msgstr "رمز عبور جدید باید حداقل %d کاراکتر باشد."
+
+msgid "shell.account.password_mismatch"
+msgstr "رمز عبورهای جدید یکسان نیستند."
+
+msgid "shell.account.password_changed"
+msgstr "رمز عبور تغییر کرد."
+
+msgid "shell.account.submit"
+msgstr "به‌روزرسانی رمز عبور"
+
 msgid "shell.welcome"
 msgstr "خوش آمدید، %s"
 
@@ -1235,3 +1283,54 @@ msgstr "چرخ ماوس برای بزرگ‌نمایی · کشیدن برای ج
 
 msgid "k.map.point_scale"
 msgstr "مقیاس نقاط"
+
+msgid "k.tasks.title"
+msgstr "وظایف"
+
+msgid "k.tasks.pending"
+msgstr "در انتظار"
+
+msgid "k.tasks.refresh"
+msgstr "بازخوانی وظایف"
+
+msgid "k.tasks.loading"
+msgstr "در حال بارگذاری وظایف…"
+
+msgid "k.tasks.empty"
+msgstr "هنوز وظیفه‌ای نیست"
+
+msgid "k.tasks.empty_hint"
+msgstr "تأیید، کنترل کیفیت، بازبینی و سایر وظایف این رکورد اینجا نمایش داده می‌شوند."
+
+msgid "k.tasks.save_first"
+msgstr "برای مشاهده وظایف، رکورد را ذخیره کنید."
+
+msgid "k.tasks.target"
+msgstr "هدف"
+
+msgid "k.tasks.requested_by"
+msgstr "درخواست‌کننده"
+
+msgid "k.tasks.decided_by"
+msgstr "تصمیم‌گیرنده"
+
+msgid "k.tasks.escalations"
+msgstr "ارتقاها"
+
+msgid "k.tasks.next"
+msgstr "بعدی"
+
+msgid "k.tasks.last"
+msgstr "آخرین"
+
+msgid "k.tasks.approve"
+msgstr "تأیید"
+
+msgid "k.tasks.reject"
+msgstr "رد"
+
+msgid "k.tasks.approved"
+msgstr "وظیفه تأیید شد"
+
+msgid "k.tasks.rejected"
+msgstr "وظیفه رد شد"
