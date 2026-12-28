@@ -302,6 +302,7 @@ func TestModelDDLIsAdditive(t *testing.T) {
 	stmts := modelDDL("crm", appspec.ModelSpec{Name: "lead", Fields: []appspec.FieldSpec{
 		{Name: "title", Type: appspec.TypeString},
 		{Name: "amount", Type: appspec.TypeNumber, Indexed: true},
+		{Name: "data", Type: appspec.TypeJSONB},
 		{Name: "lines", Type: appspec.TypeOne2Many, Relation: "line", Inverse: "lead"},
 	}}, true)
 	joined := strings.Join(stmts, "\n")
@@ -309,6 +310,7 @@ func TestModelDDLIsAdditive(t *testing.T) {
 		`CREATE TABLE IF NOT EXISTS "crm"."leads"`,
 		`ADD COLUMN IF NOT EXISTS "title" TEXT NOT NULL DEFAULT ''`,
 		`ADD COLUMN IF NOT EXISTS "amount" DOUBLE PRECISION NOT NULL DEFAULT 0`,
+		`ADD COLUMN IF NOT EXISTS "data" JSONB NOT NULL DEFAULT '{}'::jsonb`,
 		`CREATE INDEX IF NOT EXISTS "idx_leads_amount" ON "crm"."leads" ("org_id", "amount")`,
 	} {
 		if !strings.Contains(joined, want) {
@@ -326,6 +328,7 @@ func TestRelationDDL(t *testing.T) {
 		{Name: "lead", Fields: []appspec.FieldSpec{
 			{Name: "title", Type: appspec.TypeString, Unique: true},
 			{Name: "note", Type: appspec.TypeJSON},
+			{Name: "meta", Type: appspec.TypeJSONB},
 			{Name: "owner", Type: appspec.TypeMany2One, Relation: "category", Required: true},
 			{Name: "categoryId", Type: appspec.TypeMany2One, Relation: "category", OnDelete: "set null"},
 			{Name: "tags", Type: appspec.TypeMany2Many, Relation: "category"},

@@ -1,0 +1,538 @@
+name: website
+title: Website
+summary: CMS — content types, pages, posts, categories, tags, sites, publishing, and public front-end API
+depends:
+  - home
+  - identity
+  - auth
+  - permissions
+autoInstall: true
+
+nav:
+  labelKey: nav.website
+  route: website
+  order: 57
+
+security:
+  - security.yaml
+
+models:
+  # --- Core: Site ---
+  - name: site
+    internal: true
+    fields:
+      - name: name
+        type: string
+        required: true
+      - name: slug
+        type: string
+        required: true
+        unique: true
+        validate:
+          minLength: 1
+          maxLength: 80
+      - name: domain
+        type: string
+        indexed: true
+      - name: title
+        type: string
+      - name: description
+        type: text
+      - name: logo
+        type: string
+      - name: favicon
+        type: string
+      - name: defaultLocale
+        type: string
+        default: en
+      - name: locales
+        type: json
+        default: '["en"]'
+      - name: active
+        type: bool
+        default: true
+      - name: theme
+        type: jsonb
+        default: '{}'
+      - name: seoDefaults
+        type: jsonb
+        default: '{}'
+      - name: distVersion
+        type: int
+        default: 0
+      - name: distUploadedAt
+        type: datetime
+      - name: serveMode
+        type: enum
+        values: [dist, proxy]
+        default: dist
+      - name: proxyUrl
+        type: string
+    indexes:
+      - name: site_slug_idx
+        fields: [slug]
+        unique: true
+
+  # --- Taxonomy: Categories ---
+  - name: category
+    internal: true
+    fields:
+      - name: siteId
+        type: many2one
+        relation: site
+        required: true
+        onDelete: cascade
+      - name: name
+        type: string
+        required: true
+      - name: slug
+        type: string
+        required: true
+      - name: description
+        type: text
+      - name: parentId
+        type: many2one
+        relation: category
+        onDelete: set null
+      - name: sortOrder
+        type: int
+        default: 0
+      - name: active
+        type: bool
+        default: true
+    indexes:
+      - name: category_site_slug
+        fields: [siteId, slug]
+        unique: true
+
+  # --- Taxonomy: Tags ---
+  - name: tag
+    internal: true
+    fields:
+      - name: siteId
+        type: many2one
+        relation: site
+        required: true
+        onDelete: cascade
+      - name: name
+        type: string
+        required: true
+      - name: slug
+        type: string
+        required: true
+      - name: description
+        type: text
+      - name: active
+        type: bool
+        default: true
+    indexes:
+      - name: tag_site_slug
+        fields: [siteId, slug]
+        unique: true
+
+  # --- Content Type Definition (schema for structured content) ---
+  - name: content_type
+    internal: true
+    fields:
+      - name: name
+        type: string
+        required: true
+        unique: true
+        validate:
+          minLength: 1
+          maxLength: 80
+      - name: title
+        type: string
+        required: true
+      - name: description
+        type: text
+      - name: schema
+        type: jsonb
+        required: true
+        default: '{"fields":[]}'
+      - name: active
+        type: bool
+        default: true
+
+  # --- Content Entry (posts / articles / structured content) ---
+  - name: content_entry
+    internal: true
+    fields:
+      - name: siteId
+        type: many2one
+        relation: site
+        required: true
+      - name: typeId
+        type: many2one
+        relation: content_type
+        required: true
+      - name: locale
+        type: string
+        default: en
+      - name: slug
+        type: string
+        required: true
+      - name: title
+        type: string
+        required: true
+      - name: translationId
+        type: string
+        readonly: true
+        indexed: true
+      - name: excerpt
+        type: text
+      - name: data
+        type: jsonb
+        default: '{}'
+      - name: seo
+        type: jsonb
+        default: '{}'
+      - name: coverImage
+        type: string
+      - name: featured
+        type: bool
+        default: false
+      - name: status
+        type: enum
+        values: [draft, in_review, approved, scheduled, published, archived]
+        required: true
+        default: draft
+      - name: author
+        type: many2one
+        relation: identity.user
+        readonly: true
+        onDelete: set null
+      - name: authorName
+        type: string
+        related: author.name
+        depends: [author]
+        store: true
+        readonly: true
+      - name: categoryIds
+        type: many2many
+        relation: category
+      - name: tagIds
+        type: many2many
+        relation: tag
+      - name: publishAt
+        type: datetime
+      - name: expiresAt
+        type: datetime
+      - name: publishedAt
+        type: datetime
+    indexes:
+      - name: content_entry_site_slug
+        fields: [siteId, locale, slug]
+        unique: true
+      - name: content_entry_translation
+        fields: [siteId, translationId]
+
+  # --- Page (Puck-based page composition) ---
+  - name: page
+    internal: true
+    fields:
+      - name: siteId
+        type: many2one
+        relation: site
+        required: true
+        onDelete: cascade
+      - name: title
+        type: string
+        required: true
+      - name: slug
+        type: string
+        required: true
+      - name: locale
+        type: string
+        default: en
+      - name: translationId
+        type: string
+        readonly: true
+        indexed: true
+      - name: layout
+        type: jsonb
+        default: '{"schemaVersion":1,"content":[]}'
+      - name: excerpt
+        type: text
+      - name: seo
+        type: jsonb
+        default: '{}'
+      - name: status
+        type: enum
+        values: [draft, in_review, approved, scheduled, published, archived]
+        required: true
+        default: draft
+      - name: author
+        type: many2one
+        relation: identity.user
+        readonly: true
+        onDelete: set null
+      - name: authorName
+        type: string
+        related: author.name
+        depends: [author]
+        store: true
+        readonly: true
+      - name: parentId
+        type: many2one
+        relation: page
+        onDelete: set null
+      - name: showInNav
+        type: bool
+        default: true
+      - name: sortOrder
+        type: int
+        default: 0
+      - name: ssr
+        type: bool
+        default: false
+      - name: publishAt
+        type: datetime
+      - name: expiresAt
+        type: datetime
+      - name: publishedAt
+        type: datetime
+    indexes:
+      - name: page_site_slug
+        fields: [siteId, locale, slug]
+        unique: true
+      - name: page_translation
+        fields: [siteId, translationId]
+
+  # --- Published Content (immutable snapshot for public API) ---
+  - name: published_content
+    internal: true
+    fields:
+      - name: siteId
+        type: many2one
+        relation: site
+        required: true
+      - name: kind
+        type: enum
+        values: [page, entry]
+        required: true
+        default: page
+      - name: sourceId
+        type: string
+        required: true
+      - name: locale
+        type: string
+        default: en
+      - name: translationId
+        type: string
+        indexed: true
+      - name: path
+        type: string
+        required: true
+      - name: title
+        type: string
+        required: true
+      - name: excerpt
+        type: text
+      - name: body
+        type: jsonb
+        default: '{}'
+      - name: seo
+        type: jsonb
+        default: '{}'
+      - name: authorName
+        type: string
+      - name: categories
+        type: jsonb
+        default: '[]'
+      - name: tags
+        type: jsonb
+        default: '[]'
+      - name: coverImage
+        type: string
+      - name: featured
+        type: bool
+        default: false
+      - name: showInNav
+        type: bool
+        default: true
+      - name: sortOrder
+        type: int
+        default: 0
+      - name: ssr
+        type: bool
+        default: false
+      - name: version
+        type: int
+        required: true
+        default: 1
+      - name: publishedBy
+        type: string
+      - name: publishedAt
+        type: datetime
+      - name: expiresAt
+        type: datetime
+      - name: active
+        type: bool
+        default: true
+    indexes:
+      - name: published_site_path
+        fields: [siteId, locale, path]
+        unique: true
+      - name: published_active_idx
+        fields: [siteId, active]
+      - name: published_translation
+        fields: [siteId, translationId]
+
+  # --- Redirects ---
+  - name: redirect
+    internal: true
+    fields:
+      - name: siteId
+        type: many2one
+        relation: site
+        required: true
+      - name: fromPath
+        type: string
+        required: true
+      - name: toPath
+        type: string
+        required: true
+      - name: statusCode
+        type: int
+        default: 301
+      - name: active
+        type: bool
+        default: true
+
+queries:
+  - name: sites
+    list: site
+  - name: site
+    get: site
+  - name: categories
+    list: category
+  - name: category
+    get: category
+  - name: tags
+    list: tag
+  - name: tag
+    get: tag
+  - name: contentTypes
+    list: content_type
+  - name: contentType
+    get: content_type
+  - name: contentEntries
+    list: content_entry
+  - name: contentEntry
+    get: content_entry
+  - name: posts
+    list: content_entry
+  - name: post
+    get: content_entry
+  - name: pages
+    list: page
+  - name: page
+    get: page
+  - name: publishedContents
+    list: published_content
+  - name: publishedContent
+    get: published_content
+  - name: redirects
+    list: redirect
+  - name: redirect
+    get: redirect
+
+commands:
+  - name: postSite
+    create: site
+  - name: reviseSite
+    update: site
+  - name: discardSite
+    delete: site
+  - name: postCategory
+    create: category
+  - name: reviseCategory
+    update: category
+  - name: discardCategory
+    delete: category
+  - name: postTag
+    create: tag
+  - name: reviseTag
+    update: tag
+  - name: discardTag
+    delete: tag
+  - name: postContentType
+    create: content_type
+  - name: reviseContentType
+    update: content_type
+  - name: discardContentType
+    delete: content_type
+  - name: postContentEntry
+    create: content_entry
+  - name: reviseContentEntry
+    update: content_entry
+  - name: discardContentEntry
+    delete: content_entry
+  - name: postPage
+    create: page
+  - name: revisePage
+    update: page
+  - name: discardPage
+    delete: page
+  - name: publishContent
+    args:
+      - { name: id, type: string, required: true }
+      - { name: kind, type: enum, values: [page, entry], required: true }
+    returns: published_content
+  - name: unpublishContent
+    args:
+      - { name: id, type: string, required: true }
+    returns: published_content
+  - name: translatePage
+    args:
+      - { name: id, type: string, required: true }
+      - { name: locale, type: string, required: true }
+    returns: page
+  - name: translateContentEntry
+    args:
+      - { name: id, type: string, required: true }
+      - { name: locale, type: string, required: true }
+    returns: content_entry
+  - name: postRedirect
+    create: redirect
+  - name: reviseRedirect
+    update: redirect
+  - name: discardRedirect
+    delete: redirect
+
+views:
+  # Sites management is intentionally separate from content management.
+  - name: WebsiteSites
+    path: views/WebsiteSites.page.tsx
+    view: column
+    components:
+      - id: form
+        kind: form
+        model: site
+  # WordPress-style content workspace (dashboard, pages, posts, categories, tags, content types).
+  - name: WebsiteContent
+    path: views/WebsiteContent.page.tsx
+    view: column
+    components:
+      - id: form
+        kind: form
+        model: page
+
+menus:
+  - id: sites_section
+    labelKey: website.menu.sites
+    children:
+      - { id: sites, labelKey: website.menu.sites, view: WebsiteSites }
+  - id: content_section
+    labelKey: website.menu.content
+    children:
+      - { id: content, labelKey: website.menu.content_manager, view: WebsiteContent }
+
+locales:
+  - id: en
+    name: English
+    dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

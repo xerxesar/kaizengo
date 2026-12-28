@@ -61,7 +61,7 @@ func coerceStoredValue(f appspec.FieldSpec, v any) (any, error) {
 			return nil, nil
 		}
 		return s, nil
-	case appspec.TypeJSON:
+	case appspec.TypeJSON, appspec.TypeJSONB:
 		return asJSONString(v)
 	default:
 		return strings.TrimSpace(fmt.Sprint(v)), nil

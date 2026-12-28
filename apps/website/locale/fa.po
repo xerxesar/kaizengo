@@ -1,0 +1,390 @@
+# Persian translations for website app
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "nav.website"
+msgstr "مدیریت محتوا"
+
+msgid "website.menu.sites"
+msgstr "وب‌سایت‌ها"
+
+msgid "website.menu.pages"
+msgstr "صفحات"
+
+msgid "website.menu.content"
+msgstr "محتوا"
+
+msgid "website.menu.redirects"
+msgstr "تغییر مسیرها"
+
+msgid "website.action.publish"
+msgstr "انتشار"
+
+msgid "website.action.unpublish"
+msgstr "لغو انتشار"
+
+msgid "website.status.draft"
+msgstr "پیش‌نویس"
+msgid "website.status.in_review"
+msgstr "در حال بررسی"
+msgid "website.status.approved"
+msgstr "تأیید شده"
+msgid "website.status.scheduled"
+msgstr "زمان‌بندی شده"
+msgid "website.status.published"
+msgstr "منتشر شده"
+msgid "website.status.archived"
+msgstr "بایگانی شده"
+msgid "website.menu.entries"
+msgstr "ورودی‌های محتوا"
+
+msgid "website.menu.content_types"
+msgstr "انواع محتوا"
+
+msgid "website.form.site"
+msgstr "وب‌سایت"
+
+msgid "website.form.theme"
+msgstr "پوسته (JSON)"
+
+msgid "website.form.seo"
+msgstr "سئو (JSON)"
+
+msgid "website.form.page"
+msgstr "صفحه"
+
+msgid "website.form.layout"
+msgstr "چیدمان (JSON صفحه‌ساز)"
+
+msgid "website.form.content_type"
+msgstr "نوع محتوا"
+
+msgid "website.form.content_entry"
+msgstr "ورودی محتوا"
+
+msgid "website.form.data"
+msgstr "داده (JSON)"
+
+msgid "website.form.redirect"
+msgstr "تغییر مسیر"
+
+msgid "website.menu.content_manager"
+msgstr "مدیریت محتوا"
+
+msgid "website.ui.sites_title"
+msgstr "وب‌سایت‌ها"
+
+msgid "website.ui.sites_subtitle"
+msgstr "مدیریت وب‌سایت‌های عمومی؛ هر وب‌سایت محتوا، پوسته و آدرس مستقل دارد."
+
+msgid "website.ui.new_site"
+msgstr "وب‌سایت جدید"
+
+msgid "website.ui.edit_site"
+msgstr "ویرایش وب‌سایت"
+
+msgid "website.ui.site_name"
+msgstr "نام"
+
+msgid "website.ui.site_slug"
+msgstr "نامک (اسلاگ)"
+
+msgid "website.ui.site_domain"
+msgstr "دامنه"
+
+msgid "website.ui.site_title"
+msgstr "عنوان"
+
+msgid "website.ui.site_description"
+msgstr "توضیحات"
+
+msgid "website.ui.logo_url"
+msgstr "آدرس لوگو"
+
+msgid "website.ui.favicon_url"
+msgstr "آدرس فاوآیکون"
+
+msgid "website.ui.default_locale"
+msgstr "زبان پیش‌فرض"
+
+msgid "website.ui.locales"
+msgstr "زبان‌ها (با ویرگول جدا کنید)"
+
+msgid "website.ui.active"
+msgstr "فعال"
+
+msgid "website.ui.theme"
+msgstr "پوسته"
+
+msgid "website.ui.primary_color"
+msgstr "رنگ اصلی"
+
+msgid "website.ui.font_family"
+msgstr "قلم"
+
+msgid "website.ui.border_radius"
+msgstr "گردی گوشه‌ها (پیکسل)"
+
+msgid "website.ui.footer_text"
+msgstr "متن پابرگ (HTML)"
+
+msgid "website.ui.seo_defaults"
+msgstr "پیش‌فرض‌های سئو"
+
+msgid "website.ui.seo_title_template"
+msgstr "قالب عنوان (از %s استفاده کنید)"
+
+msgid "website.ui.seo_description"
+msgstr "توضیح سئو"
+
+msgid "website.ui.view_site"
+msgstr "مشاهده وب‌سایت"
+
+msgid "website.ui.manage_content"
+msgstr "مدیریت محتوا"
+
+msgid "website.ui.save"
+msgstr "ذخیره"
+
+msgid "website.ui.cancel"
+msgstr "انصراف"
+
+msgid "website.ui.delete"
+msgstr "حذف"
+
+msgid "website.ui.edit"
+msgstr "ویرایش"
+
+msgid "website.ui.new"
+msgstr "جدید"
+
+msgid "website.ui.no_sites"
+msgstr "هنوز وب‌سایتی ندارید. اولین وب‌سایت را بسازید."
+
+msgid "website.ui.no_sites_content"
+msgstr "وب‌سایتی انتخاب نشده است. ابتدا در بخش وب‌سایت‌ها یک وب‌سایت بسازید."
+
+msgid "website.ui.content_title"
+msgstr "محتوا"
+
+msgid "website.ui.dashboard"
+msgstr "داشبورد"
+
+msgid "website.ui.pages"
+msgstr "صفحات"
+
+msgid "website.ui.entries"
+msgstr "نوشته‌ها"
+
+msgid "website.ui.content_types"
+msgstr "انواع محتوا"
+
+msgid "website.ui.manage_sites"
+msgstr "مدیریت وب‌سایت‌ها"
+
+msgid "website.ui.new_page"
+msgstr "صفحه جدید"
+
+msgid "website.ui.new_entry"
+msgstr "نوشته جدید"
+
+msgid "website.ui.new_type"
+msgstr "نوع محتوای جدید"
+
+msgid "website.ui.search"
+msgstr "جستجو"
+
+msgid "website.ui.all_statuses"
+msgstr "همه وضعیت‌ها"
+
+msgid "website.ui.all_types"
+msgstr "همه انواع"
+
+msgid "website.ui.quick_actions"
+msgstr "دسترسی سریع"
+
+msgid "website.ui.at_a_glance"
+msgstr "نگاه کلی"
+
+msgid "website.ui.recent_pages"
+msgstr "آخرین صفحات"
+
+msgid "website.ui.recent_entries"
+msgstr "آخرین نوشته‌ها"
+
+msgid "website.ui.total_pages"
+msgstr "صفحات"
+
+msgid "website.ui.published"
+msgstr "منتشرشده"
+
+msgid "website.ui.drafts"
+msgstr "پیش‌نویس‌ها"
+
+msgid "website.ui.total_entries"
+msgstr "نوشته‌ها"
+
+msgid "website.ui.total_types"
+msgstr "انواع"
+
+msgid "website.ui.back"
+msgstr "بازگشت"
+
+msgid "website.ui.title"
+msgstr "عنوان"
+
+msgid "website.ui.slug"
+msgstr "نامک"
+
+msgid "website.ui.status"
+msgstr "وضعیت"
+
+msgid "website.ui.locale"
+msgstr "زبان"
+
+msgid "website.ui.updated"
+msgstr "به‌روزرسانی"
+
+msgid "website.ui.actions"
+msgstr "عملیات"
+
+msgid "website.ui.content_type"
+msgstr "نوع محتوا"
+
+msgid "website.ui.excerpt"
+msgstr "خلاصه"
+
+msgid "website.ui.layout"
+msgstr "چیدمان صفحه"
+
+msgid "website.ui.content_html"
+msgstr "محتوا (HTML)"
+
+msgid "website.ui.seo"
+msgstr "سئو"
+
+msgid "website.ui.seo_title"
+msgstr "عنوان سئو"
+
+msgid "website.ui.publish"
+msgstr "انتشار"
+
+msgid "website.ui.unpublish"
+msgstr "لغو انتشار"
+
+msgid "website.ui.preview"
+msgstr "مشاهده"
+
+msgid "website.ui.save_page"
+msgstr "ذخیره صفحه"
+
+msgid "website.ui.save_entry"
+msgstr "ذخیره نوشته"
+
+msgid "website.ui.no_pages"
+msgstr "هنوز صفحه‌ای وجود ندارد."
+
+msgid "website.ui.no_entries"
+msgstr "هنوز نوشته‌ای وجود ندارد."
+
+msgid "website.ui.no_types"
+msgstr "هنوز نوع محتوایی وجود ندارد."
+
+msgid "website.ui.add_block"
+msgstr "افزودن بلوک"
+
+msgid "website.ui.block_heading"
+msgstr "عنوان"
+
+msgid "website.ui.block_richtext"
+msgstr "متن غنی"
+
+msgid "website.ui.block_hero"
+msgstr "هیرو"
+
+msgid "website.ui.block_title"
+msgstr "عنوان"
+
+msgid "website.ui.block_subtitle"
+msgstr "زیرعنوان"
+
+msgid "website.ui.block_level"
+msgstr "سطح عنوان"
+
+msgid "website.ui.block_html"
+msgstr "محتوای HTML"
+
+msgid "website.ui.block_text"
+msgstr "متن"
+
+msgid "website.ui.block_background"
+msgstr "آدرس تصویر پس‌زمینه"
+
+msgid "website.ui.block_cta_text"
+msgstr "متن دکمه"
+
+msgid "website.ui.block_cta_link"
+msgstr "لینک دکمه"
+
+msgid "website.ui.move_up"
+msgstr "انتقال به بالا"
+
+msgid "website.ui.move_down"
+msgstr "انتقال به پایین"
+
+msgid "website.ui.remove_block"
+msgstr "حذف بلوک"
+
+msgid "website.ui.unknown_block"
+msgstr "بلوک سفارشی (ویرایش JSON)"
+
+msgid "website.ui.type_name"
+msgstr "کلید نوع"
+
+msgid "website.ui.type_title"
+msgstr "عنوان نوع"
+
+msgid "website.ui.type_description"
+msgstr "توضیحات"
+
+msgid "website.ui.type_schema"
+msgstr "طرح‌واره (JSON)"
+
+msgid "website.ui.published_at"
+msgstr "زمان انتشار"
+
+msgid "website.ui.edit_type"
+msgstr "ویرایش نوع محتوا"
+
+msgid "website.ui.delete_confirm"
+msgstr "حذف"
+
+msgid "website.ui.select_site"
+msgstr "وب‌سایت"
+
+msgid "website.ui.error"
+msgstr "خطا"
+
+msgid "website.ui.saved"
+msgstr "ذخیره شد"
+
+msgid "website.ui.published_toast"
+msgstr "منتشر شد"
+
+msgid "website.ui.raw_layout"
+msgstr "JSON خام چیدمان"
+
+msgid "website.ui.posts"
+msgstr "نوشته‌ها"
+
+msgid "website.ui.categories"
+msgstr "دسته‌بندی‌ها"
+
+msgid "website.ui.tags"
+msgstr "برچسب‌ها"
+
+msgid "website.ui.templates"
+msgstr "قالب‌ها"

@@ -62,7 +62,7 @@ func validateFieldValue(f appspec.FieldSpec, v any) error {
 		if _, err := coerceStoredValue(f, v); err != nil {
 			return err
 		}
-	case appspec.TypeJSON:
+	case appspec.TypeJSON, appspec.TypeJSONB:
 		if _, err := asJSONString(v); err != nil {
 			return fmt.Errorf("field %s: %w", f.Name, err)
 		}

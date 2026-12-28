@@ -1,0 +1,389 @@
+# English translations for website app
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "nav.website"
+msgstr "Website CMS"
+
+msgid "website.menu.sites"
+msgstr "Sites"
+
+msgid "website.menu.pages"
+msgstr "Pages"
+
+msgid "website.menu.content"
+msgstr "Content"
+
+msgid "website.menu.redirects"
+msgstr "Redirects"
+
+msgid "website.action.publish"
+msgstr "Publish"
+
+msgid "website.action.unpublish"
+msgstr "Unpublish"
+
+msgid "website.status.draft"
+msgstr "Draft"
+msgid "website.status.in_review"
+msgstr "In Review"
+msgid "website.status.approved"
+msgstr "Approved"
+msgid "website.status.scheduled"
+msgstr "Scheduled"
+msgid "website.status.published"
+msgstr "Published"
+msgid "website.status.archived"
+msgstr "Archived"
+msgid "website.menu.entries"
+msgstr "Content Entries"
+
+msgid "website.menu.content_types"
+msgstr "Content Types"
+
+msgid "website.form.site"
+msgstr "Site"
+
+msgid "website.form.theme"
+msgstr "Theme (JSON)"
+
+msgid "website.form.seo"
+msgstr "SEO (JSON)"
+
+msgid "website.form.page"
+msgstr "Page"
+
+msgid "website.form.layout"
+msgstr "Layout (Page Builder JSON)"
+
+msgid "website.form.content_type"
+msgstr "Content Type"
+
+msgid "website.form.content_entry"
+msgstr "Content Entry"
+
+msgid "website.form.data"
+msgstr "Data (JSON)"
+
+msgid "website.form.redirect"
+msgstr "Redirect"
+
+msgid "website.menu.content_manager"
+msgstr "Content Manager"
+
+msgid "website.ui.sites_title"
+msgstr "Sites"
+
+msgid "website.ui.sites_subtitle"
+msgstr "Manage public websites. Each site has its own content, theme and public URL."
+
+msgid "website.ui.new_site"
+msgstr "New site"
+
+msgid "website.ui.edit_site"
+msgstr "Edit site"
+
+msgid "website.ui.site_name"
+msgstr "Name"
+
+msgid "website.ui.site_slug"
+msgstr "Slug"
+
+msgid "website.ui.site_domain"
+msgstr "Domain"
+
+msgid "website.ui.site_title"
+msgstr "Title"
+
+msgid "website.ui.site_description"
+msgstr "Description"
+
+msgid "website.ui.logo_url"
+msgstr "Logo URL"
+
+msgid "website.ui.favicon_url"
+msgstr "Favicon URL"
+
+msgid "website.ui.default_locale"
+msgstr "Default locale"
+
+msgid "website.ui.locales"
+msgstr "Locales (comma separated)"
+
+msgid "website.ui.active"
+msgstr "Active"
+
+msgid "website.ui.theme"
+msgstr "Theme"
+
+msgid "website.ui.primary_color"
+msgstr "Primary color"
+
+msgid "website.ui.font_family"
+msgstr "Font family"
+
+msgid "website.ui.border_radius"
+msgstr "Border radius (px)"
+
+msgid "website.ui.footer_text"
+msgstr "Footer text (HTML)"
+
+msgid "website.ui.seo_defaults"
+msgstr "SEO defaults"
+
+msgid "website.ui.seo_title_template"
+msgstr "Title template (use %s)"
+
+msgid "website.ui.seo_description"
+msgstr "SEO description"
+
+msgid "website.ui.view_site"
+msgstr "View site"
+
+msgid "website.ui.manage_content"
+msgstr "Manage content"
+
+msgid "website.ui.save"
+msgstr "Save"
+
+msgid "website.ui.cancel"
+msgstr "Cancel"
+
+msgid "website.ui.delete"
+msgstr "Delete"
+
+msgid "website.ui.edit"
+msgstr "Edit"
+
+msgid "website.ui.new"
+msgstr "New"
+
+msgid "website.ui.no_sites"
+msgstr "No sites yet. Create your first website."
+
+msgid "website.ui.no_sites_content"
+msgstr "No site selected. Create a site first in Sites management."
+
+msgid "website.ui.content_title"
+msgstr "Content"
+
+msgid "website.ui.dashboard"
+msgstr "Dashboard"
+
+msgid "website.ui.pages"
+msgstr "Pages"
+
+msgid "website.ui.entries"
+msgstr "Entries"
+
+msgid "website.ui.content_types"
+msgstr "Content types"
+
+msgid "website.ui.manage_sites"
+msgstr "Manage sites"
+
+msgid "website.ui.new_page"
+msgstr "New page"
+
+msgid "website.ui.new_entry"
+msgstr "New entry"
+
+msgid "website.ui.new_type"
+msgstr "New content type"
+
+msgid "website.ui.search"
+msgstr "Search"
+
+msgid "website.ui.all_statuses"
+msgstr "All statuses"
+
+msgid "website.ui.all_types"
+msgstr "All types"
+
+msgid "website.ui.quick_actions"
+msgstr "Quick actions"
+
+msgid "website.ui.at_a_glance"
+msgstr "At a glance"
+
+msgid "website.ui.recent_pages"
+msgstr "Recent pages"
+
+msgid "website.ui.recent_entries"
+msgstr "Recent entries"
+
+msgid "website.ui.total_pages"
+msgstr "Pages"
+
+msgid "website.ui.published"
+msgstr "Published"
+
+msgid "website.ui.drafts"
+msgstr "Drafts"
+
+msgid "website.ui.total_entries"
+msgstr "Entries"
+
+msgid "website.ui.total_types"
+msgstr "Types"
+
+msgid "website.ui.back"
+msgstr "Back"
+
+msgid "website.ui.title"
+msgstr "Title"
+
+msgid "website.ui.slug"
+msgstr "Slug"
+
+msgid "website.ui.status"
+msgstr "Status"
+
+msgid "website.ui.locale"
+msgstr "Locale"
+
+msgid "website.ui.updated"
+msgstr "Updated"
+
+msgid "website.ui.actions"
+msgstr "Actions"
+
+msgid "website.ui.content_type"
+msgstr "Content type"
+
+msgid "website.ui.excerpt"
+msgstr "Excerpt"
+
+msgid "website.ui.layout"
+msgstr "Page layout"
+
+msgid "website.ui.content_html"
+msgstr "Content (HTML)"
+
+msgid "website.ui.seo"
+msgstr "SEO"
+
+msgid "website.ui.seo_title"
+msgstr "SEO title"
+
+msgid "website.ui.publish"
+msgstr "Publish"
+
+msgid "website.ui.unpublish"
+msgstr "Unpublish"
+
+msgid "website.ui.preview"
+msgstr "View"
+
+msgid "website.ui.save_page"
+msgstr "Save page"
+
+msgid "website.ui.save_entry"
+msgstr "Save entry"
+
+msgid "website.ui.no_pages"
+msgstr "No pages yet."
+
+msgid "website.ui.no_entries"
+msgstr "No entries yet."
+
+msgid "website.ui.no_types"
+msgstr "No content types yet."
+
+msgid "website.ui.add_block"
+msgstr "Add block"
+
+msgid "website.ui.block_heading"
+msgstr "Heading"
+
+msgid "website.ui.block_richtext"
+msgstr "Rich text"
+
+msgid "website.ui.block_hero"
+msgstr "Hero"
+
+msgid "website.ui.block_title"
+msgstr "Title"
+
+msgid "website.ui.block_subtitle"
+msgstr "Subtitle"
+
+msgid "website.ui.block_level"
+msgstr "Heading level"
+
+msgid "website.ui.block_html"
+msgstr "HTML content"
+
+msgid "website.ui.block_text"
+msgstr "Text"
+
+msgid "website.ui.block_background"
+msgstr "Background image URL"
+
+msgid "website.ui.block_cta_text"
+msgstr "Button text"
+
+msgid "website.ui.block_cta_link"
+msgstr "Button link"
+
+msgid "website.ui.move_up"
+msgstr "Move up"
+
+msgid "website.ui.move_down"
+msgstr "Move down"
+
+msgid "website.ui.remove_block"
+msgstr "Remove block"
+
+msgid "website.ui.unknown_block"
+msgstr "Custom block (edit JSON)"
+
+msgid "website.ui.type_name"
+msgstr "Type key"
+
+msgid "website.ui.type_title"
+msgstr "Type title"
+
+msgid "website.ui.type_description"
+msgstr "Description"
+
+msgid "website.ui.type_schema"
+msgstr "Schema (JSON)"
+
+msgid "website.ui.published_at"
+msgstr "Published at"
+
+msgid "website.ui.edit_type"
+msgstr "Edit content type"
+
+msgid "website.ui.delete_confirm"
+msgstr "Delete"
+
+msgid "website.ui.select_site"
+msgstr "Site"
+
+msgid "website.ui.error"
+msgstr "Error"
+
+msgid "website.ui.saved"
+msgstr "Saved"
+
+msgid "website.ui.published_toast"
+msgstr "Published"
+
+msgid "website.ui.raw_layout"
+msgstr "Raw layout JSON"
+
+msgid "website.ui.posts"
+msgstr "Posts"
+
+msgid "website.ui.categories"
+msgstr "Categories"
+
+msgid "website.ui.tags"
+msgstr "Tags"
+
+msgid "website.ui.templates"
+msgstr "Templates"

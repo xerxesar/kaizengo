@@ -104,6 +104,15 @@ dev-apps: generate
 	(cd $(SPA_DIR) && npm run dev) & \
 	wait
 
+# Public websites are served by the Go platform on its own port at
+# /s/<siteSlug>/ from each site's uploaded prebuilt dist (no separate frontend process).
+
+# Zip the KaizenGo demo site (data/website) for upload in the Sites panel.
+website-demo-zip:
+	@mkdir -p bin
+	@python3 -c "import os,zipfile; root='data/website'; z=zipfile.ZipFile('bin/website-demo.zip','w',zipfile.ZIP_DEFLATED); z.write(os.path.join(root,'index.html'),'index.html'); [z.write(os.path.join(d,f), os.path.relpath(os.path.join(d,f), root)) for d,_,fs in os.walk(os.path.join(root,'assets')) for f in fs]; z.close()"
+	@echo "Website demo zip -> bin/website-demo.zip"
+
 # DEV_AUTO_RELOAD=1 — browser reloads when the Go API restarts (off by default).
 DEV_AUTO_RELOAD ?= 0
 # SPEC_AUTO_RELOAD=0 — disable watching app YAML (no gen-types/API reload on save).

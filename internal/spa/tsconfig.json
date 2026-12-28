@@ -17,6 +17,7 @@
       "@/*": ["./src/*"],
       "@apps/*": ["../../../*"],
       "@automation/*": ["../../../apps/automation/ui/*"],
+      "@website/*": ["../../../apps/website/ui/*"],
       "@xyflow/react": ["./vendor/xyflow/react-types.ts"]
     }
   },

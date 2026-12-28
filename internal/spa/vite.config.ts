@@ -139,6 +139,7 @@ export default defineConfig({
       '@': resolve(spaRoot, 'src'),
       '@apps': resolve(repoRoot, 'apps'),
       '@automation': resolve(repoRoot, 'apps/automation/ui'),
+      '@website': resolve(repoRoot, 'apps/website/ui'),
       '@xyflow/react/dist/style.css': resolve(spaRoot, 'vendor/xyflow/react/dist/style.css'),
     },
   },

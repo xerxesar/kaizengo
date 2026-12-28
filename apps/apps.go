@@ -20,4 +20,5 @@ import (
 	_ "kaizengo/apps/settings"
 	_ "kaizengo/apps/task"
 	_ "kaizengo/apps/typesense"
+	_ "kaizengo/apps/website"
 )

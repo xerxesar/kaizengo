@@ -1,0 +1,57 @@
+roles:
+  - name: member
+    label: Member
+entries:
+  - { name: website-member-q-sites, role: member, effect: allow, kind: query, resource: website.query.websiteSites }
+  - { name: website-member-q-site, role: member, effect: allow, kind: query, resource: website.query.websiteSite }
+  - { name: website-member-q-content-types, role: member, effect: allow, kind: query, resource: website.query.websiteContentTypes }
+  - { name: website-member-q-content-type, role: member, effect: allow, kind: query, resource: website.query.websiteContentType }
+  - { name: website-member-q-content-entries, role: member, effect: allow, kind: query, resource: website.query.websiteContentEntries }
+  - { name: website-member-q-content-entry, role: member, effect: allow, kind: query, resource: website.query.websiteContentEntry }
+  - { name: website-member-q-pages, role: member, effect: allow, kind: query, resource: website.query.websitePages }
+  - { name: website-member-q-page, role: member, effect: allow, kind: query, resource: website.query.websitePage }
+  - { name: website-member-q-published-contents, role: member, effect: allow, kind: query, resource: website.query.websitePublishedContents }
+  - { name: website-member-q-published-content, role: member, effect: allow, kind: query, resource: website.query.websitePublishedContent }
+  - { name: website-member-q-redirects, role: member, effect: allow, kind: query, resource: website.query.websiteRedirects }
+  - { name: website-member-q-redirect, role: member, effect: allow, kind: query, resource: website.query.websiteRedirect }
+  - { name: website-member-q-categories, role: member, effect: allow, kind: query, resource: website.query.websiteCategories }
+  - { name: website-member-q-category, role: member, effect: allow, kind: query, resource: website.query.websiteCategory }
+  - { name: website-member-q-tags, role: member, effect: allow, kind: query, resource: website.query.websiteTags }
+  - { name: website-member-q-tag, role: member, effect: allow, kind: query, resource: website.query.websiteTag }
+  - { name: website-member-q-posts, role: member, effect: allow, kind: query, resource: website.query.websitePosts }
+  - { name: website-member-q-post, role: member, effect: allow, kind: query, resource: website.query.websitePost }
+
+  - { name: website-member-c-post-site, role: member, effect: allow, kind: command, resource: website.command.websitePostSite }
+  - { name: website-member-c-revise-site, role: member, effect: allow, kind: command, resource: website.command.websiteReviseSite }
+  - { name: website-member-c-discard-site, role: member, effect: allow, kind: command, resource: website.command.websiteDiscardSite }
+  - { name: website-member-c-post-content-type, role: member, effect: allow, kind: command, resource: website.command.websitePostContentType }
+  - { name: website-member-c-revise-content-type, role: member, effect: allow, kind: command, resource: website.command.websiteReviseContentType }
+  - { name: website-member-c-discard-content-type, role: member, effect: allow, kind: command, resource: website.command.websiteDiscardContentType }
+  - { name: website-member-c-post-content-entry, role: member, effect: allow, kind: command, resource: website.command.websitePostContentEntry }
+  - { name: website-member-c-revise-content-entry, role: member, effect: allow, kind: command, resource: website.command.websiteReviseContentEntry }
+  - { name: website-member-c-discard-content-entry, role: member, effect: allow, kind: command, resource: website.command.websiteDiscardContentEntry }
+  - { name: website-member-c-post-page, role: member, effect: allow, kind: command, resource: website.command.websitePostPage }
+  - { name: website-member-c-revise-page, role: member, effect: allow, kind: command, resource: website.command.websiteRevisePage }
+  - { name: website-member-c-discard-page, role: member, effect: allow, kind: command, resource: website.command.websiteDiscardPage }
+  - { name: website-member-c-publish-content, role: member, effect: allow, kind: command, resource: website.command.websitePublishContent }
+  - { name: website-member-c-unpublish-content, role: member, effect: allow, kind: command, resource: website.command.websiteUnpublishContent }
+  - { name: website-member-c-post-redirect, role: member, effect: allow, kind: command, resource: website.command.websitePostRedirect }
+  - { name: website-member-c-revise-redirect, role: member, effect: allow, kind: command, resource: website.command.websiteReviseRedirect }
+  - { name: website-member-c-discard-redirect, role: member, effect: allow, kind: command, resource: website.command.websiteDiscardRedirect }
+  - { name: website-member-c-translate-page, role: member, effect: allow, kind: command, resource: website.command.websiteTranslatePage }
+  - { name: website-member-c-translate-content-entry, role: member, effect: allow, kind: command, resource: website.command.websiteTranslateContentEntry }
+  - { name: website-member-c-post-category, role: member, effect: allow, kind: command, resource: website.command.websitePostCategory }
+  - { name: website-member-c-revise-category, role: member, effect: allow, kind: command, resource: website.command.websiteReviseCategory }
+  - { name: website-member-c-discard-category, role: member, effect: allow, kind: command, resource: website.command.websiteDiscardCategory }
+  - { name: website-member-c-post-tag, role: member, effect: allow, kind: command, resource: website.command.websitePostTag }
+  - { name: website-member-c-revise-tag, role: member, effect: allow, kind: command, resource: website.command.websiteReviseTag }
+  - { name: website-member-c-discard-tag, role: member, effect: allow, kind: command, resource: website.command.websiteDiscardTag }
+
+  - { name: website-member-m-site, role: member, effect: allow, kind: model, resource: website.site, actions: [read, create, update, delete], fields: "*" }
+  - { name: website-member-m-content-type, role: member, effect: allow, kind: model, resource: website.content_type, actions: [read, create, update, delete], fields: "*" }
+  - { name: website-member-m-content-entry, role: member, effect: allow, kind: model, resource: website.content_entry, actions: [read, create, update, delete], fields: "*" }
+  - { name: website-member-m-page, role: member, effect: allow, kind: model, resource: website.page, actions: [read, create, update, delete], fields: "*" }
+  - { name: website-member-m-category, role: member, effect: allow, kind: model, resource: website.category, actions: [read, create, update, delete], fields: "*" }
+  - { name: website-member-m-tag, role: member, effect: allow, kind: model, resource: website.tag, actions: [read, create, update, delete], fields: "*" }
+  - { name: website-member-m-published-content, role: member, effect: allow, kind: model, resource: website.published_content, actions: [read], fields: "*" }
+  - { name: website-member-m-redirect, role: member, effect: allow, kind: model, resource: website.redirect, actions: [read, create, update, delete], fields: "*" }
