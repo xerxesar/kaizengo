@@ -12,6 +12,7 @@ export type SiteRecord = {
   defaultLocale?: string | null
   locales?: string | null
   active?: boolean | null
+  devMode?: boolean | null
   theme?: string | null
   seoDefaults?: string | null
   distVersion?: number | null
@@ -102,7 +103,7 @@ export type TagRecord = {
   updatedAt?: string | null
 }
 
-const SITE_FIELDS = `id name slug domain title description logo favicon defaultLocale locales active theme seoDefaults distVersion distUploadedAt serveMode proxyUrl updatedAt`
+const SITE_FIELDS = `id name slug domain title description logo favicon defaultLocale locales active devMode theme seoDefaults distVersion distUploadedAt serveMode proxyUrl updatedAt`
 const PAGE_FIELDS = `id siteId title slug locale translationId layout excerpt seo status author authorId authorName parentId showInNav sortOrder ssr publishAt expiresAt publishedAt updatedAt`
 const TYPE_FIELDS = `id name title description schema active updatedAt`
 const ENTRY_FIELDS = `id siteId typeId locale translationId slug title excerpt data seo status author authorId authorName categoryIds tagIds featured coverImage publishAt expiresAt publishedAt updatedAt`
@@ -149,12 +150,12 @@ export const DISCARD_TAG = `mutation ($id: ID!) { websiteDiscardTag(id: $id) }`
 export const POST_SITE = `mutation (
   $name: String!, $slug: String!, $domain: String, $title: String, $description: String,
   $logo: String, $favicon: String, $defaultLocale: String, $locales: String,
-  $active: Boolean, $theme: String, $seoDefaults: String, $serveMode: String, $proxyUrl: String
+  $active: Boolean, $devMode: Boolean, $theme: String, $seoDefaults: String, $serveMode: String, $proxyUrl: String
 ) {
   websitePostSite(
     name: $name, slug: $slug, domain: $domain, title: $title, description: $description,
     logo: $logo, favicon: $favicon, defaultLocale: $defaultLocale, locales: $locales,
-    active: $active, theme: $theme, seoDefaults: $seoDefaults,
+    active: $active, devMode: $devMode, theme: $theme, seoDefaults: $seoDefaults,
     serveMode: $serveMode, proxyUrl: $proxyUrl
   ) { ${SITE_FIELDS} }
 }`
@@ -162,12 +163,12 @@ export const POST_SITE = `mutation (
 export const REVISE_SITE = `mutation (
   $id: ID!, $name: String, $slug: String, $domain: String, $title: String, $description: String,
   $logo: String, $favicon: String, $defaultLocale: String, $locales: String,
-  $active: Boolean, $theme: String, $seoDefaults: String, $serveMode: String, $proxyUrl: String
+  $active: Boolean, $devMode: Boolean, $theme: String, $seoDefaults: String, $serveMode: String, $proxyUrl: String
 ) {
   websiteReviseSite(
     id: $id, name: $name, slug: $slug, domain: $domain, title: $title, description: $description,
     logo: $logo, favicon: $favicon, defaultLocale: $defaultLocale, locales: $locales,
-    active: $active, theme: $theme, seoDefaults: $seoDefaults,
+    active: $active, devMode: $devMode, theme: $theme, seoDefaults: $seoDefaults,
     serveMode: $serveMode, proxyUrl: $proxyUrl
   ) { ${SITE_FIELDS} }
 }`
@@ -175,12 +176,12 @@ export const REVISE_SITE = `mutation (
 export const DISCARD_SITE = `mutation ($id: ID!) { websiteDiscardSite(id: $id) }`
 
 export const POST_PAGE = `mutation (
-  $siteId: ID!, $title: String!, $slug: String!, $locale: String, $layout: String,
+  $siteId: ID!, $title: String!, $slug: String!, $locale: String,
   $excerpt: String, $seo: String, $status: String, $parentId: ID, $showInNav: Boolean,
   $sortOrder: Int, $ssr: Boolean, $publishAt: String, $expiresAt: String
 ) {
   websitePostPage(
-    siteId: $siteId, title: $title, slug: $slug, locale: $locale, layout: $layout,
+    siteId: $siteId, title: $title, slug: $slug, locale: $locale,
     excerpt: $excerpt, seo: $seo, status: $status, parentId: $parentId,
     showInNav: $showInNav, sortOrder: $sortOrder, ssr: $ssr, publishAt: $publishAt,
     expiresAt: $expiresAt
@@ -188,12 +189,12 @@ export const POST_PAGE = `mutation (
 }`
 
 export const REVISE_PAGE = `mutation (
-  $id: ID!, $siteId: ID, $title: String, $slug: String, $locale: String, $layout: String,
+  $id: ID!, $siteId: ID, $title: String, $slug: String, $locale: String,
   $excerpt: String, $seo: String, $status: String, $parentId: ID, $showInNav: Boolean,
   $sortOrder: Int, $ssr: Boolean, $publishAt: String, $expiresAt: String
 ) {
   websiteRevisePage(
-    id: $id, siteId: $siteId, title: $title, slug: $slug, locale: $locale, layout: $layout,
+    id: $id, siteId: $siteId, title: $title, slug: $slug, locale: $locale,
     excerpt: $excerpt, seo: $seo, status: $status, parentId: $parentId,
     showInNav: $showInNav, sortOrder: $sortOrder, ssr: $ssr, publishAt: $publishAt,
     expiresAt: $expiresAt
@@ -366,16 +367,35 @@ export function readRememberedSite(): string {
   }
 }
 
+export type SiteSeedResult = {
+  applied: boolean
+  error?: string
+  warnings?: string[]
+  siteOptions?: boolean
+  contentTypes?: number
+  categories?: number
+  tags?: number
+  pages?: number
+  posts?: number
+  redirects?: number
+}
+
 export type DistUploadResult = {
   version: number
   files: number
   bytes: number
   uploadedAt: string
+  seed?: SiteSeedResult
 }
 
-export async function uploadSiteDist(siteId: string, file: File): Promise<DistUploadResult> {
+export async function uploadSiteDist(
+  siteId: string,
+  file: File,
+  options: { seed?: boolean } = {},
+): Promise<DistUploadResult> {
   const form = new FormData()
   form.append('file', file)
+  if (options.seed) form.append('seed', 'true')
   const res = await fetch(`/api/website/sites/${encodeURIComponent(siteId)}/dist`, {
     method: 'POST',
     credentials: 'include',
@@ -397,6 +417,18 @@ export async function deleteSiteDist(siteId: string): Promise<void> {
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>
     throw new Error(typeof body.error === 'string' ? body.error : `Delete failed (${res.status})`)
   }
+}
+
+export async function reloadSiteSeed(siteId: string): Promise<{ seed: SiteSeedResult }> {
+  const res = await fetch(`/api/website/sites/${encodeURIComponent(siteId)}/seed`, {
+    method: 'POST',
+    credentials: 'include',
+  })
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>
+  if (!res.ok) {
+    throw new Error(typeof body.error === 'string' ? body.error : `Seed reload failed (${res.status})`)
+  }
+  return body as unknown as { seed: SiteSeedResult }
 }
 
 export const TRANSLATE_PAGE = `mutation ($id: ID!, $locale: String!) {

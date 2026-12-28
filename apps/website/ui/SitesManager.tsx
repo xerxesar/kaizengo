@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from '@/components/ui/input'
 import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel'
 import { Textarea } from '@/components/ui/textarea'
-import { confirmDelete, navigateApp, t } from '@/lib'
+import { confirmDelete, navigateApp, requestConfirm, t } from '@/lib'
 import { gqlFetch } from '@/lib/auth'
 import { THEME_COLOR_FIELDS } from './theme'
 import {
@@ -32,6 +32,7 @@ import {
   rememberActiveSite,
   siteContentPath,
   sitePath,
+  reloadSiteSeed,
   slugify,
   uploadSiteDist,
   type SiteRecord,
@@ -49,6 +50,7 @@ type SiteDraft = {
   defaultLocale: string
   localesText: string
   active: boolean
+  devMode: boolean
   theme: Record<string, unknown>
   seo: Record<string, unknown>
   serveMode: string
@@ -68,6 +70,7 @@ function emptyDraft(): SiteDraft {
     defaultLocale: 'en',
     localesText: 'en',
     active: true,
+    devMode: false,
     theme: { primaryColor: '#0f62fe', fontFamily: 'Inter, system-ui, sans-serif', borderRadius: 8 },
     seo: {},
     serveMode: 'dist',
@@ -88,6 +91,7 @@ function draftFromSite(site: SiteRecord): SiteDraft {
     defaultLocale: site.defaultLocale || 'en',
     localesText: parseStringList(site.locales).join(', ') || site.defaultLocale || 'en',
     active: site.active !== false,
+    devMode: Boolean(site.devMode),
     theme: parseJsonMap(site.theme),
     seo: parseJsonMap(site.seoDefaults),
     serveMode: site.serveMode || 'dist',
@@ -112,6 +116,28 @@ function listFromText(text: string): string[] {
     .filter(Boolean)
 }
 
+function seedSummary(seed: {
+  siteOptions?: boolean
+  contentTypes?: number
+  categories?: number
+  tags?: number
+  pages?: number
+  posts?: number
+  redirects?: number
+}): string {
+  return [
+    seed.siteOptions ? 'site options' : '',
+    seed.pages ? `${seed.pages} page${seed.pages === 1 ? '' : 's'}` : '',
+    seed.posts ? `${seed.posts} post${seed.posts === 1 ? '' : 's'}` : '',
+    seed.categories ? `${seed.categories} categor${seed.categories === 1 ? 'y' : 'ies'}` : '',
+    seed.tags ? `${seed.tags} tag${seed.tags === 1 ? '' : 's'}` : '',
+    seed.contentTypes ? `${seed.contentTypes} content type${seed.contentTypes === 1 ? '' : 's'}` : '',
+    seed.redirects ? `${seed.redirects} redirect${seed.redirects === 1 ? '' : 's'}` : '',
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
 export default function SitesManager() {
   const [sites, setSites] = useState<SiteRecord[]>([])
   const [loading, setLoading] = useState(true)
@@ -123,6 +149,10 @@ export default function SitesManager() {
   const [deletingId, setDeletingId] = useState('')
   const [distBusyId, setDistBusyId] = useState('')
   const [distError, setDistError] = useState('')
+  const [distNotice, setDistNotice] = useState('')
+  const [seedBusy, setSeedBusy] = useState(false)
+  const [seedError, setSeedError] = useState('')
+  const [seedNotice, setSeedNotice] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -150,11 +180,15 @@ export default function SitesManager() {
 
   const openNew = () => {
     setEditorError('')
+    setSeedError('')
+    setSeedNotice('')
     setDraft(emptyDraft())
   }
 
   const openEdit = (site: SiteRecord) => {
     setEditorError('')
+    setSeedError('')
+    setSeedNotice('')
     setDraft(draftFromSite(site))
   }
 
@@ -196,6 +230,7 @@ export default function SitesManager() {
         defaultLocale: draft.defaultLocale.trim() || 'en',
         locales: JSON.stringify(listFromText(draft.localesText).length ? listFromText(draft.localesText) : ['en']),
         active: draft.active,
+        devMode: draft.devMode,
         theme: JSON.stringify(draft.theme),
         seoDefaults: JSON.stringify(draft.seo),
         serveMode: draft.serveMode === 'proxy' ? 'proxy' : 'dist',
@@ -216,12 +251,24 @@ export default function SitesManager() {
     }
   }
 
-  async function uploadDist(site: SiteRecord, file: File | undefined) {
+  async function chooseAndUploadDist(site: SiteRecord, file: File | undefined) {
+    if (!file) return
+    const seed = await requestConfirm({
+      title: 'Seed website after upload?',
+      message: `Upload “${file.name}” to ${site.name}. Seed site options (theme, SEO, locales), page definitions, posts and categories from the build's public/kaizen-seed.json? Choose “Upload only” to skip seeding.`,
+      confirmLabel: 'Upload & seed',
+      cancelLabel: 'Upload only',
+    })
+    await uploadDist(site, file, seed)
+  }
+
+  async function uploadDist(site: SiteRecord, file: File | undefined, seed = false) {
     if (!file) return
     setDistBusyId(site.id)
     setDistError('')
+    setDistNotice('')
     try {
-      const result = await uploadSiteDist(site.id, file)
+      const result = await uploadSiteDist(site.id, file, { seed })
       setSites((prev) =>
         prev.map((s) =>
           s.id === site.id
@@ -229,10 +276,51 @@ export default function SitesManager() {
             : s,
         ),
       )
+      if (seed) {
+        const seeded = result.seed
+        if (seeded?.applied) {
+          const summary = seedSummary(seeded)
+          const warnings = seeded.warnings?.length ? ` (${seeded.warnings.length} warning${seeded.warnings.length === 1 ? '' : 's'})` : ''
+          setDistNotice(`Build uploaded and seeded${summary ? `: ${summary}` : ''}${warnings}.`)
+          setReloadToken((n) => n + 1)
+        } else {
+          setDistError(`Build uploaded, but seeding was skipped: ${seeded?.error || 'unknown seed error'}`)
+        }
+      } else {
+        setDistNotice(`Build v${result.version} uploaded.`)
+      }
     } catch (e: unknown) {
       setDistError(e instanceof Error ? e.message : String(e))
     } finally {
       setDistBusyId('')
+    }
+  }
+
+  async function reloadSeed(siteId: string) {
+    if (!siteId) return
+    setSeedBusy(true)
+    setSeedError('')
+    setSeedNotice('')
+    try {
+      const response = await reloadSiteSeed(siteId)
+      const seeded = response.seed
+      if (!seeded?.applied) {
+        throw new Error(seeded?.error || 'Seed file could not be applied')
+      }
+      const data = await gqlFetch<{ websiteSites: SiteRecord[] }>(SITES_QUERY)
+      const nextSites = data.websiteSites ?? []
+      setSites(nextSites)
+      const updated = nextSites.find((item) => item.id === siteId)
+      if (updated) {
+        setDraft((prev) => (prev && prev.id === siteId ? draftFromSite(updated) : prev))
+      }
+      const summary = seedSummary(seeded)
+      const warnings = seeded.warnings?.length ? ` (${seeded.warnings.length} warning${seeded.warnings.length === 1 ? '' : 's'})` : ''
+      setSeedNotice(`Seed reloaded${summary ? `: ${summary}` : ''}${warnings}.`)
+    } catch (e: unknown) {
+      setSeedError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSeedBusy(false)
     }
   }
 
@@ -309,6 +397,11 @@ export default function SitesManager() {
           {distError}
         </div>
       ) : null}
+      {distNotice ? (
+        <div className="rounded-[var(--kg-radius)] border border-[var(--kg-success-border)] bg-[var(--kg-success-bg)] px-3 py-2 text-sm text-[var(--kg-success)]">
+          {distNotice}
+        </div>
+      ) : null}
 
       {loading ? (
         <div className="rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] p-8 text-center text-sm text-[var(--kg-text-muted)]">
@@ -350,6 +443,11 @@ export default function SitesManager() {
                     </span>
                   ) : null}
                   <span>{site.defaultLocale || 'en'}</span>
+                  {site.devMode ? (
+                    <span className="rounded bg-[var(--kg-warning-bg,var(--kg-surface-muted))] px-1.5 py-0.5 font-medium text-[var(--kg-warning-text,var(--kg-text-secondary))]">
+                      dev mode
+                    </span>
+                  ) : null}
                 </div>
                 {site.description ? (
                   <p className="line-clamp-2 text-xs text-[var(--kg-text-secondary)]">{site.description}</p>
@@ -390,8 +488,9 @@ export default function SitesManager() {
                         accept=".zip,application/zip"
                         className="hidden"
                         onChange={(event) => {
-                          void uploadDist(site, event.target.files?.[0])
+                          const file = event.target.files?.[0]
                           event.target.value = ''
+                          void chooseAndUploadDist(site, file)
                         }}
                       />
                     </label>
@@ -592,6 +691,61 @@ export default function SitesManager() {
                   <p className="text-xs text-[var(--kg-text-muted)]">
                     In proxy mode, /s/&#123;slug&#125;/... is reverse-proxied to this address with the path preserved. Run Next.js with basePath /s/&#123;slug&#125;. In dist mode, upload a zip above.
                   </p>
+                </div>
+
+                <div className="space-y-3 rounded-[var(--kg-radius)] border border-[var(--kg-border)] p-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--kg-text-muted)]">
+                    Seed &amp; development
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface-muted)] p-2.5">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-[var(--kg-text)]">Reload seed from build</p>
+                      <p className="mt-0.5 text-xs text-[var(--kg-text-muted)]">
+                        Re-apply <code>public/kaizen-seed.json</code> from the uploaded dist or proxied frontend. This updates site options and seeds pages, posts, categories, tags and redirects.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={!draft.id || seedBusy}
+                      onClick={() => {
+                        if (draft.id) void reloadSeed(draft.id)
+                      }}
+                    >
+                      <RefreshCw className={`size-3.5 ${seedBusy ? 'animate-spin' : ''}`} />
+                      {seedBusy ? 'Reloading…' : 'Reload seed'}
+                    </Button>
+                  </div>
+                  {!draft.id ? (
+                    <p className="text-xs text-[var(--kg-text-muted)]">
+                      Save the site and upload a build or configure proxy mode before reloading its seed file.
+                    </p>
+                  ) : null}
+                  <label className="flex items-start gap-2.5 rounded-[var(--kg-radius)] border border-[var(--kg-border)] p-2.5">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={draft.devMode}
+                      onChange={(e) => patchDraft({ devMode: e.target.checked })}
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-[var(--kg-text)]">Dev mode</span>
+                      <span className="mt-0.5 block text-xs text-[var(--kg-text-muted)]">
+                        Reload <code>public/kaizen-seed.json</code> automatically every time the public website loads. Great while editing the seed file in development; save the site after toggling.
+                      </span>
+                    </span>
+                  </label>
+                  {seedError ? (
+                    <div className="rounded-[var(--kg-radius)] border border-[var(--kg-danger-border)] bg-[var(--kg-danger-bg)] px-3 py-2 text-xs text-[var(--kg-danger)]">
+                      {seedError}
+                    </div>
+                  ) : null}
+                  {seedNotice ? (
+                    <div className="rounded-[var(--kg-radius)] border border-[var(--kg-success-border)] bg-[var(--kg-success-bg)] px-3 py-2 text-xs text-[var(--kg-success)]">
+                      {seedNotice}
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="space-y-3 rounded-[var(--kg-radius)] border border-[var(--kg-border)] p-3">

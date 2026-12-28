@@ -14,7 +14,7 @@ import {
 import { puckConfig } from './puck-config'
 import { LanguageSwitcher } from './LanguageSwitcher'
 
-const siteSlug = (process.env.NEXT_PUBLIC_SITE_SLUG || 'kaizengo').trim()
+const siteSlug = (process.env.NEXT_PUBLIC_SITE_SLUG || 'my-site').trim()
 const basePath = `/s/${siteSlug}`
 
 type View =

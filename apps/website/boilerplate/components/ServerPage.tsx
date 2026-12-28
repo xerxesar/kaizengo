@@ -3,7 +3,7 @@ import { Render } from '@puckeditor/core/rsc'
 import { themeCssVars, toPuckData, type Content, type Site } from '@/lib/kaizengo'
 import { puckConfig } from './puck-config'
 
-const siteSlug = (process.env.NEXT_PUBLIC_SITE_SLUG || 'kaizengo').trim()
+const siteSlug = (process.env.NEXT_PUBLIC_SITE_SLUG || 'my-site').trim()
 const basePath = `/s/${siteSlug}`
 
 function pageHref(path: string): string {

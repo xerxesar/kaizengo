@@ -1,11 +1,15 @@
 package website
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/runtime/engine"
 )
 
 func TestJSONBFieldColumnType(t *testing.T) {
@@ -127,5 +131,86 @@ func TestProxyRequestForwardsPathAndHost(t *testing.T) {
 	}
 	if got := rec.Header().Get("X-Seen-Host"); got != "platform.local:8080" {
 		t.Fatalf("host = %q", got)
+	}
+}
+
+func TestWebsiteKaizenSeedsParse(t *testing.T) {
+	sites := []string{"boilerplate"}
+	// The demo and KaizenGo websites are maintained outside this repo; include
+	// them when the sibling websites directory is available locally.
+	for _, name := range []string{"kaizengo", "demo"} {
+		dir := filepath.Join("..", "..", "..", "kaizengo-websites", name)
+		if _, err := os.Stat(filepath.Join(dir, "public", "kaizen-seed.json")); err == nil {
+			sites = append(sites, dir)
+		}
+	}
+	for _, site := range sites {
+		raw, err := os.ReadFile(site + "/public/kaizen-seed.json")
+		if err != nil {
+			t.Fatalf("%s: read seed file: %v", site, err)
+		}
+		var doc siteSeedDocument
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			t.Fatalf("%s: parse seed file: %v", site, err)
+		}
+		if doc.Site["theme"] == nil {
+			t.Fatalf("%s: seed site options must include theme", site)
+		}
+		if len(doc.Pages) == 0 || len(doc.Posts) == 0 || len(doc.Categories) == 0 || len(doc.Tags) == 0 {
+			t.Fatalf("%s: seed should define pages, posts, categories and tags (pages=%d posts=%d categories=%d tags=%d)", site, len(doc.Pages), len(doc.Posts), len(doc.Categories), len(doc.Tags))
+		}
+		for _, page := range doc.Pages {
+			if page.Slug == "" || page.Title == "" {
+				t.Fatalf("%s: seed page missing slug/title: %#v", site, page)
+			}
+			if _, err := seedJSONValue(page.Layout, `{"schemaVersion":3,"root":{"props":{}},"content":[]}`); err != nil {
+				t.Fatalf("%s: seed page %s invalid layout: %v", site, page.Slug, err)
+			}
+		}
+		for _, post := range doc.Posts {
+			if post.Slug == "" || post.Title == "" || post.Type == "" {
+				t.Fatalf("%s: seed post missing slug/title/type: %#v", site, post)
+			}
+		}
+	}
+}
+
+func TestLoadSeedBytesFromDist(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("WEBSITE_DIST_DIR", root)
+	base := filepath.Join(root, "org1", "site1")
+	if err := os.MkdirAll(base, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	want := `{"version":1}`
+	if err := os.WriteFile(filepath.Join(base, "kaizen-seed.json"), []byte(want), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	site := engine.Record{"orgId": "org1", "id": "site1", "slug": "demo", "distVersion": int64(1), "serveMode": "dist"}
+	raw, err := loadSeedBytesForSite(site)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != want {
+		t.Fatalf("seed = %q", string(raw))
+	}
+}
+
+func TestLoadSeedBytesFromProxy(t *testing.T) {
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/s/demo/kaizen-seed.json" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`{"version":1,"proxy":true}`))
+	}))
+	defer backend.Close()
+	site := engine.Record{"slug": "demo", "serveMode": "proxy", "proxyUrl": backend.URL}
+	raw, err := loadSeedBytesForSite(site)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != `{"version":1,"proxy":true}` {
+		t.Fatalf("seed = %q", string(raw))
 	}
 }

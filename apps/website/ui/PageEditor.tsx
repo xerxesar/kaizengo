@@ -7,7 +7,6 @@ import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel'
 import { Textarea } from '@/components/ui/textarea'
 import { confirmDelete, t } from '@/lib'
 import { gqlFetch } from '@/lib/auth'
-import { PageBuilder } from './PageBuilder'
 import {
   DISCARD_PAGE,
   POST_PAGE,
@@ -25,7 +24,6 @@ import {
   type SiteRecord,
 } from './content-api'
 
-const EMPTY_LAYOUT = JSON.stringify({ schemaVersion: 2, root: { props: {} }, content: [] }, null, 2)
 
 type Props = {
   site: SiteRecord
@@ -44,7 +42,6 @@ export function PageEditor({ site, page, translations = [], onOpenRecord, onChan
   const [slugTouched, setSlugTouched] = useState(Boolean(page?.slug))
   const [locale, setLocale] = useState(page?.locale ?? site.defaultLocale ?? 'en')
   const [excerpt, setExcerpt] = useState(page?.excerpt ?? '')
-  const [layout, setLayout] = useState(page?.layout ?? EMPTY_LAYOUT)
   const [status, setStatus] = useState(page?.status ?? 'draft')
   const [publishedAt, setPublishedAt] = useState(page?.publishedAt ?? '')
   const [showInNav, setShowInNav] = useState(page?.showInNav !== false)
@@ -96,7 +93,6 @@ export function PageEditor({ site, page, translations = [], onOpenRecord, onChan
         title: cleanTitle,
         slug: cleanSlug,
         locale: locale.trim() || 'en',
-        layout,
         excerpt,
         seo: JSON.stringify(seo),
         showInNav,
@@ -241,6 +237,9 @@ export function PageEditor({ site, page, translations = [], onOpenRecord, onChan
   }
 
   const previewHref = sitePath(site, finalSlug || 'home')
+  const builderHref = id
+    ? `/s/${encodeURIComponent(site.slug)}/edit/?page=${encodeURIComponent(id)}`
+    : ''
 
   return (
     <Panel>
@@ -340,11 +339,39 @@ export function PageEditor({ site, page, translations = [], onOpenRecord, onChan
               </span>
               <Textarea rows={2} value={excerpt ?? ''} onChange={(e) => setExcerpt(e.target.value)} />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-2">
               <span className="text-xs font-medium text-[var(--kg-text-secondary)]">
                 {t('website.ui.layout')}
               </span>
-              <PageBuilder value={layout ?? ''} onChange={setLayout} siteTheme={site.theme} />
+              {id ? (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] p-3">
+                    <div>
+                      <p className="text-sm font-medium text-[var(--kg-text)]">
+                        Edit this page in your website builder
+                      </p>
+                      <p className="mt-0.5 text-xs text-[var(--kg-text-muted)]">
+                        The site frontend renders the Puck editor with its own custom components.
+                      </p>
+                    </div>
+                    <Button asChild size="sm" variant="outline">
+                      <a href={builderHref} target="_blank" rel="noreferrer">
+                        <ExternalLink className="size-3.5" />
+                        Open page builder
+                      </a>
+                    </Button>
+                  </div>
+                  {/*<iframe
+                    src={builderHref}
+                    title="Page builder"
+                    className="h-[72vh] min-h-[28rem] w-full rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-white"
+                  />*/}
+                </>
+              ) : (
+                <p className="rounded-[var(--kg-radius)] border border-dashed border-[var(--kg-border)] bg-[var(--kg-surface-muted)] p-4 text-sm text-[var(--kg-text-muted)]">
+                  Save this page first, then open it in your site&apos;s page builder to edit its layout.
+                </p>
+              )}
             </div>
           </div>
 

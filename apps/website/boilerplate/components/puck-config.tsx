@@ -1,519 +1,439 @@
 import type { ComponentType, ReactNode } from 'react'
 import type { Config } from '@puckeditor/core'
 
-type P = Record<string, unknown>
+type Props = Record<string, unknown>
 
-function s(props: P, key: string): string {
-  const v = props[key]
-  return v == null ? '' : String(v)
+function str(props: Props, key: string): string {
+  const value = props[key]
+  return value == null ? '' : String(value)
 }
-function n(props: P, key: string, fallback: number): number {
-  const v = Number(props[key])
-  return Number.isFinite(v) && v > 0 ? v : fallback
+
+function num(props: Props, key: string, fallback: number): number {
+  const value = Number(props[key])
+  return Number.isFinite(value) && value > 0 ? value : fallback
 }
-function arr<T>(props: P, key: string): T[] {
-  const v = props[key]
-  return Array.isArray(v) ? (v as T[]) : []
+
+function boolish(props: Props, key: string): boolean {
+  const value = props[key]
+  return value === true || value === 'true' || value === '1' || value === 'yes'
 }
-function truthy(props: P, key: string): boolean {
-  const v = props[key]
-  return v === true || v === 'true' || v === '1' || v === 'yes'
-}
-function Slot({ slot }: { slot: unknown }) {
+
+function RenderSlot({ slot }: { slot: unknown }) {
   if (typeof slot === 'function') {
-    const Component = slot as ComponentType
-    return <Component />
+    const Slot = slot as ComponentType
+    return <Slot />
   }
   return null
 }
-function lines(value: string): string[] {
-  return value.split('\n').map((x) => x.trim()).filter(Boolean)
-}
-function embedUrl(raw: string): string | null {
-  const url = raw.trim()
-  if (!url) return null
-  try {
-    const u = new URL(url)
-    if (u.hostname.includes('youtube.com') || u.hostname === 'youtu.be') {
-      const id = u.hostname === 'youtu.be' ? u.pathname.slice(1) : u.searchParams.get('v')
-      return id ? `https://www.youtube.com/embed/${id}` : null
-    }
-    if (u.hostname.includes('vimeo.com')) {
-      const id = u.pathname.split('/').filter(Boolean).pop()
-      return id ? `https://player.vimeo.com/video/${id}` : null
-    }
-  } catch {
-    return null
-  }
-  return null
-}
+
+const toneOptions = [
+  { label: 'Default', value: 'default' },
+  { label: 'Surface', value: 'surface' },
+  { label: 'Primary', value: 'primary' },
+  { label: 'Dark', value: 'dark' },
+  { label: 'Muted', value: 'muted' },
+]
+const alignOptions = [
+  { label: 'Left', value: 'left' },
+  { label: 'Center', value: 'center' },
+  { label: 'Right', value: 'right' },
+]
+const padOptions = [
+  { label: 'None', value: 'none' },
+  { label: 'Small', value: 'sm' },
+  { label: 'Medium', value: 'md' },
+  { label: 'Large', value: 'lg' },
+  { label: 'Extra large', value: 'xl' },
+]
+const widthOptions = [
+  { label: 'Narrow', value: 'narrow' },
+  { label: 'Default', value: 'default' },
+  { label: 'Wide', value: 'wide' },
+  { label: 'Full width', value: 'full' },
+]
+const gapOptions = [
+  { label: 'Small', value: 'sm' },
+  { label: 'Medium', value: 'md' },
+  { label: 'Large', value: 'lg' },
+]
 
 /**
- * Client/runtime Puck renderer — component names, props and class names mirror
- * `apps/website/ui/PageBuilder.tsx`. No fields needed: editing happens in KaizenGo.
+ * Minimal starter block set. Add your own blocks here (renderer + editor
+ * fields + defaultProps); the page builder at /edit/ and the public renderer
+ * both use this single config.
  */
 export const puckConfig: Config = {
+  categories: {
+    layout: {
+      title: 'Layout',
+      components: ['Section', 'Columns', 'Spacer', 'Divider'],
+    },
+    content: {
+      title: 'Content',
+      components: ['Heading', 'RichText', 'Image', 'Hero', 'CTA'],
+    },
+  },
   components: {
     Section: {
-      fields: { content: { type: 'slot' } },
-      render: (props: P) => (
-        <section
-          className={`kg-layout-section kg-tone-${s(props, 'background') || 'default'} kg-pad-${s(props, 'padding') || 'md'} kg-width-${s(props, 'width') || 'default'}${truthy(props, 'rounded') ? ' kg-rounded' : ''}`}
-          style={s(props, 'backgroundImage') ? { backgroundImage: `url("${s(props, 'backgroundImage')}")` } : undefined}
-        >
-          <div className="kg-section-inner">
-            <Slot slot={props.content} />
-          </div>
-        </section>
-      ),
+      label: 'Section',
+      fields: {
+        content: { type: 'slot', label: 'Content' },
+        background: { type: 'select', label: 'Background', options: toneOptions },
+        backgroundImage: { type: 'text', label: 'Background image URL' },
+        padding: { type: 'select', label: 'Padding', options: padOptions },
+        width: { type: 'select', label: 'Content width', options: widthOptions },
+        rounded: {
+          type: 'select',
+          label: 'Rounded corners',
+          options: [
+            { label: 'No', value: 'false' },
+            { label: 'Yes', value: 'true' },
+          ],
+        },
+      },
+      defaultProps: {
+        background: 'default',
+        backgroundImage: '',
+        padding: 'md',
+        width: 'default',
+        rounded: 'false',
+        content: [],
+      },
+      render: (props) => {
+        const bg = str(props, 'background') || 'default'
+        const image = str(props, 'backgroundImage')
+        return (
+          <section
+            className={`kg-layout-section kg-tone-${bg} kg-pad-${str(props, 'padding') || 'md'} kg-width-${str(props, 'width') || 'default'}${boolish(props, 'rounded') ? ' kg-rounded' : ''}`}
+            style={image ? { backgroundImage: `url("${image}")` } : undefined}
+          >
+            <div className="kg-section-inner">
+              <RenderSlot slot={props.content} />
+            </div>
+          </section>
+        )
+      },
     },
     Columns: {
-      fields: { left: { type: 'slot' }, right: { type: 'slot' } },
-      render: (props: P) => (
-        <div className={`kg-columns kg-cols-2 kg-ratio-${s(props, 'ratio') || '50-50'} kg-gap-${s(props, 'gap') || 'md'} kg-align-${s(props, 'align') || 'start'}`}>
-          <div className="kg-col"><Slot slot={props.left} /></div>
-          <div className="kg-col"><Slot slot={props.right} /></div>
-        </div>
-      ),
-    },
-    ThreeColumns: {
-      fields: { one: { type: 'slot' }, two: { type: 'slot' }, three: { type: 'slot' } },
-      render: (props: P) => (
-        <div className={`kg-columns kg-cols-3 kg-gap-${s(props, 'gap') || 'md'} kg-align-${s(props, 'align') || 'start'}`}>
-          <div className="kg-col"><Slot slot={props.one} /></div>
-          <div className="kg-col"><Slot slot={props.two} /></div>
-          <div className="kg-col"><Slot slot={props.three} /></div>
+      label: '2 columns',
+      fields: {
+        ratio: {
+          type: 'select',
+          label: 'Ratio',
+          options: [
+            { label: '50 / 50', value: '50-50' },
+            { label: '60 / 40', value: '60-40' },
+            { label: '40 / 60', value: '40-60' },
+          ],
+        },
+        gap: { type: 'select', label: 'Gap', options: gapOptions },
+        align: {
+          type: 'select',
+          label: 'Vertical alignment',
+          options: [
+            { label: 'Top', value: 'start' },
+            { label: 'Center', value: 'center' },
+            { label: 'Bottom', value: 'end' },
+            { label: 'Stretch', value: 'stretch' },
+          ],
+        },
+        left: { type: 'slot', label: 'Left column' },
+        right: { type: 'slot', label: 'Right column' },
+      },
+      defaultProps: { ratio: '50-50', gap: 'md', align: 'start', left: [], right: [] },
+      render: (props) => (
+        <div className={`kg-columns kg-cols-2 kg-ratio-${str(props, 'ratio') || '50-50'} kg-gap-${str(props, 'gap') || 'md'} kg-align-${str(props, 'align') || 'start'}`}>
+          <div className="kg-col">
+            <RenderSlot slot={props.left} />
+          </div>
+          <div className="kg-col">
+            <RenderSlot slot={props.right} />
+          </div>
         </div>
       ),
     },
     Spacer: {
-      render: (props: P) => {
-        const size = s(props, 'size') || 'md'
+      label: 'Spacer',
+      fields: {
+        size: {
+          type: 'select',
+          label: 'Height',
+          options: [
+            { label: 'Extra small', value: 'xs' },
+            { label: 'Small', value: 'sm' },
+            { label: 'Medium', value: 'md' },
+            { label: 'Large', value: 'lg' },
+            { label: 'Extra large', value: 'xl' },
+            { label: 'Custom', value: 'custom' },
+          ],
+        },
+        height: { type: 'number', label: 'Custom height (px)', min: 0, max: 400 },
+      },
+      defaultProps: { size: 'md', height: 48 },
+      render: (props) => {
+        const size = str(props, 'size') || 'md'
         return (
           <div
             className={`kg-spacer kg-spacer-${size}`}
-            style={size === 'custom' ? { height: `${n(props, 'height', 48)}px` } : undefined}
+            style={size === 'custom' ? { height: `${num(props, 'height', 48)}px` } : undefined}
             aria-hidden="true"
           />
         )
       },
     },
     Divider: {
-      render: (props: P) => (
-        <div className={`kg-divider-wrap kg-divider-space-${s(props, 'spacing') || 'md'} kg-divider-width-${s(props, 'width') || 'contained'}`}>
-          <hr className={`kg-divider kg-divider-${s(props, 'style') || 'solid'} kg-divider-${s(props, 'tone') || 'default'}`} />
+      label: 'Divider',
+      fields: {
+        style: {
+          type: 'select',
+          label: 'Style',
+          options: [
+            { label: 'Solid', value: 'solid' },
+            { label: 'Dashed', value: 'dashed' },
+            { label: 'Dotted', value: 'dotted' },
+          ],
+        },
+        spacing: {
+          type: 'select',
+          label: 'Spacing',
+          options: [
+            { label: 'Small', value: 'sm' },
+            { label: 'Medium', value: 'md' },
+            { label: 'Large', value: 'lg' },
+          ],
+        },
+        width: {
+          type: 'select',
+          label: 'Width',
+          options: [
+            { label: 'Short', value: 'short' },
+            { label: 'Contained', value: 'contained' },
+          ],
+        },
+      },
+      defaultProps: { style: 'solid', spacing: 'md', width: 'contained' },
+      render: (props) => (
+        <div className={`kg-divider-wrap kg-divider-space-${str(props, 'spacing') || 'md'} kg-divider-width-${str(props, 'width') || 'contained'}`}>
+          <hr className={`kg-divider kg-divider-${str(props, 'style') || 'solid'}`} />
         </div>
       ),
     },
-    LandingHeader: {
-      render: (props: P) => {
-        const brand = s(props, 'brandName') || 'Brand'
-        const logo = s(props, 'logoUrl')
-        const links = arr<{ label?: string; href?: string }>(props, 'links')
-        return (
-          <header className={`kg-landing-header kg-header-${s(props, 'tone') || 'transparent'}${truthy(props, 'sticky') ? ' is-sticky' : ''}`}>
-            <div className="kg-landing-header-inner">
-              <a className="kg-landing-brand" href={links[0]?.href || '#'}>
-                {logo ? <img src={logo} alt={brand} className="kg-landing-logo" /> : <span className="kg-landing-mark">{brand.slice(0, 1).toUpperCase()}</span>}
-                <span>{brand}</span>
-              </a>
-              <nav className="kg-landing-nav">
-                {links.map((link, i) => (
-                  <a key={i} href={link.href || '#'}>{link.label || 'Link'}</a>
-                ))}
-              </nav>
-              {s(props, 'ctaText') ? <a className="kg-btn kg-btn-primary" href={s(props, 'ctaLink') || '#'}>{s(props, 'ctaText')}</a> : null}
-            </div>
-          </header>
-        )
-      },
-    },
-    Hero: {
-      render: (props: P) => {
-        const bg = s(props, 'backgroundImage')
-        const align = ['left', 'center', 'right'].includes(s(props, 'align')) ? s(props, 'align') : 'center'
-        return (
-          <section
-            className={`kg-hero kg-hero-${s(props, 'height') || 'md'} kg-hero-${align} kg-hero-overlay-${s(props, 'overlay') || 'dark'}${bg ? ' has-image' : ''}`}
-            style={bg ? { backgroundImage: `url("${bg}")` } : undefined}
-          >
-            <div className="kg-hero-inner">
-              {s(props, 'badge') ? <span className="kg-hero-badge">{s(props, 'badge')}</span> : null}
-              {s(props, 'eyebrow') ? <p className="kg-eyebrow">{s(props, 'eyebrow')}</p> : null}
-              {s(props, 'title') ? <h1 className="kg-hero-title">{s(props, 'title')}</h1> : null}
-              {s(props, 'subtitle') ? <p className="kg-hero-subtitle">{s(props, 'subtitle')}</p> : null}
-              {s(props, 'ctaText') || s(props, 'secondaryCtaText') ? (
-                <div className="kg-hero-actions">
-                  {s(props, 'ctaText') ? <a className="kg-btn kg-btn-primary" href={s(props, 'ctaLink') || '#'}>{s(props, 'ctaText')}</a> : null}
-                  {s(props, 'secondaryCtaText') ? <a className="kg-btn kg-btn-outline" href={s(props, 'secondaryCtaLink') || '#'}>{s(props, 'secondaryCtaText')}</a> : null}
-                </div>
-              ) : null}
-            </div>
-          </section>
-        )
-      },
-    },
-    FeatureShowcase: {
-      render: (props: P) => {
-        const position = s(props, 'imagePosition') === 'left' ? 'left' : 'right'
-        const image = s(props, 'imageUrl')
-        const features = arr<{ title?: string; description?: string }>(props, 'features')
-        return (
-          <section className={`kg-split kg-split-${position}`}>
-            <div className="kg-split-content">
-              {s(props, 'eyebrow') ? <p className="kg-eyebrow">{s(props, 'eyebrow')}</p> : null}
-              {s(props, 'title') ? <h2>{s(props, 'title')}</h2> : null}
-              {s(props, 'description') ? <p className="kg-lead">{s(props, 'description')}</p> : null}
-              {features.length > 0 ? (
-                <ul className="kg-split-list">
-                  {features.map((item, i) => (
-                    <li key={i}>
-                      <span className="kg-split-check" aria-hidden="true">✓</span>
-                      <div><strong>{item.title}</strong><p>{item.description}</p></div>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {s(props, 'ctaText') ? <a className="kg-text-link" href={s(props, 'ctaLink') || '#'}>{s(props, 'ctaText')} →</a> : null}
-            </div>
-            <div className="kg-split-media">
-              {image ? <img src={image} alt={s(props, 'title')} /> : <div className="kg-split-placeholder">Add an image URL</div>}
-            </div>
-          </section>
-        )
-      },
-    },
-    FeatureGrid: {
-      render: (props: P) => {
-        const cols = [2, 3, 4].includes(n(props, 'columns', 3)) ? n(props, 'columns', 3) : 3
-        return (
-          <section className="kg-section">
-            {s(props, 'eyebrow') || s(props, 'title') || s(props, 'subtitle') ? (
-              <div className="kg-section-head">
-                {s(props, 'eyebrow') ? <p className="kg-eyebrow">{s(props, 'eyebrow')}</p> : null}
-                {s(props, 'title') ? <h2>{s(props, 'title')}</h2> : null}
-                {s(props, 'subtitle') ? <p className="kg-lead">{s(props, 'subtitle')}</p> : null}
-              </div>
-            ) : null}
-            <div className={`kg-grid kg-grid-${cols}`}>
-              {arr<{ title?: string; description?: string }>(props, 'items').map((item, i) => (
-                <div className="kg-card" key={i}>
-                  <div className="kg-num">{String(item.title || '?').trim().slice(0, 1).toUpperCase()}</div>
-                  <h3>{item.title}</h3>
-                  <p>{item.description}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )
-      },
-    },
-    Stats: {
-      render: (props: P) => (
-        <section className="kg-section kg-band">
-          {s(props, 'title') || s(props, 'subtitle') ? (
-            <div className="kg-section-head">
-              {s(props, 'title') ? <h2>{s(props, 'title')}</h2> : null}
-              {s(props, 'subtitle') ? <p className="kg-lead">{s(props, 'subtitle')}</p> : null}
-            </div>
-          ) : null}
-          <div className="kg-metrics">
-            {arr<{ value?: string; label?: string }>(props, 'items').map((item, i) => (
-              <div className="kg-stat" key={i}><strong>{item.value}</strong><span>{item.label}</span></div>
-            ))}
-          </div>
-        </section>
-      ),
-    },
-    LogoCloud: {
-      render: (props: P) => {
-        const cols = [2, 3, 4].includes(n(props, 'columns', 4)) ? n(props, 'columns', 4) : 4
-        return (
-          <section className="kg-section">
-            {s(props, 'title') || s(props, 'subtitle') ? (
-              <div className="kg-section-head kg-align-center">
-                {s(props, 'title') ? <h2>{s(props, 'title')}</h2> : null}
-                {s(props, 'subtitle') ? <p className="kg-lead">{s(props, 'subtitle')}</p> : null}
-              </div>
-            ) : null}
-            <div className={`kg-logo-grid kg-grid-${cols}`}>
-              {arr<{ name?: string; logoUrl?: string; href?: string }>(props, 'items').map((item, i) => {
-                const inner = item.logoUrl ? <img src={item.logoUrl} alt={item.name || ''} /> : <span>{item.name}</span>
-                return item.href ? <a key={i} className="kg-logo-card" href={item.href}>{inner}</a> : <div key={i} className="kg-logo-card">{inner}</div>
-              })}
-            </div>
-          </section>
-        )
-      },
-    },
-    Testimonials: {
-      render: (props: P) => {
-        const cols = [2, 3, 4].includes(n(props, 'columns', 3)) ? n(props, 'columns', 3) : 3
-        return (
-          <section className="kg-section">
-            {s(props, 'title') || s(props, 'subtitle') ? (
-              <div className="kg-section-head">
-                {s(props, 'title') ? <h2>{s(props, 'title')}</h2> : null}
-                {s(props, 'subtitle') ? <p className="kg-lead">{s(props, 'subtitle')}</p> : null}
-              </div>
-            ) : null}
-            <div className={`kg-grid kg-grid-${cols}`}>
-              {arr<{ quote?: string; author?: string; role?: string; avatarUrl?: string }>(props, 'items').map((item, i) => (
-                <blockquote key={i} className="kg-testimonial">
-                  <p>“{item.quote}”</p>
-                  <footer>
-                    {item.avatarUrl ? <img src={item.avatarUrl} alt={item.author || ''} /> : null}
-                    <div><strong>{item.author}</strong>{item.role ? <span>{item.role}</span> : null}</div>
-                  </footer>
-                </blockquote>
-              ))}
-            </div>
-          </section>
-        )
-      },
-    },
-    PricingTable: {
-      render: (props: P) => (
-        <section className="kg-section">
-          {s(props, 'title') || s(props, 'subtitle') ? (
-            <div className="kg-section-head kg-align-center">
-              {s(props, 'title') ? <h2>{s(props, 'title')}</h2> : null}
-              {s(props, 'subtitle') ? <p className="kg-lead">{s(props, 'subtitle')}</p> : null}
-            </div>
-          ) : null}
-          <div className="kg-pricing-grid">
-            {arr<{ name?: string; price?: string; period?: string; description?: string; features?: string; ctaText?: string; ctaLink?: string; highlighted?: string }>(props, 'plans').map((plan, i) => {
-              const highlighted = truthy(plan as P, 'highlighted')
-              return (
-                <div key={i} className={`kg-plan${highlighted ? ' is-highlighted' : ''}`}>
-                  <h3>{plan.name}</h3>
-                  {plan.description ? <p className="kg-plan-desc">{plan.description}</p> : null}
-                  <div className="kg-plan-price"><strong>{plan.price}</strong>{plan.period ? <span>{plan.period}</span> : null}</div>
-                  <ul>{lines(plan.features || '').map((f, j) => <li key={j}>{f}</li>)}</ul>
-                  {plan.ctaText ? <a className={`kg-btn ${highlighted ? 'kg-btn-primary' : 'kg-btn-outline'}`} href={plan.ctaLink || '#'}>{plan.ctaText}</a> : null}
-                </div>
-              )
-            })}
-          </div>
-        </section>
-      ),
-    },
-    Steps: {
-      render: (props: P) => (
-        <section className="kg-section">
-          {s(props, 'title') || s(props, 'subtitle') ? (
-            <div className="kg-section-head">
-              {s(props, 'title') ? <h2>{s(props, 'title')}</h2> : null}
-              {s(props, 'subtitle') ? <p className="kg-lead">{s(props, 'subtitle')}</p> : null}
-            </div>
-          ) : null}
-          <ol className="kg-steps">
-            {arr<{ title?: string; description?: string }>(props, 'steps').map((step, i) => (
-              <li key={i} className="kg-step">
-                <span className="kg-step-num">{String(i + 1).padStart(2, '0')}</span>
-                <h3>{step.title}</h3>
-                <p>{step.description}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ),
-    },
-    CTA: {
-      render: (props: P) => {
-        const tone = s(props, 'tone') || 'surface'
-        return (
-          <section className={`kg-cta-block kg-cta-${tone} kg-align-${s(props, 'align') || 'center'}`}>
-            <div className="kg-cta-copy">
-              {s(props, 'eyebrow') ? <p className="kg-eyebrow">{s(props, 'eyebrow')}</p> : null}
-              {s(props, 'title') ? <h2>{s(props, 'title')}</h2> : null}
-              {s(props, 'text') ? <p className="kg-lead">{s(props, 'text')}</p> : null}
-            </div>
-            {s(props, 'buttonText') || s(props, 'secondaryText') ? (
-              <div className="kg-cta-actions">
-                {s(props, 'buttonText') ? <a className={`kg-btn ${tone === 'surface' ? 'kg-btn-primary' : 'kg-btn-inverse'}`} href={s(props, 'buttonLink') || '#'}>{s(props, 'buttonText')}</a> : null}
-                {s(props, 'secondaryText') ? <a className={`kg-btn ${tone === 'surface' ? 'kg-btn-outline' : 'kg-btn-inverse-outline'}`} href={s(props, 'secondaryLink') || '#'}>{s(props, 'secondaryText')}</a> : null}
-              </div>
-            ) : null}
-          </section>
-        )
-      },
-    },
     Heading: {
-      render: (props: P) => {
-        const level = ['h1', 'h2', 'h3', 'h4'].includes(s(props, 'level')) ? s(props, 'level') : 'h2'
-        const title = s(props, 'title')
+      label: 'Heading',
+      fields: {
+        eyebrow: { type: 'text', label: 'Eyebrow' },
+        title: { type: 'text', label: 'Title' },
+        subtitle: { type: 'textarea', label: 'Subtitle' },
+        level: {
+          type: 'select',
+          label: 'Level',
+          options: ['h1', 'h2', 'h3', 'h4'].map((value) => ({ label: value.toUpperCase(), value })),
+        },
+        align: { type: 'select', label: 'Alignment', options: alignOptions },
+      },
+      defaultProps: { eyebrow: '', title: 'Section heading', subtitle: '', level: 'h2', align: 'left' },
+      render: (props) => {
+        const level = ['h1', 'h2', 'h3', 'h4'].includes(str(props, 'level')) ? str(props, 'level') : 'h2'
+        const Tag = level as 'h1' | 'h2' | 'h3' | 'h4'
         return (
-          <section className={`kg-heading-block kg-align-${s(props, 'align') || 'left'}`}>
-            {s(props, 'eyebrow') ? <p className="kg-eyebrow">{s(props, 'eyebrow')}</p> : null}
-            {level === 'h1' ? <h1>{title}</h1> : level === 'h2' ? <h2>{title}</h2> : level === 'h3' ? <h3>{title}</h3> : <h4>{title}</h4>}
-            {s(props, 'subtitle') ? <p className="kg-heading-subtitle">{s(props, 'subtitle')}</p> : null}
+          <section className={`kg-heading-block kg-align-${str(props, 'align') || 'left'}`}>
+            {str(props, 'eyebrow') ? <p className="kg-eyebrow">{str(props, 'eyebrow')}</p> : null}
+            <Tag>{str(props, 'title')}</Tag>
+            {str(props, 'subtitle') ? <p className="kg-heading-subtitle">{str(props, 'subtitle')}</p> : null}
           </section>
         )
       },
     },
     RichText: {
-      render: (props: P) => (
-        <div className={`kg-prose kg-align-${s(props, 'align') || 'left'}`} dangerouslySetInnerHTML={{ __html: s(props, 'html') }} />
-      ),
-    },
-    Quote: {
-      render: (props: P) => (
-        <blockquote className={`kg-quote-block kg-quote-${s(props, 'style') || 'simple'}`}>
-          <p>“{s(props, 'quote')}”</p>
-          {s(props, 'author') || s(props, 'role') ? (
-            <footer>
-              {s(props, 'avatarUrl') ? <img src={s(props, 'avatarUrl')} alt={s(props, 'author')} /> : null}
-              <div><strong>{s(props, 'author')}</strong>{s(props, 'role') ? <span>{s(props, 'role')}</span> : null}</div>
-            </footer>
-          ) : null}
-        </blockquote>
-      ),
-    },
-    FAQ: {
-      render: (props: P) => (
-        <section className="kg-section">
-          {s(props, 'title') || s(props, 'subtitle') ? (
-            <div className="kg-section-head">
-              {s(props, 'title') ? <h2>{s(props, 'title')}</h2> : null}
-              {s(props, 'subtitle') ? <p className="kg-lead">{s(props, 'subtitle')}</p> : null}
-            </div>
-          ) : null}
-          <div className="kg-faq-list">
-            {arr<{ question?: string; answer?: string }>(props, 'items').map((item, i) => (
-              <details key={i} className="kg-faq-item">
-                <summary>{item.question}</summary>
-                <p>{item.answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      ),
-    },
-    Team: {
-      render: (props: P) => {
-        const cols = [2, 3, 4].includes(n(props, 'columns', 3)) ? n(props, 'columns', 3) : 3
-        return (
-          <section className="kg-section">
-            {s(props, 'title') || s(props, 'subtitle') ? (
-              <div className="kg-section-head">
-                {s(props, 'title') ? <h2>{s(props, 'title')}</h2> : null}
-                {s(props, 'subtitle') ? <p className="kg-lead">{s(props, 'subtitle')}</p> : null}
-              </div>
-            ) : null}
-            <div className={`kg-grid kg-grid-${cols}`}>
-              {arr<{ name?: string; role?: string; imageUrl?: string; bio?: string }>(props, 'members').map((member, i) => (
-                <div key={i} className="kg-team-card">
-                  {member.imageUrl ? <img src={member.imageUrl} alt={member.name || ''} /> : <div className="kg-team-avatar">{(member.name || '?').slice(0, 1).toUpperCase()}</div>}
-                  <h3>{member.name}</h3>
-                  {member.role ? <p className="kg-team-role">{member.role}</p> : null}
-                  {member.bio ? <p>{member.bio}</p> : null}
-                </div>
-              ))}
-            </div>
-          </section>
-        )
+      label: 'Rich text',
+      fields: {
+        html: { type: 'textarea', label: 'HTML content' },
+        align: { type: 'select', label: 'Alignment', options: alignOptions },
       },
-    },
-    Timeline: {
-      render: (props: P) => (
-        <section className="kg-section">
-          {s(props, 'title') ? <div className="kg-section-head"><h2>{s(props, 'title')}</h2></div> : null}
-          <ol className="kg-timeline">
-            {arr<{ date?: string; title?: string; description?: string }>(props, 'items').map((item, i) => (
-              <li key={i} className="kg-timeline-item">
-                <span className="kg-timeline-date">{item.date}</span>
-                <div><h3>{item.title}</h3><p>{item.description}</p></div>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ),
-    },
-    Callout: {
-      render: (props: P) => (
-        <aside className={`kg-callout kg-callout-${s(props, 'tone') || 'info'}`}>
-          <div>
-            {s(props, 'title') ? <strong>{s(props, 'title')}</strong> : null}
-            {s(props, 'text') ? <p>{s(props, 'text')}</p> : null}
-          </div>
-          {s(props, 'linkText') ? <a className="kg-text-link" href={s(props, 'linkHref') || '#'}>{s(props, 'linkText')} →</a> : null}
-        </aside>
-      ),
-    },
-    ContactInfo: {
-      render: (props: P) => (
-        <section className="kg-section">
-          <div className="kg-contact-grid">
-            <div>
-              {s(props, 'title') ? <h2>{s(props, 'title')}</h2> : null}
-              {s(props, 'description') ? <p className="kg-lead">{s(props, 'description')}</p> : null}
-              <dl className="kg-contact-list">
-                {s(props, 'email') ? <div><dt>Email</dt><dd><a href={`mailto:${s(props, 'email')}`}>{s(props, 'email')}</a></dd></div> : null}
-                {s(props, 'phone') ? <div><dt>Phone</dt><dd><a href={`tel:${s(props, 'phone')}`}>{s(props, 'phone')}</a></dd></div> : null}
-                {s(props, 'address') ? <div><dt>Address</dt><dd>{s(props, 'address').split('\n').map((line, i) => <span key={i}>{line}<br /></span>)}</dd></div> : null}
-                {s(props, 'hours') ? <div><dt>Hours</dt><dd>{s(props, 'hours')}</dd></div> : null}
-              </dl>
-            </div>
-            <div className="kg-contact-card">
-              {s(props, 'mapUrl') ? (
-                <iframe title="Map" src={s(props, 'mapUrl')} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
-              ) : (
-                <div className="kg-contact-placeholder">Add a map embed URL</div>
-              )}
-            </div>
-          </div>
-        </section>
+      defaultProps: { html: '<p>Write your content here. You can use HTML tags.</p>', align: 'left' },
+      render: (props) => (
+        <div
+          className={`kg-prose kg-align-${str(props, 'align') || 'left'}`}
+          dangerouslySetInnerHTML={{ __html: str(props, 'html') }}
+        />
       ),
     },
     Image: {
-      render: (props: P) => (
-        <figure className={`kg-image-block kg-align-${s(props, 'align') || 'center'} kg-image-${s(props, 'width') || 'full'}`}>
-          {s(props, 'src') ? (
-            <img src={s(props, 'src')} alt={s(props, 'alt')} style={s(props, 'rounded') === 'false' ? { borderRadius: 0 } : undefined} />
+      label: 'Image',
+      fields: {
+        src: { type: 'text', label: 'Image URL' },
+        alt: { type: 'text', label: 'Alt text' },
+        caption: { type: 'text', label: 'Caption' },
+        rounded: {
+          type: 'select',
+          label: 'Corners',
+          options: [
+            { label: 'Rounded', value: 'true' },
+            { label: 'Square', value: 'false' },
+          ],
+        },
+        width: {
+          type: 'select',
+          label: 'Width',
+          options: [
+            { label: 'Small', value: 'sm' },
+            { label: 'Medium', value: 'md' },
+            { label: 'Wide', value: 'lg' },
+            { label: 'Full', value: 'full' },
+          ],
+        },
+        align: { type: 'select', label: 'Alignment', options: alignOptions },
+      },
+      defaultProps: { src: '', alt: '', caption: '', rounded: 'true', width: 'full', align: 'center' },
+      render: (props) => (
+        <figure className={`kg-image-block kg-align-${str(props, 'align') || 'center'} kg-image-${str(props, 'width') || 'full'}`}>
+          {str(props, 'src') ? (
+            <img
+              src={str(props, 'src')}
+              alt={str(props, 'alt')}
+              style={boolish(props, 'rounded') || str(props, 'rounded') === 'false' ? { borderRadius: 0 } : undefined}
+            />
           ) : (
             <div className="kg-image-placeholder">Add an image URL</div>
           )}
-          {s(props, 'caption') ? <figcaption>{s(props, 'caption')}</figcaption> : null}
+          {str(props, 'caption') ? <figcaption>{str(props, 'caption')}</figcaption> : null}
         </figure>
       ),
     },
-    Gallery: {
-      render: (props: P) => {
-        const cols = [2, 3, 4].includes(n(props, 'columns', 3)) ? n(props, 'columns', 3) : 3
+    Hero: {
+      label: 'Hero',
+      fields: {
+        eyebrow: { type: 'text', label: 'Eyebrow' },
+        badge: { type: 'text', label: 'Badge' },
+        title: { type: 'text', label: 'Title' },
+        subtitle: { type: 'textarea', label: 'Subtitle' },
+        align: { type: 'select', label: 'Alignment', options: alignOptions },
+        height: {
+          type: 'select',
+          label: 'Height',
+          options: [
+            { label: 'Small', value: 'sm' },
+            { label: 'Medium', value: 'md' },
+            { label: 'Large', value: 'lg' },
+          ],
+        },
+        backgroundImage: { type: 'text', label: 'Background image URL' },
+        overlay: {
+          type: 'select',
+          label: 'Image overlay',
+          options: [
+            { label: 'Dark', value: 'dark' },
+            { label: 'Light', value: 'light' },
+            { label: 'None', value: 'none' },
+          ],
+        },
+        ctaText: { type: 'text', label: 'Primary button text' },
+        ctaLink: { type: 'text', label: 'Primary button link' },
+        secondaryCtaText: { type: 'text', label: 'Secondary button text' },
+        secondaryCtaLink: { type: 'text', label: 'Secondary button link' },
+      },
+      defaultProps: {
+        eyebrow: '',
+        badge: '',
+        title: 'Hero title',
+        subtitle: 'A short supporting line',
+        align: 'center',
+        height: 'md',
+        backgroundImage: '',
+        overlay: 'dark',
+        ctaText: '',
+        ctaLink: '',
+        secondaryCtaText: '',
+        secondaryCtaLink: '',
+      },
+      render: (props) => {
+        const bg = str(props, 'backgroundImage')
+        const align = ['left', 'center', 'right'].includes(str(props, 'align')) ? str(props, 'align') : 'center'
         return (
-          <section className="kg-section">
-            {s(props, 'title') ? <div className="kg-section-head"><h2>{s(props, 'title')}</h2></div> : null}
-            <div className={`kg-grid kg-grid-${cols}`}>
-              {arr<{ src?: string; alt?: string; caption?: string }>(props, 'images').map((img, i) => (
-                <figure key={i} className="kg-image">
-                  {img.src ? <img src={img.src} alt={img.alt || ''} /> : null}
-                  {img.caption ? <figcaption>{img.caption}</figcaption> : null}
-                </figure>
-              ))}
+          <section
+            className={`kg-hero kg-hero-${str(props, 'height') || 'md'} kg-hero-${align} kg-hero-overlay-${str(props, 'overlay') || 'dark'}${bg ? ' has-image' : ''}`}
+            style={bg ? { backgroundImage: `url("${bg}")` } : undefined}
+          >
+            <div className="kg-hero-inner">
+              {str(props, 'badge') ? <span className="kg-hero-badge">{str(props, 'badge')}</span> : null}
+              {str(props, 'eyebrow') ? <p className="kg-eyebrow">{str(props, 'eyebrow')}</p> : null}
+              {str(props, 'title') ? <h1 className="kg-hero-title">{str(props, 'title')}</h1> : null}
+              {str(props, 'subtitle') ? <p className="kg-hero-subtitle">{str(props, 'subtitle')}</p> : null}
+              {str(props, 'ctaText') || str(props, 'secondaryCtaText') ? (
+                <div className="kg-hero-actions">
+                  {str(props, 'ctaText') ? (
+                    <a className="kg-btn kg-btn-primary" href={str(props, 'ctaLink') || '#'}>
+                      {str(props, 'ctaText')}
+                    </a>
+                  ) : null}
+                  {str(props, 'secondaryCtaText') ? (
+                    <a className="kg-btn kg-btn-outline" href={str(props, 'secondaryCtaLink') || '#'}>
+                      {str(props, 'secondaryCtaText')}
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </section>
         )
       },
     },
-    Video: {
-      render: (props: P) => {
-        const url = s(props, 'url')
-        const embed = embedUrl(url)
+    CTA: {
+      label: 'Call to action',
+      fields: {
+        eyebrow: { type: 'text', label: 'Eyebrow' },
+        title: { type: 'text', label: 'Title' },
+        text: { type: 'textarea', label: 'Text' },
+        buttonText: { type: 'text', label: 'Primary button text' },
+        buttonLink: { type: 'text', label: 'Primary button link' },
+        secondaryText: { type: 'text', label: 'Secondary button text' },
+        secondaryLink: { type: 'text', label: 'Secondary button link' },
+        tone: {
+          type: 'select',
+          label: 'Tone',
+          options: [
+            { label: 'Surface', value: 'surface' },
+            { label: 'Primary', value: 'primary' },
+            { label: 'Dark', value: 'dark' },
+          ],
+        },
+        align: { type: 'select', label: 'Alignment', options: alignOptions },
+      },
+      defaultProps: {
+        eyebrow: '',
+        title: 'Ready to get started?',
+        text: 'Add a short call to action.',
+        buttonText: 'Get started',
+        buttonLink: '#',
+        secondaryText: '',
+        secondaryLink: '',
+        tone: 'surface',
+        align: 'center',
+      },
+      render: (props) => {
+        const tone = str(props, 'tone') || 'surface'
         return (
-          <figure className="kg-video-block">
-            {s(props, 'title') ? <h2>{s(props, 'title')}</h2> : null}
-            <div className={`kg-video-frame kg-aspect-${s(props, 'aspect') || '16-9'}`}>
-              {embed ? (
-                <iframe src={embed} title={s(props, 'title') || 'Video'} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
-              ) : url ? (
-                <video src={url} controls playsInline />
-              ) : (
-                <div className="kg-video-placeholder">Add a video URL</div>
-              )}
+          <section className={`kg-cta-block kg-cta-${tone} kg-align-${str(props, 'align') || 'center'}`}>
+            <div className="kg-cta-copy">
+              {str(props, 'eyebrow') ? <p className="kg-eyebrow">{str(props, 'eyebrow')}</p> : null}
+              {str(props, 'title') ? <h2>{str(props, 'title')}</h2> : null}
+              {str(props, 'text') ? <p className="kg-lead">{str(props, 'text')}</p> : null}
             </div>
-            {s(props, 'caption') ? <figcaption>{s(props, 'caption')}</figcaption> : null}
-          </figure>
+            {str(props, 'buttonText') || str(props, 'secondaryText') ? (
+              <div className="kg-cta-actions">
+                {str(props, 'buttonText') ? (
+                  <a className={`kg-btn ${tone === 'surface' ? 'kg-btn-primary' : 'kg-btn-inverse'}`} href={str(props, 'buttonLink') || '#'}>
+                    {str(props, 'buttonText')}
+                  </a>
+                ) : null}
+                {str(props, 'secondaryText') ? (
+                  <a className={`kg-btn ${tone === 'surface' ? 'kg-btn-outline' : 'kg-btn-inverse-outline'}`} href={str(props, 'secondaryLink') || '#'}>
+                    {str(props, 'secondaryText')}
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
+          </section>
         )
       },
     },

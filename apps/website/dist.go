@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"kaizengo/internal/host/auth"
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/runtime/engine"
 
 	"github.com/go-chi/chi/v5"
@@ -31,6 +32,7 @@ const (
 
 type distHandlers struct {
 	models *engine.ModelRegistry
+	host   *module.Host
 }
 
 var proxyCache sync.Map // target URL -> *httputil.ReverseProxy
@@ -238,12 +240,13 @@ func pathInside(base, target string) bool {
 }
 
 type distUploadResponse struct {
-	Version        int64  `json:"version"`
-	Files          int    `json:"files"`
-	Bytes          int64  `json:"bytes"`
-	UploadedAt     string `json:"uploadedAt"`
-	HasIndex       bool   `json:"hasIndex"`
-	ExtractedEntry string `json:"entry"`
+	Version        int64           `json:"version"`
+	Files          int             `json:"files"`
+	Bytes          int64           `json:"bytes"`
+	UploadedAt     string          `json:"uploadedAt"`
+	HasIndex       bool            `json:"hasIndex"`
+	ExtractedEntry string          `json:"entry"`
+	Seed           *siteSeedResult `json:"seed,omitempty"`
 }
 
 // uploadDist accepts a zip of a prebuilt website dist (field "file" in a
@@ -263,6 +266,7 @@ func (d *distHandlers) uploadDist(w http.ResponseWriter, r *http.Request) {
 	}
 
 	r.Body = http.MaxBytesReader(w, r.Body, maxDistUploadBytes)
+	seedRequested := strings.EqualFold(strings.TrimSpace(r.URL.Query().Get("seed")), "true") || r.URL.Query().Get("seed") == "1"
 	var readerAt io.ReaderAt
 	var zipSize int64
 	var cleanup []func()
@@ -285,6 +289,9 @@ func (d *distHandlers) uploadDist(w http.ResponseWriter, r *http.Request) {
 		}
 		cleanup = append(cleanup, func() { _ = file.Close() })
 		readerAt, zipSize = file, hdr.Size
+		if v := strings.TrimSpace(r.FormValue("seed")); v != "" {
+			seedRequested = strings.EqualFold(v, "true") || v == "1"
+		}
 	} else {
 		raw, err := io.ReadAll(r.Body)
 		if err != nil {
@@ -361,14 +368,38 @@ func (d *distHandlers) uploadDist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, distUploadResponse{
+	response := distUploadResponse{
 		Version:        version,
 		Files:          files,
 		Bytes:          totalBytes,
 		UploadedAt:     now,
 		HasIndex:       true,
 		ExtractedEntry: "index.html",
-	})
+	}
+	if seedRequested {
+		seedPath := filepath.Join(targetDir, "kaizen-seed.json")
+		if !fileExists(seedPath) {
+			fallback := filepath.Join(targetDir, "public", "kaizen-seed.json")
+			if fileExists(fallback) {
+				seedPath = fallback
+			}
+		}
+		if !fileExists(seedPath) {
+			response.Seed = &siteSeedResult{
+				Applied: false,
+				Error:   "kaizen-seed.json was not found in the uploaded build",
+			}
+		} else {
+			raw, readErr := os.ReadFile(seedPath)
+			if readErr != nil {
+				response.Seed = &siteSeedResult{Applied: false, Error: "could not read kaizen-seed.json: " + readErr.Error()}
+			} else {
+				result := applySiteSeed(r.Context(), d.host, d.models, principal.OrgID, principal.UserID, siteID, raw)
+				response.Seed = &result
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, response)
 }
 
 // deleteDist removes the site's uploaded build and resets its dist metadata.

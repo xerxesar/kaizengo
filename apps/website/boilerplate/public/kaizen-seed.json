@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "site": {
+    "title": "My Website",
+    "description": "A simple website built with the KaizenGo boilerplate.",
+    "defaultLocale": "en",
+    "locales": ["en"],
+    "active": true,
+    "theme": {
+      "primaryColor": "#342c18",
+      "primaryHover": "#4a3f24",
+      "backgroundColor": "#f3ead6",
+      "surfaceColor": "#faf6ec",
+      "textColor": "#241e14",
+      "textMuted": "#5e5344",
+      "borderColor": "#e0d3b8",
+      "borderRadius": 10,
+      "fontFamily": "Inter, system-ui, sans-serif",
+      "displayFont": "\"Source Serif 4\", Georgia, serif",
+      "maxWidth": "72rem",
+      "footerText": "<span>My Website</span>"
+    },
+    "seoDefaults": {
+      "titleTemplate": "%s | My Website",
+      "description": "A simple website built with the KaizenGo boilerplate."
+    }
+  },
+  "contentTypes": [
+    {
+      "name": "article",
+      "title": "Article",
+      "description": "Simple website posts.",
+      "active": true,
+      "schema": {
+        "fields": [
+          { "name": "title", "type": "string", "required": true },
+          { "name": "slug", "type": "string", "required": true },
+          { "name": "body", "type": "richtext" }
+        ]
+      }
+    }
+  ],
+  "categories": [
+    { "slug": "news", "name": "News", "description": "Website news and updates", "active": true }
+  ],
+  "tags": [
+    { "slug": "welcome", "name": "Welcome", "active": true },
+    { "slug": "kaizengo", "name": "KaizenGo", "active": true }
+  ],
+  "pages": [
+    {
+      "slug": "home",
+      "title": "Home",
+      "locale": "en",
+      "excerpt": "Welcome to my website.",
+      "status": "published",
+      "showInNav": true,
+      "sortOrder": 0,
+      "seo": {
+        "title": "Home",
+        "description": "Welcome to my website."
+      },
+      "layout": {
+        "schemaVersion": 3,
+        "root": { "props": {} },
+        "content": [
+          {
+            "type": "Hero",
+            "props": {
+              "id": "seed-home-hero",
+              "eyebrow": "Welcome",
+              "title": "Your new website starts here",
+              "subtitle": "A minimal starter with a runtime frontend, a visual page builder and KaizenGo content behind it.",
+              "align": "center",
+              "height": "lg",
+              "ctaText": "Read the blog",
+              "ctaLink": "#/blog",
+              "secondaryCtaText": "About us",
+              "secondaryCtaLink": "#/about"
+            }
+          },
+          {
+            "type": "Section",
+            "props": {
+              "id": "seed-home-section",
+              "background": "default",
+              "padding": "lg",
+              "width": "default",
+              "rounded": "false",
+              "content": [
+                {
+                  "type": "Heading",
+                  "props": {
+                    "id": "seed-home-heading",
+                    "eyebrow": "Starter",
+                    "title": "Simple by default, easy to extend",
+                    "subtitle": "Edit this page in the page builder or add new blocks in components/puck-config.tsx.",
+                    "level": "h2",
+                    "align": "left"
+                  }
+                },
+                {
+                  "type": "RichText",
+                  "props": {
+                    "id": "seed-home-copy",
+                    "html": "<p>This site is a runtime shell: pages, posts and site settings are fetched from KaizenGo when the page loads. Publish new content in KaizenGo and it appears here without rebuilding.</p>",
+                    "align": "left"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "CTA",
+            "props": {
+              "id": "seed-home-cta",
+              "eyebrow": "",
+              "title": "Ready to make it yours?",
+              "text": "Customize the theme, add your blocks and publish when ready.",
+              "buttonText": "About us",
+              "buttonLink": "#/about",
+              "secondaryText": "",
+              "secondaryLink": "",
+              "tone": "primary",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "slug": "about",
+      "title": "About",
+      "locale": "en",
+      "excerpt": "About this website.",
+      "status": "published",
+      "showInNav": true,
+      "sortOrder": 1,
+      "seo": {
+        "title": "About",
+        "description": "About this website."
+      },
+      "layout": {
+        "schemaVersion": 3,
+        "root": { "props": {} },
+        "content": [
+          {
+            "type": "Heading",
+            "props": {
+              "id": "seed-about-heading",
+              "eyebrow": "About",
+              "title": "Tell your story",
+              "subtitle": "Use headings, rich text, columns, images and calls to action to build any page.",
+              "level": "h1",
+              "align": "left"
+            }
+          },
+          {
+            "type": "RichText",
+            "props": {
+              "id": "seed-about-copy",
+              "html": "<p>Replace this copy with your own. Add more blocks in <code>components/puck-config.tsx</code> and style them in <code>app/blocks.css</code>.</p>",
+              "align": "left"
+            }
+          },
+          {
+            "type": "CTA",
+            "props": {
+              "id": "seed-about-cta",
+              "eyebrow": "",
+              "title": "Back to home",
+              "text": "Return to the starter home page.",
+              "buttonText": "Home",
+              "buttonLink": "#/",
+              "secondaryText": "",
+              "secondaryLink": "",
+              "tone": "surface",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "posts": [
+    {
+      "slug": "hello-world",
+      "title": "Hello world",
+      "locale": "en",
+      "type": "article",
+      "excerpt": "The first post on your new KaizenGo website.",
+      "status": "published",
+      "featured": true,
+      "categories": ["news"],
+      "tags": ["welcome", "kaizengo"],
+      "seo": {
+        "title": "Hello world",
+        "description": "The first post on your new KaizenGo website."
+      },
+      "body": "<p>This is a seeded blog post. Edit it in KaizenGo or publish new posts — they appear on the site at runtime.</p><p>Posts support categories, tags, cover images, excerpts and rich HTML bodies.</p>"
+    }
+  ],
+  "redirects": [
+    {
+      "fromPath": "/old-home",
+      "toPath": "/home",
+      "statusCode": 301,
+      "active": true
+    }
+  ]
+}

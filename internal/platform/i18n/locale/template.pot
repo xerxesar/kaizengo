@@ -79,6 +79,10 @@ msgid "nav.typesense"
 msgstr ""
 
 #: app.yaml
+msgid "nav.website"
+msgstr ""
+
+#: app.yaml
 msgid "shell.home"
 msgstr ""
 

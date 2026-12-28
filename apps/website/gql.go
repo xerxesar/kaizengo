@@ -286,6 +286,9 @@ func (h *publicHandlers) publicGraphQLSchema(ctx context.Context, ic context.Con
 		"site": &graphql.Field{
 			Type: graphql.NewNonNull(siteType),
 			Resolve: func(p graphql.ResolveParams) (any, error) {
+				if updated := h.maybeReloadDevSeed(p.Context, siteRec); updated != nil {
+					siteRec = updated
+				}
 				return siteMap(), nil
 			},
 		},

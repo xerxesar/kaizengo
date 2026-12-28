@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 
+	"kaizengo/internal/host/module"
 	"kaizengo/internal/runtime/engine"
 
 	"github.com/go-chi/chi/v5"
@@ -18,6 +20,7 @@ import (
 // content record is scoped to an org.
 type publicHandlers struct {
 	models *engine.ModelRegistry
+	host   *module.Host
 }
 
 // siteResponse is the public representation of a site.
@@ -130,8 +133,31 @@ func (h *publicHandlers) resolveSite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	siteRec = h.maybeReloadDevSeed(r.Context(), siteRec)
 	site := h.siteToResponse(ic, siteRec)
 	writeJSON(w, http.StatusOK, site)
+}
+
+// maybeReloadDevSeed re-applies the site's kaizen-seed.json before serving
+// public site config when dev mode is enabled. This lets a browser reload pick
+// up seed edits made in the site boilerplate.
+func (h *publicHandlers) maybeReloadDevSeed(ctx context.Context, siteRec engine.Record) engine.Record {
+	if !recBool(siteRec, "devMode") || h.host == nil || h.models == nil {
+		return siteRec
+	}
+	updated, result, err := reloadSeedForSite(ctx, h.host, h.models, recString(siteRec, "orgId"), recString(siteRec, "authorId"), siteRec)
+	if err != nil {
+		log.Printf("website: dev seed reload for site %s failed: %v", recString(siteRec, "slug"), err)
+		return siteRec
+	}
+	if !result.Applied {
+		log.Printf("website: dev seed reload for site %s skipped: %s", recString(siteRec, "slug"), result.Error)
+		return siteRec
+	}
+	if updated != nil {
+		return updated
+	}
+	return siteRec
 }
 
 // getSite returns the public site configuration for a site slug.
@@ -144,6 +170,7 @@ func (h *publicHandlers) getSite(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "site not found")
 		return
 	}
+	siteRec = h.maybeReloadDevSeed(r.Context(), siteRec)
 	writeJSON(w, http.StatusOK, h.siteToResponse(ic, siteRec))
 }
 

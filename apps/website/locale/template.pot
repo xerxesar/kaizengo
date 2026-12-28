@@ -163,6 +163,10 @@ msgid "website.field.description"
 msgstr ""
 
 #: app.yaml
+msgid "website.field.devMode"
+msgstr ""
+
+#: app.yaml
 msgid "website.field.distUploadedAt"
 msgstr ""
 
@@ -546,10 +550,6 @@ msgstr ""
 msgid "website.ui.published_toast"
 msgstr ""
 
-#: ui/PageBuilder.tsx
-msgid "website.ui.raw_layout"
-msgstr ""
-
 #: ui/ContentManager.tsx
 msgid "website.ui.recent_entries"
 msgstr ""
@@ -640,10 +640,6 @@ msgstr ""
 
 #: ui/ContentManager.tsx ui/EntryEditor.tsx ui/TaxonomyManager.tsx
 msgid "website.ui.tags"
-msgstr ""
-
-#: ui/PageBuilder.tsx
-msgid "website.ui.templates"
 msgstr ""
 
 #: ui/SitesManager.tsx

@@ -29,8 +29,8 @@ func init() {
 			return nil
 		},
 		Mount: func(host *module.Host) error {
-			h := &publicHandlers{models: models}
-			d := &distHandlers{models: models}
+			h := &publicHandlers{models: models, host: host}
+			d := &distHandlers{models: models, host: host}
 
 			// Public website serving: each site's uploaded prebuilt dist is served
 			// on the platform port at /s/<siteSlug>/... (SPA fallback to index.html).
@@ -40,6 +40,7 @@ func init() {
 			// Staff dist upload endpoints (session + ACL).
 			host.Router.Post("/api/website/sites/{siteId}/dist", d.uploadDist)
 			host.Router.Delete("/api/website/sites/{siteId}/dist", d.deleteDist)
+			host.Router.Post("/api/website/sites/{siteId}/seed", d.reloadSeed)
 
 			// Published-only content API for custom frontends.
 			host.Router.Get("/api/website/public/resolve", h.resolveSite)

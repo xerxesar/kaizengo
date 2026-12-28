@@ -51,6 +51,9 @@ models:
       - name: active
         type: bool
         default: true
+      - name: devMode
+        type: bool
+        default: false
       - name: theme
         type: jsonb
         default: '{}'

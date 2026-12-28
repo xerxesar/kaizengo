@@ -1,0 +1,361 @@
+/* Boilerplate page builder shell */
+.kg-editor-shell {
+  height: 100dvh;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+
+.kg-editor-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, var(--bg));
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
+}
+
+.kg-editor-toolbar-left,
+.kg-editor-toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.kg-editor-back {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--bg);
+}
+.kg-editor-back:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.kg-editor-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.kg-editor-title strong {
+  overflow: hidden;
+  max-width: 28rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+.kg-editor-title > span {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.kg-editor-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease;
+}
+.kg-editor-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+.kg-editor-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.kg-editor-btn-primary {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--bg);
+}
+.kg-editor-btn-primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--primary-hover);
+}
+
+.kg-editor-select {
+  height: 2rem;
+  max-width: 10.5rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.78rem;
+}
+
+.kg-editor-unsaved {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, #d97706 14%, transparent);
+  color: #9a5b06;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.kg-editor-status {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.kg-editor-status-published {
+  background: color-mix(in srgb, #15803d 13%, transparent);
+  color: #166534;
+}
+.kg-editor-status-draft {
+  background: color-mix(in srgb, #b45309 13%, transparent);
+  color: #92400e;
+}
+
+.kg-editor-alert {
+  flex: 0 0 auto;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.kg-editor-alert-success {
+  background: color-mix(in srgb, #15803d 10%, var(--surface));
+  color: #166534;
+}
+.kg-editor-alert-error {
+  background: color-mix(in srgb, #b91c1c 9%, var(--surface));
+  color: #991b1b;
+}
+
+.kg-editor-puck {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+.kg-editor-puck > div {
+  height: 100%;
+}
+
+.kg-editor-state {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem;
+  overflow: auto;
+}
+
+.kg-editor-loading {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.kg-editor-login-card,
+.kg-editor-message-card {
+  width: min(100%, 25rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 2rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 2);
+  background: var(--surface);
+  box-shadow: 0 24px 70px rgba(24, 17, 8, 0.12);
+}
+.kg-editor-login-mark {
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.85rem;
+  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 60%, #c9964d));
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.kg-editor-login-card h1,
+.kg-editor-message-card h1,
+.kg-editor-chooser h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  line-height: 1.15;
+}
+.kg-editor-login-card p,
+.kg-editor-message-card p,
+.kg-editor-chooser p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+.kg-editor-login-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.kg-editor-login-card input {
+  height: 2.4rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 0.75);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.88rem;
+}
+.kg-editor-login-card input:focus {
+  outline: 2px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  outline-offset: 1px;
+  border-color: var(--primary);
+}
+.kg-editor-login-card > button {
+  height: 2.5rem;
+  margin-top: 0.15rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--bg);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.kg-editor-login-card > button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.kg-editor-chooser-state {
+  align-items: start;
+}
+.kg-editor-chooser {
+  width: min(100%, 48rem);
+  margin: 3rem auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.kg-editor-chooser-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.kg-editor-chooser-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.kg-editor-eyebrow {
+  margin: 0;
+  color: var(--primary);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.kg-editor-page-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.kg-editor-page-list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.25);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+.kg-editor-page-list a:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+.kg-editor-page-list a > span:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.kg-editor-page-list strong {
+  font-size: 0.9rem;
+}
+.kg-editor-page-list small {
+  color: var(--text-muted);
+  font-size: 0.73rem;
+}
+.kg-editor-empty {
+  padding: 1.25rem;
+  border: 1px dashed var(--border);
+  border-radius: calc(var(--radius) * 1.25);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.kg-editor-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+@media (max-width: 720px) {
+  .kg-editor-toolbar {
+    padding: 0.55rem 0.65rem;
+  }
+  .kg-editor-title strong {
+    max-width: 12rem;
+  }
+  .kg-editor-select {
+    display: none;
+  }
+  .kg-editor-chooser-head {
+    flex-direction: column;
+  }
+}

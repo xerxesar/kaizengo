@@ -332,7 +332,8 @@ const articleWorkflowHTML = `
 `
 
 // seedStarterSite ensures the KaizenGo marketing site exists for the admin org.
-// It seeds pages and published snapshots consumed by apps/website/demo.
+// It seeds pages and published snapshots consumed by the demo website
+// (~/Projects/kaizengo-websites/demo).
 func seedStarterSite(host *module.Host, events *engine.EventsSetup) error {
 	ctx := engine.WithInternal(context.Background())
 
