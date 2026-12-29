@@ -1,6 +1,6 @@
 # Maps app
 
-`apps/maps` is KaizenGo's headless global map attachment store (`spa: false`, `autoInstall: true`). It persists imported image overlays and normalized point-set layers shared across map views; the map UI itself lives in the shared React SPA (`KMap` / `KMapView`).
+`apps/maps` is KaizenGo's headless global map attachment store (`spa: false`, `autoInstall: true`). It persists imported image overlays and normalized point-set layers shared across map views; the map UI itself lives in the shared React SPA (`KMap` / `KMapView`). Image overlays are uploaded to the central [storage app](storage.md) (`app: maps`, owner `maps.attachment`) and linked from `data`; deleting the attachment removes the stored object.
 
 ## Model
 
@@ -10,7 +10,7 @@
 |---|---|
 | `mapKey` | Logical map identifier (indexed) |
 | `name`, `kind` (`points` / `image`), `format`, `sourceName` | Layer identity and import metadata |
-| `data` | Serialized point set or image data |
+| `data` | Serialized point set (points) or `/api/storage/files/<id>` central storage URL (image) |
 | `pointCount` | Number of points in a point layer |
 | `north`, `south`, `east`, `west` | Image overlay bounds |
 | `color`, `opacity`, `shape`, `visible`, `sequence` | Layer rendering and ordering |

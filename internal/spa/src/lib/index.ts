@@ -47,6 +47,13 @@ export {
 } from './styles/classes'
 
 export type * from './types'
+export {
+  deleteStorageFile,
+  uploadStorageFile,
+  type StorageFile,
+  type StorageUploadOptions,
+  type StorageVisibility,
+} from './storage'
 export { registerViewComponent, resolveViewComponent } from './view-components'
 export { registerFieldWidget, resolveFieldWidget, type FieldWidgetProps } from './field-widgets'
 export { firstMenuLeaf, flattenMenuItems, isPlaceholderMenu } from './menu'

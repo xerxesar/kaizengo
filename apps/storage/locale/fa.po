@@ -1,0 +1,172 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "nav.storage"
+msgstr "ذخیره‌سازی"
+
+msgid "storage.title"
+msgstr "ذخیره‌سازی"
+
+msgid "storage.subtitle"
+msgstr "ذخیره‌سازی شیء مرکزی سازگار با S3"
+
+msgid "storage.ping"
+msgstr "سرویس ذخیره‌سازی"
+
+msgid "storage.save"
+msgstr "ذخیره"
+
+msgid "storage.saved"
+msgstr "ذخیره شد."
+
+msgid "storage.create"
+msgstr "بارگذاری"
+
+msgid "storage.created"
+msgstr "بارگذاری شد."
+
+msgid "storage.empty"
+msgstr "فایلی یافت نشد"
+
+msgid "storage.new_placeholder"
+msgstr "نام فایل"
+
+msgid "storage.field.mimeType"
+msgstr "نوع"
+
+msgid "storage.field.ownerApp"
+msgstr "برنامه مالک"
+
+msgid "storage.field.ownerModel"
+msgstr "مدل مالک"
+
+msgid "storage.field.ownerRecordId"
+msgstr "شناسه رکورد مالک"
+
+msgid "storage.field.url"
+msgstr "نشانی"
+
+msgid "storage.field.publicUrl"
+msgstr "نشانی عمومی"
+
+msgid "storage.enum.file.visibility.private"
+msgstr "خصوصی"
+
+msgid "storage.enum.file.visibility.public"
+msgstr "عمومی"
+
+msgid "storage.error.file.internal"
+msgstr "فایل‌ها از طریق سرویس ذخیره‌سازی مدیریت می‌شوند"
+
+msgid "storage.menu.files"
+msgstr "فایل‌ها"
+
+msgid "storage.menu.gallery"
+msgstr "گالری"
+
+msgid "storage.menu.all_files"
+msgstr "همه فایل‌ها"
+
+msgid "storage.menu.upload"
+msgstr "بارگذاری فایل"
+
+msgid "storage.action.delete"
+msgstr "حذف"
+
+msgid "storage.field.preview"
+msgstr "پیش‌نمایش"
+
+msgid "storage.field.name"
+msgstr "نام"
+
+msgid "storage.field.app"
+msgstr "برنامه"
+
+msgid "storage.field.mime_type"
+msgstr "نوع"
+
+msgid "storage.field.size"
+msgstr "اندازه"
+
+msgid "storage.field.visibility"
+msgstr "دسترسی"
+
+msgid "storage.field.created_at"
+msgstr "ایجاد"
+
+msgid "storage.field.owner_model"
+msgstr "مدل مالک"
+
+msgid "storage.form.file"
+msgstr "فایل"
+
+msgid "storage.form.preview"
+msgstr "پیش‌نمایش"
+
+msgid "storage.form.details"
+msgstr "جزئیات"
+
+msgid "storage.field.bucket"
+msgstr "سبد"
+
+msgid "storage.field.key"
+msgstr "کلید شیء"
+
+msgid "storage.field.etag"
+msgstr "ETag"
+
+msgid "storage.field.metadata"
+msgstr "متادیتا"
+
+msgid "storage.field.owner_record"
+msgstr "رکورد مالک"
+
+msgid "storage.upload.title"
+msgstr "بارگذاری فایل"
+
+msgid "storage.upload.subtitle"
+msgstr "فایل را در سبد مرکزی S3 ذخیره کنید و با برنامه‌ها به اشتراک بگذارید."
+
+msgid "storage.upload.choose"
+msgstr "انتخاب فایل"
+
+msgid "storage.upload.selected"
+msgstr "فایل انتخاب‌شده"
+
+msgid "storage.upload.app"
+msgstr "فضای نام برنامه"
+
+msgid "storage.upload.visibility"
+msgstr "دسترسی"
+
+msgid "storage.upload.visibility.private"
+msgstr "خصوصی"
+
+msgid "storage.upload.visibility.public"
+msgstr "عمومی"
+
+msgid "storage.upload.metadata"
+msgstr "متادیتا (JSON)"
+
+msgid "storage.upload.submit"
+msgstr "بارگذاری"
+
+msgid "storage.upload.uploading"
+msgstr "در حال بارگذاری…"
+
+msgid "storage.upload.file_required"
+msgstr "ابتدا یک فایل انتخاب کنید."
+
+msgid "storage.upload.invalid_metadata"
+msgstr "متادیتا باید یک شیء JSON باشد."
+
+msgid "storage.upload.success"
+msgstr "فایل بارگذاری شد."
+
+msgid "storage.upload.failed"
+msgstr "بارگذاری ناموفق بود."
+
+msgid "storage.upload.open_list"
+msgstr "مشاهده همه فایل‌ها"

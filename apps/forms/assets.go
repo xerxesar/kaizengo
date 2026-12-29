@@ -1,10 +1,13 @@
 package forms
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"mime"
 	"net/http"
 	"path"
@@ -13,15 +16,16 @@ import (
 	"unicode"
 
 	"kaizengo/internal/host/auth"
+	pstorage "kaizengo/internal/platform/storage"
 	"kaizengo/internal/runtime/engine"
 
 	"github.com/go-chi/chi/v5"
 )
 
 // Uploaded images (question media in the designer and customer file answers).
-// Files are stored base64-encoded on the internal form_asset model so they
-// follow the same per-database/per-release storage as the rest of the app.
-// Images are served through:
+// New assets are stored through the central storage app (storage.files) and
+// linked by fileId; legacy rows with base64 content remain readable as a
+// fallback. Images are served through:
 //   - GET /api/forms/assets/{id}                      (staff session)
 //   - GET /api/forms/public/{token}/assets/{assetId}  (customer share token)
 //   - POST /api/forms/assets                          (staff upload)
@@ -126,17 +130,59 @@ func decodeImageUpload(w http.ResponseWriter, r *http.Request) (imageUploadPaylo
 	return payload, mimeType, raw, nil
 }
 
-func createFormAsset(ctx context.Context, models *engine.ModelRegistry, orgID, authorID, formID, fileName, mimeType string, raw []byte) (engine.Record, error) {
+func createFormAsset(
+	ctx context.Context,
+	models *engine.ModelRegistry,
+	store pstorage.Service,
+	orgID, authorID, formID, fileName, mimeType string,
+	raw []byte,
+) (engine.Record, error) {
 	fields := map[string]any{
 		"fileName": fileName,
 		"mimeType": mimeType,
 		"size":     int64(len(raw)),
-		"content":  base64.StdEncoding.EncodeToString(raw),
 	}
 	if formID != "" {
 		fields["formId"] = formID
 	}
-	return models.Create(engine.WithInternal(ctx), orgID, authorID, "form_asset", fields)
+	rec, err := models.Create(engine.WithInternal(ctx), orgID, authorID, "form_asset", fields)
+	if err != nil {
+		return nil, err
+	}
+	id := recString(rec, "id")
+	if store != nil {
+		file, putErr := store.Put(ctx, pstorage.PutOptions{
+			OrgID:       orgID,
+			AuthorID:    authorID,
+			App:         "forms",
+			Name:        fileName,
+			ContentType: mimeType,
+			Visibility:  pstorage.VisibilityPrivate,
+			Owner: &pstorage.OwnerRef{
+				App:      "forms",
+				Model:    "form_asset",
+				RecordID: id,
+			},
+		}, bytes.NewReader(raw))
+		switch {
+		case putErr == nil:
+			updated, err := models.Update(engine.WithInternal(ctx), orgID, "form_asset", id, map[string]any{
+				"fileId": file.ID,
+			})
+			if err != nil {
+				_ = store.Delete(ctx, orgID, file.ID)
+				return nil, err
+			}
+			return updated, nil
+		case !errors.Is(putErr, pstorage.ErrNotConfigured):
+			_ = models.Delete(engine.WithInternal(ctx), orgID, "form_asset", id)
+			return nil, putErr
+		}
+	}
+	// Fallback for deployments without a configured S3 backend (and legacy data).
+	return models.Update(engine.WithInternal(ctx), orgID, "form_asset", id, map[string]any{
+		"content": base64.StdEncoding.EncodeToString(raw),
+	})
 }
 
 func assetDTOFromRecord(rec engine.Record, urlPrefix string) assetDTO {
@@ -174,21 +220,41 @@ func rewritePublicAssetURLs(v any, token string) any {
 	return v
 }
 
-func serveAssetBytes(w http.ResponseWriter, rec engine.Record) {
-	raw, err := base64.StdEncoding.DecodeString(recString(rec, "content"))
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "stored asset is corrupt")
-		return
-	}
+func writeAssetHeaders(w http.ResponseWriter, rec engine.Record, size int64) {
 	disposition := mime.FormatMediaType("inline", map[string]string{"filename": recString(rec, "fileName")})
 	if disposition == "" {
 		disposition = "inline"
 	}
 	w.Header().Set("Content-Type", recString(rec, "mimeType"))
-	w.Header().Set("Content-Length", strconv.Itoa(len(raw)))
+	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 	w.Header().Set("Content-Disposition", disposition)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "private, max-age=86400")
+}
+
+func serveFormAsset(w http.ResponseWriter, r *http.Request, store pstorage.Service, rec engine.Record) {
+	if store != nil {
+		if fileID := strings.TrimSpace(recString(rec, "fileId")); fileID != "" {
+			file, body, err := store.Open(r.Context(), recString(rec, "orgId"), fileID)
+			if err == nil {
+				defer body.Close()
+				writeAssetHeaders(w, rec, file.Size)
+				w.WriteHeader(http.StatusOK)
+				_, _ = io.Copy(w, body)
+				return
+			}
+			if !errors.Is(err, pstorage.ErrNotConfigured) && !errors.Is(err, pstorage.ErrNotFound) {
+				writeError(w, http.StatusInternalServerError, "could not load asset: "+err.Error())
+				return
+			}
+		}
+	}
+	raw, err := base64.StdEncoding.DecodeString(recString(rec, "content"))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "stored asset is corrupt")
+		return
+	}
+	writeAssetHeaders(w, rec, int64(len(raw)))
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(raw)
 }
@@ -196,6 +262,7 @@ func serveAssetBytes(w http.ResponseWriter, rec engine.Record) {
 // staffAssetHandlers serve designer media uploads for signed-in staff.
 type staffAssetHandlers struct {
 	models *engine.ModelRegistry
+	store  pstorage.Service
 }
 
 func (h *staffAssetHandlers) upload(w http.ResponseWriter, r *http.Request) {
@@ -215,7 +282,7 @@ func (h *staffAssetHandlers) upload(w http.ResponseWriter, r *http.Request) {
 			formID = ""
 		}
 	}
-	rec, err := createFormAsset(r.Context(), h.models, principal.OrgID, principal.UserID, formID, payload.FileName, mimeType, raw)
+	rec, err := createFormAsset(r.Context(), h.models, h.store, principal.OrgID, principal.UserID, formID, payload.FileName, mimeType, raw)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -234,7 +301,7 @@ func (h *staffAssetHandlers) serve(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "asset not found")
 		return
 	}
-	serveAssetBytes(w, rec)
+	serveFormAsset(w, r, h.store, rec)
 }
 
 // uploadAsset stores an image uploaded by a customer on a public form link.
@@ -254,7 +321,7 @@ func (h *publicHandlers) uploadAsset(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	rec, err := createFormAsset(r.Context(), h.models, recString(formRec, "orgId"), "", recString(formRec, "id"), payload.FileName, mimeType, raw)
+	rec, err := createFormAsset(r.Context(), h.models, h.store, recString(formRec, "orgId"), "", recString(formRec, "id"), payload.FileName, mimeType, raw)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -278,7 +345,7 @@ func (h *publicHandlers) serveAsset(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "asset not found")
 		return
 	}
-	serveAssetBytes(w, rec)
+	serveFormAsset(w, r, h.store, rec)
 }
 
 // validateFileAnswers rejects file-question answers that do not point at

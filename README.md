@@ -29,7 +29,7 @@ KaizenGo is a platform for building integrated operational software: a single ho
 | API | Composable GraphQL field registry (auth-protected) |
 | Tooling | `kaizengo` CLI for scaffolding new apps; language server for `app.yaml` navigation in VS Code/Cursor and Zed |
 
-Bundled apps include **Home**, **Auth**, **Identity**, **Permissions**, **App Manager**, **Settings**, **Automation** (workflows/jobs), **Tasks**, **Purchasing**, **Inventory**, **Billing**, **Forms**, **Website CMS & hosting**, **Mines** (exploration), **Maps**, and **AI**, plus the opt-in **Typesense**, **Audit**, and **HelloSpec** sample apps. Industry products can be built on the same foundation — see the [app catalog](docs/apps/index.md) and [apps system guide](docs/guides/apps-system.md).
+Bundled apps include **Home**, **Auth**, **Identity**, **Permissions**, **App Manager**, **Settings**, **Automation** (workflows/jobs), **Tasks**, **Purchasing**, **Inventory**, **Billing**, **Forms**, **Website CMS & hosting**, **Mines** (exploration), **Maps**, **Storage** (S3/SeaweedFS), and **AI**, plus the opt-in **Typesense**, **Audit**, and **HelloSpec** sample apps. Industry products can be built on the same foundation — see the [app catalog](docs/apps/index.md) and [apps system guide](docs/guides/apps-system.md).
 
 
 ## Requirements
@@ -66,7 +66,7 @@ Open **http://localhost:5173/app/home/home** (or `http://localhost:8080/` — bo
 | [Getting Started](docs/getting-started/installation.md) | Install, run the platform, daily dev workflow |
 | [Tutorial](docs/tutorial/index.md) | Build a spec-driven Kaizen app |
 | [Guides](docs/guides/apps-system.md) | Architecture, lifecycles, apps system, platform APIs, domains/revisions, Go SDK, React SPA, auth, ACL, GraphQL, CLI, workflows/jobs, gRPC |
-| [Apps](docs/apps/index.md) | Catalog and per-app guides — [Forms](docs/apps/forms.md), [Website](docs/apps/website.md), [Mines](docs/apps/mines.md), [Automation](docs/apps/automation.md), [Task](docs/apps/task.md), [Purchasing](docs/apps/procure.md), [Inventory](docs/apps/inventory.md), [Billing](docs/apps/billing.md), [AI](docs/apps/ai.md), [Maps](docs/apps/maps.md), [Typesense](docs/apps/typesense.md), [Audit](docs/apps/audit.md) |
+| [Apps](docs/apps/index.md) | Catalog and per-app guides — [Forms](docs/apps/forms.md), [Website](docs/apps/website.md), [Mines](docs/apps/mines.md), [Automation](docs/apps/automation.md), [Task](docs/apps/task.md), [Purchasing](docs/apps/procure.md), [Inventory](docs/apps/inventory.md), [Billing](docs/apps/billing.md), [AI](docs/apps/ai.md), [Maps](docs/apps/maps.md), [Storage](docs/apps/storage.md), [Typesense](docs/apps/typesense.md), [Audit](docs/apps/audit.md) |
 | [Operations](docs/operations/release.md) | Release bundle, databases/backups, website hosting |
 | [Reference](docs/reference/internals.md) | Internals, environment variables, app checklist |
 | [Roadmap](docs/roadmap/extension-platform.md) | Cross-app extension platform plan |

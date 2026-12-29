@@ -6,11 +6,72 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/runtime/engine"
 )
+
+func TestSiteBasePath(t *testing.T) {
+	if got := siteBasePath("kaizengo", false); got != "/s/kaizengo" {
+		t.Fatalf("subpath base = %q", got)
+	}
+	if got := siteBasePath("kaizengo", true); got != "/" {
+		t.Fatalf("root base = %q", got)
+	}
+	if got := siteBasePath("", false); got != "/" {
+		t.Fatalf("empty slug base = %q", got)
+	}
+}
+
+func TestRootBuiltDistPortableServing(t *testing.T) {
+	base := t.TempDir()
+	html := `<!DOCTYPE html><html><head><link rel="stylesheet" href="/_next/static/app.css"></head><body><script src="/_next/static/app.js"></script></body></html>`
+	if err := os.WriteFile(filepath.Join(base, "index.html"), []byte(html), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	distBuildCache.Delete(base)
+	if !rootBuiltDist(base) {
+		t.Fatal("expected root-built dist detection")
+	}
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "http://platform.local/s/demo/", nil)
+	serveRootDistFile(rec, req, filepath.Join(base, "index.html"), "demo", "text/html; charset=utf-8")
+	body := rec.Body.String()
+	for _, want := range []string{
+		`href="/s/demo/_next/static/app.css"`,
+		`src="/s/demo/_next/static/app.js"`,
+		`window.__KG_BASE_PATH__="/s/demo"`,
+		`window.TURBOPACK_CHUNK_BASE_PATH="/s/demo/_next/"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("rewritten HTML missing %q:\n%s", want, body)
+		}
+	}
+
+	js := `const base = "/_next/" + chunk;`
+	jsPath := filepath.Join(base, "app.js")
+	if err := os.WriteFile(jsPath, []byte(js), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodGet, "http://platform.local/s/demo/_next/static/app.js", nil)
+	serveRootDistFile(rec, req, jsPath, "demo", "text/javascript; charset=utf-8")
+	if got := rec.Body.String(); got != `const base = "/s/demo/_next/" + chunk;` {
+		t.Fatalf("rewritten JS = %q", got)
+	}
+
+	sub := t.TempDir()
+	if err := os.WriteFile(filepath.Join(sub, "index.html"), []byte(`<link href="/s/demo/_next/static/app.css">`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	distBuildCache.Delete(sub)
+	if rootBuiltDist(sub) {
+		t.Fatal("subpath-built dist must not be detected as root-built")
+	}
+}
 
 func TestJSONBFieldColumnType(t *testing.T) {
 	f := appspec.FieldSpec{Name: "data", Type: "jsonb"}

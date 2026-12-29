@@ -22,7 +22,7 @@ The starter website form (`website` / Persian sample with `price_est` and `month
 |---|---|
 | `question_form` | `name` (unique), `title`, `kind` (`website`, `service`, `custom`), `description`, `currency` (default `IRR`), `active`, `definition` (JSON: SurveyJS pages/elements + KaizenGo extensions), `shareToken`, `shareExpiresAt`, computed `shareLink`, one2many `responses` |
 | `response` | `formId`, derived `title`, customer columns (`customerCompany`, `customerName`, `customerPhone`, `customerEmail`, `customerNote`), `status` (`draft`, `sent`, `answered`, `approved`, `rejected`), `total` (int), `answers` (JSON), `calculations` (JSON), `approvedAt`, computed `answersSummary` |
-| `form_asset` | `formId`, `fileName`, `mimeType`, `size`, `content` (base64 text); stores designer images and customer file answers in the database |
+| `form_asset` | `formId`, `fileName`, `mimeType`, `size`, `fileId` (central [storage app](storage.md) file), legacy `content` (base64 fallback); stores designer images and customer file answers |
 
 ### Share links and tokens
 
@@ -81,7 +81,7 @@ The designer and importer normalize SurveyJS types and common aliases:
 
 ### Images and files
 
-- Per-question images use `imageLink` (uploaded via `/api/forms/assets`), and markdown image syntax `![alt](url)` is supported in titles/descriptions.
+- Per-question images use `imageLink` (uploaded via `/api/forms/assets`), and markdown image syntax `![alt](url)` is supported in titles/descriptions. New uploads are stored by the central [storage app](storage.md) with owner `forms.form_asset`; legacy base64 rows still serve as a fallback when S3 is not configured.
 - `imagepicker` choices may use image URLs; labels are shown below the images and bare URLs/domains are auto-linked.
 - `file` questions upload customer images through the token-scoped endpoint. Public definition URLs are rewritten from staff asset URLs to `/api/forms/public/<token>/assets/<id>` so customers never need a session.
 - Uploads are validated by content type: PNG, JPEG, WebP, GIF only; SVG is rejected. Limits: 5 MB per file, 8 MB request body, up to 20 files per question.

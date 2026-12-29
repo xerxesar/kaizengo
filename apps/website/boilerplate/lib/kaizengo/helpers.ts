@@ -218,6 +218,64 @@ export function formatDate(value: string | null | undefined, locale = 'en'): str
   }
 }
 
+/**
+ * Base path for public links and assets.
+ *
+ * Defaults to `/s/<siteSlug>` when served by KaizenGo, or `''` when built /
+ * run with `NEXT_PUBLIC_SITE_ROOT=1` for a root domain (e.g. https://example.com/).
+ */
+export function siteBasePath(siteSlug: string): string {
+  if (typeof window !== 'undefined') {
+    const runtime = (window as unknown as { __KG_BASE_PATH__?: unknown }).__KG_BASE_PATH__
+    if (typeof runtime === 'string') {
+      const clean = runtime.trim().replace(/\/+$/, '')
+      if (!clean || clean === '/') return ''
+      return clean.startsWith('/') ? clean : `/${clean}`
+    }
+  }
+  const raw = process.env.NEXT_PUBLIC_BASE_PATH
+  if (raw === '/' || raw === '') return ''
+  if (raw && raw.trim()) {
+    const clean = raw.trim().replace(/\/+$/, '')
+    return clean.startsWith('/') ? clean : `/${clean}`
+  }
+  return `/s/${siteSlug}`
+}
+
+/** Rewrite seed/theme asset URLs that use the `/s/<slug>/...` prefix. */
+export function resolveAssetUrl(url: string | null | undefined, siteSlug: string, basePath: string): string {
+  if (!url) return ''
+  const prefix = `/s/${siteSlug}/`
+  if (basePath === `/s/${siteSlug}`) return url
+  if (url.startsWith(prefix)) return `${basePath}/${url.slice(prefix.length)}`
+  return url
+}
+
+/** Rewrite `/s/<slug>/...` asset paths inside HTML (rich text, article bodies). */
+export function rewriteHtmlAssetUrls(html: string, siteSlug: string, basePath: string): string {
+  if (!html || basePath === `/s/${siteSlug}`) return html
+  return html.split(`/s/${siteSlug}/`).join(`${basePath}/`)
+}
+
+function rewriteValue(value: unknown, siteSlug: string, basePath: string): unknown {
+  if (typeof value === 'string') return resolveAssetUrl(value, siteSlug, basePath)
+  if (Array.isArray(value)) return value.map((item) => rewriteValue(item, siteSlug, basePath))
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      out[key] = rewriteValue(item, siteSlug, basePath)
+    }
+    return out
+  }
+  return value
+}
+
+/** Rewrite seed/theme URLs inside Puck layout data for root-domain builds. */
+export function rewritePuckDataAssets(data: PuckData, siteSlug: string, basePath: string): PuckData {
+  if (basePath === `/s/${siteSlug}`) return data
+  return rewriteValue(data, siteSlug, basePath) as PuckData
+}
+
 /** Build CSS custom properties from the site theme object. */
 export function themeCssVars(theme: Record<string, unknown> | null | undefined): Record<string, string> {
   const t = theme ?? {}

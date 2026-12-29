@@ -18,6 +18,7 @@ import (
 	_ "kaizengo/apps/permissions"
 	_ "kaizengo/apps/procure"
 	_ "kaizengo/apps/settings"
+	_ "kaizengo/apps/storage"
 	_ "kaizengo/apps/task"
 	_ "kaizengo/apps/typesense"
 	_ "kaizengo/apps/website"

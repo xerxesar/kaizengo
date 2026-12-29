@@ -1,4 +1,4 @@
-.PHONY: spa-build generate build run debug spa-dev dev tidy cli kaizen plugins proto new-app db-up db-down db-logs docs docs-build docs-check lsp lsp-test vscode-ext vscode-ext-test vscode-ext-vsix zed-ext release
+.PHONY: spa-build generate build run debug spa-dev dev tidy cli kaizen plugins proto new-app db-up db-down db-logs storage-up storage-down docs docs-build docs-check lsp lsp-test vscode-ext vscode-ext-test vscode-ext-vsix zed-ext release
 
 # DEBUG=1: disable inlining/optimizations so breakpoints behave (make build|run|dev-server DEBUG=1).
 DEBUG ?= 0
@@ -161,6 +161,16 @@ db-down:
 
 db-logs:
 	docker compose logs -f postgres
+
+# Local SeaweedFS S3 gateway for the central storage app.
+storage-up:
+	docker compose up -d seaweedfs
+	@echo ""
+	@echo "  SeaweedFS S3 → http://localhost:8333  (bucket: kaizengo)"
+	@echo ""
+
+storage-down:
+	docker compose stop seaweedfs
 
 # Developer docs (Zensical). Install once: pip install -r requirements-docs.txt
 ZENSICAL := $(shell if [ -x .venv/bin/zensical ]; then echo .venv/bin/zensical; else echo zensical; fi)

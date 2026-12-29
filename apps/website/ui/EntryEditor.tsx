@@ -7,6 +7,7 @@ import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel'
 import { Textarea } from '@/components/ui/textarea'
 import { confirmDelete, t } from '@/lib'
 import { gqlFetch } from '@/lib/auth'
+import { MediaUploadInput } from './MediaUploadInput'
 import {
   DISCARD_CONTENT_ENTRY,
   POST_CONTENT_ENTRY,
@@ -554,12 +555,17 @@ export function EntryEditor({ site, entry, types, categories, tags, translations
                   )}
                 </div>
               </div>
-              <label className="block space-y-1">
+              <div className="space-y-1">
                 <span className="text-xs font-medium text-[var(--kg-text-secondary)]">
-                  Cover image URL
+                  {t('website.ui.cover_image_url')}
                 </span>
-                <Input dir="ltr" value={coverImage ?? ''} onChange={(e) => setCoverImage(e.target.value)} />
-              </label>
+                <MediaUploadInput
+                  value={coverImage}
+                  onChange={setCoverImage}
+                  ownerModel="content_entry"
+                  ownerRecordId={id}
+                />
+              </div>
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"

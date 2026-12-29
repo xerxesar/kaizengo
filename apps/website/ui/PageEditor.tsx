@@ -17,6 +17,7 @@ import {
   formatDate,
   parseJsonMap,
   parseStringList,
+  siteEditorPath,
   sitePath,
   slugify,
   statusVariant,
@@ -237,9 +238,7 @@ export function PageEditor({ site, page, translations = [], onOpenRecord, onChan
   }
 
   const previewHref = sitePath(site, finalSlug || 'home')
-  const builderHref = id
-    ? `/s/${encodeURIComponent(site.slug)}/edit/?page=${encodeURIComponent(id)}`
-    : ''
+  const builderHref = id ? siteEditorPath(site, id) : ''
 
   return (
     <Panel>

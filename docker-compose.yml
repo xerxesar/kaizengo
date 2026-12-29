@@ -44,6 +44,25 @@ services:
       retries: 5
       start_period: 10s
 
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.59
+    container_name: kaizengo-seaweedfs
+    restart: unless-stopped
+    ports:
+      - "8333:8333"
+    environment:
+      AWS_ACCESS_KEY_ID: kaizengo
+      AWS_SECRET_ACCESS_KEY: kaizengo-secret
+      S3_BUCKET: kaizengo
+    volumes:
+      - kaizengo_seaweedfs_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sS -o /dev/null http://127.0.0.1:8333/"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   kaizengo:
     profiles: ["release"]
     build:
@@ -58,6 +77,11 @@ services:
       KaizenGo_POSTGRES_DSN: postgres://kaizengo:kaizengo@postgres:5432/kaizengo?sslmode=disable
       KaizenGo_TYPESENSE_URL: http://typesense:8108
       KaizenGo_TYPESENSE_API_KEY: kaizengo-dev-key
+      KaizenGo_S3_ENDPOINT: http://seaweedfs:8333
+      KaizenGo_S3_REGION: us-east-1
+      KaizenGo_S3_BUCKET: kaizengo
+      KaizenGo_S3_ACCESS_KEY: kaizengo
+      KaizenGo_S3_SECRET_KEY: kaizengo-secret
     volumes:
       - kaizengo_state:/app/.kaizengo
     depends_on:
@@ -65,8 +89,11 @@ services:
         condition: service_healthy
       typesense:
         condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
 
 volumes:
   kaizengo_pgdata:
   kaizengo_typesense_data:
   kaizengo_state:
+  kaizengo_seaweedfs_data:

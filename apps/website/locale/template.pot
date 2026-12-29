@@ -251,6 +251,10 @@ msgid "website.field.publishedBy"
 msgstr ""
 
 #: app.yaml
+msgid "website.field.rootMode"
+msgstr ""
+
+#: app.yaml
 msgid "website.field.schema"
 msgstr ""
 
@@ -412,6 +416,10 @@ msgstr ""
 
 #: ui/ContentManager.tsx
 msgid "website.ui.content_types"
+msgstr ""
+
+#: ui/EntryEditor.tsx
+msgid "website.ui.cover_image_url"
 msgstr ""
 
 #: ui/ContentManager.tsx
@@ -684,6 +692,18 @@ msgstr ""
 
 #: ui/ContentManager.tsx
 msgid "website.ui.updated"
+msgstr ""
+
+#: ui/MediaUploadInput.tsx
+msgid "website.ui.upload_failed"
+msgstr ""
+
+#: ui/MediaUploadInput.tsx
+msgid "website.ui.upload_image"
+msgstr ""
+
+#: ui/MediaUploadInput.tsx
+msgid "website.ui.uploading"
 msgstr ""
 
 #: ui/ContentManager.tsx ui/SitesManager.tsx

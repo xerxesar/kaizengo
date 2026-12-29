@@ -19,6 +19,7 @@ import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel'
 import { Textarea } from '@/components/ui/textarea'
 import { confirmDelete, navigateApp, requestConfirm, t } from '@/lib'
 import { gqlFetch } from '@/lib/auth'
+import { MediaUploadInput } from './MediaUploadInput'
 import { THEME_COLOR_FIELDS } from './theme'
 import {
   DISCARD_SITE,
@@ -30,6 +31,7 @@ import {
   parseJsonMap,
   parseStringList,
   rememberActiveSite,
+  siteBaseLabel,
   siteContentPath,
   sitePath,
   reloadSiteSeed,
@@ -43,6 +45,7 @@ type SiteDraft = {
   name: string
   slug: string
   domain: string
+  rootMode: boolean
   title: string
   description: string
   logo: string
@@ -63,6 +66,7 @@ function emptyDraft(): SiteDraft {
     name: '',
     slug: '',
     domain: '',
+    rootMode: false,
     title: '',
     description: '',
     logo: '',
@@ -84,6 +88,7 @@ function draftFromSite(site: SiteRecord): SiteDraft {
     name: site.name ?? '',
     slug: site.slug ?? '',
     domain: site.domain ?? '',
+    rootMode: Boolean(site.rootMode),
     title: site.title ?? '',
     description: site.description ?? '',
     logo: site.logo ?? '',
@@ -223,6 +228,7 @@ export default function SitesManager() {
         name,
         slug,
         domain: draft.domain.trim(),
+        rootMode: draft.rootMode,
         title: draft.title.trim(),
         description: draft.description.trim(),
         logo: draft.logo.trim(),
@@ -435,7 +441,7 @@ export default function SitesManager() {
                 <p className="text-sm text-[var(--kg-text)]">{site.name}</p>
                 <div className="flex flex-wrap gap-1.5 text-xs text-[var(--kg-text-muted)]">
                   <span className="rounded bg-[var(--kg-surface-muted)] px-1.5 py-0.5 font-mono" dir="ltr">
-                    /s/{site.slug}
+                    {siteBaseLabel(site)}
                   </span>
                   {site.domain ? (
                     <span className="rounded bg-[var(--kg-surface-muted)] px-1.5 py-0.5 font-mono" dir="ltr">
@@ -443,6 +449,11 @@ export default function SitesManager() {
                     </span>
                   ) : null}
                   <span>{site.defaultLocale || 'en'}</span>
+                  {site.rootMode ? (
+                    <span className="rounded bg-[var(--kg-surface-muted)] px-1.5 py-0.5 font-medium">
+                      root mode
+                    </span>
+                  ) : null}
                   {site.devMode ? (
                     <span className="rounded bg-[var(--kg-warning-bg,var(--kg-surface-muted))] px-1.5 py-0.5 font-medium text-[var(--kg-warning-text,var(--kg-text-secondary))]">
                       dev mode
@@ -621,22 +632,29 @@ export default function SitesManager() {
                       onChange={(e) => patchDraft({ description: e.target.value })}
                     />
                   </label>
-                  <label className="space-y-1">
+                  <div className="space-y-1">
                     <span className="text-xs font-medium text-[var(--kg-text-secondary)]">
                       {t('website.ui.logo_url')}
                     </span>
-                    <Input dir="ltr" value={draft.logo} onChange={(e) => patchDraft({ logo: e.target.value })} />
-                  </label>
-                  <label className="space-y-1">
+                    <MediaUploadInput
+                      value={draft.logo}
+                      onChange={(value) => patchDraft({ logo: value })}
+                      ownerModel="site"
+                      ownerRecordId={draft.id}
+                    />
+                  </div>
+                  <div className="space-y-1">
                     <span className="text-xs font-medium text-[var(--kg-text-secondary)]">
                       {t('website.ui.favicon_url')}
                     </span>
-                    <Input
-                      dir="ltr"
+                    <MediaUploadInput
                       value={draft.favicon}
-                      onChange={(e) => patchDraft({ favicon: e.target.value })}
+                      onChange={(value) => patchDraft({ favicon: value })}
+                      ownerModel="site"
+                      ownerRecordId={draft.id}
+                      accept="image/*,.ico"
                     />
-                  </label>
+                  </div>
                   <label className="space-y-1">
                     <span className="text-xs font-medium text-[var(--kg-text-secondary)]">
                       {t('website.ui.locales')}
@@ -688,6 +706,24 @@ export default function SitesManager() {
                       />
                     </label>
                   </div>
+                  <label className="flex items-start gap-2.5 rounded-[var(--kg-radius)] border border-[var(--kg-border)] p-2.5">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={draft.rootMode}
+                      onChange={(e) => patchDraft({ rootMode: e.target.checked })}
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-[var(--kg-text)]">
+                        Serve at domain root (/)
+                      </span>
+                      <span className="mt-0.5 block text-xs text-[var(--kg-text-muted)]">
+                        Use the site&apos;s public URL at <code>https://&lt;domain&gt;/</code> instead of <code>/s/&#123;slug&#125;/</code>.
+                        Build the frontend with <code>NEXT_PUBLIC_SITE_ROOT=1</code>; root-built dists also work under{' '}
+                        <code>/s/&#123;slug&#125;/</code> on the platform for preview. Set the domain above for production links.
+                      </span>
+                    </span>
+                  </label>
                   <p className="text-xs text-[var(--kg-text-muted)]">
                     In proxy mode, /s/&#123;slug&#125;/... is reverse-proxied to this address with the path preserved. Run Next.js with basePath /s/&#123;slug&#125;. In dist mode, upload a zip above.
                   </p>

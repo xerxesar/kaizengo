@@ -30,6 +30,8 @@ type siteResponse struct {
 	Description   string           `json:"description"`
 	Slug          string           `json:"slug"`
 	Domain        string           `json:"domain"`
+	RootMode      bool             `json:"rootMode"`
+	BasePath      string           `json:"basePath"`
 	Logo          string           `json:"logo"`
 	Favicon       string           `json:"favicon"`
 	DefaultLocale string           `json:"defaultLocale"`
@@ -37,6 +39,17 @@ type siteResponse struct {
 	Theme         map[string]any   `json:"theme"`
 	SEODefaults   map[string]any   `json:"seoDefaults"`
 	Navigation    []navigationItem `json:"navigation,omitempty"`
+}
+
+func siteBasePath(slug string, rootMode bool) string {
+	if rootMode {
+		return "/"
+	}
+	slug = strings.TrimSpace(slug)
+	if slug == "" {
+		return "/"
+	}
+	return "/s/" + slug
 }
 
 type translationLink struct {
@@ -408,22 +421,41 @@ func (h *publicHandlers) sitemap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	scheme := "https"
-	if r.TLS == nil && strings.Contains(r.Host, "localhost") {
-		scheme = "http"
+	origin := strings.TrimSpace(recString(siteRec, "domain"))
+	if origin == "" {
+		origin = r.Host
 	}
-	base := scheme + "://" + r.Host
+	if !strings.Contains(origin, "://") {
+		scheme := "https"
+		if r.TLS == nil && (strings.Contains(origin, "localhost") || strings.HasPrefix(origin, "127.")) {
+			scheme = "http"
+		}
+		origin = scheme + "://" + origin
+	}
+	base := strings.TrimRight(origin, "/")
+	rootMode := recBool(siteRec, "rootMode")
+	slug := recString(siteRec, "slug")
 
 	w.Header().Set("Content-Type", "text/xml; charset=utf-8")
 	fmt.Fprintf(w, `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 `)
 	for _, p := range h.publishedForSite(ic, siteRec, recString(siteRec, "defaultLocale"), "page") {
-		path := recString(p, "path")
+		path := strings.Trim(recString(p, "path"), "/")
 		if path == "home" {
 			path = ""
 		}
-		fmt.Fprintf(w, "  <url><loc>%s/s/%s/%s</loc></url>\n", base, recString(siteRec, "slug"), path)
+		loc := base + "/"
+		if rootMode {
+			if path != "" {
+				loc = base + "/" + path
+			}
+		} else if path == "" {
+			loc = base + "/s/" + slug + "/"
+		} else {
+			loc = base + "/s/" + slug + "/" + path
+		}
+		fmt.Fprintf(w, "  <url><loc>%s</loc></url>\n", loc)
 	}
 	fmt.Fprintf(w, "</urlset>\n")
 }
@@ -534,13 +566,17 @@ func (h *publicHandlers) siteToResponse(ic context.Context, rec engine.Record) s
 	if locale == "" {
 		locale = "en"
 	}
+	slug := recString(rec, "slug")
+	rootMode := recBool(rec, "rootMode")
 
 	return siteResponse{
 		ID:            recString(rec, "id"),
 		Title:         recString(rec, "title"),
 		Description:   recString(rec, "description"),
-		Slug:          recString(rec, "slug"),
+		Slug:          slug,
 		Domain:        recString(rec, "domain"),
+		RootMode:      rootMode,
+		BasePath:      siteBasePath(slug, rootMode),
 		Logo:          recString(rec, "logo"),
 		Favicon:       recString(rec, "favicon"),
 		DefaultLocale: locale,

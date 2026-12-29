@@ -6,6 +6,9 @@ depends:
   - identity
   - auth
   - permissions
+  - storage
+uses:
+  - storage.files
 autoInstall: true
 
 security:
@@ -115,9 +118,10 @@ models:
         type: string
         compute: hook
         depends: [answers, formId]
-  # Uploaded images (question media and customer file answers). Content is
-  # base64 text so uploads travel with the database; served only via the
-  # session or public-share-token asset endpoints (see assets.go).
+  # Uploaded images (question media and customer file answers). New uploads
+  # live in the central storage app (fileId); legacy rows may still carry
+  # base64 content. Served only via the session or public-share-token asset
+  # endpoints (see assets.go).
   - name: form_asset
     internal: true
     fields:
@@ -133,9 +137,10 @@ models:
       - name: size
         type: int
         default: 0
+      - name: fileId
+        type: string
       - name: content
         type: text
-        required: true
 
 queries:
   - { name: questionForms, list: question_form }

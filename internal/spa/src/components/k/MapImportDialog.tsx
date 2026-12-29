@@ -35,6 +35,7 @@ export type MapImportPayload = {
   format: string
   sourceName: string
   data: string
+  file?: File
   pointCount: number
   north?: number
   south?: number
@@ -123,6 +124,7 @@ export function MapImportDialog({ parsed, initialBounds, onClose, onSave }: Prop
         format: parsed.format,
         sourceName: parsed.sourceName,
         data: parsed.dataUrl,
+        file: parsed.file,
         pointCount: 0,
         north: parsedNorth,
         south: parsedSouth,

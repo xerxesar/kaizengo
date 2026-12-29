@@ -387,3 +387,15 @@ msgstr "Tags"
 
 msgid "website.ui.templates"
 msgstr "Templates"
+
+msgid "website.ui.cover_image_url"
+msgstr "Cover image URL"
+
+msgid "website.ui.upload_image"
+msgstr "Upload"
+
+msgid "website.ui.uploading"
+msgstr "Uploading…"
+
+msgid "website.ui.upload_failed"
+msgstr "Upload failed."

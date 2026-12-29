@@ -47,7 +47,7 @@ NEXT_PUBLIC_SITE_SLUG=my-site npm run dev
 
 `npm run dev` serves the site under `/s/<slug>/`; opening `/` redirects there in development. Next proxies `/api/*`, `/auth/*`, `/graphql` and `/static/*` to `KAIZENGO_API_URL` (default `http://localhost:8080`), so start the KaizenGo backend alongside the frontend. Use `/s/<slug>/edit/` for the page builder.
 
-`NEXT_PUBLIC_SITE_SLUG` sets `basePath = /s/<slug>` (default `my-site`).
+`NEXT_PUBLIC_SITE_SLUG` sets `basePath = /s/<slug>` (default `my-site`). Set `NEXT_PUBLIC_SITE_ROOT=1` to build/run at a domain root instead; root builds are portable and also preview under `/s/<slug>/` when uploaded to KaizenGo. In **KaizenGo → Website → Sites → Edit site**, set **Domain** and enable **Serve at domain root (/)** so platform links, previews, page-builder links and sitemap use the domain root. See `docs/operations/website-hosting.md` in the KaizenGo repo for nginx/root deployment details.
 
 ## Build and upload
 
@@ -65,7 +65,7 @@ posts, categories, tags, redirects). Choose **Upload only** to skip seeding.
 Copied to `out/kaizen-seed.json` by the build. Main sections:
 
 - `site` — options shown in the KaizenGo site edit form: `title`, `description`,
-  `logo`, `favicon`, `defaultLocale`, `locales`, `active`, `theme`, `seoDefaults`
+  `logo`, `favicon`, `defaultLocale`, `locales`, `active`, `domain`, `rootMode`, `theme`, `seoDefaults`
 - `contentTypes`, `categories`, `tags`
 - `pages` — `slug`, `title`, `locale`, `excerpt`, `status`, `showInNav`,
   `sortOrder`, `ssr`, `parentSlug`, `seo`, `layout` (Puck JSON)
@@ -90,8 +90,11 @@ In the KaizenGo site edit form, **Reload seed** re-applies `public/kaizen-seed.j
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_SLUG` | `my-site` | Site slug; sets `basePath = /s/<slug>` |
+| `NEXT_PUBLIC_SITE_SLUG` | `my-site` | Site slug; sets `basePath = /s/<slug>` by default |
+| `NEXT_PUBLIC_SITE_ROOT` | unset | `1`/`true` builds/runs at domain root (no `/s/<slug>` base or root redirect) |
+| `NEXT_PUBLIC_BASE_PATH` | derived by Next config | Browser base path used by `siteBasePath()` (`/s/<slug>` or `/`) |
 | `NEXT_PUBLIC_KAIZENGO_API_URL` | current origin | Override KaizenGo API origin |
 | `NEXT_PUBLIC_KAIZENGO_PLATFORM_URL` | same as API | Optional separate origin for auth/staff GraphQL |
+| `KAIZENGO_API_URL` / `KAIZENGO_DEV_API_URL` | `http://localhost:8080` | Server-side / Next dev proxy backend target |
 
 `npm run build` never calls the backend.

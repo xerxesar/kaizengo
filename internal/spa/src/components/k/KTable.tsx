@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/table'
 import type { ModelRecord } from '@/lib/model-client'
 import { resolveFieldWidget } from '@/lib/field-widgets'
+import './KImage'
 import './KStatus'
 import './KContextRecords'
 import { enumBadgeVariant, titleCase, translateOr } from '@/lib/labels'

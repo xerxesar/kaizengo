@@ -6,6 +6,9 @@ depends:
   - identity
   - auth
   - permissions
+  - storage
+uses:
+  - storage.files
 autoInstall: true
 
 nav:
@@ -34,6 +37,9 @@ models:
       - name: domain
         type: string
         indexed: true
+      - name: rootMode
+        type: bool
+        default: false
       - name: title
         type: string
       - name: description

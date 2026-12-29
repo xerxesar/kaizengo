@@ -937,6 +937,7 @@ export function KMap(props: KMapProps) {
       format: payload.format,
       sourceName: payload.sourceName,
       data: payload.data,
+      file: payload.file,
       pointCount: payload.pointCount,
       north: payload.north,
       south: payload.south,

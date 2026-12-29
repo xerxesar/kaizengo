@@ -191,7 +191,7 @@ func applySiteSeed(
 
 	// --- Site options shown in the KaizenGo site edit form ---
 	siteFields := map[string]any{}
-	for _, key := range []string{"title", "description", "logo", "favicon", "defaultLocale"} {
+	for _, key := range []string{"title", "description", "logo", "favicon", "defaultLocale", "domain"} {
 		if value, ok := doc.Site[key]; ok {
 			siteFields[key] = seedTrim(value)
 		}
@@ -220,6 +220,11 @@ func applySiteSeed(
 	if value, ok := doc.Site["active"]; ok {
 		if b, ok := value.(bool); ok {
 			siteFields["active"] = b
+		}
+	}
+	if value, ok := doc.Site["rootMode"]; ok {
+		if b, ok := value.(bool); ok {
+			siteFields["rootMode"] = b
 		}
 	}
 	if len(siteFields) > 0 {

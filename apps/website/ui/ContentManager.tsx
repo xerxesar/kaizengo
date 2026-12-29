@@ -47,6 +47,7 @@ import {
   formatDate,
   readRememberedSite,
   rememberActiveSite,
+  siteBaseLabel,
   sitePath,
   statusVariant,
   type CategoryRecord,
@@ -394,7 +395,7 @@ export default function ContentManager() {
             <h1 className="text-xl font-semibold text-[var(--kg-text)]">{t('website.ui.content_title')}</h1>
           </div>
           <p className="mt-1 text-sm text-[var(--kg-text-muted)]">
-            {activeSite ? `${activeSite.title || activeSite.name} · /s/${activeSite.slug}` : t('website.ui.no_sites_content')}
+            {activeSite ? `${activeSite.title || activeSite.name} · ${siteBaseLabel(activeSite)}` : t('website.ui.no_sites_content')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

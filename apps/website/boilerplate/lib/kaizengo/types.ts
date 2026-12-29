@@ -22,6 +22,8 @@ export type Site = {
   description?: string | null
   slug: string
   domain?: string | null
+  rootMode?: boolean | null
+  basePath?: string | null
   logo?: string | null
   favicon?: string | null
   defaultLocale?: string | null
@@ -93,6 +95,7 @@ export type EditorSite = {
   name: string
   slug: string
   domain?: string | null
+  rootMode?: boolean | null
   title?: string | null
   description?: string | null
   logo?: string | null

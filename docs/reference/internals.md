@@ -36,7 +36,7 @@ internal/runtime/shell      → CLI grammar behind platformShell (web terminal, 
 internal/plugin     → go-plugin host: external Go apps (domain, hooks, handlers, host services)
 internal/runtime/extension  → global lifecycle handlers, exports/extends
 internal/runtime/install        → schema migrator, install store, nav helpers
-internal/platform   → i18n, time, config, postgres, search
+internal/platform   → i18n, time, config, postgres, search, storage
 internal/host/auth       → session middleware / principal
 internal/domain     → appspec, acl, views
 internal/dev        → codegen (tooling)
@@ -66,7 +66,7 @@ kaizengo/
     domain/           # appspec, acl, views
     runtime/          # engine, extension, gql, install, shell
     host/             # module, auth, dbmanager
-    platform/         # postgres, i18n, time, search, config, drivers
+    platform/         # postgres, i18n, time, search, storage, config, drivers
     dev/codegen/      # gen-types, .pot
     plugin/           # host + sdk + proto (go-plugin)
   internal/spa/       # React Vite SPA: components/, lib/, pages/

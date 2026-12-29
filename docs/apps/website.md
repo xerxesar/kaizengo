@@ -2,7 +2,7 @@
 
 `apps/website` is KaizenGo's built-in multi-site CMS and website host. It is bundled, `autoInstall: true`, and mounts at `/app/website` in the shell. It manages sites, localized pages, structured posts/entries, taxonomies, redirects and published snapshots, and serves either uploaded static builds or proxied frontends.
 
-Media storage is deferred until the central S3 app exists; image fields currently accept URLs.
+The central [storage app](storage.md) provides S3/SeaweedFS object storage for apps. Site logo/favicon and content-entry cover image pickers upload public files to it (`app: website`) and store `/api/storage/public/<id>` URLs; page-builder and rich-text image fields still accept URLs.
 
 ## Source layout
 
@@ -41,7 +41,7 @@ Each Next.js site owns its Puck config/renderer and static export. The platform 
 
 | Model | Role |
 |---|---|
-| `site` | Per-org website: `name`, unique `slug`, optional `domain`, `title`, `description`, `logo`, `favicon`, `defaultLocale`, `locales`, `active`, `devMode`, `theme` (JSONB), `seoDefaults` (JSONB), `serveMode` (`dist` or `proxy`), `proxyUrl`, `distVersion`, `distUploadedAt` |
+| `site` | Per-org website: `name`, unique `slug`, optional `domain`, `rootMode` (public URL at domain root `/` vs `/s/<slug>/`), `title`, `description`, `logo`, `favicon`, `defaultLocale`, `locales`, `active`, `devMode`, `theme` (JSONB), `seoDefaults` (JSONB), `serveMode` (`dist` or `proxy`), `proxyUrl`, `distVersion`, `distUploadedAt` |
 | `category` / `tag` | Site-scoped taxonomies: unique slug per site, name/description, active, category parent/sort order |
 | `content_type` | Reusable schema definition for structured entries (`schema` JSONB) |
 | `content_entry` | Posts/structured content per site + content type + locale: unique `(siteId, locale, slug)`, `translationId`, `data` JSONB, SEO, cover image, featured flag, category/tag relations, status lifecycle (`draft`, `in_review`, `approved`, `scheduled`, `published`, `archived`), publish/expiry dates, readonly author + stored `authorName` |
@@ -64,6 +64,7 @@ The **Sites** panel (`/app/website`) manages one or more sites per org:
 - Create/edit/delete sites, slug/domain, default locale and locales list, title/description, logo/favicon, active flag.
 - Theme tokens (primary/surface/text/border colors, radius, fonts, max width, footer HTML) and SEO defaults; stored as JSONB and applied by frontends.
 - **Serving** section:
+  - **Serve at domain root (`/`)**: `rootMode` toggle. When enabled with a `domain`, public links (View site, previews, page builder, sitemap) use `https://<domain>/...`; otherwise the canonical base stays `/s/<slug>/`. Root-built Next.js dists also work under `/s/<slug>/` on the platform for preview because the platform rewrites asset prefixes and injects the runtime base path.
   - `dist`: upload a `.zip` build (100 MB compressed / 256 MB unpacked), delete/replace it, view `distVersion` and upload time. Upload dialog can seed from `public/kaizen-seed.json`.
   - `proxy`: forward `/s/<siteSlug>/...` to `proxyUrl` (for example a Next.js Node server running at `http://localhost:3000`).
 - **Reload seed** (`POST /api/website/sites/{siteId}/seed`, staff session + ACL): re-applies `public/kaizen-seed.json` from the uploaded dist, or from `<proxyUrl>/s/<slug>/kaizen-seed.json` in proxy mode.
@@ -104,7 +105,7 @@ GET /api/website/public/sites/{siteSlug}/robots
 POST /api/website/public/sites/{siteSlug}/graphql
 ```
 
-GraphQL queries: `site`, `navigation(locale)`, `pages(locale)`, `page(slug, locale)`, `content(path, locale)`, `posts(locale, category, tag, featured, q)`, `post(slug, locale)`, `categories(locale)`, `tags(locale)`. Content/entry payloads include `translations { locale path title kind }`.
+GraphQL queries: `site`, `navigation(locale)`, `pages(locale)`, `page(slug, locale)`, `content(path, locale)`, `posts(locale, category, tag, featured, q)`, `post(slug, locale)`, `categories(locale)`, `tags(locale)`. The `site` payload includes `rootMode` and computed `basePath` (`/` in root mode or `/s/<slug>`), alongside `slug`, `domain`, locales, theme and SEO defaults. Content/entry payloads include `translations { locale path title kind }`.
 
 Staff dist endpoints:
 
@@ -118,7 +119,7 @@ POST   /api/website/sites/{siteId}/seed    # reload seed
 
 Every Next.js site ships `public/kaizen-seed.json`; static export copies it to `out/kaizen-seed.json`. Schema (`version: 1`):
 
-- `site`: options shown in the site form — `title`, `description`, `logo`, `favicon`, `defaultLocale`, `locales`, `active`, `theme`, `seoDefaults`
+- `site`: options shown in the site form — `title`, `description`, `logo`, `favicon`, `defaultLocale`, `locales`, `active`, `domain`, `rootMode`, `theme`, `seoDefaults`
 - `contentTypes`: `name`, `title`, `description`, `active`, `schema`
 - `categories` / `tags`: `slug`, `name`, `description`, `sortOrder`/`active`
 - `pages`: `slug`, `title`, `locale`, `excerpt`, `status`, `showInNav`, `sortOrder`, `ssr`, `parentSlug`, `seo`, `layout` (Puck JSON); optional `translationId` is derived from matching slugs
@@ -142,10 +143,11 @@ KaizenGo product website specifics (`~/Projects/kaizengo-websites/kaizengo/`):
 - Theme: light industrial palette with real KaizenGo monochrome logo/favicon (`public/kaizengo/logo.png`, `favicon.png`) and real product screenshots under `public/kaizengo/screens/`.
 - Landing hero uses `HeroNetwork.tsx` (an animated grid-network canvas, recoloured/subdued for the light palette, disabled under `prefers-reduced-motion`) only when the Hero block has `animatedBackground: "true"`; other pages use the static CSS grid hero. Hero text is `user-select: none`.
 - Custom blocks live in `components/puck-config.tsx` (for example `KaizenFlow`, `HeroNetwork` integration); the page editor link works under both `/s/<slug>/edit/` and root `/edit/`.
+- A root-mode build (`NEXT_PUBLIC_SITE_ROOT=1`) is portable: `siteBasePath()` honors the platform-injected `__KG_BASE_PATH__` when the dist is previewed under `/s/<slug>/`, so the same build works at `/`, `/s/<slug>/`, or another configured base path.
 
 ## Next phases
 
-1. Rich text block editor (`KRichText`/Tiptap) and media library once central S3 storage exists.
+1. Rich text block editor (`KRichText`/Tiptap) and media library wired to the central [storage app](storage.md).
 2. Revision/approval workflow, scheduled publishing and expiry jobs.
 3. Localization UI, redirects management panel, menus/navigation editor.
 4. Search via platform typesense/search and analytics.

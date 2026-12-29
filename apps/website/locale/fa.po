@@ -388,3 +388,15 @@ msgstr "برچسب‌ها"
 
 msgid "website.ui.templates"
 msgstr "قالب‌ها"
+
+msgid "website.ui.cover_image_url"
+msgstr "آدرس تصویر کاور"
+
+msgid "website.ui.upload_image"
+msgstr "بارگذاری"
+
+msgid "website.ui.uploading"
+msgstr "در حال بارگذاری…"
+
+msgid "website.ui.upload_failed"
+msgstr "بارگذاری ناموفق بود."

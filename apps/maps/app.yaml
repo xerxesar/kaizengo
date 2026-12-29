@@ -8,6 +8,9 @@ depends:
   - identity
   - auth
   - permissions
+  - storage
+uses:
+  - storage.files
 security:
   - security.yaml
 models:

@@ -295,6 +295,7 @@ Kanban, chart, and pivot views follow the same idea as tables: presentational bo
 - Prefer `query` / `model` props; do not hand-fetch in normal app pages.
 - Row click (`itemOpen: dialog`) opens `KForm` with `chrome="plain"` so the dialog title is the only heading. Relation fields (`many2one` / `many2many`) use a searchable picker, not raw ids.
 - `widget: status` on a field renders `KStatus`. A form shows the field's enum values as a stepper (current step active). A collection column or card shows only the current value as a badge.
+- `widget: image` / `widget: imageThumb` render image previews for URL/computed fields. In kanban cards (`KCollection`) a column with `widget: image` becomes the full-width card preview above the text columns; `imageThumb` is a compact table cell.
 - **Forms** (`KForm`):
   - `{app}Views` exposes field `validate { minLength maxLength pattern min max }`; forms validate on blur and submit (required, length, pattern, numeric range/integer). Invalid fields get `aria-invalid`, inline errors, a jump-to-field summary, and notebook tabs/groups show error dots (notebooks auto-switch to the tab containing the first error).
   - Dirty tracking compares the draft against a baseline: `Save` is disabled only while saving or when an edit has no changes; `Discard` resets to baseline (hotkey `Alt+D` / `form-discard`). Dirty forms guard `beforeunload`, dialog close, record switching, Cancel/New.

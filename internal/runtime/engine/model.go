@@ -689,9 +689,12 @@ func (s *modelService) junctionSQL(field string) string {
 
 // loadMany2Many fills many2many id lists with one query per field.
 func (s *modelService) loadMany2Many(ctx context.Context, recs []Record) error {
-	fields := s.many2ManyFields()
-	if len(fields) == 0 || len(recs) == 0 {
+	if len(recs) == 0 {
 		return nil
+	}
+	fields := s.many2ManyFields()
+	if len(fields) == 0 {
+		return s.fillComputed(ctx, recs)
 	}
 	byOrg := map[string][]Record{}
 	for _, rec := range recs {

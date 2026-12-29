@@ -19,6 +19,7 @@ import {
 import { Progress } from '@/components/ui/progress'
 import type { ModelRecord } from '@/lib/model-client'
 import { resolveFieldWidget } from '@/lib/field-widgets'
+import './KImage'
 import './KContextRecords'
 import type { Column } from '@/lib/types'
 import { getI18n } from '@/lib/i18n-context'
@@ -136,11 +137,18 @@ function collectionCell(item: ModelRecord, col: Column<ModelRecord>) {
 }
 
 function defaultCollectionCard(item: ModelRecord, columns: Column<ModelRecord>[]) {
-  const cols = columns.filter((col) => col.key !== 'id').slice(0, 3)
-  const title = cols[0]
-  const rest = cols.slice(1)
+  const visible = columns.filter((col) => col.key !== 'id')
+  const imageCol = visible.find((col) => col.widget === 'image')
+  const textCols = visible.filter((col) => col !== imageCol).slice(0, imageCol ? 2 : 3)
+  const title = textCols[0]
+  const rest = textCols.slice(1)
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
+      {imageCol ? (
+        <div className="mb-1 overflow-hidden rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface-muted)]">
+          {collectionCell(item, imageCol)}
+        </div>
+      ) : null}
       {title ? (
         <div className="truncate text-sm font-medium text-[var(--kg-text)]">
           {collectionCell(item, title)}

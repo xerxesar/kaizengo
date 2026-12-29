@@ -13,7 +13,7 @@ import type {
   UpdatePageInput,
 } from './types'
 
-const SITE_FIELDS = `id name slug domain title description logo favicon defaultLocale locales active theme seoDefaults distVersion distUploadedAt serveMode proxyUrl updatedAt`
+const SITE_FIELDS = `id name slug domain rootMode title description logo favicon defaultLocale locales active theme seoDefaults distVersion distUploadedAt serveMode proxyUrl updatedAt`
 const PAGE_FIELDS = `id siteId title slug locale translationId layout excerpt seo status author authorId authorName parentId showInNav sortOrder ssr publishAt expiresAt publishedAt updatedAt`
 
 const STAFF_SITES_QUERY = `query WebsiteSites { websiteSites(orderBy: ["name:asc"]) { ${SITE_FIELDS} } }`

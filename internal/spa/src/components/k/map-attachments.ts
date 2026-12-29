@@ -6,6 +6,7 @@ import {
   updateModelRecord,
   type ModelRecord,
 } from '@/lib/model-client'
+import { deleteStorageFile, uploadStorageFile } from '@/lib/storage'
 import type { KMapShape } from './KMap'
 
 const MAP_ATTACHMENT_APP = 'maps'
@@ -74,6 +75,8 @@ export type MapAttachmentInput = {
   format: string
   sourceName: string
   data: string
+  /** Image upload source; stored in the central storage app. */
+  file?: File
   pointCount: number
   north?: number
   south?: number
@@ -123,6 +126,7 @@ export type ParsedMapFile =
       sourceName: string
       defaultName: string
       dataUrl: string
+      file: File
     }
 
 type GeoJsonFeature = {
@@ -425,6 +429,7 @@ export async function parseMapFile(file: File): Promise<ParsedMapFile> {
       sourceName: name,
       defaultName,
       dataUrl: await readAsDataUrl(file),
+      file,
     }
   }
 
@@ -496,13 +501,14 @@ export async function createMapAttachment(input: MapAttachmentInput): Promise<Ma
     throw new Error('Map attachment metadata is unavailable')
   }
 
+  const uploadFile = input.kind === 'image' ? input.file : undefined
   const values: Record<string, unknown> = {
     mapKey: input.mapKey,
     name: input.name,
     kind: input.kind,
     format: input.format,
     sourceName: input.sourceName,
-    data: input.data,
+    data: uploadFile ? 'pending' : input.data,
     pointCount: input.pointCount,
     color: input.color ?? DEFAULT_IMPORT_COLOR,
     shape: input.shape ?? 'circle',
@@ -524,7 +530,38 @@ export async function createMapAttachment(input: MapAttachmentInput): Promise<Ma
     values,
     'mapsCreateAttachment',
   )
-  return normalizeAttachment(record)
+  if (!uploadFile) return normalizeAttachment(record)
+
+  let uploadedId = ''
+  try {
+    const uploaded = await uploadStorageFile(uploadFile, {
+      app: 'maps',
+      visibility: 'private',
+      ownerApp: 'maps',
+      ownerModel: MAP_ATTACHMENT_MODEL,
+      ownerRecordId: String(record.id),
+      metadata: { mapKey: input.mapKey, kind: input.kind },
+    })
+    uploadedId = uploaded.id
+    const updated = await updateModelRecord(
+      MAP_ATTACHMENT_APP,
+      MAP_ATTACHMENT_MODEL,
+      String(record.id),
+      view.fields,
+      { data: uploaded.url },
+      'mapsUpdateAttachment',
+    )
+    return normalizeAttachment(updated)
+  } catch (error) {
+    if (uploadedId) await deleteStorageFile(uploadedId).catch(() => undefined)
+    await deleteModelRecord(
+      MAP_ATTACHMENT_APP,
+      MAP_ATTACHMENT_MODEL,
+      String(record.id),
+      'mapsDeleteAttachment',
+    ).catch(() => undefined)
+    throw error
+  }
 }
 
 export async function updateMapAttachment(

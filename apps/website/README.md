@@ -9,7 +9,7 @@ KaizenGo's native multi-site content platform. Each site has:
 
 The admin/developer builds their own frontend (Next.js static export, Vite, Nuxt, plain HTML, …) compatible with the KaizenGo content API, uploads the built `dist` as a `.zip`, and KaizenGo serves those files. There is no Node runtime, separate frontend port, or external CMS.
 
-Media is deferred until a central S3 storage app exists; content image fields currently accept URLs.
+The central [storage app](../../docs/apps/storage.md) provides S3/SeaweedFS object storage for apps. Site logo/favicon and post cover image pickers upload public files to it; page-builder/rich-text image fields still accept URLs.
 
 ## Layout
 
@@ -46,7 +46,7 @@ DELETE /api/website/sites/{siteId}/dist   # remove the uploaded build
 - `/s/<siteSlug>` redirects to `/s/<siteSlug>/` so relative asset URLs resolve inside the site base.
 - Dist uploads are staff-only (session + ACL), stored under `WEBSITE_DIST_DIR` (default `.kaizengo/website/dist/<org>/<site>/`), with zip-slip checks, 100 MB compressed / 256 MB unpacked limits, and single-top-level-folder normalization.
 - Builds served under the platform base use `/s/<siteSlug>/` as `basePath`/public base (or relative asset URLs). A zip may contain `index.html` at the root or inside one top-level folder.
-- For a custom domain root (for example `https://example.com/`), Next.js sites support `NEXT_PUBLIC_SITE_ROOT=1`, which removes `/s/<siteSlug>` base path and root redirects and rewrites seed/theme asset URLs at runtime. When serving the static `out/` folder from nginx, reverse-proxy `/api/`, `/auth/`, `/graphql` and `/static/` to the KaizenGo backend (otherwise `POST /api/...` returns nginx `405`). See `docs/operations/website-hosting.md` for the full nginx example and troubleshooting.
+- For a custom domain root (for example `https://example.com/`), Next.js sites support `NEXT_PUBLIC_SITE_ROOT=1`, which removes `/s/<siteSlug>` base path and root redirects and rewrites seed/theme asset URLs at runtime. The site edit form exposes **Serve at domain root (/)** (`rootMode`) + **Domain** for canonical links/previews/page-builder links and sitemap. Root-built dists preview under `/s/<siteSlug>/` when root mode is off (platform rewrites `/_next/...` and injects `window.__KG_BASE_PATH__`); when `rootMode` is enabled the platform serves root asset paths unchanged for domain-root hosting. When serving the static `out/` folder from nginx, reverse-proxy `/api/`, `/auth/`, `/graphql` and `/static/` to the KaizenGo backend (otherwise `POST /api/...` returns nginx `405`). See `docs/operations/website-hosting.md` for the full nginx example and troubleshooting.
 - Proxy mode keeps `/s/<siteSlug>/...` paths intact when forwarding to `proxyUrl`; the target frontend must run with the matching base path. Next dev/standalone proxies `/api`, `/auth`, `/graphql` and `/static` to `KAIZENGO_API_URL`.
 - Each site has one dist, tracked by `distVersion` / `distUploadedAt` on the `site` record. Multiple sites per org are supported.
 - Uploading a dist asks whether to seed from `public/kaizen-seed.json` in the build. Seeding updates site options shown in the site edit form (theme, SEO, locales, etc.), page definitions, content types, categories, tags, posts and redirects; it is idempotent by natural key. Pages/posts in different locales that share a slug get a shared `translationId` so translation links work. Seeding does not delete stale records removed from the seed.
@@ -73,7 +73,7 @@ GET /api/website/public/sites/{siteSlug}/robots
 
 ## Backend models
 
-- `site` — per-org website (multiple per org): `name`, `slug`, `domain`, `defaultLocale`, `locales`, `theme` (JSONB), `seoDefaults` (JSONB), `active`, `distVersion`, `distUploadedAt`, branding fields.
+- `site` — per-org website (multiple per org): `name`, `slug`, `domain`, `rootMode`, `defaultLocale`, `locales`, `theme` (JSONB), `seoDefaults` (JSONB), `active`, `serveMode`, `proxyUrl`, `distVersion`, `distUploadedAt`, branding fields.
 - `category` / `tag` — site-scoped taxonomy for posts (unique per-site slug, description, active, category sort order/parent).
 - `content_type` — reusable schema definition for structured content (`schema` JSONB).
 - `content_entry` — posts / articles / structured content tied to a site + content type, localized `slug`, `data` JSONB, `coverImage`, `featured`, `categoryIds` / `tagIds` many2many relations, automatic readonly `author` relation (+ `authorName`), `status`, publish/expiry fields.
@@ -87,7 +87,7 @@ The readonly `author` relation is an `identity.user` many2one auto-stamped by a 
 
 ## Staff UI
 
-- **Sites** (separate menu section): dedicated site manager with create/edit/delete, site settings, theme/SEO fields, public link, dist upload/removal per site, **Reload seed** (re-applies `public/kaizen-seed.json` from the uploaded build or proxied frontend), and a **Dev mode** switch that automatically re-applies the seed whenever the public website loads.
+- **Sites** (separate menu section): dedicated site manager with create/edit/delete, site settings, root-mode/domain serving options (`Serve at domain root (/)`, root-mode badge/link), theme/SEO fields, public link, dist upload/removal per site, **Reload seed** (re-applies `public/kaizen-seed.json` from the uploaded build or proxied frontend), and a **Dev mode** switch that automatically re-applies the seed whenever the public website loads.
 - **Content** (separate menu section): WordPress-style workspace with sidebar Dashboard / Pages / Posts / Categories / Tags / Content types, site switcher, search/status/type filters, status badges, quick publish/unpublish, and editors:
   - Page editor: title, slug, locale, excerpt, SEO, navigation settings, readonly author, and the site's page builder embedded from the boilerplate (`/s/<slug>/edit/?page=<id>`). KaizenGo stores only the page record and its opaque content specification (`layout` JSON); all Puck components, fields, templates and styles live in the boilerplate.
   - Post editor: title, slug, content type, locale, excerpt, HTML content editor, cover image, featured flag, categories/tags checkboxes, SEO, readonly author.
@@ -140,13 +140,13 @@ All three share the same architecture:
 - **KaizenGo SDK** (`lib/kaizengo/`): public content API, authenticated session auth (`client.auth.login/logout/me`, `useKaizenGoAuth`), page editing + Puck state saving (`client.editor.*`), and API helpers (`client.request/query/staffQuery`, typed errors)
 - **Seed file** (`public/kaizen-seed.json`): seeds site options (theme, SEO, locales), content types, categories, tags, pages, posts and redirects when uploading the dist and choosing **Upload & seed**
 - Static export dist with live content updates after publish, plus blog list/detail, theme variables, SEO metadata
-- Deployment modes: platform base `/s/<siteSlug>/` by default, proxy mode preserving that path, or root domain via `NEXT_PUBLIC_SITE_ROOT=1` (removes base path/root redirect, rewrites links and legacy seed asset URLs, and works with nginx API proxying)
+- Deployment modes: platform base `/s/<siteSlug>/` by default, proxy mode preserving that path, or root domain via `NEXT_PUBLIC_SITE_ROOT=1` (removes base path/root redirect, rewrites links and legacy seed asset URLs, and works with nginx API proxying). Root-built dists preview under `/s/<siteSlug>/` when root mode is off; with root mode on, root assets stay root-relative for domain-root hosting. The site edit form stores canonical root/base metadata (`rootMode` + `domain`) and reports `basePath` on the public site payload.
 
 See each site's README (`apps/website/boilerplate/README.md`, `~/Projects/kaizengo-websites/demo/README.md`, `~/Projects/kaizengo-websites/kaizengo/README.md`) for setup, builds, environment variables, seed schema and adding blocks.
 
 ## Next phases
 
-1. Rich text with Tiptap (`KRichText`) for entries/pages, media library once the central S3 storage app exists. Puck page builder lives in the site boilerplate (`app/edit/`).
+1. Rich text with Tiptap (`KRichText`) for entries/pages and a full media library over the central storage app. Puck page builder lives in the site boilerplate (`app/edit/`).
 2. Revisions/approval workflow + scheduled publishing/expiry jobs.
 3. Localization UI, redirects management panel, menus/navigation editor.
 4. Search via platform search/typesense and analytics.

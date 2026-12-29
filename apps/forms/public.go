@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	pstorage "kaizengo/internal/platform/storage"
 	"kaizengo/internal/runtime/engine"
 
 	"github.com/go-chi/chi/v5"
@@ -21,6 +22,7 @@ import (
 // the form's org.
 type publicHandlers struct {
 	models *engine.ModelRegistry
+	store  pstorage.Service
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {

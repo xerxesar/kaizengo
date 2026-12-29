@@ -71,6 +71,10 @@ msgid "nav.status"
 msgstr ""
 
 #: app.yaml
+msgid "nav.storage"
+msgstr ""
+
+#: app.yaml
 msgid "nav.task"
 msgstr ""
 

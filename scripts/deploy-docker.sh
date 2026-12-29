@@ -12,7 +12,7 @@ REMOTE_DIR=${2%/}
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT"
 
-#make release
+make release
 
 STAGE=$(mktemp -d "${TMPDIR:-/tmp}/kaizengo-deploy.XXXXXX")
 trap 'rm -rf "$STAGE"' EXIT

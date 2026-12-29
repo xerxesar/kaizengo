@@ -3,6 +3,7 @@ package website
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -126,6 +127,9 @@ func (d *distHandlers) serveDist(w http.ResponseWriter, r *http.Request) {
 		writeHTMLNotFound(w, "Site not found")
 		return
 	}
+	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+		w.Header().Set("Strict-Transport-Security", "max-age=31536000")
+	}
 	if recString(rec, "serveMode") == "proxy" {
 		target := strings.TrimSpace(recString(rec, "proxyUrl"))
 		if target == "" {
@@ -145,6 +149,16 @@ func (d *distHandlers) serveDist(w http.ResponseWriter, r *http.Request) {
 		writeHTMLNotFound(w, "No website build has been uploaded for this site yet")
 		return
 	}
+	rootMode := recBool(rec, "rootMode")
+	rootBuilt := rootBuiltDist(base)
+	rewriteRootAssets := rootBuilt && !rootMode
+	serve := func(file, contentType string) {
+		if rewriteRootAssets {
+			serveRootDistFile(w, r, file, slug, contentType)
+			return
+		}
+		serveStaticFile(w, r, file, contentType)
+	}
 
 	rel := strings.Trim(chi.URLParam(r, "*"), "/")
 	if rel == "" {
@@ -162,7 +176,7 @@ func (d *distHandlers) serveDist(w http.ResponseWriter, r *http.Request) {
 	if statErr == nil && info.IsDir() {
 		index := filepath.Join(full, "index.html")
 		if idx, err := os.Stat(index); err == nil && !idx.IsDir() {
-			serveStaticFile(w, r, index, "text/html; charset=utf-8")
+			serve(index, "text/html; charset=utf-8")
 			return
 		}
 	}
@@ -172,19 +186,110 @@ func (d *distHandlers) serveDist(w http.ResponseWriter, r *http.Request) {
 		if filepath.Ext(relPath) == "" {
 			routeIndex := filepath.Join(full, "index.html")
 			if idx, err := os.Stat(routeIndex); err == nil && !idx.IsDir() {
-				serveStaticFile(w, r, routeIndex, "text/html; charset=utf-8")
+				serve(routeIndex, "text/html; charset=utf-8")
 				return
 			}
-			index := filepath.Join(base, "index.html")
-			if idx, err := os.Stat(index); err == nil && !idx.IsDir() {
-				serveStaticFile(w, r, index, "text/html; charset=utf-8")
-				return
+			if d.hasPublishedRoute(r, rec, relPath) {
+				index := filepath.Join(base, "index.html")
+				if idx, err := os.Stat(index); err == nil && !idx.IsDir() {
+					serve(index, "text/html; charset=utf-8")
+					return
+				}
 			}
 		}
+		serveDistNotFound(w, base, rewriteRootAssets, slug)
+		return
+	}
+	serve(full, "")
+}
+
+type distBuildInfo struct {
+	modTime int64
+	size    int64
+	root    bool
+}
+
+var distBuildCache sync.Map // dist base dir -> distBuildInfo
+
+// rootBuiltDist reports whether an uploaded dist was exported at the domain
+// root (asset URLs like "/_next/...") rather than under /s/<slug>/.
+func rootBuiltDist(base string) bool {
+	index := filepath.Join(base, "index.html")
+	info, err := os.Stat(index)
+	if err != nil {
+		return false
+	}
+	if cached, ok := distBuildCache.Load(base); ok {
+		c := cached.(distBuildInfo)
+		if c.modTime == info.ModTime().UnixNano() && c.size == info.Size() {
+			return c.root
+		}
+	}
+	raw, err := os.ReadFile(index)
+	if err != nil {
+		return false
+	}
+	text := string(raw)
+	root := strings.Contains(text, `"/_next/`) || strings.Contains(text, `'/_next/`)
+	distBuildCache.Store(base, distBuildInfo{
+		modTime: info.ModTime().UnixNano(),
+		size:    info.Size(),
+		root:    root,
+	})
+	return root
+}
+
+func isRootDistTextFile(file string) bool {
+	switch strings.ToLower(filepath.Ext(file)) {
+	case ".html", ".htm", ".txt", ".js", ".mjs", ".css", ".json", ".xml", ".svg":
+		return true
+	default:
+		return false
+	}
+}
+
+func injectRuntimeBasePath(html, basePath string) string {
+	baseJSON, _ := json.Marshal(basePath)
+	chunksJSON, _ := json.Marshal(strings.TrimRight(basePath, "/") + "/_next/")
+	script := fmt.Sprintf(`<script>window.__KG_BASE_PATH__=%s;window.TURBOPACK_CHUNK_BASE_PATH=%s;</script>`, baseJSON, chunksJSON)
+	lower := strings.ToLower(html)
+	idx := strings.Index(lower, "<head")
+	if idx >= 0 {
+		if end := strings.IndexByte(lower[idx:], '>'); end >= 0 {
+			pos := idx + end + 1
+			return html[:pos] + script + html[pos:]
+		}
+	}
+	return script + html
+}
+
+// serveRootDistFile serves a root-built dist under /s/<slug>/ by rewriting
+// Next asset prefixes and injecting the runtime base path for the site SDK.
+func serveRootDistFile(w http.ResponseWriter, r *http.Request, file, slug, contentType string) {
+	if !isRootDistTextFile(file) {
+		serveStaticFile(w, r, file, contentType)
+		return
+	}
+	raw, err := os.ReadFile(file)
+	if err != nil {
 		writeHTMLNotFound(w, "Not found")
 		return
 	}
-	serveStaticFile(w, r, full, "")
+	info, err := os.Stat(file)
+	if err != nil || info.IsDir() {
+		writeHTMLNotFound(w, "Not found")
+		return
+	}
+	basePath := "/s/" + strings.Trim(slug, "/")
+	text := strings.ReplaceAll(string(raw), "/_next/", basePath+"/_next/")
+	ext := strings.ToLower(filepath.Ext(file))
+	if ext == ".html" || ext == ".htm" {
+		text = injectRuntimeBasePath(text, basePath)
+	}
+	contentType = contentTypeForDistFile(file, contentType)
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Cache-Control", cacheControlForDistFile(file))
+	http.ServeContent(w, r, info.Name(), info.ModTime(), bytes.NewReader([]byte(text)))
 }
 
 func serveStaticFile(w http.ResponseWriter, r *http.Request, file, contentType string) {
@@ -199,19 +304,132 @@ func serveStaticFile(w http.ResponseWriter, r *http.Request, file, contentType s
 		writeHTMLNotFound(w, "Not found")
 		return
 	}
-	if contentType == "" {
-		ext := strings.ToLower(filepath.Ext(file))
-		contentType = mime.TypeByExtension(ext)
-		if contentType == "" {
-			contentType = "application/octet-stream"
+	contentType = contentTypeForDistFile(file, contentType)
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Cache-Control", cacheControlForDistFile(file))
+	http.ServeContent(w, r, info.Name(), info.ModTime(), f)
+}
+
+// contentTypeForDistFile keeps modern asset MIME types correct even on minimal
+// servers whose system mime.types database lacks woff2/webp/avif entries.
+func contentTypeForDistFile(file, contentType string) string {
+	if contentType != "" {
+		return contentType
+	}
+	ext := strings.ToLower(path.Ext(file))
+	switch ext {
+	case ".html", ".htm":
+		return "text/html; charset=utf-8"
+	case ".css":
+		return "text/css; charset=utf-8"
+	case ".js", ".mjs":
+		return "text/javascript; charset=utf-8"
+	case ".json":
+		return "application/json; charset=utf-8"
+	case ".xml":
+		return "application/xml; charset=utf-8"
+	case ".txt":
+		return "text/plain; charset=utf-8"
+	case ".svg":
+		return "image/svg+xml"
+	case ".png":
+		return "image/png"
+	case ".jpg", ".jpeg":
+		return "image/jpeg"
+	case ".webp":
+		return "image/webp"
+	case ".avif":
+		return "image/avif"
+	case ".gif":
+		return "image/gif"
+	case ".ico":
+		return "image/x-icon"
+	case ".woff":
+		return "font/woff"
+	case ".woff2":
+		return "font/woff2"
+	case ".ttf":
+		return "font/ttf"
+	case ".otf":
+		return "font/otf"
+	}
+	if mimeType := mime.TypeByExtension(ext); mimeType != "" {
+		return mimeType
+	}
+	return "application/octet-stream"
+}
+
+// cacheControlForDistFile gives hashed Next.js build assets long-lived immutable
+// caching and keeps HTML fresh so new deployments are picked up immediately.
+func cacheControlForDistFile(file string) string {
+	p := filepath.ToSlash(strings.ToLower(file))
+	if strings.Contains(p, "/_next/static/") {
+		return "public, max-age=31536000, immutable"
+	}
+	switch path.Ext(p) {
+	case ".html", ".htm":
+		return "no-cache"
+	case ".js", ".mjs", ".css":
+		return "public, max-age=604800"
+	case ".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".svg", ".ico", ".woff", ".woff2", ".ttf", ".otf":
+		return "public, max-age=2592000"
+	case ".json", ".xml", ".txt":
+		return "public, max-age=3600"
+	default:
+		return "public, max-age=3600"
+	}
+}
+
+func serveDistNotFound(w http.ResponseWriter, base string, rootBuilt bool, slug string) {
+	raw, err := os.ReadFile(filepath.Join(base, "404.html"))
+	if err != nil {
+		writeHTMLNotFound(w, "Not found")
+		return
+	}
+	text := string(raw)
+	if rootBuilt {
+		basePath := "/s/" + strings.Trim(slug, "/")
+		text = strings.ReplaceAll(text, "/_next/", basePath+"/_next/")
+		text = injectRuntimeBasePath(text, basePath)
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.WriteHeader(http.StatusNotFound)
+	_, _ = w.Write([]byte(text))
+}
+
+// hasPublishedRoute reports whether a path resolves to a published CMS page,
+// blog listing or entry for this site. Only then should a missing static file
+// fall back to the runtime shell; unknown paths get a real 404 response.
+func (d *distHandlers) hasPublishedRoute(r *http.Request, site engine.Record, relPath string) bool {
+	if d.models == nil {
+		return false
+	}
+	clean := strings.Trim(path.Clean("/"+relPath), "/")
+	if clean == "" || clean == "blog" {
+		return true
+	}
+	kind := "page"
+	target := clean
+	if strings.HasPrefix(clean, "blog/") {
+		kind = "entry"
+		target = strings.TrimPrefix(clean, "blog/")
+	}
+	ic := engine.WithInternal(r.Context())
+	rows, err := d.models.List(ic, recString(site, "orgId"), "published_content")
+	if err != nil {
+		return false
+	}
+	siteID := recString(site, "id")
+	for _, row := range rows {
+		if recString(row, "siteId") != siteID || !recBool(row, "active") {
+			continue
+		}
+		if recString(row, "kind") == kind && recString(row, "path") == target {
+			return true
 		}
 	}
-	w.Header().Set("Content-Type", contentType)
-	lower := strings.ToLower(file)
-	if strings.HasSuffix(lower, ".html") || strings.HasSuffix(lower, ".js") || strings.HasSuffix(lower, ".css") || strings.HasSuffix(lower, ".json") {
-		w.Header().Set("Cache-Control", "no-cache")
-	}
-	http.ServeContent(w, r, info.Name(), info.ModTime(), f)
+	return false
 }
 
 func writeHTMLNotFound(w http.ResponseWriter, message string) {
@@ -357,6 +575,7 @@ func (d *distHandlers) uploadDist(w http.ResponseWriter, r *http.Request) {
 	if hadExisting {
 		_ = os.RemoveAll(backup)
 	}
+	distBuildCache.Delete(targetDir)
 
 	now := time.Now().UTC().Format(time.RFC3339)
 	version := recInt64(site, "distVersion") + 1
@@ -414,10 +633,12 @@ func (d *distHandlers) deleteDist(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "site not found")
 		return
 	}
-	if err := os.RemoveAll(siteDistDir(principal.OrgID, siteID)); err != nil {
+	distDir := siteDistDir(principal.OrgID, siteID)
+	if err := os.RemoveAll(distDir); err != nil {
 		writeError(w, http.StatusInternalServerError, "could not remove dist")
 		return
 	}
+	distBuildCache.Delete(distDir)
 	if _, err := d.models.Update(engine.WithInternalWrite(r.Context()), principal.OrgID, "site", siteID, map[string]any{
 		"distVersion":    0,
 		"distUploadedAt": "",

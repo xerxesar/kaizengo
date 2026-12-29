@@ -5,6 +5,7 @@ export type SiteRecord = {
   name: string
   slug: string
   domain?: string | null
+  rootMode?: boolean | null
   title?: string | null
   description?: string | null
   logo?: string | null
@@ -103,7 +104,7 @@ export type TagRecord = {
   updatedAt?: string | null
 }
 
-const SITE_FIELDS = `id name slug domain title description logo favicon defaultLocale locales active devMode theme seoDefaults distVersion distUploadedAt serveMode proxyUrl updatedAt`
+const SITE_FIELDS = `id name slug domain rootMode title description logo favicon defaultLocale locales active devMode theme seoDefaults distVersion distUploadedAt serveMode proxyUrl updatedAt`
 const PAGE_FIELDS = `id siteId title slug locale translationId layout excerpt seo status author authorId authorName parentId showInNav sortOrder ssr publishAt expiresAt publishedAt updatedAt`
 const TYPE_FIELDS = `id name title description schema active updatedAt`
 const ENTRY_FIELDS = `id siteId typeId locale translationId slug title excerpt data seo status author authorId authorName categoryIds tagIds featured coverImage publishAt expiresAt publishedAt updatedAt`
@@ -148,12 +149,12 @@ export const REVISE_TAG = `mutation (
 export const DISCARD_TAG = `mutation ($id: ID!) { websiteDiscardTag(id: $id) }`
 
 export const POST_SITE = `mutation (
-  $name: String!, $slug: String!, $domain: String, $title: String, $description: String,
+  $name: String!, $slug: String!, $domain: String, $rootMode: Boolean, $title: String, $description: String,
   $logo: String, $favicon: String, $defaultLocale: String, $locales: String,
   $active: Boolean, $devMode: Boolean, $theme: String, $seoDefaults: String, $serveMode: String, $proxyUrl: String
 ) {
   websitePostSite(
-    name: $name, slug: $slug, domain: $domain, title: $title, description: $description,
+    name: $name, slug: $slug, domain: $domain, rootMode: $rootMode, title: $title, description: $description,
     logo: $logo, favicon: $favicon, defaultLocale: $defaultLocale, locales: $locales,
     active: $active, devMode: $devMode, theme: $theme, seoDefaults: $seoDefaults,
     serveMode: $serveMode, proxyUrl: $proxyUrl
@@ -161,12 +162,12 @@ export const POST_SITE = `mutation (
 }`
 
 export const REVISE_SITE = `mutation (
-  $id: ID!, $name: String, $slug: String, $domain: String, $title: String, $description: String,
+  $id: ID!, $name: String, $slug: String, $domain: String, $rootMode: Boolean, $title: String, $description: String,
   $logo: String, $favicon: String, $defaultLocale: String, $locales: String,
   $active: Boolean, $devMode: Boolean, $theme: String, $seoDefaults: String, $serveMode: String, $proxyUrl: String
 ) {
   websiteReviseSite(
-    id: $id, name: $name, slug: $slug, domain: $domain, title: $title, description: $description,
+    id: $id, name: $name, slug: $slug, domain: $domain, rootMode: $rootMode, title: $title, description: $description,
     logo: $logo, favicon: $favicon, defaultLocale: $defaultLocale, locales: $locales,
     active: $active, devMode: $devMode, theme: $theme, seoDefaults: $seoDefaults,
     serveMode: $serveMode, proxyUrl: $proxyUrl
@@ -338,10 +339,46 @@ export function statusVariant(
   }
 }
 
-export function sitePath(site: Pick<SiteRecord, 'slug'>, path?: string | null): string {
+export function normalizeSiteDomain(domain?: string | null): string {
+  const raw = (domain ?? '').trim().replace(/\/+$/, '')
+  if (!raw) return ''
+  return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`
+}
+
+export function siteBaseLabel(site: Pick<SiteRecord, 'slug' | 'rootMode' | 'domain'>): string {
+  if (site.rootMode) {
+    const origin = normalizeSiteDomain(site.domain)
+    if (origin) return `${origin.replace(/^https?:\/\//i, '')}/`
+  }
+  return `/s/${site.slug}`
+}
+
+export function sitePath(
+  site: Pick<SiteRecord, 'slug' | 'rootMode' | 'domain'>,
+  path?: string | null,
+): string {
   const clean = (path ?? '').replace(/^\/+|\/+$/g, '')
+  if (site.rootMode) {
+    const origin = normalizeSiteDomain(site.domain)
+    if (origin) {
+      if (!clean || clean === 'home') return `${origin}/`
+      return `${origin}/${clean}`
+    }
+  }
   if (!clean || clean === 'home') return `/s/${site.slug}`
   return `/s/${site.slug}/${clean}`
+}
+
+export function siteEditorPath(
+  site: Pick<SiteRecord, 'slug' | 'rootMode' | 'domain'>,
+  pageId?: string,
+): string {
+  const pageQuery = pageId ? `?page=${encodeURIComponent(pageId)}` : ''
+  if (site.rootMode) {
+    const origin = normalizeSiteDomain(site.domain)
+    if (origin) return `${origin}/edit/${pageQuery}`
+  }
+  return `/s/${encodeURIComponent(site.slug)}/edit/${pageQuery}`
 }
 
 export function siteContentPath(siteId?: string): string {

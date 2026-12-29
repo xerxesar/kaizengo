@@ -1,0 +1,189 @@
+name: storage
+title: Storage
+summary: Central S3-compatible object storage for apps (SeaweedFS)
+depends:
+  - home
+  - identity
+  - auth
+  - permissions
+provides:
+  - storage.files
+uses:
+  - permissions.rbac
+autoInstall: true
+i18n: true
+security:
+  - security.yaml
+
+nav:
+  labelKey: nav.storage
+  route: storage
+  order: 56
+
+models:
+  # File metadata for objects stored in the central S3/SeaweedFS bucket.
+  # Content lives in object storage; this row is the org-scoped catalog entry
+  # used by access checks, listings, the HTTP file routes, and other apps.
+  - name: file
+    internal: true
+    context:
+      disable: [company, project, site]
+    fields:
+      - { name: key, type: string, readonly: true, unique: true }
+      - { name: bucket, type: string, readonly: true }
+      - { name: app, type: string, readonly: true, indexed: true, required: true, default: storage }
+      - { name: name, type: string, required: true }
+      - { name: mimeType, type: string, readonly: true }
+      - { name: size, type: int, readonly: true, default: 0 }
+      - { name: etag, type: string, readonly: true }
+      - name: visibility
+        type: enum
+        required: true
+        default: private
+        values: [private, public]
+      - { name: metadata, type: json, readonly: true }
+      # Optional owning app record. When set, reading or changing this file
+      # also enforces the owning record's ACL (e.g. mines.sample).
+      - { name: ownerApp, type: string, readonly: true }
+      - { name: ownerModel, type: string, readonly: true }
+      - { name: ownerRecordId, type: string, readonly: true, indexed: true }
+      # Relative URLs for the central HTTP file routes (filled on read).
+      - { name: url, type: string, readonly: true, compute: hook, store: false }
+      - { name: publicUrl, type: string, readonly: true, compute: hook, store: false }
+
+queries:
+  - { name: files, list: file }
+  - name: file
+    args:
+      - { name: id, type: string, required: true }
+    returns: file
+
+commands:
+  - name: updateFile
+    args:
+      - { name: id, type: string, required: true }
+      - { name: name, type: string }
+      - { name: visibility, type: enum, values: [private, public] }
+    returns: file
+  - name: deleteFile
+    args:
+      - { name: id, type: string, required: true }
+    returns: bool
+
+views:
+  - name: FileGallery
+    labelKey: storage.menu.gallery
+    view: column
+    components:
+      - id: gallery
+        kind: collection
+        model: file
+        labelKey: storage.menu.gallery
+        defaultView: kanban
+        views: [kanban, table]
+        groupBy: [app]
+        itemForm: FileForm
+        itemOpen: dialog
+        actions:
+          - id: delete
+            labelKey: storage.action.delete
+            command: deleteFile
+            args: { id: $.record.id }
+            variant: danger
+        columns:
+          - { field: url, widget: image, order: 0 }
+          - { field: name, width: 2fr, order: 1 }
+          - { field: app, order: 2 }
+          - { field: mimeType, order: 3 }
+          - { field: size, order: 4 }
+          - { field: visibility, order: 5 }
+          - { field: createdAt, order: 6 }
+  - name: FileList
+    labelKey: storage.menu.all_files
+    view: column
+    components:
+      - id: list
+        kind: collection
+        model: file
+        labelKey: storage.menu.all_files
+        defaultView: table
+        views: [table, kanban]
+        itemForm: FileForm
+        itemOpen: dialog
+        actions:
+          - id: delete
+            labelKey: storage.action.delete
+            command: deleteFile
+            args: { id: $.record.id }
+            variant: danger
+        columns:
+          - { field: url, widget: imageThumb, width: 4rem, order: 0 }
+          - { field: name, width: 2fr, order: 1 }
+          - { field: app, order: 2 }
+          - { field: ownerModel, order: 3 }
+          - { field: mimeType, order: 4 }
+          - { field: size, order: 5 }
+          - { field: visibility, order: 6 }
+          - { field: createdAt, order: 7 }
+  - name: FileForm
+    labelKey: storage.form.file
+    view: column
+    components:
+      - id: form
+        kind: form
+        model: file
+        labelKey: storage.form.file
+        actions:
+          - id: delete
+            labelKey: storage.action.delete
+            command: deleteFile
+            args: { id: $.record.id }
+            variant: danger
+        view:
+          col:
+            - group:
+                labelKey: storage.form.preview
+                col:
+                  - { field: url, widget: image }
+                  - html:
+                      tag: div
+                      columns: 2
+                      children:
+                        - { field: name, span: 2 }
+                        - { field: visibility }
+                        - { field: app }
+                        - { field: mimeType }
+                        - { field: size }
+                        - { field: ownerModel }
+                        - { field: ownerRecordId }
+            - group:
+                labelKey: storage.form.details
+                col:
+                  - html:
+                      tag: div
+                      columns: 2
+                      children:
+                        - { field: key, span: 2 }
+                        - { field: bucket }
+                        - { field: etag }
+                        - { field: createdAt }
+                        - { field: updatedAt }
+                        - { field: metadata, span: 2 }
+  - name: UploadFile
+    path: views/UploadFile.page.tsx
+
+menus:
+  - id: files
+    labelKey: storage.menu.files
+    children:
+      - { id: gallery, labelKey: storage.menu.gallery, view: FileGallery }
+      - { id: all_files, labelKey: storage.menu.all_files, view: FileList, route: files }
+      - { id: upload, labelKey: storage.menu.upload, view: UploadFile }
+
+locales:
+  - id: en
+    name: English
+    dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

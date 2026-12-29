@@ -49,6 +49,20 @@ Legacy/provider-specific fallbacks are also accepted when the corresponding `Kai
 | `KaizenGo_TYPESENSE_API_KEY` | unset | Typesense API key |
 | `KaizenGo_SEARCH_CONFIG` | `.kaizengo/search.json` | Persisted model-index overrides written by the Search settings UI |
 
+## Storage
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `KaizenGo_S3_ENDPOINT` | unset | S3 API endpoint (for example `http://localhost:8333` for SeaweedFS); unset disables the backend |
+| `KaizenGo_S3_REGION` | `us-east-1` | SigV4 signing region |
+| `KaizenGo_S3_BUCKET` | `kaizengo` | Bucket name; created on first use if missing |
+| `KaizenGo_S3_ACCESS_KEY` | unset | S3 access key (required with the secret key) |
+| `KaizenGo_S3_SECRET_KEY` | unset | S3 secret key (required with the access key) |
+| `KaizenGo_S3_PREFIX` | empty | Optional key prefix inside the bucket |
+| `KaizenGo_S3_MAX_UPLOAD_MB` | `100` | Maximum upload size in MiB |
+
+See [Storage app](../apps/storage.md). The local `docker-compose.yml` SeaweedFS service uses `kaizengo` / `kaizengo-secret` and bucket `kaizengo` (`make storage-up`).
+
 ## Website backend
 
 | Variable | Default | Purpose |
@@ -62,12 +76,14 @@ See [Website app](../apps/website.md) and [Website hosting](../operations/websit
 | Variable | Default | Purpose |
 |---|---|---|
 | `NEXT_PUBLIC_SITE_SLUG` | `kaizengo` | Website slug; default Next base path `/s/<slug>` |
-| `NEXT_PUBLIC_SITE_ROOT` | unset | `1`/`true` builds/runs at domain root (no `/s/<slug>` base or root redirect) |
-| `NEXT_PUBLIC_BASE_PATH` | derived | Set by Next config (`/s/<slug>` or `/`); consumed by `siteBasePath()` |
+| `NEXT_PUBLIC_SITE_ROOT` | unset | `1`/`true` builds/runs at domain root (no `/s/<slug>` base or root redirect). Root builds are portable: the platform serves them under `/s/<slug>/` preview too |
+| `NEXT_PUBLIC_BASE_PATH` | derived | Set by Next config (`/s/<slug>` or `/`); consumed by `siteBasePath()`, which prefers the platform-injected `window.__KG_BASE_PATH__` when present |
 | `NEXT_PUBLIC_KAIZENGO_API_URL` | current origin | Browser-visible KaizenGo API origin override |
 | `NEXT_PUBLIC_KAIZENGO_PLATFORM_URL` | same as API | Optional separate origin for auth/staff GraphQL |
 | `KAIZENGO_API_URL` / `KAIZENGO_DEV_API_URL` | `http://localhost:8080` | Server-side / Next dev proxy backend target |
 | `NEXT_OUTPUT=standalone` | unset | Next standalone server mode instead of static export (enables production rewrite/redirect proxy) |
+| `NEXT_PUBLIC_SITE_URL` | `https://kaizengo.pitechno.ir` | Canonical origin for KaizenGo site metadata, sitemap and robots (dev defaults to `http://localhost:3000`) |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | unset | Optional GA4 measurement ID loaded after hydration by the site's `Analytics` component |
 
 ## CLI
 

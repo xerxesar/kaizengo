@@ -1,0 +1,172 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "nav.storage"
+msgstr "Storage"
+
+msgid "storage.title"
+msgstr "Storage"
+
+msgid "storage.subtitle"
+msgstr "Central S3-compatible object storage"
+
+msgid "storage.ping"
+msgstr "Storage service"
+
+msgid "storage.save"
+msgstr "Save"
+
+msgid "storage.saved"
+msgstr "Saved."
+
+msgid "storage.create"
+msgstr "Upload"
+
+msgid "storage.created"
+msgstr "Uploaded."
+
+msgid "storage.empty"
+msgstr "No files found"
+
+msgid "storage.new_placeholder"
+msgstr "File name"
+
+msgid "storage.field.mimeType"
+msgstr "Type"
+
+msgid "storage.field.ownerApp"
+msgstr "Owner app"
+
+msgid "storage.field.ownerModel"
+msgstr "Owner model"
+
+msgid "storage.field.ownerRecordId"
+msgstr "Owner record ID"
+
+msgid "storage.field.url"
+msgstr "URL"
+
+msgid "storage.field.publicUrl"
+msgstr "Public URL"
+
+msgid "storage.enum.file.visibility.private"
+msgstr "Private"
+
+msgid "storage.enum.file.visibility.public"
+msgstr "Public"
+
+msgid "storage.error.file.internal"
+msgstr "Files are managed by the storage service"
+
+msgid "storage.menu.files"
+msgstr "Files"
+
+msgid "storage.menu.gallery"
+msgstr "Gallery"
+
+msgid "storage.menu.all_files"
+msgstr "All files"
+
+msgid "storage.menu.upload"
+msgstr "Upload file"
+
+msgid "storage.action.delete"
+msgstr "Delete"
+
+msgid "storage.field.preview"
+msgstr "Preview"
+
+msgid "storage.field.name"
+msgstr "Name"
+
+msgid "storage.field.app"
+msgstr "App"
+
+msgid "storage.field.mime_type"
+msgstr "Type"
+
+msgid "storage.field.size"
+msgstr "Size"
+
+msgid "storage.field.visibility"
+msgstr "Visibility"
+
+msgid "storage.field.created_at"
+msgstr "Created"
+
+msgid "storage.field.owner_model"
+msgstr "Owner model"
+
+msgid "storage.form.file"
+msgstr "File"
+
+msgid "storage.form.preview"
+msgstr "Preview"
+
+msgid "storage.form.details"
+msgstr "Details"
+
+msgid "storage.field.bucket"
+msgstr "Bucket"
+
+msgid "storage.field.key"
+msgstr "Object key"
+
+msgid "storage.field.etag"
+msgstr "ETag"
+
+msgid "storage.field.metadata"
+msgstr "Metadata"
+
+msgid "storage.field.owner_record"
+msgstr "Owner record"
+
+msgid "storage.upload.title"
+msgstr "Upload file"
+
+msgid "storage.upload.subtitle"
+msgstr "Store a file in the central S3 bucket and share it with apps."
+
+msgid "storage.upload.choose"
+msgstr "Choose file"
+
+msgid "storage.upload.selected"
+msgstr "Selected file"
+
+msgid "storage.upload.app"
+msgstr "App namespace"
+
+msgid "storage.upload.visibility"
+msgstr "Visibility"
+
+msgid "storage.upload.visibility.private"
+msgstr "Private"
+
+msgid "storage.upload.visibility.public"
+msgstr "Public"
+
+msgid "storage.upload.metadata"
+msgstr "Metadata (JSON)"
+
+msgid "storage.upload.submit"
+msgstr "Upload"
+
+msgid "storage.upload.uploading"
+msgstr "Uploading…"
+
+msgid "storage.upload.file_required"
+msgstr "Choose a file first."
+
+msgid "storage.upload.invalid_metadata"
+msgstr "Metadata must be a JSON object."
+
+msgid "storage.upload.success"
+msgstr "File uploaded."
+
+msgid "storage.upload.failed"
+msgstr "Upload failed."
+
+msgid "storage.upload.open_list"
+msgstr "View all files"

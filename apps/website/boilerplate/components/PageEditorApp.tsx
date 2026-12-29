@@ -6,6 +6,7 @@ import {
   getKaizenGoClient,
   parseJsonMap,
   serializePuckData,
+  siteBasePath,
   themeCssVars,
   toPuckData,
   type EditorPage,
@@ -16,7 +17,7 @@ import { PAGE_TEMPLATES } from './page-templates'
 import { puckConfig } from './puck-config'
 
 const siteSlug = (process.env.NEXT_PUBLIC_SITE_SLUG || 'my-site').trim()
-const basePath = `/s/${siteSlug}`
+const basePath = siteBasePath(siteSlug)
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error'
 

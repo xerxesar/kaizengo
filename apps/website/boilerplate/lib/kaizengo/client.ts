@@ -38,7 +38,7 @@ type GraphQLResponse<T> = {
 }
 
 const SITE_FIELDS = `
-  id title description slug domain logo favicon defaultLocale locales
+  id title description slug domain rootMode basePath logo favicon defaultLocale locales
   theme seoDefaults
   navigation { title path order }
 `

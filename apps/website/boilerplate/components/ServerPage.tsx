@@ -1,10 +1,18 @@
 import type { CSSProperties } from 'react'
 import { Render } from '@puckeditor/core/rsc'
-import { themeCssVars, toPuckData, type Content, type Site } from '@/lib/kaizengo'
+import {
+  resolveAssetUrl,
+  rewritePuckDataAssets,
+  siteBasePath,
+  themeCssVars,
+  toPuckData,
+  type Content,
+  type Site,
+} from '@/lib/kaizengo'
 import { puckConfig } from './puck-config'
 
 const siteSlug = (process.env.NEXT_PUBLIC_SITE_SLUG || 'my-site').trim()
-const basePath = `/s/${siteSlug}`
+const basePath = siteBasePath(siteSlug)
 
 function pageHref(path: string): string {
   const clean = path.replace(/^\/+|\/+$/g, '')
@@ -19,7 +27,7 @@ export function ServerPage({ site, content }: { site: Site; content: Content }) 
   const footerText = typeof theme.footerText === 'string' ? theme.footerText : ''
   const title = site.title || site.slug
   const nav = site.navigation ?? []
-  const data = toPuckData(content.body)
+  const data = rewritePuckDataAssets(toPuckData(content.body), siteSlug, basePath)
   const locale = site.defaultLocale || 'en'
   const rtl = ['fa', 'ar', 'he', 'ur'].includes(locale.split('-')[0])
   const dir = rtl ? 'rtl' : 'ltr'
@@ -33,7 +41,7 @@ export function ServerPage({ site, content }: { site: Site; content: Content }) 
       <header className="site-header">
         <div className="site-header-inner">
           <a className="brand" href={pageHref('home')}>
-            {site.logo ? <img className="brand-logo" src={site.logo} alt={title} /> : <span className="brand-mark">{title.slice(0, 1).toUpperCase()}</span>}
+            {site.logo ? <img className="brand-logo" src={resolveAssetUrl(site.logo, siteSlug, basePath)} alt={title} /> : <span className="brand-mark">{title.slice(0, 1).toUpperCase()}</span>}
             <span>{title}</span>
           </a>
           <nav className="site-nav">

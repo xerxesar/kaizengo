@@ -129,6 +129,7 @@ t('hellospec.menu.greetings') // from Vite-compiled apps/*/locale/*.po
 | Authorize an action | Use `permissions` / `acl.Authorizer` — see [ACL system](acl.md) |
 | Cross-app behavior (audit, search) | Install an addon app; use [extension points](../roadmap/extension-platform.md) |
 | Share identity users with another app | GraphQL `users` / `user` ([capabilities.md](capabilities.md)) |
+| Store uploaded files | Central [storage app](../apps/storage.md): `uses: [storage.files]` + `storage.FromHost(host)` |
 
 ## Extension platform
 

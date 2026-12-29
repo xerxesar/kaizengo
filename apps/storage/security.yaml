@@ -1,0 +1,21 @@
+# Central storage files are org-scoped. Members can list and manage their
+# organization's files; apps writing internal attachments use the in-process
+# storage service with their own domain checks. Attached files additionally
+# enforce the owner record ACL in the storage handlers/commands. Admins hold
+# the wildcard grant.
+roles:
+  - name: member
+    label: Member
+
+entries:
+  - { name: storage-member-q-files, role: member, effect: allow, kind: query, resource: storage.query.storageFiles }
+  - { name: storage-member-q-file, role: member, effect: allow, kind: query, resource: storage.query.storageFile }
+  - { name: storage-member-c-update-file, role: member, effect: allow, kind: command, resource: storage.command.storageUpdateFile }
+  - { name: storage-member-c-delete-file, role: member, effect: allow, kind: command, resource: storage.command.storageDeleteFile }
+  - name: storage-member-file
+    role: member
+    effect: allow
+    kind: model
+    resource: storage.file
+    actions: [read, create, update, delete]
+    fields: "*"

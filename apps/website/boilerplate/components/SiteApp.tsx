@@ -6,6 +6,10 @@ import {
   entryHtml,
   formatDate,
   getKaizenGoClient,
+  resolveAssetUrl,
+  rewriteHtmlAssetUrls,
+  rewritePuckDataAssets,
+  siteBasePath,
   themeCssVars,
   toPuckData,
   type Content,
@@ -15,7 +19,7 @@ import { puckConfig } from './puck-config'
 import { LanguageSwitcher } from './LanguageSwitcher'
 
 const siteSlug = (process.env.NEXT_PUBLIC_SITE_SLUG || 'my-site').trim()
-const basePath = `/s/${siteSlug}`
+const basePath = siteBasePath(siteSlug)
 
 type View =
   | { name: 'page'; path: string }
@@ -101,7 +105,7 @@ function applyTheme(site: Site) {
       icon.setAttribute('rel', 'icon')
       document.head.appendChild(icon)
     }
-    icon.setAttribute('href', site.favicon)
+    icon.setAttribute('href', resolveAssetUrl(site.favicon, siteSlug, basePath))
   }
 }
 
@@ -329,7 +333,7 @@ export function SiteApp() {
         <div className="site-header-inner">
           <a className="brand" href={pageHref('home')}>
             {site.logo ? (
-              <img className="brand-logo" src={site.logo} alt={title} />
+              <img className="brand-logo" src={resolveAssetUrl(site.logo, siteSlug, basePath)} alt={title} />
             ) : (
               <span className="brand-mark" aria-hidden="true">
                 {title.slice(0, 1).toUpperCase()}
@@ -392,7 +396,7 @@ export function SiteApp() {
                   <a key={item.id} href={postHref(item.path)} className="card">
                     {item.coverImage ? (
                       <img
-                        src={item.coverImage}
+                        src={resolveAssetUrl(item.coverImage, siteSlug, basePath)}
                         alt={item.title}
                         style={{ width: '100%', height: '12rem', objectFit: 'cover', borderRadius: 'calc(var(--radius) * 0.75)' }}
                       />
@@ -437,12 +441,12 @@ export function SiteApp() {
                 </div>
               ) : null}
             </header>
-            <div className="article-body prose" dangerouslySetInnerHTML={{ __html: entryHtml(post) }} />
+            <div className="article-body prose" dangerouslySetInnerHTML={{ __html: rewriteHtmlAssetUrls(entryHtml(post), siteSlug, basePath) }} />
           </article>
         ) : page && view.name === 'page' ? (
           <article className="page-content">
-            {toPuckData(page.body).content.length > 0 ? (
-              <Render config={puckConfig} data={toPuckData(page.body)} />
+            {rewritePuckDataAssets(toPuckData(page.body), siteSlug, basePath).content.length > 0 ? (
+              <Render config={puckConfig} data={rewritePuckDataAssets(toPuckData(page.body), siteSlug, basePath)} />
             ) : (
               <p className="empty-state">{page.excerpt || 'This page has no content yet.'}</p>
             )}
