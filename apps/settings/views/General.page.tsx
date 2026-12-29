@@ -12,15 +12,11 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  applyLocale,
   Card,
   FormActions,
   FormSection,
-  getTheme,
-  setTheme,
   t,
   THEMES,
-  useMenuDisplay,
   type MenuDisplay,
   type ThemeId,
 } from '@/lib'
@@ -54,11 +50,12 @@ export default function General() {
   const [locale, setLocale] = useState('')
   const [defaultCalendar, setDefaultCalendar] = useState('')
   const [shellTitle, setShellTitle] = useState('')
+  const [theme, setTheme] = useState<ThemeId>('modern-dark')
+  const [menuDisplay, setMenuDisplay] = useState<MenuDisplay>('top')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
-  const [menuDisplay, setMenuDisplay] = useMenuDisplay()
 
   async function load() {
     setLoading(true)
@@ -70,7 +67,8 @@ export default function General() {
       setLocale(data.settings.locale)
       setDefaultCalendar(data.settings.defaultCalendar)
       setShellTitle(data.settings.shellTitle)
-      applyLocale(data.settings.locale, data.settings.dir)
+      setTheme(data.settings.theme as ThemeId)
+      setMenuDisplay(data.settings.menuDisplay as MenuDisplay)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -89,9 +87,12 @@ export default function General() {
         locale,
         defaultCalendar,
         shellTitle,
+        theme,
+        menuDisplay,
       })
       setSettings(data.updateSettings)
-      applyLocale(data.updateSettings.locale, data.updateSettings.dir)
+      setTheme(data.updateSettings.theme as ThemeId)
+      setMenuDisplay(data.updateSettings.menuDisplay as MenuDisplay)
       setSaved(true)
       window.dispatchEvent(
         new CustomEvent('kaizengo:settings', {
@@ -99,6 +100,8 @@ export default function General() {
             shellTitle: data.updateSettings.shellTitle,
             locale: data.updateSettings.locale,
             dir: data.updateSettings.dir,
+            theme: data.updateSettings.theme,
+            menuDisplay: data.updateSettings.menuDisplay,
           },
         }),
       )
@@ -130,7 +133,7 @@ export default function General() {
       ) : null}
       {saved && settings ? (
         <Alert variant="success">
-          <div className="min-w-0 flex-1">{settings.labels.saved}</div>
+          <div className="min-w-0 flex-1">{t('settings.saved')}</div>
         </Alert>
       ) : null}
 
@@ -142,7 +145,7 @@ export default function General() {
         <Card className="max-w-lg">
           <form className="flex max-w-md flex-col gap-5" onSubmit={submit}>
             <div className="flex min-w-[12rem] flex-1 flex-col gap-1">
-              <Label>{settings.labels.locale}</Label>
+              <Label>{t('settings.locale')}</Label>
               <OptionSelect
                 value={locale}
                 options={settings.locales.map((l) => ({
@@ -150,70 +153,72 @@ export default function General() {
                   label: `${l.name} (${l.dir})`,
                 }))}
                 onChange={setLocale}
-                aria-label={settings.labels.locale}
+                aria-label={t('settings.locale')}
               />
             </div>
 
             <div className="flex min-w-[12rem] flex-1 flex-col gap-1">
-              <Label>{settings.labels.calendar}</Label>
+              <Label>{t('settings.calendar')}</Label>
               <OptionSelect
                 value={defaultCalendar}
                 options={settings.calendars.map((c) => ({ value: c.id, label: c.name }))}
                 onChange={setDefaultCalendar}
-                aria-label={settings.labels.calendar}
+                aria-label={t('settings.calendar')}
               />
             </div>
 
             <div className="flex min-w-[12rem] flex-1 flex-col gap-1">
-              <Label>{settings.labels.shell}</Label>
+              <Label>{t('settings.shell')}</Label>
               <Input value={shellTitle} onChange={(e) => setShellTitle(e.target.value)} />
             </div>
 
+            <FormSection
+              title={t('settings.defaults.heading')}
+              description={t('settings.defaults.description')}
+            >
+              <div className="flex flex-col gap-1">
+                <Label>{t('settings.defaults.theme')}</Label>
+                <Select value={theme} onValueChange={(value) => setTheme(value as ThemeId)}>
+                  <SelectTrigger aria-label={t('settings.defaults.theme')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {THEMES.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="m-0 text-xs text-[var(--kg-text-muted)]">
+                  {t('settings.defaults.theme_hint')}
+                </p>
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label>{t('settings.defaults.menu')}</Label>
+                <OptionSelect
+                  value={menuDisplay}
+                  options={[
+                    { value: 'top', label: t('shell.menu.display_top') },
+                    { value: 'sidebar', label: t('shell.menu.display_sidebar') },
+                  ]}
+                  onChange={(value) => setMenuDisplay(value as MenuDisplay)}
+                  aria-label={t('settings.defaults.menu')}
+                />
+                <p className="m-0 text-xs text-[var(--kg-text-muted)]">
+                  {t('settings.defaults.menu_hint')}
+                </p>
+              </div>
+            </FormSection>
+
             <FormActions>
               <Button type="submit" disabled={saving}>
-                {saving ? '…' : settings.labels.save}
+                {saving ? '…' : t('settings.save')}
               </Button>
             </FormActions>
           </form>
         </Card>
       ) : null}
-
-      <Card className="max-w-lg" title={t('identity.settings.appearance')}>
-        <FormSection title={t('identity.settings.theme')} description={t('identity.settings.theme_desc')}>
-          <div className="flex max-w-md flex-col gap-1">
-            <Label>{t('identity.settings.theme_label')}</Label>
-            <Select value={getTheme()} onValueChange={(value) => setTheme(value as ThemeId)}>
-              <SelectTrigger aria-label={t('identity.settings.theme_label')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {THEMES.map((theme) => (
-                  <SelectItem key={theme.id} value={theme.id}>
-                    {theme.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </FormSection>
-        <FormSection
-          title={t('shell.menu.display')}
-          description={t('shell.menu.display_desc')}
-        >
-          <div className="flex max-w-md flex-col gap-1">
-            <Label>{t('shell.menu.display')}</Label>
-            <OptionSelect
-              value={menuDisplay}
-              options={[
-                { value: 'top', label: t('shell.menu.display_top') },
-                { value: 'sidebar', label: t('shell.menu.display_sidebar') },
-              ]}
-              onChange={(value) => setMenuDisplay(value as MenuDisplay)}
-              aria-label={t('shell.menu.display')}
-            />
-          </div>
-        </FormSection>
-      </Card>
 
       <KAppStatus />
     </>

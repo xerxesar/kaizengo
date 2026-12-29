@@ -57,6 +57,7 @@ nav = [
     { "AI assistant" = "apps/ai.md" },
     { "Maps app" = "apps/maps.md" },
     { "Storage app" = "apps/storage.md" },
+    { "Preferences app" = "apps/preferences.md" },
     { "Typesense addon" = "apps/typesense.md" },
     { "Audit addon" = "apps/audit.md" },
   ] },

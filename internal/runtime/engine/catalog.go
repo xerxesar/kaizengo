@@ -44,6 +44,11 @@ type OperationArg struct {
 	Values      []string
 	Default     string
 	InputFields []OperationInputField
+	Min         *int
+	Max         *int
+	MinLength   int
+	MaxLength   int
+	Pattern     string
 }
 
 // OperationInputField describes one field of a GraphQL input object argument.
@@ -266,6 +271,23 @@ func applySpecArgMeta(spec *appspec.AppSpec, op Operation, arg *OperationArg) {
 	}
 	if arg.Default == "" && f.Default != nil {
 		arg.Default = defaultValueString(f.Default)
+	}
+	if f.Validate.Min != nil {
+		min := *f.Validate.Min
+		arg.Min = &min
+	}
+	if f.Validate.Max != nil {
+		max := *f.Validate.Max
+		arg.Max = &max
+	}
+	if f.Validate.MinLength > 0 {
+		arg.MinLength = f.Validate.MinLength
+	}
+	if f.Validate.MaxLength > 0 {
+		arg.MaxLength = f.Validate.MaxLength
+	}
+	if f.Validate.Pattern != "" {
+		arg.Pattern = f.Validate.Pattern
 	}
 }
 

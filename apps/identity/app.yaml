@@ -1,6 +1,9 @@
 name: identity
 title: Identity
 summary: Identity and organization — users, org structure, memberships
+icon: Users
+color: "#4f46e5"
+categories: ["Platform"]
 depends:
   - home
 provides:

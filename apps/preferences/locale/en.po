@@ -1,0 +1,49 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "preferences.menu.general"
+msgstr "General"
+
+msgid "preferences.heading"
+msgstr "Preferences"
+
+msgid "preferences.description"
+msgstr "Choose your personal language, app menu mode, and theme. These apply only to your account."
+
+msgid "preferences.using_defaults"
+msgstr "No personal preferences saved yet. The values below are the platform defaults from Settings."
+
+msgid "preferences.language"
+msgstr "Language"
+
+msgid "preferences.language_desc"
+msgstr "Language used for the interface."
+
+msgid "preferences.menu"
+msgstr "App menu mode"
+
+msgid "preferences.menu_desc"
+msgstr "Where the app menu appears: in a top navbar or in a sidebar."
+
+msgid "preferences.menu_navbar"
+msgstr "Navbar"
+
+msgid "preferences.menu_sidebar"
+msgstr "Sidebar"
+
+msgid "preferences.theme"
+msgstr "Theme"
+
+msgid "preferences.theme_desc"
+msgstr "Color theme for the KaizenGo interface."
+
+msgid "preferences.save"
+msgstr "Save preferences"
+
+msgid "preferences.reset"
+msgstr "Reset to defaults"
+
+msgid "preferences.saved"
+msgstr "Preferences saved."

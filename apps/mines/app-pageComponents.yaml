@@ -1,22 +1,67 @@
 pageComponents:
-  # ---------------------------------------------------------------- Map
-  - id: map
-    kind: map
-    labelKey: mines.map.title
+  # ---------------------------------------------------------------- Overview
+  - id: overview_stats
+    kind: overview
+    labelKey: mines.overview.stats
+    overview:
+      kind: stats
+      items:
+        - { labelKey: mines.overview.stat.boreholes, model: borehole, view: BoreholeList }
+        - { labelKey: mines.overview.stat.drillings, model: drilling, view: DrillingList }
+        - { labelKey: mines.overview.stat.samples, model: sample, view: SampleList }
+        - { labelKey: mines.overview.stat.batches, model: batch, view: BatchList }
+
+  - id: overview_boreholes_by_state
+    kind: overview
+    labelKey: mines.overview.boreholes_by_state
+    overview:
+      kind: chart
+      model: borehole
+      xField: state
+      type: doughnut
+      measure: count
+      height: 15rem
+
+  - id: overview_samples_by_state
+    kind: overview
+    labelKey: mines.overview.samples_by_state
+    overview:
+      kind: chart
+      model: sample
+      xField: state
+      type: bar
+      measure: count
+      height: 15rem
+
+  - id: overview_recent_samples
+    kind: overview
+    labelKey: mines.overview.recent_samples
+    itemForm: SampleForm
+    itemOpen: navigate
+    overview:
+      kind: recent
+      model: sample
+      limit: 6
+
+  - id: overview_map
+    kind: overview
+    labelKey: mines.overview.map
     itemForm: BoreholeForm
     itemOpen: dialog
-    map:
-      height: min(72vh, 52rem)
-      layers:
-        - id: boreholes
-          labelKey: mines.map.layer.boreholes
-          model: borehole
-          latField: latitude
-          lonField: longitude
-          labelField: name
-          popupFields: [code, name, holeType, driller, coordSystem, latitude, longitude, depth]
-          color: "#2563eb"
-          shape: circle
+    overview:
+      kind: map
+      map:
+        height: 20rem
+        layers:
+          - id: boreholes
+            labelKey: mines.map.layer.boreholes
+            model: borehole
+            latField: latitude
+            lonField: longitude
+            labelField: name
+            popupFields: [code, name, holeType, driller, coordSystem, latitude, longitude, depth]
+            color: "#2563eb"
+            shape: circle
 
   # ---------------------------------------------------------------- Borehole
   - id: borehole_list

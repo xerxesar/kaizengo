@@ -21,13 +21,14 @@ This guide covers app structure, lifecycle, Host wiring, install/upgrade, and un
 | `identity` | Users, org structure, memberships |
 | `auth` | Login, sessions, `/auth/*`, `me` query |
 | `permissions` | RBAC service + Identity Access UI (`exports.menus`); guards engine CRUD — see [ACL system](acl.md) |
-| `settings` | Locale, default calendar, shell title, AI settings, keymap |
+| `settings` | Locale, default calendar, shell title, default theme/menu mode, AI settings, keymap |
+| `preferences` | Per-user language, app menu mode, and theme preferences (fallback: settings app defaults) |
 
-Every app has an **`app.yaml`** manifest (name, depends, nav, locales, models). Most apps run through `internal/runtime/engine`; apps such as `auth`, `forms`, `website`, `mines`, `home`, `identity`, `automation`, `task`, and `appman` add custom `Setup`/`Mount` code for services, hooks, HTTP routes, or public screens.
+Every app has an **`app.yaml`** manifest (name, title, summary, optional icon, color, categories, depends, nav, locales, models). Most apps run through `internal/runtime/engine`; apps such as `auth`, `forms`, `website`, `mines`, `home`, `identity`, `automation`, `task`, and `appman` add custom `Setup`/`Mount` code for services, hooks, HTTP routes, or public screens.
 
 ```text
 apps/<name>/
-  app.yaml       # required — declarative manifest
+  app.yaml       # required — declarative manifest (icon: Lucide name or PNG/SVG path)
   module.go      # engine.New(...) or custom App
   models/        # optional — per-model spec.yaml + hooks
   views/         # optional UI — <Name>.page.tsx pages

@@ -1,12 +1,14 @@
 package shell
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
 
 	"kaizengo/internal/host/auth"
 	"kaizengo/internal/host/module"
+	"kaizengo/internal/platform/config"
 	"kaizengo/internal/runtime/engine"
 
 	"github.com/go-chi/chi/v5"
@@ -35,6 +37,8 @@ func MountHTTP(host *module.Host) error {
 		protected.Use(auth.RequireAuth)
 		protected.Handle("/graphql", gql)
 		protected.Get("/api/apps", engine.NavCatalogHandler(host))
+		protected.Get("/api/apps/menu", appsMenuSettingsHandler)
+		protected.Get("/api/apps/{app}/icon", engine.AppIconHandler)
 		protected.Get("/api/keymap", engine.KeymapCatalogHandler(host))
 	})
 
@@ -59,4 +63,9 @@ func MountHTTP(host *module.Host) error {
 	}
 
 	return nil
+}
+
+func appsMenuSettingsHandler(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(config.AppsMenu())
 }

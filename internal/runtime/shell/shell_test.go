@@ -650,3 +650,22 @@ func TestExportCSVAndJSON(t *testing.T) {
 		}
 	}
 }
+
+func TestParseInvocationRejectsOutOfRangeValues(t *testing.T) {
+	minDip, maxDip := 0, 90
+	op := operation{
+		App: "mines", Kind: "command", Name: "createBorehole",
+		Args: []opArg{{Name: "dip", Type: "Float", Min: &minDip, Max: &maxDip}},
+	}
+	if _, err := parseInvocation(op, []string{"dip=60"}); err != nil {
+		t.Fatalf("valid dip rejected: %v", err)
+	}
+	for _, raw := range []string{"dip=-15", "dip=120"} {
+		if _, err := parseInvocation(op, []string{raw}); err == nil || !strings.Contains(err.Error(), "dip must be") {
+			t.Fatalf("parseInvocation(%q) err = %v, want range error", raw, err)
+		}
+	}
+	if details := argDetails(op.Args[0]); !strings.Contains(details, "range: 0..90") {
+		t.Fatalf("argDetails missing range: %q", details)
+	}
+}

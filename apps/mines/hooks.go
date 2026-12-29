@@ -1193,6 +1193,13 @@ func afterDeleteSample(hc engine.HookContext) error {
 	execSQL(hc.Context, db, fmt.Sprintf(
 		`DELETE FROM %s WHERE org_id = $1 AND right_id = $2`, qtable(hc, "batch_sample_ids_rel")),
 		hc.OrgID, hc.RecordID)
+	execSQL(hc.Context, db, fmt.Sprintf(
+		`DELETE FROM %s WHERE org_id = $1 AND left_id = $2`, qtable(hc, "sample_batch_ids_rel")),
+		hc.OrgID, hc.RecordID)
+	execSQL(hc.Context, db, fmt.Sprintf(
+		`UPDATE %s SET deleted = true, updated_at = NOW() WHERE org_id = $1 AND sample_id = $2 AND deleted = false`,
+		qtable(hc, "sample_results")),
+		hc.OrgID, hc.RecordID)
 	syncSampleStates(hc, "")
 	return nil
 }
@@ -1504,7 +1511,14 @@ func afterDeleteBatch(hc engine.HookContext) error {
 		return nil
 	}
 	execSQL(hc.Context, db, fmt.Sprintf(
+		`DELETE FROM %s WHERE org_id = $1 AND left_id = $2`, qtable(hc, "batch_sample_ids_rel")),
+		hc.OrgID, hc.RecordID)
+	execSQL(hc.Context, db, fmt.Sprintf(
 		`DELETE FROM %s WHERE org_id = $1 AND right_id = $2`, qtable(hc, "sample_batch_ids_rel")),
+		hc.OrgID, hc.RecordID)
+	execSQL(hc.Context, db, fmt.Sprintf(
+		`UPDATE %s SET deleted = true, updated_at = NOW() WHERE org_id = $1 AND batch_id = $2 AND deleted = false`,
+		qtable(hc, "sample_results")),
 		hc.OrgID, hc.RecordID)
 	syncSampleStates(hc, "")
 	return nil
@@ -1811,7 +1825,43 @@ func beforeDeleteSampleResult(hc engine.HookContext) error {
 	if bypassResultGuard(hc.Context) {
 		return nil
 	}
+	if resultParentMissing(hc) {
+		// Orphaned results (deleted/missing batch or sample) must stay cleanable.
+		return nil
+	}
 	return guardResultMutation(hc)
+}
+
+func resultParentMissing(hc engine.HookContext) bool {
+	db := dbFor(hc)
+	if db == nil {
+		return false
+	}
+	batchID := str(hc.Fields["batchId"])
+	if batchID == "" {
+		batchID = str(hc.Record["batchId"])
+	}
+	if batchID != "" {
+		state := queryString(hc.Context, db,
+			fmt.Sprintf(`SELECT state FROM %s WHERE org_id = $1 AND id = $2 AND deleted = false`, qtable(hc, "batches")),
+			hc.OrgID, batchID)
+		if state == "" {
+			return true
+		}
+	}
+	sampleID := str(hc.Fields["sampleId"])
+	if sampleID == "" {
+		sampleID = str(hc.Record["sampleId"])
+	}
+	if sampleID != "" {
+		state := queryString(hc.Context, db,
+			fmt.Sprintf(`SELECT state FROM %s WHERE org_id = $1 AND id = $2 AND deleted = false`, qtable(hc, "samples")),
+			hc.OrgID, sampleID)
+		if state == "" {
+			return true
+		}
+	}
+	return false
 }
 
 func guardResultMutation(hc engine.HookContext) error {

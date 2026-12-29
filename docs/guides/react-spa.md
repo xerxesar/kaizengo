@@ -58,9 +58,10 @@ Each K widget should compose a UI primitive (or shared table/tree shell) and add
 | `TreeView` | `KTreeView` | Loading spinner, `emptyMessage` / `emptyMessageKey` (i18n), context menu |
 | `Table` … `TableGroupHeaderRow`, `SimpleList`, `DataTable` | `KTableView`, `KTable` | Field widgets, enum badges, nested group-by, `useKQuery`, row context menu |
 | `KanbanBoard`, `KanbanCard`, … | `KKanbanBoard`, `KKanban` | Column swimlanes, nested groups, `useKQuery` |
-| `StatCard` | `KStat` | SPA link routing (`onSpaLinkClick`) |
+| `StatCard` | `KStat`, `KStats` | SPA link routing (`onSpaLinkClick`); `KStats` resolves CQRS counts/aggregates |
+| `Panel` | `KOverview` | Overview card chrome; dynamically dispatches stats/chart/recent/map widgets |
 | `PaginationBar` | `KPagination` | URL sync, keymap ids (`k-page-prev` / `k-page-next`) |
-| `Panel` | `KForm`, `KCollection` (chrome) | Record shell; collections still use `kRecordShell*` classes — migrate to `Panel` over time |
+| `Panel` (optional `position: left \| right` for panes) | `KForm`, `KCollection` (chrome), `KHistoryPanel`, … | Record shell; collections still use `kRecordShell*` classes — migrate to `Panel` over time |
 | `Button`, `Input`, `Dialog`, … | `KForm`, `KSearch`, `KRelationField`, … | CQRS, keymap, model metadata |
 | `ContextMenu` | `KContextMenu`, row/tree menus | i18n action labels (`k.context.*`) |
 
@@ -72,6 +73,8 @@ Each K widget should compose a UI primitive (or shared table/tree shell) and add
 | `KTreeView` | `TreeView`, `ContextMenu` | **wired** |
 | `KKanban` / `KKanbanBoard` | `KanbanBoard`, `KanbanColumn`, `KanbanCard` | **wired** |
 | `KStat` | `StatCard` / `StatCardLink` | **wired** |
+| `KStats` | `KStat` grid | **wired** |
+| `KOverview` | `Panel` + widget registry | **wired** |
 | `KPagination` | `PaginationBar` + `Button` / `Input` / `Select` | **wired** (chrome) |
 | `DataTable` (`@/lib`) | Full `Table*` composition | **wired** |
 | `KForm` / `KFormField` | `Panel`, `Button`, `Input`, relation UI | partial — form chrome uses style tokens |
@@ -286,7 +289,76 @@ Supported types: `bar`, `line`, `area`, `pie`, `doughnut`, `scatter`, `radar`. S
 useKQuery → KQueryShell (KSearch + KPagination) → KTableView | KKanbanBoard | KChartView | KPivotView
 ```
 
-`KStat` is a count card. Home uses it for unread notifications and mail, linking to those screens.
+`KStat` is a presentational count card; `KStats` renders a responsive grid of stat cards whose numbers come from CQRS queries (`model`/`query` plus optional `domain`, `aggregate: count | sum | avg | min | max`, and `field` for non-count aggregates). Each stat can link with `href` or a menu `view` name (`BoreholeList`). Home uses `KStat` for unread notifications and mail.
+
+### Overview pages
+
+`KOverview` (`@/k`) is the overview-page card, analogous to `KCollection` for lists: it owns the panel chrome (title, refresh, embedded mode) and dynamically renders an existing widget by config `kind`:
+
+| `kind` | Renders | Main config |
+|--------|---------|-------------|
+| `stats` | `KStats` | `items: [{ label / labelKey, model / query, domain, aggregate, field, view, href }]` |
+| `chart` | `KChart` (toolbar off, URL sync off) | `model` / `query`, `chartId`, `xField`, `yField`, `seriesField`, `measure`, `type`, `types`, `height`, `toolbar` |
+| `recent` | `KRecentPanel` (embedded) | `model`, `limit`, `itemForm`, `itemOpen` |
+| `map` | `KMapView` (embedded mini map) | `map` (`MapSpec`: layers, height, …), `showLayerPanel`, `itemForm`, `itemOpen` |
+
+```tsx
+<KOverview
+  title={t('mines.overview.stats')}
+  app="mines"
+  config={{
+    kind: 'stats',
+    items: [
+      { labelKey: 'mines.overview.stat.boreholes', model: 'borehole', view: 'BoreholeList' },
+    ],
+  }}
+/>
+```
+
+In a spec screen, declare `pageComponents` with `kind: overview` and an `overview:` block (`kind: stats | chart | recent | map`, plus that widget's fields; map uses `overview.map` with the same `MapSpec` as `kind: map`). The page layout composes multiple overview cards like any other components:
+
+```yaml
+pages:
+  - name: MinesOverview
+    view:
+      col:
+        - component: overview_stats
+        - row:
+            items:
+              - component: overview_boreholes_by_state
+              - component: overview_map
+pageComponents:
+  - id: overview_stats
+    kind: overview
+    labelKey: mines.overview.stats
+    overview:
+      kind: stats
+      items:
+        - { labelKey: mines.overview.stat.boreholes, model: borehole, view: BoreholeList }
+  - id: overview_boreholes_by_state
+    kind: overview
+    labelKey: mines.overview.boreholes_by_state
+    overview:
+      kind: chart
+      model: borehole
+      xField: state
+      type: doughnut
+      measure: count
+      height: 15rem
+  - id: overview_map
+    kind: overview
+    labelKey: mines.overview.map
+    itemForm: BoreholeForm
+    itemOpen: dialog
+    overview:
+      kind: map
+      map:
+        height: 20rem
+        layers:
+          - { id: boreholes, label: Boreholes, model: borehole, latField: latitude, lonField: longitude, labelField: name }
+```
+
+Register additional widget kinds globally with `registerOverviewWidget('myKind', MyWidget)`; the widget receives `{ config, app, spec, overviewId, refreshToken }`. Pass `children` for a static custom card, or `chrome="embedded"` to drop the `KOverview` panel chrome. `KStats` is also exported standalone for stat grids outside an overview.
 
 `KTable` `type` is `full` (grid), `compact` (tighter rows), or `simple` (title and meta). A collection `defaultView: simple` renders `KTable` with `type="simple"`.
 
@@ -337,7 +409,7 @@ Sibling page sections (forms, collections, cards) get vertical spacing from `Vie
 
 ### Maps
 
-`KMap` (`@/k`) is a generic Leaflet map with toggleable point layers and no backend coupling: pass `layers` with `{ id, label, shape, points }` (each point has `latitude`, `longitude`, optional `label` / `title` / `popup` / `color`) plus optional `center`, `zoom`, `height`, and `onPointClick`. Layer `shape` supports `circle` (default), `square`, `triangle`, `diamond`, `cross`, `plus`, `pin` (aliases `location`, `marker`), `human` (alias `person`), `animal`, `danger` (aliases `warning`, `hazard`), `star`, and `hexagon`; grouped collection maps override the layer color with a per-group palette color and inherit the layer shape. `KMapView` is the spec wrapper for standalone `kind: map` pageComponents: `map.layers` fetches each layer through its model list binding (`latField` / `lonField`), formats tooltips/popups, and opens clicked records via `itemForm` / `itemOpen`. A collection component can also include `map` in its `views:` list (`views: [table, map]`); the map view plots the collection's current rows using the matching `map.layers` entry, so search/filter behavior matches table/kanban/chart. When `groupBy` is active, points are split into toggleable group layers colored from the map palette (panel heading becomes **Groups**), with the same active `groupBy` fields selected in the query. Map markers render at 32px base size and share a **Point scale** slider (0.5×–4×, URL param `mapPointScale`). The legend color swatch opens a color + shape picker; a reset control clears color/shape/order overrides and point scale, and **Delete all custom layers** removes imported attachments for the map. Saved filter templates store the current map legend state (`mapState`) alongside filters/grouping and restore it on apply. Layer visibility toggles live in the map's layer panel. Zoom/pan, legend visibility, legend colors, and layer order are synced to URL params (`mapLat`, `mapLng`, `mapZoom`, `mapLayers`, `mapColors`, `mapOrder`) when `url` is enabled (default); legend width/height persists in localStorage (`kaizengo:map-legend:<key>`). The legend is resizable, items show full-name tooltips, hierarchy groups are indented (multi-field collection grouping creates nested group layers) and derive shades of the root group color unless overridden via the color swatch picker, and layers/groups reorder by drag-and-drop within their hierarchy level. localStorage (`kaizengo:map-view:<key>`) remains a fallback when callers pass `persistenceKey` (`KMapView` and collection map mode do). The reset-view button clears the URL/local saved view and fits the visible layers again (or restores the configured center/zoom). Maps with a `persistenceKey` also show an **Import layer** control backed by the global `maps` app (`maps.attachment` model): images (PNG/JPEG/WebP/GIF) render as georeferenced image overlays, and point sets (GeoJSON Point/MultiPoint, CSV with latitude/longitude columns) render as marker layers; imported layers live alongside system layers and can be toggled, edited, or removed from the legend. The edit dialog changes point layer name/color/shape or image name/opacity/bounds, and for images opens a near-full-screen QGIS-style **Georeferencer**: pan/zoom the source image (wheel, buttons, fit-to-view) to place control points precisely, click the reference map for destination coordinates, then fit an affine transform to apply calculated bounds (control points persist in `controlPoints`). See `apps/mines/app-pageComponents.yaml` (`borehole_list` → `map` view, plus the layered `map` page component).
+`KMap` (`@/k`) is a generic Leaflet map with toggleable point layers and no backend coupling: pass `layers` with `{ id, label, shape, points }` (each point has `latitude`, `longitude`, optional `label` / `title` / `popup` / `color`) plus optional `center`, `zoom`, `height`, and `onPointClick`. Layer `shape` supports `circle` (default), `square`, `triangle`, `diamond`, `cross`, `plus`, `pin` (aliases `location`, `marker`), `human` (alias `person`), `animal`, `danger` (aliases `warning`, `hazard`), `star`, and `hexagon`; grouped collection maps override the layer color with a per-group palette color and inherit the layer shape. `KMapView` is the spec wrapper for standalone `kind: map` pageComponents: `map.layers` fetches each layer through its model list binding (`latField` / `lonField`), formats tooltips/popups, and opens clicked records via `itemForm` / `itemOpen`. A collection component can also include `map` in its `views:` list (`views: [table, map]`); the map view plots the collection's current rows using the matching `map.layers` entry, so search/filter behavior matches table/kanban/chart. When `groupBy` is active, points are split into toggleable group layers colored from the map palette (panel heading becomes **Groups**), with the same active `groupBy` fields selected in the query. Map markers render at 32px base size and share a **Point scale** slider (0.5×–4×, URL param `mapPointScale`). The legend color swatch opens a color + shape picker; a reset control clears color/shape/order overrides and point scale, and **Delete all custom layers** removes imported attachments for the map. Saved filter templates store the current map legend state (`mapState`) alongside filters/grouping and restore it on apply. Layer visibility toggles live in the map's layer panel. Zoom/pan, legend visibility, legend colors, and layer order are synced to URL params (`mapLat`, `mapLng`, `mapZoom`, `mapLayers`, `mapColors`, `mapOrder`) when `url` is enabled (default); legend width/height persists in localStorage (`kaizengo:map-legend:<key>`). The legend is resizable, items show full-name tooltips, hierarchy groups are indented (multi-field collection grouping creates nested group layers) and derive shades of the root group color unless overridden via the color swatch picker, and layers/groups reorder by drag-and-drop within their hierarchy level. localStorage (`kaizengo:map-view:<key>`) remains a fallback when callers pass `persistenceKey` (`KMapView` and collection map mode do). The reset-view button clears the URL/local saved view and fits the visible layers again (or restores the configured center/zoom). Maps with a `persistenceKey` also show an **Import layer** control backed by the global `maps` app (`maps.attachment` model): images (PNG/JPEG/WebP/GIF) render as georeferenced image overlays, and point sets (GeoJSON Point/MultiPoint, CSV with latitude/longitude columns) render as marker layers; imported layers live alongside system layers and can be toggled, edited, or removed from the legend. The edit dialog changes point layer name/color/shape or image name/opacity/bounds, and for images opens a near-full-screen QGIS-style **Georeferencer**: pan/zoom the source image (wheel, buttons, fit-to-view) to place control points precisely, click the reference map for destination coordinates, then fit an affine transform to apply calculated bounds (control points persist in `controlPoints`). See `apps/mines/app-pageComponents.yaml` (`borehole_list` → `map` view, plus the `overview_map` card in the mines overview page).
 
 On a spec screen (`ScreenRecordProvider`), a successful form save or row delete refetches visible collections and sibling forms. Each form and list also has a refresh control. Switching the active company/site/project remounts the current view so lists and forms reload with the new placement scope.
 
@@ -370,7 +442,7 @@ Cross-app pages and shell widgets can be registered explicitly in that file when
 - Go owns sessions (`/auth/*`, GraphQL `RequireAuth`).
 - The SPA checks `/auth/me` client-side and mounts Login vs shell.
 - `react-router` basename `/app`; menu-driven views go through **ViewHost** + the registry above (not one file route per menu leaf).
-- The shell app menu renders in the top bar by default. The top-bar toggle (and **Settings → General**) switches it to a collapsible sidebar; the choice persists in `localStorage` (`kaizengo:menu-display`) and applies across apps. `LayoutMenu` renders the same menu tree for both placements.
+- The shell app menu renders in the top bar by default. **Preferences** (`/app/preferences`) sets each user's language, menu mode (`top` navbar or `sidebar`), and theme; users with no saved preferences inherit the platform defaults from **Settings → General**. The shell syncs effective preferences after login (`userPreferences` GraphQL), with theme/menu values cached locally only as a startup hint. In sidebar mode the menu is a left-docked sidebar (flat layout like the AI assistant dock, not a card; visibility and width persist in `kaizengo:menu-pane`) with a hide/show button in the page title bar before the app/page name. It is drag-resizable on its content-facing edge, scrolls independently, and hides/shows without rebuilding `LayoutMenu`. `LayoutMenu` renders the same menu tree for both placements and has no menu-mode toggle button. The sidebar tree supports roving focus with arrow keys (Up/Down move, Right expands/enters, Left collapses/returns to parent), Home/End, and Space activation; `Alt+M` focuses the active menu item and opens the pane first when in sidebar mode.
 - Capability pages opt in via `/app/pub/<app>/<View>/*` (**PublicViewHost**, no shell/Login); the page must authenticate with its own token, never a session. Used by the `apps/forms` customer wizard.
 
 ## Dependencies

@@ -8,11 +8,15 @@ import (
 
 // NavEntry is shown in the core SPA apps dropdown.
 type NavEntry struct {
-	ID       string `json:"id"`
-	Title    string `json:"title"` // resolved label (from TitleKey at serve time when set)
-	TitleKey string `json:"-"`     // i18n key; preferred source of truth for the menu label
-	Route    string `json:"route"` // path under /app/
-	Order    int    `json:"order,omitempty"`
+	ID         string   `json:"id"`
+	Title      string   `json:"title"` // resolved label (from TitleKey at serve time when set)
+	TitleKey   string   `json:"titleKey,omitempty"` // i18n key; preferred source of truth for the menu label
+	Summary    string   `json:"summary,omitempty"`
+	Route      string   `json:"route"`          // path under /app/
+	Icon       string   `json:"icon,omitempty"` // lucide:<Name> or /api/apps/<id>/icon
+	Color      string   `json:"color,omitempty"`
+	Categories []string `json:"categories,omitempty"`
+	Order      int      `json:"order,omitempty"`
 }
 
 // RegisterNav adds an entry to the core SPA apps menu.
@@ -79,6 +83,7 @@ func (h *Host) NavEntries() []NavEntry {
 	out := make([]NavEntry, len(h.nav))
 	copy(out, h.nav)
 	for i := range out {
+		out[i].Categories = append([]string(nil), out[i].Categories...)
 		if out[i].TitleKey == "" {
 			continue
 		}

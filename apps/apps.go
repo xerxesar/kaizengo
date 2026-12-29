@@ -16,6 +16,7 @@ import (
 	_ "kaizengo/apps/maps"
 	_ "kaizengo/apps/mines"
 	_ "kaizengo/apps/permissions"
+	_ "kaizengo/apps/preferences"
 	_ "kaizengo/apps/procure"
 	_ "kaizengo/apps/settings"
 	_ "kaizengo/apps/storage"

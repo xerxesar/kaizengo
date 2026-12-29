@@ -1,6 +1,9 @@
 name: permissions
 title: Permissions
 summary: Unified RBAC / ACL policies (roles, assignments, acl_entry)
+icon: ShieldCheck
+color: "#dc2626"
+categories: ["Platform"]
 depends:
   - home
   - identity

@@ -1,6 +1,9 @@
 name: forms
 title: Forms
 summary: Interactive question forms with private response links and live calculations
+icon: ClipboardList
+color: "#2563eb"
+categories: ["Content"]
 depends:
   - home
   - identity

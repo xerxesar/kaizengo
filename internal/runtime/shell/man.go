@@ -2,8 +2,29 @@ package shell
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 )
+
+// ManualPage is one exported CLI manual entry for documentation/search indexing.
+type ManualPage struct {
+	Topic string
+	Body  string
+}
+
+// ManualPages returns all manual entries sorted by topic.
+func ManualPages() []ManualPage {
+	topics := make([]string, 0, len(manPages))
+	for topic := range manPages {
+		topics = append(topics, topic)
+	}
+	sort.Strings(topics)
+	out := make([]ManualPage, 0, len(topics))
+	for _, topic := range topics {
+		out = append(out, ManualPage{Topic: topic, Body: manPages[topic]})
+	}
+	return out
+}
 
 func cmdMan(_ *session, args []string) (string, any, error) {
 	if len(args) == 0 {

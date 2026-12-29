@@ -15,6 +15,7 @@ import {
 import { Progress } from '@/components/ui/progress'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { KCollection, type KCollectionView } from '@/components/k/KCollection'
+import { KOverview } from '@/components/k/KOverview'
 import { KForm } from '@/components/k/KForm'
 import { KHistoryPanel } from '@/components/k/KHistoryPanel'
 import { KTasksPanel } from '@/components/k/KTasksPanel'
@@ -87,8 +88,9 @@ export function SpecScreenOverridesProvider({
   )
 }
 
-function trackSize(node: ModelLayoutNode): string {
+function trackSize(node: ModelLayoutNode, row: boolean): string {
   if (node.size) return node.size
+  if (!row) return 'auto'
   const span = node.span && node.span > 0 ? node.span : 1
   return `minmax(0, ${span}fr)`
 }
@@ -167,7 +169,7 @@ function LayoutFrame({ node, path }: { node: ModelLayoutNode; path: string }) {
     if (!child.component?.trim()) return true
     return !chrome?.isSlotCollapsed(child.component)
   })
-  const template = items.map(trackSize).join(' ') || 'minmax(0, 1fr)'
+  const template = items.map((child) => trackSize(child, row)).join(' ') || (row ? 'minmax(0, 1fr)' : 'auto')
   const style = { '--kg-layout-cols': template } as CSSProperties
   return (
     <div className="kg-layout-grid" data-direction={row ? 'row' : 'column'} style={style}>
@@ -550,6 +552,9 @@ export function SpecScreen({ id }: { id: string }) {
   }
   if (spec.kind === 'map') {
     return <KMapView app={app} spec={spec} />
+  }
+  if (spec.kind === 'overview') {
+    return <KOverview app={app} spec={spec} />
   }
   const modes = (spec.views ?? []).filter((item): item is KCollectionView =>
     collectionViews.has(item as KCollectionView),

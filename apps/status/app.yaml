@@ -1,6 +1,9 @@
 name: status
 title: Status
 summary: Example SPA app in the core shell
+icon: Activity
+color: "#65a30d"
+categories: ["Developer"]
 depends:
   - home
 uses:

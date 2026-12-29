@@ -1018,3 +1018,33 @@ msgstr "Sample result"
 
 msgid "mines.model.batch"
 msgstr "Batch"
+
+msgid "mines.menu.overview"
+msgstr "Overview"
+
+msgid "mines.overview.stats"
+msgstr "Exploration overview"
+
+msgid "mines.overview.stat.boreholes"
+msgstr "Boreholes"
+
+msgid "mines.overview.stat.drillings"
+msgstr "Drilling reports"
+
+msgid "mines.overview.stat.samples"
+msgstr "Samples"
+
+msgid "mines.overview.stat.batches"
+msgstr "Analysis batches"
+
+msgid "mines.overview.boreholes_by_state"
+msgstr "Boreholes by state"
+
+msgid "mines.overview.samples_by_state"
+msgstr "Samples by state"
+
+msgid "mines.overview.recent_samples"
+msgstr "Recent samples"
+
+msgid "mines.overview.map"
+msgstr "Borehole locations"

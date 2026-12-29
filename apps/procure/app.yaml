@@ -1,6 +1,9 @@
 name: procure
 title: Purchasing
 summary: Purchase requests that start the task approval workflow
+icon: ShoppingCart
+color: "#ea580c"
+categories: ["Operations"]
 depends:
   - home
   - identity

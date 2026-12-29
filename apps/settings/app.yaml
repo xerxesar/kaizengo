@@ -1,11 +1,16 @@
 name: settings
 title: Settings
-summary: Configure platform locale, calendar, shell title, and AI assistant
+summary: Configure platform locale, calendar, shell title, Apps menu, and AI assistant
+icon: Settings
+color: "#64748b"
+categories: ["Platform"]
 depends:
   - home
+  - permissions
 uses:
   - platform.i18n
   - platform.config
+  - permissions.rbac
 autoInstall: true
 nav:
   labelKey: nav.settings
@@ -14,6 +19,8 @@ nav:
 views:
   - name: General
     path: views/General.page.tsx
+  - name: AppsMenu
+    path: views/AppsMenu.page.tsx
   - name: Ai
     path: views/Ai.page.tsx
   - name: Keymap
@@ -24,14 +31,18 @@ menus:
     labelKey: settings.menu.general
     view: General
     order: 1
+  - id: apps
+    labelKey: settings.menu.apps
+    view: AppsMenu
+    order: 2
   - id: ai
     labelKey: settings.menu.ai
     view: Ai
-    order: 2
+    order: 3
   - id: keymap
     labelKey: settings.menu.keymap
     view: Keymap
-    order: 3
+    order: 4
 locales:
   - id: en
     name: English

@@ -34,10 +34,26 @@ func TestMinesSpec(t *testing.T) {
 	for _, want := range []string{
 		"BoreholeList", "BoreholeForm", "DrillingList", "DrillingForm",
 		"StopList", "StopForm", "SampleList", "SampleForm", "BatchList",
-		"BatchForm", "RockList", "ElementList", "SamplingTypeList", "MinesMap",
+		"BatchForm", "RockList", "ElementList", "SamplingTypeList", "MinesOverview",
 	} {
 		if _, ok := pages[want]; !ok {
 			t.Fatalf("page %q missing", want)
+		}
+	}
+
+	var overviewView *appspec.ViewSpec
+	for i := range spec.Views {
+		if spec.Views[i].Name == "MinesOverview" {
+			overviewView = &spec.Views[i]
+			break
+		}
+	}
+	if overviewView == nil || len(overviewView.Components) != 5 {
+		t.Fatalf("MinesOverview components = %+v, want 5 overview cards", overviewView)
+	}
+	for _, component := range overviewView.Components {
+		if component.Kind != "overview" || component.Overview == nil {
+			t.Fatalf("overview component = %+v", component)
 		}
 	}
 
@@ -48,10 +64,13 @@ func TestMinesSpec(t *testing.T) {
 	if root.ID != "exploration" || len(root.Children) != 5 {
 		t.Fatalf("exploration menu = %+v, want 5 entries", root)
 	}
-	for i, want := range []string{"map", "boreholes", "drilling", "samples", "coding"} {
+	for i, want := range []string{"overview", "borehole_list", "drilling", "samples", "coding"} {
 		if root.Children[i].ID != want {
 			t.Fatalf("menu entry %d = %q, want %q", i, root.Children[i].ID, want)
 		}
+	}
+	if root.Children[0].View != "MinesOverview" {
+		t.Fatalf("overview menu view = %q, want MinesOverview", root.Children[0].View)
 	}
 	if got := len(root.Children[2].Children); got != 2 {
 		t.Fatalf("drilling menu children = %d, want 2", got)

@@ -195,8 +195,14 @@ func TestHandleChatRunsPlatformShellToolAndStreamsProtocol(t *testing.T) {
 	if len(provider.calls) != 2 {
 		t.Fatalf("provider calls = %d, want 2", len(provider.calls))
 	}
-	if len(provider.tools[0]) != 1 || provider.tools[0][0].Function.Name != toolPlatformShell {
-		t.Fatalf("tools = %#v", provider.tools[0])
+	toolNames := map[string]bool{}
+	for _, tool := range provider.tools[0] {
+		toolNames[tool.Function.Name] = true
+	}
+	for _, want := range []string{toolPlatformShell, toolPlatformSearch, toolKnowledgeSearch, toolSkillLoad, toolMemorySave} {
+		if !toolNames[want] {
+			t.Fatalf("missing tool %q in %#v", want, provider.tools[0])
+		}
 	}
 	first := provider.calls[0]
 	if len(first) < 2 || first[0].Role != "system" || first[1].Role != "user" {

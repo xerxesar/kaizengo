@@ -12,7 +12,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel'
+import { Panel, PanelBody, PanelHeader, type PanePosition } from '@/components/ui/panel'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { showToast } from '@/components/ui/toast'
@@ -38,6 +38,7 @@ type Props = {
   spec?: ModelView | null
   parentModelRef?: string
   className?: string
+  position?: PanePosition
 }
 
 type FieldMeta = { label?: string; type?: string }
@@ -618,7 +619,7 @@ export function KHistoryPanel(props: Props) {
     : tr('k.history.save_first_hint', 'History appears after the first save.')
 
   return (
-    <Panel className={cn('flex min-h-0 min-w-0 w-full self-stretch', props.className)}>
+    <Panel position={props.position} className={cn('flex min-h-0 min-w-0 w-full self-stretch', props.className)}>
       <PanelHeader className="py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <History className="h-3.5 w-3.5 shrink-0 text-[var(--kg-text-muted)]" aria-hidden />

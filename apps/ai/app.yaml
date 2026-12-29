@@ -1,6 +1,9 @@
 name: ai
 title: AI
 summary: AI assistant chat sessions
+icon: Sparkles
+color: "#7c3aed"
+categories: ["Workspace"]
 spa: false
 autoInstall: true
 depends:
@@ -28,11 +31,26 @@ models:
       - name: messageCount
         type: int
         default: 0
+  - name: memory
+    internal: true
+    context:
+      disable: [company, project, site]
+    fields:
+      - name: key
+        type: string
+        required: true
+      - name: value
+        type: string
+        required: true
 queries:
   - name: sessions
     list: session
   - name: session
     get: session
+  - name: memories
+    list: memory
+  - name: memory
+    get: memory
 commands:
   - name: createSession
     create: session
@@ -40,3 +58,9 @@ commands:
     update: session
   - name: deleteSession
     delete: session
+  - name: createMemory
+    create: memory
+  - name: updateMemory
+    update: memory
+  - name: deleteMemory
+    delete: memory

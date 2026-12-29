@@ -12,16 +12,20 @@ import (
 // React pages, Go hook extends, and component/view exports are left out.
 func MarshalDomain(spec AppSpec) ([]byte, error) {
 	doc := outSpec{
-		Name:     spec.Name,
-		Title:    spec.Title,
-		Summary:  spec.Summary,
-		Depends:  spec.Depends,
-		Provides: spec.Provides,
-		Uses:     spec.Uses,
-		Nav:      spec.Nav,
-		Menus:    spec.Menus,
-		Locales:  spec.Locales,
-		Keymap:   spec.Keymap,
+		Name:       spec.Name,
+		Title:      spec.Title,
+		Summary:    spec.Summary,
+		Icon:       spec.Icon,
+		Color:      spec.Color,
+		Categories: spec.Categories,
+		Depends:    spec.Depends,
+		Provides:   spec.Provides,
+		Uses:       spec.Uses,
+		Nav:        spec.Nav,
+		Menus:      spec.Menus,
+		Locales:    spec.Locales,
+		Keymap:     spec.Keymap,
+		AI:         spec.AI,
 	}
 	if spec.Schema != "" && spec.Schema != spec.Name {
 		doc.Schema = spec.Schema
@@ -91,6 +95,9 @@ type outSpec struct {
 	Name           string              `yaml:"name"`
 	Title          string              `yaml:"title,omitempty"`
 	Summary        string              `yaml:"summary,omitempty"`
+	Icon           string              `yaml:"icon,omitempty"`
+	Color          string              `yaml:"color,omitempty"`
+	Categories     []string            `yaml:"categories,omitempty"`
 	Depends        []string            `yaml:"depends,omitempty"`
 	Provides       []string            `yaml:"provides,omitempty"`
 	Uses           []string            `yaml:"uses,omitempty"`
@@ -110,6 +117,7 @@ type outSpec struct {
 	Exports        *outExports         `yaml:"exports,omitempty"`
 	Security       *outSecurity        `yaml:"security,omitempty"`
 	Keymap         KeymapSpec          `yaml:"keymap,omitempty"`
+	AI             AISpec              `yaml:"ai,omitempty"`
 }
 
 type outExports struct {

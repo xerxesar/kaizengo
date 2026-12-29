@@ -593,11 +593,11 @@ entries:
     kind: view
     resource: "mines.view.*"
 
-  - name: mines-member-view-minesmap
+  - name: mines-member-view-minesoverview
     role: member
     effect: allow
     kind: view
-    resource: mines.view.MinesMap
+    resource: mines.view.MinesOverview
 
   - name: mines-member-view-boreholelist
     role: member
@@ -785,11 +785,11 @@ entries:
     kind: view
     resource: "mines.view.*"
 
-  - name: mines-exploration_user-view-minesmap
+  - name: mines-exploration_user-view-minesoverview
     role: exploration_user
     effect: allow
     kind: view
-    resource: mines.view.MinesMap
+    resource: mines.view.MinesOverview
 
   - name: mines-exploration_user-view-boreholelist
     role: exploration_user
@@ -977,11 +977,11 @@ entries:
     kind: view
     resource: "mines.view.*"
 
-  - name: mines-exploration_manager-view-minesmap
+  - name: mines-exploration_manager-view-minesoverview
     role: exploration_manager
     effect: allow
     kind: view
-    resource: mines.view.MinesMap
+    resource: mines.view.MinesOverview
 
   - name: mines-exploration_manager-view-boreholelist
     role: exploration_manager
@@ -1169,11 +1169,11 @@ entries:
     kind: view
     resource: "mines.view.*"
 
-  - name: mines-exploration_admin-view-minesmap
+  - name: mines-exploration_admin-view-minesoverview
     role: exploration_admin
     effect: allow
     kind: view
-    resource: mines.view.MinesMap
+    resource: mines.view.MinesOverview
 
   - name: mines-exploration_admin-view-boreholelist
     role: exploration_admin

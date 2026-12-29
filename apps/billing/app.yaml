@@ -1,6 +1,9 @@
 name: billing
 title: Billing
 summary: Draft purchase invoices created by the purchasing workflow
+icon: ReceiptText
+color: "#059669"
+categories: ["Operations"]
 depends:
   - home
   - identity

@@ -1,0 +1,35 @@
+name: preferences
+title: Preferences
+summary: Personal language, app menu placement, and theme preferences
+icon: SlidersHorizontal
+color: "#0f766e"
+categories: ["Platform"]
+depends:
+  - home
+  - settings
+uses:
+  - platform.i18n
+  - platform.config
+autoInstall: true
+i18n: true
+security:
+  - security.yaml
+nav:
+  labelKey: nav.preferences
+  route: preferences
+  order: 1000000001
+views:
+  - name: Preferences
+    path: views/Preferences.page.tsx
+menus:
+  - id: general
+    labelKey: preferences.menu.general
+    view: Preferences
+    order: 1
+locales:
+  - id: en
+    name: English
+    dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

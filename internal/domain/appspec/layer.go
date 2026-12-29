@@ -24,6 +24,13 @@ func Merge(base, layer AppSpec) (AppSpec, error) {
 	if layer.Summary != "" {
 		out.Summary = layer.Summary
 	}
+	if layer.Icon != "" {
+		out.Icon = layer.Icon
+	}
+	if layer.Color != "" {
+		out.Color = layer.Color
+	}
+	out.Categories = unionFold(base.Categories, layer.Categories)
 	out.Depends = union(base.Depends, layer.Depends)
 	out.Provides = union(base.Provides, layer.Provides)
 	out.Uses = union(base.Uses, layer.Uses)
@@ -155,7 +162,16 @@ func Subtract(full, base AppSpec) (AppSpec, error) {
 	if full.Summary != base.Summary {
 		layer.Summary = full.Summary
 	}
+	if full.Icon != base.Icon {
+		layer.Icon = full.Icon
+	}
+	if full.Color != base.Color {
+		layer.Color = full.Color
+	}
 	var err error
+	if layer.Categories, err = extraFold("categories", full.Categories, base.Categories); err != nil {
+		return AppSpec{}, err
+	}
 	if layer.Depends, err = extra("depends", full.Depends, base.Depends); err != nil {
 		return AppSpec{}, err
 	}
@@ -279,7 +295,7 @@ func Subtract(full, base AppSpec) (AppSpec, error) {
 
 // EmptyLayer reports whether layer adds nothing.
 func (s AppSpec) EmptyLayer() bool {
-	return s.Title == "" && s.Summary == "" && s.Nav.IsZero() &&
+	return s.Title == "" && s.Summary == "" && s.Icon == "" && s.Color == "" && len(s.Categories) == 0 && s.Nav.IsZero() &&
 		len(s.Depends)+len(s.Provides)+len(s.Uses) == 0 &&
 		len(s.Models)+len(s.Queries)+len(s.Commands)+len(s.Jobs)+len(s.Workflows)+len(s.Menus)+len(s.Locales)+len(declaredPages(s.Pages))+len(s.PageComponents) == 0 &&
 		len(s.Security.Roles)+len(s.Security.Entries)+len(s.Security.Disable)+len(s.Security.Users) == 0 &&
@@ -309,6 +325,25 @@ func union(base, add []string) []string {
 	return out
 }
 
+func unionFold(base, add []string) []string {
+	if len(add) == 0 {
+		return base
+	}
+	out := append([]string(nil), base...)
+	seen := map[string]struct{}{}
+	for _, v := range base {
+		seen[strings.ToLower(v)] = struct{}{}
+	}
+	for _, v := range add {
+		key := strings.ToLower(v)
+		if _, ok := seen[key]; !ok {
+			seen[key] = struct{}{}
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
 func extra(what string, full, base []string) ([]string, error) {
 	have := map[string]struct{}{}
 	for _, v := range full {
@@ -324,6 +359,28 @@ func extra(what string, full, base []string) ([]string, error) {
 	var out []string
 	for _, v := range full {
 		if _, ok := inBase[v]; !ok {
+			out = append(out, v)
+		}
+	}
+	return out, nil
+}
+
+func extraFold(what string, full, base []string) ([]string, error) {
+	have := map[string]struct{}{}
+	for _, v := range full {
+		have[strings.ToLower(v)] = struct{}{}
+	}
+	inBase := map[string]struct{}{}
+	for _, v := range base {
+		key := strings.ToLower(v)
+		inBase[key] = struct{}{}
+		if _, ok := have[key]; !ok {
+			return nil, fmt.Errorf("%s: %q comes from the base layer and cannot be removed", what, v)
+		}
+	}
+	var out []string
+	for _, v := range full {
+		if _, ok := inBase[strings.ToLower(v)]; !ok {
 			out = append(out, v)
 		}
 	}

@@ -18,6 +18,9 @@ type fileSpec struct {
 	Name           string              `yaml:"name"`
 	Title          string              `yaml:"title"`
 	Summary        string              `yaml:"summary"`
+	Icon           string              `yaml:"icon"`
+	Color          string              `yaml:"color"`
+	Categories     []string            `yaml:"categories"`
 	Depends        []string            `yaml:"depends"`
 	Provides       []string            `yaml:"provides"`
 	Uses           []string            `yaml:"uses"`
@@ -42,6 +45,7 @@ type fileSpec struct {
 	Exports        ExportSpec          `yaml:"exports"`
 	Security       yaml.Node           `yaml:"security"` // list of relative security YAML paths, or an inline mapping
 	Keymap         yaml.Node           `yaml:"keymap"`   // file list, or an inline mapping (dynamic domain documents)
+	AI             AISpec              `yaml:"ai"`
 }
 
 type fileModel struct {
@@ -233,6 +237,9 @@ func decode(b []byte, appRoot, source string) (AppSpec, error) {
 		Name:       raw.Name,
 		Title:      raw.Title,
 		Summary:    raw.Summary,
+		Icon:       raw.Icon,
+		Color:      NormalizeAppColor(raw.Color),
+		Categories: NormalizeCategories(raw.Categories),
 		Depends:    raw.Depends,
 		Provides:   raw.Provides,
 		Uses:       raw.Uses,
@@ -347,6 +354,7 @@ func decode(b []byte, appRoot, source string) (AppSpec, error) {
 		return AppSpec{}, err
 	}
 	spec.Keymap = km
+	spec.AI = raw.AI
 	spec.ApplyDefaults()
 	return spec, nil
 }

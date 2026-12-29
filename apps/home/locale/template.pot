@@ -191,6 +191,10 @@ msgid "keymap.shell.terminal_fullscreen"
 msgstr ""
 
 #: keymap.yaml
+msgid "keymap.shell.toggle_ai"
+msgstr ""
+
+#: keymap.yaml
 msgid "keymap.shell.toggle_apps"
 msgstr ""
 

@@ -59,6 +59,10 @@ msgid "nav.permissions"
 msgstr ""
 
 #: app.yaml
+msgid "nav.preferences"
+msgstr ""
+
+#: app.yaml
 msgid "nav.procure"
 msgstr ""
 

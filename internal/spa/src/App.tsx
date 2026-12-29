@@ -1,8 +1,9 @@
 import { startTransition, useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
-import { ChevronDownIcon, Eye, EyeOff, LayoutGrid, LayoutGridIcon, LogOut, PanelLeft, Search, SquareTerminal, UserRound } from 'lucide-react'
+import { ChevronDownIcon, Eye, EyeOff, LayoutGrid, LayoutGridIcon, LogOut, Search, SquareTerminal, UserRound } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Alert } from '@/components/ui/alert'
+import { AppIconBadge } from '@/components/ui/app-icon'
 import { Button } from '@/components/ui/button'
 import { SparklesIcon } from '@/components/ui/sparkles-icon'
 import {
@@ -34,7 +35,20 @@ import {
   syncPrefsFromURL,
   syncURLFromPrefs,
 } from '@/lib/db-prefs'
-import { invalidateModelViews, setI18nLocale, syncDocumentLocale, t, useMenuDisplay } from '@/lib'
+import {
+  DEFAULT_APPS_MENU_SETTINGS,
+  applyUserPreferences,
+  cn,
+  fetchAppsMenuSettings,
+  fetchNavApps,
+  fetchUserPreferences,
+  invalidateModelViews,
+  setI18nLocale,
+  syncDocumentLocale,
+  t,
+  useI18nLocale,
+  type AppsMenuSettings,
+} from '@/lib'
 import { KeymapProvider } from '@/lib/keymap'
 import {
   AI_PANEL_STATE_EVENT,
@@ -133,6 +147,60 @@ function DebugBar() {
   )
 }
 
+type AppMenuGroup = { key: string; label: string; apps: NavEntry[] }
+
+const APPS_MENU_WIDTH: Record<number, string> = {
+  1: 'w-[min(26rem,calc(100vw-2rem))]',
+  2: 'w-[min(42rem,calc(100vw-2rem))]',
+  3: 'w-[min(60rem,calc(100vw-2rem))]',
+  4: 'w-[min(76rem,calc(100vw-2rem))]',
+}
+
+const APPS_MENU_COLUMNS: Record<number, string> = {
+  1: 'grid-cols-1',
+  2: 'grid-cols-1 sm:grid-cols-2',
+  3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+  4: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+}
+
+function groupAppsByCategory(
+  apps: NavEntry[],
+  otherLabel: string,
+  categoryOrder: string[],
+): AppMenuGroup[] {
+  const groups = new Map<string, AppMenuGroup>()
+  for (const app of apps) {
+    const categories = (app.categories ?? []).map((value) => value.trim()).filter(Boolean)
+    const labels = categories.length ? categories : [otherLabel]
+    for (const label of labels) {
+      const key = label.toLocaleLowerCase()
+      let group = groups.get(key)
+      if (!group) {
+        group = { key, label, apps: [] }
+        groups.set(key, group)
+      }
+      if (!group.apps.some((entry) => entry.id === app.id)) group.apps.push(app)
+    }
+  }
+  const rank = new Map<string, number>()
+  for (const raw of categoryOrder) {
+    const key = raw.trim().toLocaleLowerCase()
+    if (key && !rank.has(key)) rank.set(key, rank.size)
+  }
+  const otherKey = otherLabel.toLocaleLowerCase()
+  return Array.from(groups.values()).sort((a, b) => {
+    const aOther = a.key === otherKey
+    const bOther = b.key === otherKey
+    if (aOther !== bOther) return aOther ? 1 : -1
+    const ra = rank.get(a.key)
+    const rb = rank.get(b.key)
+    if (ra !== undefined && rb !== undefined) return ra - rb
+    if (ra !== undefined) return -1
+    if (rb !== undefined) return 1
+    return a.label.localeCompare(b.label)
+  })
+}
+
 const AI_RETURN_KEY = 'kaizengo:ai.return'
 
 function readAiReturnPath(): string {
@@ -159,10 +227,10 @@ function Shell() {
   const aiPanelOpen = aiPanel.open
 
   const [apps, setApps] = useState<NavEntry[]>([])
+  const [appsMenu, setAppsMenu] = useState<AppsMenuSettings>(DEFAULT_APPS_MENU_SETTINGS)
   const [error, setError] = useState('')
   const [shellTitle, setShellTitle] = useState('KaizenGo')
   const [theme, setThemeState] = useState<ThemeId>(getTheme())
-  const [menuDisplay, setMenuDisplay] = useMenuDisplay()
   const [user, setUser] = useState<AuthUser | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [appsMenuOpen, setAppsMenuOpen] = useState(false)
@@ -170,14 +238,41 @@ function Shell() {
   const [dbReady, setDbReady] = useState(false)
   const [i18nReady, setI18nReady] = useState(false)
   const [viewRevision, setViewRevision] = useState(0)
+  useI18nLocale()
 
   const brandIcon = themeIconHref(theme)
-  const activeEntry = apps.find((a) => a.route === appRoute)
+  const localizedApps = apps.map((app) => ({
+    ...app,
+    title: app.titleKey ? t(app.titleKey) : app.title,
+  }))
+  const activeEntry = localizedApps.find((a) => a.route === appRoute)
+  const hiddenApps = new Set(appsMenu.hiddenApps.map((id) => id.toLocaleLowerCase()))
+  const visibleApps = localizedApps.filter((app) => !hiddenApps.has(app.id.toLocaleLowerCase()))
+  const appGroups = groupAppsByCategory(
+    visibleApps,
+    t('shell.apps.other'),
+    appsMenu.categoryOrder,
+  )
+  const appMenuColumns = Math.min(4, Math.max(1, appsMenu.columns || 3))
+  const appMenuSections = appsMenu.layout === 'sections'
 
   const loadApps = useCallback(async () => {
-    const res = await fetch('/api/apps', { credentials: 'include' })
-    if (!res.ok) throw new Error(`Failed to load apps (${res.status})`)
-    setApps(await res.json())
+    const [catalog, menu] = await Promise.all([
+      fetchNavApps(),
+      fetchAppsMenuSettings().catch(() => DEFAULT_APPS_MENU_SETTINGS),
+    ])
+    setApps(catalog)
+    setAppsMenu(menu)
+  }, [])
+
+  const syncPreferences = useCallback(async () => {
+    try {
+      const prefs = await fetchUserPreferences()
+      applyUserPreferences(prefs)
+    } catch {
+      const { locale, dir } = await syncDocumentLocale()
+      setI18nLocale(locale, dir)
+    }
   }, [])
 
   const checkAuth = useCallback(async () => {
@@ -186,8 +281,7 @@ function Shell() {
       const me = await fetchMe()
       setUser(me)
       if (me) {
-        const { locale } = await syncDocumentLocale()
-        setI18nLocale(locale)
+        await syncPreferences()
         await loadApps()
       }
     } catch (e) {
@@ -196,7 +290,7 @@ function Shell() {
     } finally {
       setAuthLoading(false)
     }
-  }, [loadApps])
+  }, [loadApps, syncPreferences])
 
   async function handleLogout() {
     await logout()
@@ -227,9 +321,9 @@ function Shell() {
 
   useEffect(() => {
     const onSettings = (e: Event) => {
-      const detail = (e as CustomEvent<{ shellTitle?: string; locale?: string }>).detail
+      const detail = (e as CustomEvent<{ shellTitle?: string }>).detail
       if (detail?.shellTitle) setShellTitle(String(detail.shellTitle))
-      if (detail?.locale) setI18nLocale(detail.locale)
+      void syncPreferences()
       void loadApps()
     }
     const onTheme = (e: Event) => {
@@ -249,6 +343,7 @@ function Shell() {
     window.addEventListener('kaizengo:settings', onSettings)
     window.addEventListener('kaizengo:theme', onTheme)
     window.addEventListener('kaizengo:apps', onApps)
+    window.addEventListener('kaizengo:apps-menu', onApps)
     window.addEventListener('kaizengo:shell.toggleApps', onToggleApps)
     window.addEventListener('kaizengo:shell.signOut', onSignOut)
     window.addEventListener('kaizengo:app-updated', onAppUpdated)
@@ -267,8 +362,8 @@ function Shell() {
         setDbReady(true)
       }
       try {
-        const { locale } = await syncDocumentLocale()
-        setI18nLocale(locale)
+        const { locale, dir } = await syncDocumentLocale()
+        setI18nLocale(locale, dir)
       } finally {
         setI18nReady(true)
       }
@@ -279,6 +374,7 @@ function Shell() {
       window.removeEventListener('kaizengo:settings', onSettings)
       window.removeEventListener('kaizengo:theme', onTheme)
       window.removeEventListener('kaizengo:apps', onApps)
+      window.removeEventListener('kaizengo:apps-menu', onApps)
       window.removeEventListener('kaizengo:shell.toggleApps', onToggleApps)
       window.removeEventListener('kaizengo:shell.signOut', onSignOut)
       window.removeEventListener('kaizengo:app-updated', onAppUpdated)
@@ -329,35 +425,78 @@ function Shell() {
                   {t('shell.apps')}
                 </span>
               </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                {apps.map((a) => (
-                  <DropdownMenuItem
-                    key={a.route}
-                    asChild
-                    onKeyDown={(e) => {
-                      if (e.key === ' ') {
-                        e.preventDefault()
-                        e.stopPropagation()
-                        navigate(`/${a.route}`)
-                      }
-                    }}
+              <DropdownMenuContent
+                align="start"
+                className={cn(APPS_MENU_WIDTH[appMenuColumns] ?? APPS_MENU_WIDTH[3], 'p-3')}
+              >
+                {visibleApps.length ? (
+                  <div
+                    className={cn(
+                      'max-h-[min(72vh,40rem)] overflow-y-auto pe-1',
+                      appMenuSections
+                        ? 'flex flex-col gap-4'
+                        : cn('grid gap-x-5 gap-y-4', APPS_MENU_COLUMNS[appMenuColumns]),
+                    )}
                   >
-                    <a
-                      href={appPath(a.route)}
-                      onClick={(e) => {
-                        if (!isPlainLeftClick(e)) return
-                        e.preventDefault()
-                        navigate(`/${a.route}`)
-                        setAppsMenuOpen(false)
-                      }}
-                    >
-                      {a.title}
-                    </a>
-                  </DropdownMenuItem>
-                ))}
-                {!apps.length ? (
+                    {appGroups.map((group) => (
+                      <section key={group.key} className="min-w-0">
+                        <DropdownMenuLabel className="mb-0.5 border-b border-[var(--kg-border-subtle)] px-2 pb-1.5 pt-0">
+                          {group.label}
+                        </DropdownMenuLabel>
+                        <div
+                          className={
+                            appMenuSections
+                              ? cn('grid gap-0.5', APPS_MENU_COLUMNS[appMenuColumns])
+                              : 'flex flex-col gap-0.5'
+                          }
+                        >
+                          {group.apps.map((a) => (
+                            <DropdownMenuItem
+                              key={`${group.key}:${a.id}`}
+                              asChild
+                              className={cn(
+                                'p-0',
+                                activeEntry?.id === a.id && 'bg-[var(--kg-surface-hover)]',
+                              )}
+                              onKeyDown={(e) => {
+                                if (e.key === ' ') {
+                                  e.preventDefault()
+                                  e.stopPropagation()
+                                  navigate(`/${a.route}`)
+                                }
+                              }}
+                            >
+                              <a
+                                href={appPath(a.route)}
+                                className="flex w-full items-start gap-2.5 rounded-[var(--kg-radius)] px-2 py-1.5 text-[var(--kg-text)] no-underline"
+                                onClick={(e) => {
+                                  if (!isPlainLeftClick(e)) return
+                                  e.preventDefault()
+                                  navigate(`/${a.route}`)
+                                  setAppsMenuOpen(false)
+                                }}
+                              >
+                                <AppIconBadge icon={a.icon} color={a.color} size={30} />
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-sm font-medium leading-5">
+                                    {a.title}
+                                  </span>
+                                  {a.summary ? (
+                                    <span className="mt-0.5 line-clamp-2 block text-xs leading-4 text-[var(--kg-text-muted)]">
+                                      {a.summary}
+                                    </span>
+                                  ) : null}
+                                </span>
+                              </a>
+                            </DropdownMenuItem>
+                          ))}
+                        </div>
+                      </section>
+                    ))}
+                  </div>
+                ) : (
                   <div className="px-4 py-3 text-sm text-[var(--kg-text-muted)]">{t('shell.no_apps')}</div>
-                ) : null}
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -365,24 +504,6 @@ function Shell() {
 
             <div className="user-menu">
               <Inbox />
-              <button
-                type="button"
-                className="shell-tool"
-                title={
-                  menuDisplay === 'sidebar'
-                    ? t('shell.menu.toggle_top')
-                    : t('shell.menu.toggle_sidebar')
-                }
-                aria-label={
-                  menuDisplay === 'sidebar'
-                    ? t('shell.menu.toggle_top')
-                    : t('shell.menu.toggle_sidebar')
-                }
-                aria-pressed={menuDisplay === 'sidebar'}
-                onClick={() => setMenuDisplay(menuDisplay === 'sidebar' ? 'top' : 'sidebar')}
-              >
-                <PanelLeft size={16} />
-              </button>
               <button
                 type="button"
                 className="shell-tool"
@@ -528,7 +649,7 @@ function Shell() {
               position={aiPanel.position}
               onPositionChange={setAiPanelPosition}
               contextPath={isAiPage ? lastPagePath : location.pathname + location.search}
-              apps={apps}
+              apps={localizedApps}
               onOpenFullPage={() => navigate('/ai')}
               onBackToPage={() => navigate(lastPagePath)}
               onDockToPanel={() => {
@@ -546,7 +667,7 @@ function Shell() {
           <CommandPalette
             open={paletteOpen}
             onOpenChange={setPaletteOpen}
-            apps={apps}
+            apps={visibleApps}
             onNavigate={(route) => {
               const targetApp = route.split('/')[0]
               if (appRoute && targetApp === appRoute) {

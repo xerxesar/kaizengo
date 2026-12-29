@@ -293,8 +293,9 @@ Both are part of the core shell (`internal/spa/src/components/shell/`) and use `
 | `Alt+K` | `command_palette` | Command palette: apps, in-app menu pages, catalog operations, and terminal commands, filtered as you type |
 | `Alt+T` | `toggle_terminal` | Bottom terminal panel |
 | `Alt+Shift+T` | `terminal_fullscreen` | Toggle terminal fullscreen (also a maximize button in the panel) |
+| `Alt+I` | `toggle_ai` | Toggle the AI assistant panel (`open-ai` shell button) |
 
-Both bindings are declared in `apps/home/keymap.yaml` and can be remapped in Settings → Keymap.
+These bindings are declared in `apps/home/keymap.yaml` and can be remapped in Settings → Keymap.
 
 - In the palette, app-menu entries search the full parent path (app + folders + page label) and open that page inside its app. Enter on a query without required arguments runs it in the terminal. Any other operation opens the terminal prefilled (`run crm.addLead `). Enter on an unmatched filter runs the text as a shell line.
 - Terminal UI state (open, height, fullscreen, scrollback, draft input) persists in `localStorage` (`kaizengo:terminal.state`) across refresh. Drag the top edge to resize.

@@ -580,6 +580,11 @@ func platformOperationType() *graphql.Object {
 			"description": &graphql.Field{Type: graphql.String},
 			"values":      &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(graphql.String)))},
 			"default":     &graphql.Field{Type: graphql.String},
+			"min":         &graphql.Field{Type: graphql.Int},
+			"max":         &graphql.Field{Type: graphql.Int},
+			"minLength":   &graphql.Field{Type: graphql.Int},
+			"maxLength":   &graphql.Field{Type: graphql.Int},
+			"pattern":     &graphql.Field{Type: graphql.String},
 			"inputFields": &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(inputField)))},
 		},
 	})
@@ -655,6 +660,9 @@ func operationMap(op Operation) map[string]any {
 		args = append(args, map[string]any{
 			"name": a.Name, "type": a.Type, "required": a.Required,
 			"description": a.Description, "values": nonNil(a.Values), "default": nullableString(a.Default),
+			"min": nullableInt(a.Min), "max": nullableInt(a.Max),
+			"minLength": nullablePositiveInt(a.MinLength), "maxLength": nullablePositiveInt(a.MaxLength),
+			"pattern":     nullableString(a.Pattern),
 			"inputFields": inputFieldMaps(a.InputFields),
 		})
 	}
@@ -678,6 +686,20 @@ func nullableString(s string) any {
 		return nil
 	}
 	return s
+}
+
+func nullableInt(v *int) any {
+	if v == nil {
+		return nil
+	}
+	return *v
+}
+
+func nullablePositiveInt(v int) any {
+	if v <= 0 {
+		return nil
+	}
+	return v
 }
 
 func inputFieldMaps(fields []OperationInputField) []any {

@@ -1,6 +1,9 @@
 name: automation
 title: Automation
 summary: Workflows, background jobs, and scheduled jobs
+icon: Workflow
+color: "#0891b2"
+categories: ["Operations"]
 depends:
   - home
   - identity

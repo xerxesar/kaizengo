@@ -18,8 +18,8 @@ type ModelIndexConfig struct {
 }
 
 var (
-	cfgMu    sync.RWMutex
-	cfgPath  = defaultConfigPath()
+	cfgMu     sync.RWMutex
+	cfgPath   = defaultConfigPath()
 	overrides = map[string]ModelIndexConfig{} // key: app.model
 )
 

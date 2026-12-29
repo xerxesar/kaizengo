@@ -114,6 +114,15 @@ mutation { hellospecDiscardGreeting(id: "…") }
 ```graphql
 query { settings { locale defaultCalendar shellTitle locales { id name dir } } }
 mutation { updateSettings(locale: "fa", defaultCalendar: "persian", shellTitle: "KaizenGo") { locale } }
+query { appsMenu { layout columns categoryOrder hiddenApps } }
+mutation {
+  updateAppsMenu(
+    layout: "sections",
+    columns: 3,
+    categoryOrder: ["Workspace", "Operations"],
+    hiddenApps: ["audit"]
+  ) { layout columns categoryOrder hiddenApps }
+}
 ```
 
 **Home** (`apps/home` — CQRS inbox screens)

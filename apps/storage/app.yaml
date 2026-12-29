@@ -1,6 +1,9 @@
 name: storage
 title: Storage
 summary: Central S3-compatible object storage for apps (SeaweedFS)
+icon: HardDrive
+color: "#0284c7"
+categories: ["Platform"]
 depends:
   - home
   - identity

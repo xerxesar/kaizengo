@@ -72,10 +72,65 @@ function normalizeSession(rec: GqlSessionRecord): AiSession {
   }
 }
 
+const OMITTED_IMAGE_MARKER = '[Earlier image omitted]'
+const KEPT_IMAGE_MESSAGES = 2
+
+function isImageAttachmentPart(part: unknown): boolean {
+  if (!part || typeof part !== 'object') return false
+  const value = part as { type?: unknown; mediaType?: unknown; url?: unknown }
+  if (value.type !== 'file' && value.type !== 'image') return false
+  if (typeof value.mediaType === 'string' && value.mediaType.startsWith('image/')) return true
+  return typeof value.url === 'string' && value.url.startsWith('data:image/')
+}
+
+/**
+ * Replaces base64 image attachments outside the most recent user messages with
+ * a text placeholder. Keeps stored sessions small and avoids re-uploading old
+ * images on every request; the in-memory UI keeps the original attachments.
+ */
+export function compactSessionMessages(messages: UIMessage[]): UIMessage[] {
+  let remainingImages = KEPT_IMAGE_MESSAGES
+  let changed = false
+  const out = new Array<UIMessage>(messages.length)
+
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i]
+    if (!message || message.role !== 'user' || !Array.isArray(message.parts)) {
+      out[i] = message
+      continue
+    }
+    if (!message.parts.some(isImageAttachmentPart)) {
+      out[i] = message
+      continue
+    }
+    if (remainingImages > 0) {
+      remainingImages--
+      out[i] = message
+      continue
+    }
+
+    let replaced = false
+    const parts: UIMessage['parts'] = []
+    for (const part of message.parts) {
+      if (!isImageAttachmentPart(part)) {
+        parts.push(part)
+        continue
+      }
+      if (replaced) continue
+      replaced = true
+      parts.push({ type: 'text', text: OMITTED_IMAGE_MARKER })
+    }
+    out[i] = { ...message, parts } as UIMessage
+    changed = true
+  }
+
+  return changed ? out : messages
+}
+
 export async function fetchAiSessions(): Promise<AiSessionSummary[]> {
   const data = await gql<{ aiSessions: GqlSessionRecord[] }>(
     `query {
-      aiSessions(orderBy: ["updatedAt:desc"]) {
+      aiSessions(orderBy: ["updatedAt:desc"], pageSize: 100) {
         id title messageCount createdAt updatedAt
       }
     }`,

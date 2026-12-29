@@ -21,16 +21,23 @@ import {
   useAuiState,
   useRemoteThreadListRuntime,
   type Attachment,
+  type ReasoningMessagePartComponent,
   type TextMessagePartComponent,
   type ToolCallMessagePartProps,
 } from '@assistant-ui/react'
 import { MarkdownTextPrimitive } from '@assistant-ui/react-markdown'
-import { AssistantChatTransport, useAISDKError, useChatRuntime } from '@assistant-ui/ai-sdk'
+import {
+  AssistantChatTransport,
+  useAISDKError,
+  useChatRuntime,
+  useThreadTokenUsage,
+} from '@assistant-ui/ai-sdk'
 import { lastAssistantMessageIsCompleteWithApprovalResponses } from 'ai'
 import remarkGfm from 'remark-gfm'
 import {
   ArrowLeft,
   Bot,
+  ClipboardList,
   Copy,
   History,
   ImagePlus,
@@ -43,6 +50,7 @@ import {
   Send,
   Sparkles,
   Square,
+  Zap,
   Trash2,
   X,
 } from 'lucide-react'
@@ -52,6 +60,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { showToast } from '@/components/ui/toast'
 import { t } from '@/lib'
+import { loadAiMode, saveAiMode, type AiMode } from '@/lib/ai-mode'
 import { fetchAiStatus, type AiStatus } from '@/lib/ai'
 import {
   AI_PANEL_HEIGHT_MIN,
@@ -66,10 +75,16 @@ import {
   aiImageAttachmentAdapter,
 } from '@/lib/ai-attachments'
 import { messageChangedData, refreshPageData } from '@/lib/ai-refresh'
+import { compactSessionMessages } from '@/lib/ai-sessions'
 import { createAiThreadListAdapter } from '@/lib/ai-threads'
 import type { NavEntry } from '@/lib/nav'
 import { placementHeaders } from '@/lib/placement-store'
-import { PlatformShellToolUI, ToolFallbackCard } from './AiPlatformToolUI'
+import {
+  AskUserToolUI,
+  KnowledgeSearchToolUI,
+  PlatformShellToolUI,
+  ToolFallbackCard,
+} from './AiPlatformToolUI'
 
 type Props = {
   mode: 'page' | 'panel' | 'hidden'
@@ -107,6 +122,56 @@ const UserText: TextMessagePartComponent = ({ text }) => (
 const AssistantText: TextMessagePartComponent = () => (
   <MarkdownTextPrimitive remarkPlugins={[remarkGfm]} className="kg-ai-markdown" defer />
 )
+
+const AssistantReasoning: ReasoningMessagePartComponent = ({ text }) => (
+  <details className="kg-ai-reasoning">
+    <summary>{t('shell.ai.reasoning')}</summary>
+    <div className="kg-ai-reasoning-text">{text}</div>
+  </details>
+)
+
+function TokenUsageIndicator() {
+  const usage = useThreadTokenUsage()
+  if (!usage?.totalTokens) return null
+  return (
+    <span className="kg-ai-usage">
+      {t('shell.ai.tokens_used', usage.totalTokens.toLocaleString())}
+    </span>
+  )
+}
+
+function ModeToggle({
+  mode,
+  onChange,
+}: {
+  mode: AiMode
+  onChange: (mode: AiMode) => void
+}) {
+  return (
+    <div className="kg-ai-mode-toggle" role="group" aria-label={t('shell.ai.mode')}>
+      <button
+        type="button"
+        className={`kg-ai-mode-btn${mode === 'plan' ? ' is-active' : ''}`}
+        aria-pressed={mode === 'plan'}
+        title={t('shell.ai.mode_plan')}
+        onClick={() => onChange('plan')}
+      >
+        <ClipboardList size={13} aria-hidden />
+        {t('shell.ai.mode_plan')}
+      </button>
+      <button
+        type="button"
+        className={`kg-ai-mode-btn${mode === 'action' ? ' is-active' : ''}`}
+        aria-pressed={mode === 'action'}
+        title={t('shell.ai.mode_action')}
+        onClick={() => onChange('action')}
+      >
+        <Zap size={13} aria-hidden />
+        {t('shell.ai.mode_action')}
+      </button>
+    </div>
+  )
+}
 
 function imageSourceOf(attachment: Attachment): string {
   const part = attachment.content?.find((candidate) => candidate.type === 'image')
@@ -192,7 +257,17 @@ function AiErrorBanner() {
   )
 }
 
-function AiThread({ contextLabel, active }: { contextLabel: string; active: boolean }) {
+function AiThread({
+  contextLabel,
+  active,
+  mode,
+  onModeChange,
+}: {
+  contextLabel: string
+  active: boolean
+  mode: AiMode
+  onModeChange: (mode: AiMode) => void
+}) {
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   useAuiEvent('composer.attachmentAddError', ({ message }) => {
@@ -208,6 +283,8 @@ function AiThread({ contextLabel, active }: { contextLabel: string; active: bool
   return (
     <ThreadPrimitive.Root className="kg-ai-thread">
       <PlatformShellToolUI />
+      <KnowledgeSearchToolUI />
+      <AskUserToolUI />
       <AiErrorBanner />
       <ThreadPrimitive.Viewport className="kg-ai-viewport" turnAnchor="bottom">
         <div className="kg-ai-thread-inner">
@@ -237,7 +314,7 @@ function AiThread({ contextLabel, active }: { contextLabel: string; active: bool
             </div>
           </AuiIf>
 
-          <div className="kg-ai-messages">
+          <div className="kg-ai-messages" aria-live="polite" aria-atomic="false">
             <ThreadPrimitive.Messages>
               {({ message }) =>
                 message.role === 'user' ? (
@@ -261,6 +338,7 @@ function AiThread({ contextLabel, active }: { contextLabel: string; active: bool
                       <MessagePrimitive.Parts
                         components={{
                           Text: AssistantText,
+                          Reasoning: AssistantReasoning,
                           tools: { Fallback: ToolFallbackCard },
                         }}
                       />
@@ -294,6 +372,15 @@ function AiThread({ contextLabel, active }: { contextLabel: string; active: bool
         </div>
       </ThreadPrimitive.Viewport>
 
+      {mode === 'plan' ? (
+        <div className="kg-ai-plan-bar" role="status">
+          <span>{t('shell.ai.plan_mode_hint')}</span>
+          <Button type="button" size="sm" variant="secondary" onClick={() => onModeChange('action')}>
+            {t('shell.ai.switch_to_action')}
+          </Button>
+        </div>
+      ) : null}
+
       <ComposerPrimitive.Root className="kg-ai-composer">
         <div className="kg-ai-composer-attachments">
           <ComposerPrimitive.Attachments>
@@ -301,7 +388,6 @@ function AiThread({ contextLabel, active }: { contextLabel: string; active: bool
           </ComposerPrimitive.Attachments>
         </div>
         <ComposerPrimitive.AttachmentDropzone className="kg-ai-composer-main">
-          <ComposerImageButton />
           <ComposerPrimitive.Input
             ref={inputRef}
             className="kg-ai-input"
@@ -310,23 +396,30 @@ function AiThread({ contextLabel, active }: { contextLabel: string; active: bool
             submitMode="enter"
             spellCheck
           />
-          <div className="kg-ai-composer-actions">
-            <AuiIf condition={(s) => s.thread.isRunning}>
-              <ComposerPrimitive.Cancel asChild>
-                <Button type="button" variant="ghost" size="sm" aria-label={t('shell.ai.stop')}>
-                  <Square size={14} aria-hidden />
-                  {t('shell.ai.stop')}
-                </Button>
-              </ComposerPrimitive.Cancel>
-            </AuiIf>
-            <AuiIf condition={(s) => !s.thread.isRunning}>
-              <ComposerPrimitive.Send asChild>
-                <Button type="button" size="sm" aria-label={t('shell.ai.send')}>
-                  <Send size={14} aria-hidden />
-                  {t('shell.ai.send')}
-                </Button>
-              </ComposerPrimitive.Send>
-            </AuiIf>
+          <div className="kg-ai-composer-bar">
+            <div className="kg-ai-composer-tools">
+              <ComposerImageButton />
+              <ModeToggle mode={mode} onChange={onModeChange} />
+            </div>
+            <div className="kg-ai-composer-send">
+              <TokenUsageIndicator />
+              <AuiIf condition={(s) => s.thread.isRunning}>
+                <ComposerPrimitive.Cancel asChild>
+                  <Button type="button" variant="ghost" size="sm" aria-label={t('shell.ai.stop')}>
+                    <Square size={14} aria-hidden />
+                    {t('shell.ai.stop')}
+                  </Button>
+                </ComposerPrimitive.Cancel>
+              </AuiIf>
+              <AuiIf condition={(s) => !s.thread.isRunning}>
+                <ComposerPrimitive.Send asChild>
+                  <Button type="button" size="sm" aria-label={t('shell.ai.send')}>
+                    <Send size={14} aria-hidden />
+                    {t('shell.ai.send')}
+                  </Button>
+                </ComposerPrimitive.Send>
+              </AuiIf>
+            </div>
           </div>
         </ComposerPrimitive.AttachmentDropzone>
       </ComposerPrimitive.Root>
@@ -474,6 +567,11 @@ function SessionsSidebar({ onClose }: { onClose: () => void }) {
                   className="kg-ai-session-delete"
                   title={t('shell.ai.delete_session')}
                   aria-label={t('shell.ai.delete_session')}
+                  onClick={(event) => {
+                    if (!window.confirm(t('shell.ai.confirm_delete_session'))) {
+                      event.preventDefault()
+                    }
+                  }}
                 >
                   <Trash2 size={13} />
                 </button>
@@ -517,6 +615,13 @@ export function AiChatDock({
 
   const contextRef = useRef(context)
   contextRef.current = context
+  const [aiMode, setAiMode] = useState<AiMode>(() => loadAiMode())
+  const aiModeRef = useRef(aiMode)
+  aiModeRef.current = aiMode
+  function changeMode(next: AiMode) {
+    setAiMode(next)
+    saveAiMode(next)
+  }
 
   const transport = useMemo(
     () =>
@@ -525,6 +630,17 @@ export function AiChatDock({
         credentials: 'include',
         headers: () => placementHeaders(),
         body: () => ({ pageContext: contextRef.current }),
+        prepareSendMessagesRequest: (options) => ({
+          body: {
+            ...(options.body ?? {}),
+            id: options.id,
+            messages: compactSessionMessages(options.messages),
+            trigger: options.trigger,
+            messageId: options.messageId,
+            mode: aiModeRef.current,
+            metadata: options.requestMetadata,
+          },
+        }),
       }),
     [],
   )
@@ -805,7 +921,7 @@ export function AiChatDock({
                   </ThreadListPrimitive.New>
                 </div>
                 <div className="kg-ai-frame">
-                  <AiThread contextLabel={label} active={active} />
+                  <AiThread contextLabel={label} active={active} mode={aiMode} onModeChange={changeMode} />
                 </div>
               </div>
             </div>

@@ -1,3 +1,5 @@
+import type { AppsMenuSettings } from '@/lib/apps-menu'
+
 export type CalendarOption = { id: string; name: string }
 
 export type LocaleOption = { id: string; name: string; dir: 'ltr' | 'rtl' }
@@ -18,6 +20,8 @@ export type PlatformSettings = {
   locales: LocaleOption[]
   defaultCalendar: string
   shellTitle: string
+  theme: string
+  menuDisplay: string
   calendars: CalendarOption[]
   labels: SettingsLabels
 }
@@ -40,7 +44,7 @@ async function gql<T>(query: string, variables?: Record<string, unknown>): Promi
 const settingsQuery = `{
   settings {
     locale dir locales { id name dir }
-    defaultCalendar shellTitle
+    defaultCalendar shellTitle theme menuDisplay
     calendars { id name }
     labels { title subtitle locale calendar shell save saved }
   }
@@ -54,18 +58,59 @@ export function updateSettings(input: {
   locale: string
   defaultCalendar: string
   shellTitle: string
+  theme: string
+  menuDisplay: string
 }) {
   return gql<{ updateSettings: PlatformSettings }>(
-    `mutation ($locale: String, $defaultCalendar: String, $shellTitle: String) {
-      updateSettings(locale: $locale, defaultCalendar: $defaultCalendar, shellTitle: $shellTitle) {
+    `mutation (
+      $locale: String,
+      $defaultCalendar: String,
+      $shellTitle: String,
+      $theme: String,
+      $menuDisplay: String
+    ) {
+      updateSettings(
+        locale: $locale,
+        defaultCalendar: $defaultCalendar,
+        shellTitle: $shellTitle,
+        theme: $theme,
+        menuDisplay: $menuDisplay
+      ) {
         locale dir locales { id name dir }
-        defaultCalendar shellTitle
+        defaultCalendar shellTitle theme menuDisplay
         calendars { id name }
         labels { title subtitle locale calendar shell save saved }
       }
     }`,
     input,
   )
+}
+
+const appsMenuFields = `layout columns categoryOrder hiddenApps`
+
+export function fetchAppsMenuSettings() {
+  return gql<{ appsMenu: AppsMenuSettings }>(`{ appsMenu { ${appsMenuFields} } }`).then(
+    (data) => data.appsMenu,
+  )
+}
+
+export function updateAppsMenuSettings(input: AppsMenuSettings) {
+  return gql<{ updateAppsMenu: AppsMenuSettings }>(
+    `mutation (
+      $layout: String,
+      $columns: Int,
+      $categoryOrder: [String!],
+      $hiddenApps: [String!]
+    ) {
+      updateAppsMenu(
+        layout: $layout,
+        columns: $columns,
+        categoryOrder: $categoryOrder,
+        hiddenApps: $hiddenApps
+      ) { ${appsMenuFields} }
+    }`,
+    input,
+  ).then((data) => data.updateAppsMenu)
 }
 
 export type AiProviderOption = {
@@ -85,16 +130,23 @@ export type AiSettings = {
   apiKeyHint: string
   configured: boolean
   missingReason: string
+  canEdit: boolean
   providers: AiProviderOption[]
 }
 
 const aiSettingsFields = `
-  provider baseUrl model maxSteps hasApiKey apiKeyHint configured missingReason
+  provider baseUrl model maxSteps hasApiKey apiKeyHint configured missingReason canEdit
   providers { id label defaultBaseUrl defaultModel requiresApiKey }
 `
 
 export function fetchAiSettings() {
   return gql<{ aiSettings: AiSettings }>(`{ aiSettings { ${aiSettingsFields} } }`)
+}
+
+export function testAiSettings() {
+  return gql<{ testAiSettings: { ok: boolean; message: string } }>(
+    `mutation { testAiSettings { ok message } }`,
+  ).then((data) => data.testAiSettings)
 }
 
 export function updateAiSettings(input: {

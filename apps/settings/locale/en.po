@@ -24,6 +24,24 @@ msgstr "Save"
 msgid "settings.saved"
 msgstr "Saved."
 
+msgid "settings.defaults.heading"
+msgstr "User defaults"
+
+msgid "settings.defaults.description"
+msgstr "Applied to users who have not saved personal preferences in the Preferences app."
+
+msgid "settings.defaults.theme"
+msgstr "Default theme"
+
+msgid "settings.defaults.theme_hint"
+msgstr "Theme used when a user has no personal theme preference."
+
+msgid "settings.defaults.menu"
+msgstr "Default app menu mode"
+
+msgid "settings.defaults.menu_hint"
+msgstr "Menu placement used when a user has no personal menu preference."
+
 msgid "settings.ping"
 msgstr "API status"
 
@@ -32,6 +50,57 @@ msgstr "General"
 
 msgid "settings.menu.keymap"
 msgstr "Keyboard shortcuts"
+
+msgid "settings.menu.apps"
+msgstr "Apps menu"
+
+msgid "settings.apps.heading"
+msgstr "Apps menu"
+
+msgid "settings.apps.description"
+msgstr "Customize the layout and category order of the Apps dropdown, and hide apps you do not need."
+
+msgid "settings.apps.layout"
+msgstr "Layout"
+
+msgid "settings.apps.layout_hint"
+msgstr "Columns shows categories side by side. Sections stacks categories and lays apps out in rows."
+
+msgid "settings.apps.layout_columns"
+msgstr "Columns"
+
+msgid "settings.apps.layout_sections"
+msgstr "Sections"
+
+msgid "settings.apps.columns"
+msgstr "Columns"
+
+msgid "settings.apps.columns_hint"
+msgstr "Maximum number of columns in the wide Apps menu (1–4)."
+
+msgid "settings.apps.categories"
+msgstr "Category order"
+
+msgid "settings.apps.categories_hint"
+msgstr "Use the arrows to reorder categories. Categories not listed here are sorted alphabetically at the end."
+
+msgid "settings.apps.categories_empty"
+msgstr "No categories declared by apps yet."
+
+msgid "settings.apps.move_up"
+msgstr "Move category up"
+
+msgid "settings.apps.move_down"
+msgstr "Move category down"
+
+msgid "settings.apps.apps"
+msgstr "Visible apps"
+
+msgid "settings.apps.apps_hint"
+msgstr "Uncheck an app to hide it from the Apps menu and command palette."
+
+msgid "settings.apps.no_apps"
+msgstr "No apps available."
 
 
 msgid "settings.menu.ai"
@@ -129,6 +198,18 @@ msgstr "Open AI assistant"
 
 msgid "settings.ai.storage_note"
 msgstr "Settings are stored on the server in .kaizengo/ai.json (API key file permissions 0600). Environment variables are used as fallback."
+
+msgid "settings.ai.admin_only"
+msgstr "Only administrators can change AI assistant settings."
+
+msgid "settings.ai.test_connection"
+msgstr "Test connection"
+
+msgid "settings.ai.testing"
+msgstr "Testing…"
+
+msgid "settings.ai.test_ok"
+msgstr "Connection successful."
 
 msgid "settings.ai.provider_opencode_go"
 msgstr "OpenCode Go"

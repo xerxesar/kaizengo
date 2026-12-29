@@ -1,6 +1,9 @@
 name: audit
 title: Audit
 summary: Cross-app mutation audit log via global extension points
+icon: ScrollText
+color: "#b45309"
+categories: ["Platform"]
 depends:
   - home
 spa: false

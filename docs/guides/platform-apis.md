@@ -15,10 +15,18 @@ The **settings** app (`apps/settings`) is the UI for platform + shell knobs:
 | Locale | `i18n.SetLocale` | Active catalog for `i18n.T`, GraphQL `i18n`, nav titles, and `dir`/`lang` on `<html>` |
 | Default calendar | `config.DefaultCalendar` | Platform `ptime.Format` default when no calendar arg is passed |
 | Shell title | `config.ShellTitle` | Core SPA brand; live via `kaizengo:settings` event |
+| Default theme | `config.Theme` | Theme for users with no personal preference in the Preferences app |
+| Default app menu mode | `config.MenuDisplay` | `top` (navbar) or `sidebar` for users with no personal preference |
+| Apps menu | `config.AppsMenu` / `.kaizengo/apps-menu.json` | Layout (`columns` / `sections`), category order, columns (1–4), and hidden apps for the Apps dropdown and command palette |
 
-GraphQL: `settings`, `updateSettings(locale, defaultCalendar, shellTitle)`.
-Locales are returned as `{ id, name, dir }` — Farsi (`fa`) has `dir: "rtl"`.
-The settings query also lists registered calendars from `internal/platform/time`.
+GraphQL: `settings { locale dir locales defaultCalendar shellTitle theme menuDisplay calendars }`,
+`updateSettings(locale, defaultCalendar, shellTitle, theme, menuDisplay)`. Personal overrides are managed by the
+[Preferences app](../apps/preferences.md): `userPreferences`, `updateUserPreferences(locale, menuDisplay, theme)`,
+and `resetUserPreferences`; users without a saved row receive the settings values above.
+Apps menu GraphQL: `appsMenu { layout columns categoryOrder hiddenApps }`,
+`updateAppsMenu(layout, columns, categoryOrder, hiddenApps)`. The shell reads it from
+`GET /api/apps/menu`. Locales are returned as `{ id, name, dir }` — Farsi (`fa`) has
+`dir: "rtl"`. The settings query also lists registered calendars from `internal/platform/time`.
 
 ## Time / calendars
 

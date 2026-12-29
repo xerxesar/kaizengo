@@ -1,16 +1,32 @@
 package settings
 
 import (
+	"context"
 	"strings"
 
+	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/host/auth"
 	"kaizengo/internal/host/module"
 	"kaizengo/internal/runtime/ai"
+	sdkgql "kaizengo/internal/runtime/gql"
 
 	"github.com/graphql-go/graphql"
 )
 
+const aiSettingsResource = "settings.ai"
+
 func registerAI(host *module.Host) {
+	acl.Register(acl.ResourceDescriptor{
+		App:         appName,
+		Kind:        acl.KindAPI,
+		Name:        "ai",
+		Resource:    aiSettingsResource,
+		Label:       "AI assistant settings",
+		Description: "Update the AI assistant provider, model, limits, and API key",
+		Actions:     []string{acl.ActUpdate},
+		Surface:     "graphql",
+	})
+
 	providerType := graphql.NewObject(graphql.ObjectConfig{
 		Name: "AIProviderOption",
 		Fields: graphql.Fields{
@@ -104,6 +120,12 @@ func registerAI(host *module.Host) {
 					return ai.Providers(), nil
 				},
 			},
+			"canEdit": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.Boolean),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return canUpdateAISettings(host, p.Context), nil
+				},
+			},
 		},
 	})
 
@@ -114,6 +136,37 @@ func registerAI(host *module.Host) {
 				return nil, err
 			}
 			return ai.Snapshot(), nil
+		},
+	})
+
+	testResultType := graphql.NewObject(graphql.ObjectConfig{
+		Name: "AITestResult",
+		Fields: graphql.Fields{
+			"ok": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.Boolean),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(map[string]any)["ok"], nil
+				},
+			},
+			"message": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.String),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(map[string]any)["message"], nil
+				},
+			},
+		},
+	})
+
+	host.GQL.RegisterMutation("testAiSettings", &graphql.Field{
+		Type: graphql.NewNonNull(testResultType),
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			if _, err := sdkgql.RequireAction(host, acl.ServiceName, p, aiSettingsResource, acl.ActUpdate); err != nil {
+				return nil, err
+			}
+			if err := ai.TestConnection(p.Context, ai.LoadConfig()); err != nil {
+				return map[string]any{"ok": false, "message": err.Error()}, nil
+			}
+			return map[string]any{"ok": true, "message": "Connection successful."}, nil
 		},
 	})
 
@@ -128,7 +181,8 @@ func registerAI(host *module.Host) {
 			"clearApiKey": &graphql.ArgumentConfig{Type: graphql.Boolean},
 		},
 		Resolve: func(p graphql.ResolveParams) (any, error) {
-			if _, err := auth.MustPrincipal(p.Context); err != nil {
+			principal, err := sdkgql.RequireAction(host, acl.ServiceName, p, aiSettingsResource, acl.ActUpdate)
+			if err != nil {
 				return nil, err
 			}
 			patch := ai.SettingsPatch{}
@@ -155,7 +209,51 @@ func registerAI(host *module.Host) {
 			if err != nil {
 				return nil, err
 			}
+			auditAISettingsUpdate(host, principal, patch, snap)
 			return snap, nil
 		},
 	})
+}
+
+func auditAISettingsUpdate(host *module.Host, principal *auth.Principal, patch ai.SettingsPatch, snap ai.SettingsSnapshot) {
+	if host == nil || host.Log == nil || principal == nil {
+		return
+	}
+
+	keyChanged := patch.APIKey != nil && strings.TrimSpace(*patch.APIKey) != ""
+	host.Log.Info("ai settings updated",
+		"event", "ai.settings.update",
+		"userId", principal.UserID,
+		"orgId", principal.OrgID,
+		"provider", snap.Provider,
+		"baseUrl", snap.BaseURL,
+		"model", snap.Model,
+		"maxSteps", snap.MaxSteps,
+		"apiKeyChanged", keyChanged,
+		"apiKeyCleared", patch.ClearAPIKey,
+		"configured", snap.Configured,
+	)
+}
+
+func canUpdateAISettings(host *module.Host, ctx context.Context) bool {
+	principal, err := auth.MustPrincipal(ctx)
+	if err != nil {
+		return false
+	}
+
+	authz, err := sdkgql.LookupAuthorizer(host, acl.ServiceName)
+	if err != nil {
+		return false
+	}
+
+	decision, err := authz.Can(ctx, acl.Check{
+		OrgID:    principal.OrgID,
+		Resource: aiSettingsResource,
+		Action:   acl.ActUpdate,
+	})
+	if err != nil {
+		return false
+	}
+
+	return decision.Allowed
 }

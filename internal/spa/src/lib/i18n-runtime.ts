@@ -1,4 +1,5 @@
 /// <reference path="../../vite/virtual-kaizengo-i18n.d.ts" />
+import { useSyncExternalStore } from 'react'
 import { catalogs, localeDirs } from 'virtual:kaizengo-i18n'
 import { applyLocale, type TextDirection, type Translator } from './i18n'
 
@@ -44,10 +45,10 @@ export function getI18nLocale(): string {
   return locale
 }
 
-export function setI18nLocale(next: string) {
+export function setI18nLocale(next: string, dir?: TextDirection) {
   const id = next.trim() || 'en'
   locale = id
-  applyLocale(id, dirOf(id))
+  applyLocale(id, dir ?? dirOf(id))
   emit()
 }
 
@@ -59,4 +60,9 @@ export function bundledTranslator(): Translator {
     messages: { ...(catalogs.en ?? {}), ...(catalogs[loc] ?? {}) },
     t,
   }
+}
+
+/** React hook that re-renders when the active UI locale changes. */
+export function useI18nLocale(): string {
+  return useSyncExternalStore(subscribeI18n, getI18nLocaleSnapshot, () => 'en')
 }

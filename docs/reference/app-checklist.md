@@ -6,7 +6,7 @@ Short checklist for adding or reviewing an app under `apps/<name>/`. For full AP
 
 | Piece | Requirement |
 |---|---|
-| `app.yaml` | Spec: name/title/summary, `depends`, optional `provides` / `uses`, models/config (queries, commands, workflows, jobs), menus, views, locales, `security:` list |
+| `app.yaml` | Spec: name/title/summary, optional `icon` (Lucide name or app-relative PNG/SVG path), `color` (accent color), `categories` (Apps menu groups), `depends`, optional `provides` / `uses`, models/config (queries, commands, workflows, jobs), menus, views, locales, `security:` list, optional `ai:` instructions/skills for the assistant |
 | `module.go` | `engine.New(engine.Options{...})` wrapped in `module.Register`, plus custom `Setup`/`Mount` only for services, hooks, HTTP routes, or custom screens |
 | `models/` (optional) | Per-model `spec.yaml` + hooks, referenced from `app.yaml` |
 | `security.yaml` (optional) | Listed under `security:`; roles, ACL entries, demo users |

@@ -18,9 +18,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { t } from '@/lib/i18n-context'
+import { useI18nLocale } from '@/lib/i18n-runtime'
 import { getLayoutRegistry, inferAppName } from '@/lib/layout-context'
 import { fetchAppMenus } from '@/lib/menu-client'
 import { useMenuDisplay } from '@/lib/menu-display'
+import { useMenuPaneOpen } from '@/lib/menu-pane'
 import {
   currentAppRoute,
   currentMenuPage,
@@ -45,6 +48,15 @@ type Props = {
   label?: string
   when?: boolean
   refreshRevision?: number
+}
+
+function menuLabel(item: MenuItem): string {
+  const key = item.labelKey?.trim()
+  if (key) {
+    const translated = t(key)
+    if (translated !== key) return translated
+  }
+  return item.label
 }
 
 function hasActiveDescendant(item: MenuItem, active: string): boolean {
@@ -89,7 +101,7 @@ function MenuNodes({
                 disabled
                 style={{ paddingLeft: `calc(1rem + ${depth} * 1rem)` }}
               >
-                {node.label}
+                {menuLabel(node)}
               </DropdownMenuItem>
             )
           }
@@ -114,7 +126,7 @@ function MenuNodes({
                   onSelectItem()
                 }}
               >
-                {node.label}
+                {menuLabel(node)}
               </a>
             </DropdownMenuItem>
           )
@@ -122,7 +134,7 @@ function MenuNodes({
         return (
           <div key={node.id} className="py-1">
             <DropdownMenuLabel style={{ paddingLeft: `calc(1rem + ${depth} * 1rem)` }}>
-              {node.label}
+              {menuLabel(node)}
             </DropdownMenuLabel>
             <MenuNodes
               nodes={node.children ?? []}
@@ -332,7 +344,7 @@ function MenuBar({
                   className={cn(menubarLinkClass, 'cursor-not-allowed opacity-60')}
                   aria-disabled="true"
                 >
-                  {item.label}
+                  {menuLabel(item)}
                 </span>
               )
             }
@@ -348,7 +360,7 @@ function MenuBar({
                 aria-current={active === item.id ? 'page' : undefined}
                 onClick={onSpaLinkClick}
               >
-                {item.label}
+                {menuLabel(item)}
               </a>
             )
           }
@@ -368,7 +380,7 @@ function MenuBar({
                     'border-[var(--kg-tab-indicator)] font-semibold text-[var(--kg-text)]',
                 )}
               >
-                <span>{item.label}</span>
+                <span>{menuLabel(item)}</span>
                 <span className="-mt-0.5 text-xs opacity-85" aria-hidden="true">
                   ▾
                 </span>
@@ -400,19 +412,56 @@ function MenuBar({
   )
 }
 
+type SidebarFlatEntry = {
+  node: MenuItem
+  depth: number
+  parentId: string | null
+  group: boolean
+  expanded: boolean
+}
+
+function flattenSidebarEntries(
+  nodes: MenuItem[],
+  collapsedGroups: Set<string>,
+  parentId: string | null = null,
+  depth = 0,
+  out: SidebarFlatEntry[] = [],
+): SidebarFlatEntry[] {
+  for (const node of nodes) {
+    const group = Boolean(node.children?.length)
+    const expanded = group && !collapsedGroups.has(node.id)
+    out.push({ node, depth, parentId, group, expanded })
+    if (group && expanded) {
+      flattenSidebarEntries(node.children ?? [], collapsedGroups, node.id, depth + 1, out)
+    }
+  }
+  return out
+}
+
+function firstFocusableChildId(node: MenuItem): string {
+  for (const child of node.children ?? []) {
+    if (!isPlaceholderMenu(child)) return child.id
+  }
+  return ''
+}
+
 function SidebarNodes({
   nodes,
   depth = 0,
+  parentId = null,
   app,
   active,
   collapsedGroups,
+  rovingId,
   onToggleGroup,
 }: {
   nodes: MenuItem[]
   depth?: number
+  parentId?: string | null
   app: string
   active: string
   collapsedGroups: Set<string>
+  rovingId: string
   onToggleGroup: (id: string) => void
 }) {
   const indentStyle = { paddingInlineStart: `calc(0.625rem + ${depth} * 0.85rem)` }
@@ -428,9 +477,14 @@ function SidebarNodes({
                 className="kg-sidebar-item"
                 style={indentStyle}
                 aria-disabled="true"
+                tabIndex={-1}
+                data-kg-sidebar-item=""
+                data-kg-menu-id={node.id}
+                data-kg-menu-parent={parentId ?? undefined}
+                data-kg-menu-disabled="true"
                 data-kg-menu-top={depth === 0 ? node.id : undefined}
               >
-                {node.label}
+                {menuLabel(node)}
               </span>
             )
           }
@@ -442,10 +496,15 @@ function SidebarNodes({
               className="kg-sidebar-item"
               style={indentStyle}
               aria-current={isActive ? 'page' : undefined}
+              tabIndex={node.id === rovingId ? 0 : -1}
+              data-kg-sidebar-item=""
+              data-kg-menu-id={node.id}
+              data-kg-menu-parent={parentId ?? undefined}
+              data-kg-menu-depth={depth}
               data-kg-menu-top={depth === 0 ? node.id : undefined}
               onClick={onSpaLinkClick}
             >
-              <span className="min-w-0 flex-1 truncate">{node.label}</span>
+              <span className="min-w-0 flex-1 truncate">{menuLabel(node)}</span>
             </a>
           )
         }
@@ -458,11 +517,18 @@ function SidebarNodes({
               className="kg-sidebar-item kg-sidebar-group-trigger"
               style={indentStyle}
               aria-expanded={!isCollapsed}
+              tabIndex={node.id === rovingId ? 0 : -1}
               data-active={containsActive ? 'true' : undefined}
+              data-kg-sidebar-item=""
+              data-kg-menu-id={node.id}
+              data-kg-menu-parent={parentId ?? undefined}
+              data-kg-menu-depth={depth}
+              data-kg-menu-group="true"
+              data-kg-menu-expanded={!isCollapsed ? 'true' : 'false'}
               data-kg-menu-top={depth === 0 ? node.id : undefined}
               onClick={() => onToggleGroup(node.id)}
             >
-              <span className="min-w-0 flex-1 truncate text-start">{node.label}</span>
+              <span className="min-w-0 flex-1 truncate text-start">{menuLabel(node)}</span>
               <ChevronDownIcon
                 className={cn('kg-sidebar-caret h-3.5 w-3.5', isCollapsed && '-rotate-90')}
                 aria-hidden="true"
@@ -473,9 +539,11 @@ function SidebarNodes({
                 <SidebarNodes
                   nodes={node.children ?? []}
                   depth={depth + 1}
+                  parentId={node.id}
                   app={app}
                   active={active}
                   collapsedGroups={collapsedGroups}
+                  rovingId={rovingId}
                   onToggleGroup={onToggleGroup}
                 />
               </div>
@@ -506,13 +574,123 @@ function SidebarMenu({
   collapsedGroups,
   onToggleGroup,
 }: SidebarMenuProps) {
+  const [rovingId, setRovingId] = useState('')
+  const focusable = useMemo(
+    () =>
+      flattenSidebarEntries(items, collapsedGroups).filter(
+        (entry) => !isPlaceholderMenu(entry.node),
+      ),
+    [items, collapsedGroups],
+  )
+  const activeEntry = focusable.find((entry) => entry.node.id === active)
+  const currentRovingId = focusable.some((entry) => entry.node.id === rovingId)
+    ? rovingId
+    : (activeEntry?.node.id ?? focusable[0]?.node.id ?? '')
+
+  const focusItem = useCallback(
+    (id: string): boolean => {
+      const nav = navRef.current
+      if (!nav || !id) return false
+      const el = nav.querySelector<HTMLElement>(
+        `[data-kg-sidebar-item][data-kg-menu-id="${CSS.escape(id)}"]`,
+      )
+      if (!el || el.getAttribute('aria-disabled') === 'true') return false
+      setRovingId(id)
+      el.focus()
+      return true
+    },
+    [navRef],
+  )
+
+  function onKeyDown(e: ReactKeyboardEvent<HTMLElement>) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
+    if (!focusable.length) return
+    const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const itemEl = activeEl?.closest<HTMLElement>('[data-kg-sidebar-item]') ?? null
+    const currentId = itemEl?.getAttribute('data-kg-menu-id') || currentRovingId
+    const foundIndex = focusable.findIndex((entry) => entry.node.id === currentId)
+    const index = foundIndex >= 0 ? foundIndex : 0
+    const current = focusable[index]
+
+    switch (e.key) {
+      case 'ArrowDown': {
+        e.preventDefault()
+        focusItem(focusable[(index + 1) % focusable.length].node.id)
+        return
+      }
+      case 'ArrowUp': {
+        e.preventDefault()
+        focusItem(focusable[(index - 1 + focusable.length) % focusable.length].node.id)
+        return
+      }
+      case 'Home': {
+        e.preventDefault()
+        focusItem(focusable[0].node.id)
+        return
+      }
+      case 'End': {
+        e.preventDefault()
+        focusItem(focusable[focusable.length - 1].node.id)
+        return
+      }
+      case 'ArrowRight': {
+        if (!current?.group) return
+        e.preventDefault()
+        if (!current.expanded) {
+          onToggleGroup(current.node.id)
+          const childId = firstFocusableChildId(current.node)
+          if (childId) {
+            requestAnimationFrame(() => {
+              focusItem(childId)
+            })
+          }
+          return
+        }
+        const child = focusable
+          .slice(index + 1)
+          .find((entry) => entry.parentId === current.node.id)
+        if (child) focusItem(child.node.id)
+        return
+      }
+      case 'ArrowLeft': {
+        e.preventDefault()
+        if (current?.group && current.expanded) {
+          onToggleGroup(current.node.id)
+          return
+        }
+        if (current?.parentId) focusItem(current.parentId)
+        return
+      }
+      case ' ': {
+        if (itemEl?.tagName === 'A') {
+          e.preventDefault()
+          itemEl.click()
+        }
+        return
+      }
+      default:
+        return
+    }
+  }
+
   return (
-    <nav ref={navRef} className="kg-sidebar-menu" aria-label={label ?? 'Menu'}>
+    <nav
+      ref={navRef}
+      className="kg-sidebar-menu"
+      aria-label={label ?? 'Menu'}
+      onKeyDown={onKeyDown}
+      onFocus={(e) => {
+        const itemEl = (e.target as HTMLElement).closest<HTMLElement>('[data-kg-sidebar-item]')
+        const id = itemEl?.getAttribute('data-kg-menu-id')
+        if (id) setRovingId(id)
+      }}
+    >
       <SidebarNodes
         nodes={items}
         app={app}
         active={active}
         collapsedGroups={collapsedGroups}
+        rovingId={currentRovingId}
         onToggleGroup={onToggleGroup}
       />
     </nav>
@@ -524,6 +702,8 @@ export function LayoutMenu(props: Props) {
   const when = props.when ?? true
 
   const [menuDisplay] = useMenuDisplay()
+  const [menuPaneOpen, setMenuPaneOpen] = useMenuPaneOpen()
+  const locale = useI18nLocale()
   const [appName, setAppName] = useState('')
   const [items, setItems] = useState<MenuItem[]>([])
   const [active, setActive] = useState('')
@@ -536,6 +716,8 @@ export function LayoutMenu(props: Props) {
   const prevFocusRef = useRef<HTMLElement | null>(null)
   const restoreOnCloseRef = useRef(false)
   const loadedAppRef = useRef('')
+  const pendingSidebarFocusRef = useRef(false)
+  const [focusRequest, setFocusRequest] = useState(0)
 
   const mountedApp = props.app?.trim() ?? ''
   const activeRoute = currentAppRoute()
@@ -609,7 +791,62 @@ export function LayoutMenu(props: Props) {
     if (menuDisplay !== 'top') setOpenMenuId(null)
   }, [menuDisplay])
 
+  const focusSidebarMenu = useCallback((): boolean => {
+    const nav = navRef.current
+    if (!nav) return false
+    const els = Array.from(
+      nav.querySelectorAll<HTMLElement>('[data-kg-sidebar-item]:not([aria-disabled="true"])'),
+    )
+    if (!els.length) return false
+    const activeEl = document.activeElement
+    if (
+      activeEl instanceof HTMLElement &&
+      nav.contains(activeEl) &&
+      activeEl.matches('[data-kg-sidebar-item]')
+    ) {
+      return true
+    }
+    prevFocusRef.current = activeEl instanceof HTMLElement ? activeEl : null
+    const target =
+      (active
+        ? els.find((el) => el.getAttribute('data-kg-menu-id') === active)
+        : undefined) ?? els[0]
+    target.focus()
+    return true
+  }, [active])
+
+  useEffect(() => {
+    if (!pendingSidebarFocusRef.current) return
+    if (menuDisplay !== 'sidebar' || !menuPaneOpen) return
+    if (focusSidebarMenu()) pendingSidebarFocusRef.current = false
+  }, [
+    focusRequest,
+    menuDisplay,
+    menuPaneOpen,
+    focusSidebarMenu,
+    items,
+    collapsedGroups,
+  ])
+
   const focusAppMenu = useCallback(() => {
+    if (menuDisplay === 'sidebar') {
+      const activeEl = document.activeElement
+      const nav = navRef.current
+      if (
+        menuPaneOpen &&
+        nav &&
+        activeEl instanceof HTMLElement &&
+        nav.contains(activeEl) &&
+        activeEl.matches('[data-kg-sidebar-item]')
+      ) {
+        return
+      }
+      pendingSidebarFocusRef.current = true
+      expandPathToActive()
+      if (!menuPaneOpen) setMenuPaneOpen(true)
+      setFocusRequest((value) => value + 1)
+      return
+    }
     const nav = navRef.current
     if (!nav) return
     const els = Array.from(nav.querySelectorAll<HTMLElement>('[data-kg-menu-top]'))
@@ -629,12 +866,11 @@ export function LayoutMenu(props: Props) {
     target.focus()
     if (activeTop?.children?.length) {
       setOpenMenuId(activeTop.id)
-      if (menuDisplay === 'sidebar') expandPathToActive()
     } else if (!activeTop) {
       const first = items[0]
       if (first?.children?.length) setOpenMenuId(first.id)
     }
-  }, [items, active, menuDisplay, expandPathToActive])
+  }, [items, active, menuDisplay, menuPaneOpen, setMenuPaneOpen, expandPathToActive])
 
   const stepMenuPage = useCallback(
     (delta: 1 | -1) => {
@@ -731,9 +967,10 @@ export function LayoutMenu(props: Props) {
     return () => {
       window.removeEventListener('popstate', onLoc)
       window.removeEventListener('kaizengo:location', onLoc)
-      registry.setNav(null)
     }
   }, [items, appName, registry])
+
+  useEffect(() => () => registry.setNav(null), [registry])
 
   useEffect(() => {
     registry.setMenuState({
@@ -741,10 +978,10 @@ export function LayoutMenu(props: Props) {
       ready,
       error: loadError,
       active,
-      selected,
+      selected: selected ? { ...selected, label: menuLabel(selected) } : null,
       hasMenus,
     })
-  }, [appName, ready, loadError, active, selected?.id, hasMenus, registry])
+  }, [appName, ready, loadError, active, selected?.id, hasMenus, registry, locale])
 
   useEffect(() => {
     if (!show) {

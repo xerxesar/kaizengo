@@ -45,7 +45,7 @@ release: build
 	cp -R internal/spa/dist "$(RELEASE_DIR)/internal/spa/dist"
 	cp -R static "$(RELEASE_DIR)/static"
 	@# *.page.tsx paths are validated at runtime even though views are bundled in dist/.
-	@find apps -type f \( -name '*.yaml' -o -name '*.po' -o -name '*.sql' -o -path '*/views/*' \) | while read -r f; do \
+	@find apps -path '*/node_modules' -prune -o -type f \( -name '*.yaml' -o -name '*.po' -o -name '*.sql' -o -name '*.png' -o -name '*.svg' -o -path '*/views/*' \) -print | while read -r f; do \
 		mkdir -p "$(RELEASE_DIR)/$$(dirname "$$f")"; \
 		cp "$$f" "$(RELEASE_DIR)/$$f"; \
 	done

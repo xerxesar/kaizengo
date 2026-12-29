@@ -219,7 +219,8 @@ func TestHandleChatResumesApprovedBatch(t *testing.T) {
 		cfg: func() Config {
 			return Config{BaseURL: "http://example.test/v1", APIKey: "k", Model: "test-model", MaxSteps: 4}
 		},
-		provider: provider,
+		provider:  provider,
+		approvals: newApprovalStore(),
 		runShell: func(_ context.Context, line string) shell.Result {
 			order = append(order, line)
 			if strings.HasPrefix(line, "run ") {
@@ -228,6 +229,9 @@ func TestHandleChatResumesApprovedBatch(t *testing.T) {
 			return shell.Result{OK: true, Output: "items"}
 		},
 	}
+	srv.approvals.issue(&auth.Principal{UserID: "u1", OrgID: "o1"}, "appr_1", "call_1", toolPlatformShell, map[string]any{
+		"commands": []any{"query demo.a", "run demo.update id=1"},
+	})
 	req := httptest.NewRequest(http.MethodPost, "/api/ai/chat", strings.NewReader(`{
 		"messageId":"a1",
 		"messages":[

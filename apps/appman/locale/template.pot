@@ -175,6 +175,14 @@ msgid "appman.field.autoInstall"
 msgstr ""
 
 #: app.yaml
+msgid "appman.field.categories"
+msgstr ""
+
+#: app.yaml
+msgid "appman.field.color"
+msgstr ""
+
+#: app.yaml
 msgid "appman.field.conflictCount"
 msgstr ""
 
@@ -184,6 +192,10 @@ msgstr ""
 
 #: app.yaml
 msgid "appman.field.depends"
+msgstr ""
+
+#: app.yaml
+msgid "appman.field.icon"
 msgstr ""
 
 #: app.yaml

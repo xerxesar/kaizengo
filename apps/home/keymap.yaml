@@ -144,6 +144,15 @@ bindings:
     hint: true
     inForm: true
 
+  - id: toggle_ai
+    action: element:open-ai
+    keys: alt+i
+    labelKey: keymap.shell.toggle_ai
+    groupKey: keymap.group.shell
+    scope: global
+    hint: true
+    inForm: true
+
   - id: terminal_fullscreen
     action: element:toggle-terminal-fullscreen
     keys: alt+shift+t

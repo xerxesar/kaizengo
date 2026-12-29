@@ -1,10 +1,18 @@
-import { useMemo, useState } from 'react'
-import { makeAssistantToolUI, type ToolCallMessagePartProps } from '@assistant-ui/react'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  makeAssistantToolUI,
+  useAui,
+  useAuiState,
+  type ToolCallMessagePartProps,
+} from '@assistant-ui/react'
 import {
   AlertTriangle,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
+  HelpCircle,
   Loader2,
   ShieldAlert,
   X,
@@ -120,9 +128,14 @@ function TableResult({ rows }: { rows: Record<string, unknown>[] }) {
         <tbody>
           {rows.map((row, rowIndex) => (
             <tr key={rowIndex}>
-              {columns.map((column) => (
-                <td key={column}>{formatCell(row[column])}</td>
-              ))}
+              {columns.map((column) => {
+                const text = formatCell(row[column])
+                return (
+                  <td key={column} title={text}>
+                    {text}
+                  </td>
+                )
+              })}
             </tr>
           ))}
         </tbody>
@@ -251,6 +264,54 @@ function ApprovalCommandFields({ overview }: { overview: CommandOverview }) {
   )
 }
 
+function toolDisplayTitle(toolName: string): string {
+  switch (toolName) {
+    case 'platform_shell':
+      return t('shell.ai.tool_cli')
+    case 'platform_search':
+      return translateOr(t, ['shell.ai.tool_search'], 'Record search')
+    case 'knowledge_search':
+      return translateOr(t, ['shell.ai.tool_knowledge'], 'Knowledge search')
+    case 'skill_load':
+      return translateOr(t, ['shell.ai.tool_skill'], 'Load skill')
+    case 'memory_save':
+      return translateOr(t, ['shell.ai.tool_memory'], 'Save memory')
+    default:
+      return toolName
+  }
+}
+
+function toolArgsSummary(toolName: string, args: Record<string, unknown>): string {
+  const text = (key: string) => (typeof args[key] === 'string' ? args[key] : '')
+  switch (toolName) {
+    case 'platform_search':
+    case 'knowledge_search': {
+      const query = text('query')
+      return query ? `“${query}”` : ''
+    }
+    case 'skill_load':
+      return text('name')
+    case 'memory_save': {
+      const key = text('key')
+      const value = text('value')
+      return key ? `${key}${value ? ` = ${value}` : ''}` : ''
+    }
+    default:
+      return ''
+  }
+}
+
+function CollapseButton({ onClick }: { onClick: () => void }) {
+  return (
+    <div className="kg-ai-tool-footer">
+      <button type="button" className="kg-ai-tool-collapse" onClick={onClick}>
+        <ChevronUp size={13} aria-hidden />
+        {translateOr(t, ['shell.ai.collapse'], 'Collapse')}
+      </button>
+    </div>
+  )
+}
+
 function BatchResultView({ results }: { results: PlatformCommandResult[] }) {
   const itemActions = useMemo(() => results.map((item) => collectUiActions(item)), [results])
 
@@ -261,13 +322,15 @@ function BatchResultView({ results }: { results: PlatformCommandResult[] }) {
         const output = item.output ?? ''
         const errorText = item.error ?? ''
         const hasData = item.data !== undefined && item.data !== null
+        const rowCount = Array.isArray(item.data) ? item.data.length : null
         return (
-          <section
+          <details
             key={`${index}:${item.line ?? ''}`}
             className="kg-ai-batch-result"
             data-status={failed ? 'error' : 'done'}
+            open={failed || results.length === 1}
           >
-            <div className="kg-ai-batch-result-head">
+            <summary className="kg-ai-batch-result-head">
               <span className="kg-ai-batch-result-icon" aria-hidden>
                 {failed ? <AlertTriangle size={13} /> : <Check size={13} />}
               </span>
@@ -275,18 +338,30 @@ function BatchResultView({ results }: { results: PlatformCommandResult[] }) {
               <code className="kg-ai-batch-result-line" title={item.line ?? ''}>
                 {item.line || '—'}
               </code>
+              {failed ? (
+                <span className="kg-ai-tool-chip kg-ai-tool-chip-danger">
+                  {translateOr(t, ['shell.ai.tool_failed'], 'Failed')}
+                </span>
+              ) : rowCount !== null && rowCount > 0 ? (
+                <span className="kg-ai-tool-chip">{resultRowsLabel(rowCount)}</span>
+              ) : null}
+              <span className="kg-ai-batch-result-chevron" aria-hidden>
+                <ChevronRight size={13} />
+              </span>
+            </summary>
+            <div className="kg-ai-batch-result-body">
+              {hasData ? (
+                <ResultDataView data={item.data} />
+              ) : output || errorText ? (
+                <pre className={failed ? 'kg-ai-tool-output kg-ai-tool-output-error' : 'kg-ai-tool-output'}>
+                  {errorText && !output ? errorText : contentText(output)}
+                </pre>
+              ) : (
+                <div className="kg-ai-tool-running">{t('shell.ai.tool_no_output')}</div>
+              )}
+              <ToolActionButtons actions={itemActions[index] ?? []} />
             </div>
-            {hasData ? (
-              <ResultDataView data={item.data} />
-            ) : output || errorText ? (
-              <pre className={failed ? 'kg-ai-tool-output kg-ai-tool-output-error' : 'kg-ai-tool-output'}>
-                {errorText && !output ? errorText : contentText(output)}
-              </pre>
-            ) : (
-              <div className="kg-ai-tool-running">{t('shell.ai.tool_no_output')}</div>
-            )}
-            <ToolActionButtons actions={itemActions[index] ?? []} />
-          </section>
+          </details>
         )
       })}
     </div>
@@ -329,25 +404,32 @@ function PlatformShellToolCard(props: ToolCallMessagePartProps) {
   const output = result?.output ?? (typeof props.result === 'string' ? props.result : '')
   const hasData = result?.data !== undefined && result?.data !== null
   const hasOutput = Boolean(output) || Boolean(errorText) || hasData
-  const title = props.toolName === 'platform_shell' ? t('shell.ai.tool_cli') : props.toolName
+  const title = toolDisplayTitle(props.toolName)
   const overview = overviews[0]
   const multiCommands = overviews.length > 1
+  const fallbackSummary = toolArgsSummary(props.toolName, args as Record<string, unknown>)
   const headerLine = multiCommands
     ? approval
-      ? overviews.map((item) => item.summary || item.raw).filter(Boolean).join(' · ')
-      : lines.join(' · ')
+      ? `${overview?.summary || overview?.raw || lines[0] || ''} +${overviews.length - 1} more`
+      : `${lines[0] || ''} +${lines.length - 1} more`
     : approval
-      ? overview?.summary || line
-      : line
+      ? overview?.summary || line || fallbackSummary
+      : line || fallbackSummary
+  const headerTitle = lines.length ? lines.join('\n') : contentText(args)
   const batchResults = Array.isArray(result?.results) ? result.results : []
   const isBatchResult = batchResults.length > 0
   const commandCount = Math.max(lines.length, batchResults.length)
+  const failedBatchCount = batchResults.filter((item) => item.ok === false).length
   const actions = useMemo(
     () => (isBatchResult ? [] : collectUiActions(result)),
     [isBatchResult, result],
   )
   const rowCount =
     !isBatchResult && Array.isArray(result?.data) ? result.data.length : null
+
+  useEffect(() => {
+    if (failed) setOpen(true)
+  }, [failed])
 
   async function respondToApproval(approved: boolean) {
     setApprovalBusy(true)
@@ -382,21 +464,25 @@ function PlatformShellToolCard(props: ToolCallMessagePartProps) {
         </span>
         <span className="kg-ai-tool-name">{title}</span>
         {headerLine ? (
-          <code className="kg-ai-tool-line" title={lines.join('\n') || line}>
+          <code className="kg-ai-tool-line" title={headerTitle}>
             {headerLine}
           </code>
         ) : null}
-        {approvalPending ? (
-          <span className="kg-ai-tool-chip kg-ai-tool-chip-warn">
-            {translateOr(t, ['shell.ai.approval_needed'], 'Approval needed')}
-          </span>
-        ) : approval?.approved === true ? (
+        {approvalPending ? null : approval?.approved === true ? (
           <span className="kg-ai-tool-chip kg-ai-tool-chip-ok">
             {translateOr(t, ['shell.ai.approved'], 'Approved')}
           </span>
         ) : approval?.approved === false ? (
           <span className="kg-ai-tool-chip kg-ai-tool-chip-danger">
             {translateOr(t, ['shell.ai.denied'], 'Denied')}
+          </span>
+        ) : failed && !isBatchResult ? (
+          <span className="kg-ai-tool-chip kg-ai-tool-chip-danger">
+            {translateOr(t, ['shell.ai.tool_failed'], 'Failed')}
+          </span>
+        ) : failedBatchCount > 0 && commandCount > 1 ? (
+          <span className="kg-ai-tool-chip kg-ai-tool-chip-danger">
+            {`${failedBatchCount} ${translateOr(t, ['shell.ai.tool_failed'], 'failed')}`}
           </span>
         ) : commandCount > 1 ? (
           <span className="kg-ai-tool-chip">{commandsLabel(commandCount)}</span>
@@ -492,25 +578,55 @@ function PlatformShellToolCard(props: ToolCallMessagePartProps) {
               {approvalError}
             </div>
           ) : null}
+
+          <div className="kg-ai-approval-actions kg-ai-approval-actions-bottom">
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              disabled={approvalBusy}
+              onClick={() => void respondToApproval(true)}
+            >
+              {approvalBusy ? (
+                <Loader2 size={14} className="kg-ai-spin" aria-hidden />
+              ) : (
+                <Check size={14} aria-hidden />
+              )}
+              {translateOr(t, ['shell.ai.approve'], 'Approve')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={approvalBusy}
+              onClick={() => void respondToApproval(false)}
+            >
+              <X size={14} aria-hidden />
+              {translateOr(t, ['shell.ai.deny'], 'Deny')}
+            </Button>
+          </div>
         </div>
       ) : null}
 
       <ToolActionButtons actions={actions} />
 
       {open ? (
-        running && !hasOutput && !isBatchResult ? (
-          <div className="kg-ai-tool-running">{t('shell.ai.tool_running')}</div>
-        ) : isBatchResult ? (
-          <BatchResultView results={batchResults} />
-        ) : hasData ? (
-          <ResultDataView data={result?.data} />
-        ) : hasOutput ? (
-          <pre className={failed ? 'kg-ai-tool-output kg-ai-tool-output-error' : 'kg-ai-tool-output'}>
-            {errorText && !output ? errorText : contentText(output)}
-          </pre>
-        ) : (
-          <div className="kg-ai-tool-running">{t('shell.ai.tool_no_output')}</div>
-        )
+        <>
+          {running && !hasOutput && !isBatchResult ? (
+            <div className="kg-ai-tool-running">{t('shell.ai.tool_running')}</div>
+          ) : isBatchResult ? (
+            <BatchResultView results={batchResults} />
+          ) : hasData ? (
+            <ResultDataView data={result?.data} />
+          ) : hasOutput ? (
+            <pre className={failed ? 'kg-ai-tool-output kg-ai-tool-output-error' : 'kg-ai-tool-output'}>
+              {errorText && !output ? errorText : contentText(output)}
+            </pre>
+          ) : (
+            <div className="kg-ai-tool-running">{t('shell.ai.tool_no_output')}</div>
+          )}
+          <CollapseButton onClick={() => setOpen(false)} />
+        </>
       ) : null}
     </div>
   )
@@ -523,4 +639,237 @@ export const PlatformShellToolUI = makeAssistantToolUI({
 
 export function ToolFallbackCard(props: ToolCallMessagePartProps) {
   return <PlatformShellToolCard {...props} />
+}
+
+type KnowledgeSearchRow = {
+  title?: string
+  source?: string
+  route?: string
+  app?: string
+  updatedAt?: string
+  content?: string
+}
+
+type KnowledgeSearchOutput = {
+  ok?: boolean
+  output?: string
+  data?: KnowledgeSearchRow[]
+}
+
+function KnowledgeSearchToolCard(props: ToolCallMessagePartProps) {
+  const [open, setOpen] = useState(false)
+  const args = (props.args ?? {}) as { query?: unknown }
+  const result = props.result as KnowledgeSearchOutput | undefined
+  const rows = Array.isArray(result?.data) ? result.data : []
+  const statusType = props.status?.type ?? 'complete'
+  const running =
+    statusType === 'running' ||
+    (result === undefined && !props.isError && statusType !== 'incomplete')
+  const failed = props.isError || result?.ok === false
+  const query = typeof args.query === 'string' ? args.query : ''
+
+  return (
+    <div className="kg-ai-tool" data-status={failed ? 'error' : running ? 'running' : 'done'}>
+      <button
+        type="button"
+        className="kg-ai-tool-head"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="kg-ai-tool-icon" aria-hidden>
+          {running ? (
+            <Loader2 size={14} className="kg-ai-spin" />
+          ) : failed ? (
+            <AlertTriangle size={14} />
+          ) : (
+            <BookOpen size={14} />
+          )}
+        </span>
+        <span className="kg-ai-tool-name">{toolDisplayTitle('knowledge_search')}</span>
+        {query ? (
+          <code className="kg-ai-tool-line" title={query}>
+            “{query}”
+          </code>
+        ) : null}
+        {!running && !failed && rows.length > 0 ? (
+          <span className="kg-ai-tool-chip">{resultRowsLabel(rows.length)}</span>
+        ) : null}
+        <span className="kg-ai-tool-chevron" aria-hidden>
+          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        </span>
+      </button>
+      {open ? (
+        <>
+          {rows.length ? (
+            <div className="kg-ai-knowledge-list">
+              {rows.map((row, index) => (
+                <article key={`${index}:${row.source ?? row.title ?? ''}`} className="kg-ai-knowledge-item">
+                  <div className="kg-ai-knowledge-title">{row.title || row.source || `Result ${index + 1}`}</div>
+                  <div className="kg-ai-knowledge-meta">
+                    {row.source ? <code>{row.source}</code> : null}
+                    {row.route ? <span>{row.route}</span> : null}
+                    {row.app ? <span>{row.app}</span> : null}
+                  </div>
+                  {row.content ? <p className="kg-ai-knowledge-content">{row.content}</p> : null}
+                </article>
+              ))}
+            </div>
+          ) : (
+            <pre className="kg-ai-tool-output">{result?.output || t('shell.ai.tool_no_output')}</pre>
+          )}
+          <CollapseButton onClick={() => setOpen(false)} />
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+export const KnowledgeSearchToolUI = makeAssistantToolUI({
+  toolName: 'knowledge_search',
+  render: (props) => <KnowledgeSearchToolCard {...props} />,
+})
+
+type AskUserArgs = {
+  question?: unknown
+  header?: unknown
+  options?: unknown
+  allow_custom?: unknown
+}
+
+type AskUserOutput = {
+  ok?: boolean
+  data?: {
+    awaiting_user?: boolean
+    question?: string
+    header?: string
+    options?: string[]
+    allow_custom?: boolean
+  }
+}
+
+export const AskUserToolUI = makeAssistantToolUI({
+  toolName: 'ask_user',
+  render: (props) => <AskUserQuestionCard {...props} />,
+})
+
+export function AskUserQuestionCard(props: ToolCallMessagePartProps) {
+  const args = (props.args ?? {}) as AskUserArgs
+  const result = props.result as AskUserOutput | undefined
+  const data = result?.data
+  const question =
+    typeof data?.question === 'string' && data.question
+      ? data.question
+      : typeof args.question === 'string'
+        ? args.question
+        : ''
+  const header =
+    typeof data?.header === 'string' && data.header
+      ? data.header
+      : typeof args.header === 'string'
+        ? args.header
+        : ''
+  const rawOptions = Array.isArray(data?.options)
+    ? data.options
+    : Array.isArray(args.options)
+      ? args.options
+      : []
+  const options = rawOptions
+    .filter((option): option is string => typeof option === 'string' && option.trim() !== '')
+    .slice(0, 6)
+  const allowCustom =
+    typeof data?.allow_custom === 'boolean'
+      ? data.allow_custom
+      : args.allow_custom !== false
+
+  const aui = useAui()
+  const answered = useAuiState((state) => {
+    const messages = state.thread.messages
+    const index = messages.findIndex(
+      (message) =>
+        Array.isArray(message.parts) &&
+        message.parts.some(
+          (part) =>
+            (part as { toolCallId?: string }).toolCallId === props.toolCallId,
+        ),
+    )
+    if (index < 0) return false
+    return messages.slice(index + 1).some((message) => message.role === 'user')
+  })
+  const [custom, setCustom] = useState('')
+  const [submitted, setSubmitted] = useState(false)
+  const done = answered || submitted
+
+  function submit(value: string) {
+    const answer = value.trim()
+    if (!answer || done) return
+    setSubmitted(true)
+    aui.thread.append(`Answer to your question "${question}": ${answer}`)
+  }
+
+  if (!question) return null
+
+  return (
+    <div className="kg-ai-question" data-answered={done ? 'true' : 'false'}>
+      <div className="kg-ai-question-head">
+        <span className="kg-ai-question-icon" aria-hidden>
+          <HelpCircle size={15} />
+        </span>
+        <div className="kg-ai-question-body">
+          {header ? <div className="kg-ai-question-header">{header}</div> : null}
+          <div className="kg-ai-question-text">{question}</div>
+        </div>
+        {done ? (
+          <span className="kg-ai-tool-chip kg-ai-tool-chip-ok">
+            {translateOr(t, ['shell.ai.question_answered'], 'Answered')}
+          </span>
+        ) : null}
+      </div>
+      {!done ? (
+        <div className="kg-ai-question-answers">
+          {options.length ? (
+            <div className="kg-ai-question-options">
+              {options.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  className="kg-ai-question-option"
+                  onClick={() => submit(option)}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {allowCustom ? (
+            <form
+              className="kg-ai-question-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                submit(custom)
+              }}
+            >
+              <input
+                className="kg-ai-question-input"
+                value={custom}
+                onChange={(event) => setCustom(event.target.value)}
+                placeholder={translateOr(
+                  t,
+                  ['shell.ai.question_placeholder'],
+                  'Type your answer…',
+                )}
+                aria-label={translateOr(
+                  t,
+                  ['shell.ai.question_placeholder'],
+                  'Type your answer…',
+                )}
+              />
+              <Button type="submit" size="sm" variant="secondary" disabled={!custom.trim()}>
+                {translateOr(t, ['shell.ai.question_send'], 'Send answer')}
+              </Button>
+            </form>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
 }

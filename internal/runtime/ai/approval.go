@@ -3,6 +3,8 @@ package ai
 import (
 	"encoding/json"
 	"strings"
+
+	"kaizengo/internal/runtime/shell"
 )
 
 // toolResolution is the result of a tool call whose approval was answered on a
@@ -14,6 +16,7 @@ type toolResolution struct {
 }
 
 type pendingApproval struct {
+	approvalID string
 	toolCallID string
 	toolName   string
 	input      map[string]any
@@ -46,6 +49,7 @@ func collectPendingApprovals(messages []uiMessage) []pendingApproval {
 			seen[part.ToolCallID] = true
 			approved := part.Approval.Approved != nil && *part.Approval.Approved
 			pending = append(pending, pendingApproval{
+				approvalID: part.Approval.ID,
 				toolCallID: part.ToolCallID,
 				toolName:   name,
 				input:      parseToolInput(string(part.Input)),
@@ -103,6 +107,11 @@ func toolNeedsApproval(name string, input map[string]any) bool {
 		return false
 	}
 	for _, line := range lines {
+		// Invalid/unknown commands are rejected before execution by validation
+		// and must not turn a batch into an approval prompt.
+		if shell.CheckLine(line) != nil {
+			continue
+		}
 		if lineNeedsApproval(line) {
 			return true
 		}
@@ -111,80 +120,5 @@ func toolNeedsApproval(name string, input map[string]any) bool {
 }
 
 func lineNeedsApproval(line string) bool {
-	fields := strings.Fields(strings.TrimSpace(line))
-	if len(fields) == 0 {
-		return false
-	}
-
-	command := strings.ToLower(fields[0])
-
-	switch command {
-	case "help", "man", "whoami", "apps", "ls", "describe", "query", "open", "plugins":
-		return false
-
-	case "run", "batch":
-		return true
-
-	case "gql":
-		return gqlNeedsApproval(line)
-
-	case "app":
-		if len(fields) < 2 || strings.EqualFold(fields[1], "list") {
-			return false
-		}
-
-		return true
-
-	case "workflow":
-		if len(fields) < 2 {
-			return false
-		}
-
-		switch strings.ToLower(fields[1]) {
-		case "runs", "show", "notifications":
-			return false
-		}
-
-		return true
-
-	case "job":
-		if len(fields) < 2 {
-			return false
-		}
-
-		switch strings.ToLower(fields[1]) {
-		case "runs", "show":
-			return false
-		}
-
-		return true
-
-	case "domain":
-		if len(fields) < 2 {
-			return false
-		}
-
-		switch strings.ToLower(fields[1]) {
-		case "list", "ls", "show", "get",
-			"show-view", "show-menu", "show-query", "show-command", "show-model", "show-policy",
-			"history", "log", "conflicts", "diff", "export", "backup":
-			return false
-		}
-
-		return true
-	}
-
-	return false
-}
-
-func gqlNeedsApproval(line string) bool {
-	fields := strings.Fields(strings.TrimSpace(line))
-	if len(fields) < 2 {
-		return false
-	}
-
-	document := strings.TrimLeft(strings.Join(fields[1:], " "), "\"'")
-	lower := strings.ToLower(document)
-
-	return !(strings.HasPrefix(lower, "{") || strings.HasPrefix(lower, "query"))
+	return shell.LineNeedsApproval(line)
 }

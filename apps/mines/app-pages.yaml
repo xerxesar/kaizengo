@@ -1,8 +1,16 @@
 pages:
-  - name: MinesMap
+  - name: MinesOverview
     view:
       col:
-        - component: map
+        - component: overview_stats
+        - row:
+            items:
+              - component: overview_boreholes_by_state
+              - component: overview_samples_by_state
+        - row:
+            items:
+              - component: overview_recent_samples
+              - component: overview_map
   - name: BoreholeList
     view:
       col:

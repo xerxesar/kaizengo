@@ -8,9 +8,9 @@ import (
 )
 
 var (
-	defaultsMu       sync.RWMutex
-	modelDefaults    = map[string]ModelIndexConfig{}
-	modelFieldSpecs  = map[string][]appspec.FieldSpec{}
+	defaultsMu      sync.RWMutex
+	modelDefaults   = map[string]ModelIndexConfig{}
+	modelFieldSpecs = map[string][]appspec.FieldSpec{}
 )
 
 // RegisterModelIndex declares default search settings for a code-registered model.

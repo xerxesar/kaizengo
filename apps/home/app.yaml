@@ -1,6 +1,9 @@
 name: home
 title: Home
 summary: Home screen, notifications, and mail inbox
+icon: House
+color: "#0ea5e9"
+categories: ["Workspace"]
 depends: []
 uses:
   - platform.i18n

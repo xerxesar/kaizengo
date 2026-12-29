@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Alert } from '@/components/ui/alert'
+import { AppIconBadge } from '@/components/ui/app-icon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -346,9 +347,12 @@ export default function AppDetail(props: { name: string; focus?: string }) {
         <section id="overview">
         <Card className="flex flex-col gap-3 p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="text-2xl font-semibold text-[var(--kg-text)]">{row.title || row.name}</h1>
-              <p className="mt-1 font-mono text-xs text-[var(--kg-text-muted)]">{row.name}</p>
+            <div className="flex min-w-0 items-center gap-3">
+              <AppIconBadge icon={row.icon} color={row.color} size={40} />
+              <div className="min-w-0">
+                <h1 className="text-2xl font-semibold text-[var(--kg-text)]">{row.title || row.name}</h1>
+                <p className="mt-1 font-mono text-xs text-[var(--kg-text-muted)]">{row.name}</p>
+              </div>
             </div>
             {status ? <Badge>{t(`appman.${status}`) || status}</Badge> : null}
           </div>

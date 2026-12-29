@@ -1,6 +1,9 @@
 name: maps
 title: Maps
 summary: Global map attachments — imported image overlays and point sets shared across map views
+icon: Map
+color: "#16a34a"
+categories: ["Field & Maps"]
 spa: false
 autoInstall: true
 depends:

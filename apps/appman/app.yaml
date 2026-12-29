@@ -1,6 +1,9 @@
 name: appman
 title: App Manager
 summary: Install and upgrade bundled apps
+icon: Blocks
+color: "#475569"
+categories: ["Platform"]
 depends:
   - home
   - identity
@@ -28,6 +31,12 @@ models:
         type: string
         required: true
       - name: summary
+        type: string
+      - name: icon
+        type: string
+      - name: color
+        type: string
+      - name: categories
         type: string
       - name: version
         type: string

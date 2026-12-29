@@ -8,7 +8,7 @@ Menus under **Mines / Exploration**:
 
 | Menu | Screens / views |
 |---|---|
-| **Map** | Standalone exploration map (`MinesMap`) with borehole points and imported map layers |
+| **Overview** | Overview screen (`MinesOverview`) with exploration stat cards, borehole/sample state charts, recent samples and a mini borehole map |
 | **Boreholes** | Collection with table, kanban, pivot, chart and map views; custom `BoreholeForm` |
 | **Drilling** | Drilling reports and stops |
 | **Samples** | Samples collection/form plus analysis batches |
@@ -41,11 +41,14 @@ All three lifecycle-guarded records are edited in draft-like states and move thr
 
 Batch creation from samples: `sendSamplesForAnalysis` (alias `sendSamples`) takes `sampleIds`, `reportDate`, optional `laboratory`/`notes`, and required `elementIds`, and returns a new `batch`.
 
-## Map and maps integration
+Cleanup behavior: assay results can only be edited/deleted while their batch is in `received` state; completed batches must first be returned to `received`. Deleting a non-completed batch removes its batch/sample relation links and soft-deletes its sample results; deleting a sample also soft-deletes its results. Orphaned results whose batch or sample was already deleted remain deletable.
 
-- `apps/mines/app-pageComponents.yaml` defines the standalone `map` page component (`kind: map`) with a **Boreholes** layer configured with `latField: latitude`, `lonField: longitude`, label/name and popup fields (`code`, `name`, `holeType`, `driller`, `coordSystem`, `latitude`, `longitude`, `depth`), color and shape.
+## Overview and maps integration
+
+- `apps/mines/app-pages.yaml` defines the `MinesOverview` page (`/app/mines/overview`) as a layout of `kind: overview` components from `apps/mines/app-pageComponents.yaml`: exploration stat counts, borehole/sample state charts, recent samples and a mini borehole map. Each `KOverview` card renders an existing widget (`KStats`, `KChart`, `KRecentPanel`, `KMapView`) dynamically.
+- The overview map card configures a **Boreholes** layer with `latField: latitude`, `lonField: longitude`, label/name and popup fields (`code`, `name`, `holeType`, `driller`, `coordSystem`, `latitude`, `longitude`, `depth`), color and shape.
 - `borehole_list` includes `map` in `views: [table, kanban, pivot, chart, map]` and its own map layer configuration (triangle markers). Filters cover hole type (`powder` / `core`) and lifecycle state.
-- Map layers, georeferenced image uploads, point imports, URL/local persistence and the georeferencer live in the shared map UI and the headless `apps/maps` attachment store; see [React SPA](../guides/react-spa.md) for the full `KMap` / `KMapView` contract.
+- Map layers, georeferenced image uploads, point imports, URL/local persistence and the georeferencer live in the shared map UI and the headless `apps/maps` attachment store; see [React SPA](../guides/react-spa.md) for the full `KMap` / `KMapView` and `KOverview` contracts.
 
 ## Forms, security and locales
 
@@ -56,5 +59,5 @@ Batch creation from samples: `sendSamplesForAnalysis` (alias `sendSamples`) take
 ## Related
 
 - [Apps catalog](index.md) · [Apps system](../guides/apps-system.md)
-- [React SPA — maps](../guides/react-spa.md)
+- [React SPA — maps and overviews](../guides/react-spa.md)
 - [CLI examples](../guides/cli.md) — `mines.samples` / `mines.boreholes` queries, filters, grouping, exports and `open mines ...`

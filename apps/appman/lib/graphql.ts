@@ -18,6 +18,9 @@ export type AppRow = {
   name: string
   title: string
   summary: string
+  icon?: string | null
+  color?: string | null
+  categories?: string | null
   version: string
   installedVersion?: string | null
   installed: boolean
@@ -36,7 +39,7 @@ export type AppRow = {
 }
 
 const fields = `
-  id name title summary version installedVersion
+  id name title summary icon color categories version installedVersion
   installed loaded autoInstall upgrade status depends
   conflictCount pendingMigrations rebaseStatus migratePending
   conflicts migrationConflicts loadError

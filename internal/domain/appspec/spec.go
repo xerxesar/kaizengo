@@ -14,6 +14,9 @@ type AppSpec struct {
 	Name             string
 	Title            string
 	Summary          string
+	Icon             string   // Lucide icon name or app-relative PNG/SVG path
+	Color            string   // Accent color for the app icon and menu entries
+	Categories       []string // Apps menu groups (app-defined labels)
 	Depends          []string
 	Provides         []string
 	Uses             []string
@@ -39,6 +42,7 @@ type AppSpec struct {
 	Exports          ExportSpec
 	Security         SecuritySpec // merged from security: file list
 	Keymap           KeymapSpec   // merged from keymap: file list
+	AI               AISpec       `yaml:"ai,omitempty"`
 }
 
 type ModelSpec struct {
@@ -158,7 +162,7 @@ type ViewActionSpec struct {
 // SpecScreen id matches ID. Span and size apply when layout is only a direction.
 type ViewComponentSpec struct {
 	ID              string              `yaml:"id"`
-	Kind            string              `yaml:"kind"` // collection | table | kanban | chart | form | relations | history | tasks | recent
+	Kind            string              `yaml:"kind"` // collection | table | kanban | chart | form | relations | history | tasks | recent | map | overview
 	Model           string              `yaml:"model"`
 	Label           string              `yaml:"label,omitempty"`
 	LabelKey        string              `yaml:"labelKey,omitempty"`
@@ -178,6 +182,7 @@ type ViewComponentSpec struct {
 	SourceApp       string              `yaml:"-"`                     // set when use: copies from another app
 	SourceComponent string              `yaml:"-"`                     // component id in SourceApp (use: app.componentId)
 	Map             *MapSpec            `yaml:"map,omitempty"`
+	Overview        *OverviewSpec       `yaml:"overview,omitempty"`
 	RelationsMode   string              `yaml:"relationsMode,omitempty"` // all | explicit
 	Relations       []RelationGroupSpec `yaml:"relations,omitempty"`
 	Depth           int                 `yaml:"depth,omitempty"`  // default hierarchy levels for relation groups
@@ -196,6 +201,7 @@ func (c ViewComponentSpec) Layout(page string) ViewSpec {
 		ItemClick: c.ItemClick, ItemForm: c.ItemForm, ItemOpen: c.ItemOpen,
 		Actions:       append([]ViewActionSpec(nil), c.Actions...),
 		Map:           c.Map,
+		Overview:      c.Overview,
 		RelationsMode: c.RelationsMode,
 		Relations:     append([]RelationGroupSpec(nil), c.Relations...),
 		Depth:         c.Depth,
@@ -211,7 +217,7 @@ type ViewSpec struct {
 	Name          string              `yaml:"name"`
 	Path          string              `yaml:"path,omitempty"` // views/Name.page.tsx — compiled page
 	Type          string              `yaml:"type,omitempty"` // page — discovered or path-backed
-	Kind          string              `yaml:"kind,omitempty"` // collection | table | kanban | chart | form
+	Kind          string              `yaml:"kind,omitempty"` // collection | table | kanban | chart | form | relations | history | tasks | recent | map | overview
 	Model         string              `yaml:"model,omitempty"`
 	Label         string              `yaml:"label,omitempty"`
 	LabelKey      string              `yaml:"labelKey,omitempty"`
@@ -226,6 +232,7 @@ type ViewSpec struct {
 	ItemOpen      string              `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
 	Actions       []ViewActionSpec    `yaml:"actions,omitempty"`
 	Map           *MapSpec            `yaml:"map,omitempty"`
+	Overview      *OverviewSpec       `yaml:"overview,omitempty"`
 	RelationsMode string              `yaml:"relationsMode,omitempty"`
 	Relations     []RelationGroupSpec `yaml:"relations,omitempty"`
 	Depth         int                 `yaml:"depth,omitempty"`  // default hierarchy levels for relations views
@@ -290,6 +297,15 @@ func (s AppSpec) validate(appRoot string) error {
 	}
 	if strings.TrimSpace(s.Summary) == "" {
 		return fmt.Errorf("summary is required")
+	}
+	if err := ValidateIcon(appRoot, s.Icon); err != nil {
+		return err
+	}
+	if err := ValidateAppColor(s.Color); err != nil {
+		return err
+	}
+	if err := ValidateCategories(s.Categories); err != nil {
+		return err
 	}
 	models := map[string]struct{}{}
 	for _, m := range s.Models {

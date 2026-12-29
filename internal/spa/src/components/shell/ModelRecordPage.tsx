@@ -1,5 +1,5 @@
 import { startTransition, useEffect, useRef, useState } from 'react'
-import { KAppStatus, KCollection, KForm, KHistoryPanel, KTable, KTasksPanel } from '@/k'
+import { KAppStatus, KCollection, KForm, KHistoryPanel, KOverview, KTable, KTasksPanel } from '@/k'
 import { SpecLayout, SpecScreen, buildItemClickFromSpec } from '@/lib/page-view'
 import type { KCollectionView } from '@/components/k/KCollection'
 import { Progress } from '@/components/ui/progress'
@@ -97,6 +97,9 @@ function SpecView(props: { app: string; name: string }) {
     return <SpecLayout />
   }
   const modelRef = `${props.app}.${view.model}`
+  if (view.kind === 'overview') {
+    return <KOverview app={props.app} spec={view} />
+  }
   if (view.kind === 'form') {
     return (
       <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start">

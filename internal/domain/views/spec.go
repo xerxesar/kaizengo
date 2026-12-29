@@ -7,6 +7,7 @@ const (
 	FormView      Kind = "form"
 	KanbanView    Kind = "kanban"
 	MapView       Kind = "map"
+	OverviewView  Kind = "overview"
 	ScreenView    Kind = "screen"
 	RelationsView Kind = "relations"
 	HistoryView   Kind = "history"
@@ -131,6 +132,41 @@ type Map struct {
 	Layers      []MapLayer
 }
 
+// Overview is a kind: overview component configuration.
+// Kind selects the widget: stats, chart, recent, or map.
+type Overview struct {
+	Kind        string
+	Model       string
+	Query       string
+	ChartID     string
+	XField      string
+	YField      string
+	SeriesField string
+	Measure     string
+	Type        string
+	Types       []string
+	Height      string
+	Limit       int
+	Items       []OverviewStat
+	Map         *Map
+}
+
+// OverviewStat is one statistic card in a stats overview widget.
+type OverviewStat struct {
+	ID        string
+	Label     string
+	LabelKey  string
+	Hint      string
+	HintKey   string
+	Model     string
+	Query     string
+	Domain    string
+	View      string
+	Href      string
+	Aggregate string
+	Field     string
+}
+
 // MapLayer binds map markers to one model and coordinate fields.
 type MapLayer struct {
 	ID          string
@@ -214,6 +250,7 @@ type View struct {
 	RelationGroups []RelationGroup
 	Groups         []ViewGroup
 	Map            *Map
+	Overview       *Overview
 	// Layout is the nested region tree for a screen view.
 	Layout *LayoutNode
 	// Components are ids of child layouts ("{screen}.{id}") on a screen view.

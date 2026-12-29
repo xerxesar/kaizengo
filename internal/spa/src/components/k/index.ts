@@ -6,6 +6,19 @@ export { KFormField } from './KFormField'
 export { KStatus } from './KStatus'
 export { KStat } from './KStat'
 export type { KStatProps } from './KStat'
+export { KStats } from './KStats'
+export type { KStatsAggregate, KStatsItem, KStatsProps } from './KStats'
+export { KOverview, registerOverviewWidget, resolveOverviewWidget } from './KOverview'
+export type {
+  KOverviewChartConfig,
+  KOverviewConfig,
+  KOverviewMapConfig,
+  KOverviewProps,
+  KOverviewRecentConfig,
+  KOverviewStatsConfig,
+  KOverviewWidget,
+  KOverviewWidgetProps,
+} from './KOverview'
 export type { KStatusProps } from './KStatus'
 export { KTable, KTableView } from './KTable'
 export { KTreeView } from './KTreeView'

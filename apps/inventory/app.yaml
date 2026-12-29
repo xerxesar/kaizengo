@@ -1,6 +1,9 @@
 name: inventory
 title: Inventory
 summary: Product and service catalog plus receipt drafts from purchasing
+icon: Package
+color: "#d97706"
+categories: ["Operations"]
 depends:
   - home
   - identity

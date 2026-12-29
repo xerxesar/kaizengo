@@ -31,7 +31,7 @@ export { EmptyState, type EmptyStateProps } from './empty-state'
 export { SimpleList, SimpleListItemButton } from './simple-list'
 export { StatCard, StatCardLink, type StatCardProps } from './stat-card'
 export { PaginationBar, type PaginationBarProps } from './pagination-bar'
-export { Panel, PanelHeader, PanelBody } from './panel'
+export { Panel, PanelHeader, PanelBody, type PanePosition } from './panel'
 export {
   KanbanBoard,
   KanbanColumn,

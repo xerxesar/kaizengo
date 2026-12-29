@@ -1,6 +1,9 @@
 name: task
 title: Tasks
 summary: Reusable tasks — approvals, quality control, review, query, contact, report — with gates, escalation, and triggers
+icon: ListChecks
+color: "#0d9488"
+categories: ["Operations"]
 depends:
   - home
   - identity

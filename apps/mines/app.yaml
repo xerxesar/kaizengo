@@ -1,6 +1,20 @@
 name: mines
 title: Mines
 summary: Mining exploration — boreholes, drilling reports, stops, logsheets, samples, analysis batches and catalogs
+ai:
+  instructions: |
+    Mines lifecycle and cleanup rules:
+    - Borehole state: draft -> submitted (submitBorehole) -> in_progress (startBorehole) -> completed (completeBorehole); unwind completed -> in_progress (returnBoreholeToInProgress) -> submitted (returnBoreholeToSubmitted); resetBoreholeDraft from submitted/in_progress -> draft.
+    - Sample state: draft -> submitted (submitSample) -> in_process -> completed (completeSample); unwind completed -> in_process (returnSampleToInProcess) -> submitted (returnSampleToSubmitted) -> draft (returnSampleToDraft). returnSampleToDraft also detaches the sample from any analysis batch.
+    - Batch state: draft -> submitted (submitBatch) -> sent (sendBatch) -> received (receiveBatch) -> completed (completeBatch); unwind completed -> received (returnBatchToReceived) -> sent (returnBatchToSent) -> submitted (returnBatchToSubmitted) -> draft (returnBatchToDraft).
+    - Sample results (assay rows) can only be edited or deleted while the batch is in state received (completed batches lock results). To remove a completed batch: returnBatchToReceived, delete sample_results, then unwind/delete samples and batches.
+    - Deletion order for exploration data: sample_results -> samples -> log_mineralizations -> logs -> stops -> drilling_lines -> drillings -> batches -> boreholes. Keep reference catalogs untouched.
+    - Deleting a non-completed batch also removes its batch links and soft-deletes its sample_results; deleting a sample soft-deletes its sample_results. Orphaned results with a deleted batch/sample can be deleted directly.
+    - If a workflow needs multiple dependent mutations (lifecycle unwinds, cascading deletes, parent+child writes), use `batch '<changes-json>'` atomically in dependency order instead of separate `run` commands. Re-read record states after any failure before retrying.
+    - Destructive wipes require inspecting counts/IDs and confirming scope with the user via ask_user before running.
+icon: Pickaxe
+color: "#92400e"
+categories: ["Operations"]
 depends:
   - home
   - identity
@@ -768,10 +782,10 @@ menus:
     labelKey: mines.menu.exploration
     order: 1
     children:
-      - id: map
-        labelKey: mines.menu.map
+      - id: overview
+        labelKey: mines.menu.overview
         order: 0
-        view: MinesMap
+        view: MinesOverview
       - id: borehole_list
         labelKey: mines.menu.borehole_list
         order: 1

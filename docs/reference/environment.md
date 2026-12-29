@@ -16,6 +16,7 @@ Canonical list of environment variables used by the server, CLIs, apps, and gene
 | `KaizenGo_DEV` | unset | Internal dev mode flag set by `kaizengo dev`; enables the Vite proxy/dev reload helpers |
 | `KaizenGo_DEV_AUTO_RELOAD` | unset | Refresh the active view when the API restarts on its own (`make dev DEV_AUTO_RELOAD=1`) |
 | `KaizenGo_DEV_SPEC_AUTO_RELOAD` | `1` | Watch YAML saves and reload spec/API (`make dev SPEC_AUTO_RELOAD=0` disables) |
+| `KaizenGo_APPS_MENU_CONFIG` | `.kaizengo/apps-menu.json` | Persisted Apps menu layout, category order, and hidden apps written by Settings → Apps menu |
 
 ## Auth, identity, and permissions
 
@@ -38,6 +39,12 @@ Canonical list of environment variables used by the server, CLIs, apps, and gene
 | `KaizenGo_AI_BASE_URL` | provider default | Override the OpenAI-compatible base URL |
 | `KaizenGo_AI_MAX_STEPS` | `8` | Max model/tool iterations per request (capped at 20) |
 | `KaizenGo_AI_REFERER` | unset | OpenRouter `HTTP-Referer` header |
+| `KaizenGo_AI_RATE_LIMIT_PER_MIN` | `30` | Per-user `/api/ai/chat` token-bucket rate limit; `0` disables |
+| `KaizenGo_AI_MAX_CONCURRENCY` | `8` | Max concurrent `/api/ai/chat` requests; `0` disables |
+| `KaizenGo_AI_MAX_BODY_MB` | `32` | Max `/api/ai/chat` request body size in MiB |
+| `KaizenGo_AI_MAX_MESSAGES` | `200` | Max message history entries per `/api/ai/chat` request |
+| `KaizenGo_AI_CONTEXT_TOKENS` | `24000` | Approximate prompt token budget for history compaction and old-image omission |
+| `KaizenGo_AI_STREAM_IDLE_SECONDS` | `90` | Maximum provider stream silence before the request is aborted |
 
 Legacy/provider-specific fallbacks are also accepted when the corresponding `KaizenGo_AI_*` value is empty: `OPENAI_MODEL`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENROUTER_MODEL`, `OPENROUTER_API_KEY`, `OPENCODE_API_KEY`, `OPENCODE_MODEL`, `OPENCODE_GO_BASE_URL`, `OPENCODE_GO_MODEL`. See [AI assistant](../apps/ai.md).
 
@@ -48,6 +55,7 @@ Legacy/provider-specific fallbacks are also accepted when the corresponding `Kai
 | `KaizenGo_TYPESENSE_URL` | unset | Enable the Typesense search backend; requires the `typesense` addon |
 | `KaizenGo_TYPESENSE_API_KEY` | unset | Typesense API key |
 | `KaizenGo_SEARCH_CONFIG` | `.kaizengo/search.json` | Persisted model-index overrides written by the Search settings UI |
+| `KaizenGo_TYPESENSE_VECTOR_DIM` | unset | Optional embedding dimension for Typesense vector fields (`float[]`); unset disables vector indexing |
 
 ## Storage
 

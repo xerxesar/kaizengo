@@ -1018,3 +1018,33 @@ msgstr "نتیجه نمونه"
 
 msgid "mines.model.batch"
 msgstr "دسته"
+
+msgid "mines.menu.overview"
+msgstr "نمای کلی"
+
+msgid "mines.overview.stats"
+msgstr "نگاه کلی اکتشاف"
+
+msgid "mines.overview.stat.boreholes"
+msgstr "گمانه‌ها"
+
+msgid "mines.overview.stat.drillings"
+msgstr "گزارش‌های حفاری"
+
+msgid "mines.overview.stat.samples"
+msgstr "نمونه‌ها"
+
+msgid "mines.overview.stat.batches"
+msgstr "دسته‌های آنالیز"
+
+msgid "mines.overview.boreholes_by_state"
+msgstr "گمانه‌ها بر اساس وضعیت"
+
+msgid "mines.overview.samples_by_state"
+msgstr "نمونه‌ها بر اساس وضعیت"
+
+msgid "mines.overview.recent_samples"
+msgstr "نمونه‌های اخیر"
+
+msgid "mines.overview.map"
+msgstr "موقعیت گمانه‌ها"

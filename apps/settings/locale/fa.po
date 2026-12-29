@@ -24,6 +24,24 @@ msgstr "ذخیره"
 msgid "settings.saved"
 msgstr "ذخیره شد."
 
+msgid "settings.defaults.heading"
+msgstr "پیش‌فرض‌های کاربران"
+
+msgid "settings.defaults.description"
+msgstr "برای کاربرانی اعمال می‌شود که در برنامه ترجیحات ترجیح شخصی ذخیره نکرده‌اند."
+
+msgid "settings.defaults.theme"
+msgstr "پوسته پیش‌فرض"
+
+msgid "settings.defaults.theme_hint"
+msgstr "پوسته‌ای که وقتی کاربر ترجیح شخصی ندارد استفاده می‌شود."
+
+msgid "settings.defaults.menu"
+msgstr "حالت پیش‌فرض منوی برنامه"
+
+msgid "settings.defaults.menu_hint"
+msgstr "محل نمایش منو وقتی کاربر ترجیح شخصی ندارد."
+
 msgid "settings.ping"
 msgstr "وضعیت API"
 
@@ -32,6 +50,57 @@ msgstr "عمومی"
 
 msgid "settings.menu.keymap"
 msgstr "میانبرهای صفحه‌کلید"
+
+msgid "settings.menu.apps"
+msgstr "منوی برنامه‌ها"
+
+msgid "settings.apps.heading"
+msgstr "منوی برنامه‌ها"
+
+msgid "settings.apps.description"
+msgstr "چیدمان و ترتیب دسته‌های منوی برنامه‌ها را شخصی‌سازی کنید و برنامه‌های غیرضروری را پنهان کنید."
+
+msgid "settings.apps.layout"
+msgstr "چیدمان"
+
+msgid "settings.apps.layout_hint"
+msgstr "ستون‌ها دسته‌ها را کنار هم نمایش می‌دهد. بخش‌ها دسته‌ها را زیر هم می‌چیند و برنامه‌ها را در ردیف‌ها قرار می‌دهد."
+
+msgid "settings.apps.layout_columns"
+msgstr "ستون‌ها"
+
+msgid "settings.apps.layout_sections"
+msgstr "بخش‌ها"
+
+msgid "settings.apps.columns"
+msgstr "ستون‌ها"
+
+msgid "settings.apps.columns_hint"
+msgstr "حداکثر تعداد ستون‌ها در منوی عریض برنامه‌ها (۱ تا ۴)."
+
+msgid "settings.apps.categories"
+msgstr "ترتیب دسته‌ها"
+
+msgid "settings.apps.categories_hint"
+msgstr "برای تغییر ترتیب دسته‌ها از دکمه‌های فلش استفاده کنید. دسته‌های ثبت‌نشده در انتها بر اساس حروف الفبا مرتب می‌شوند."
+
+msgid "settings.apps.categories_empty"
+msgstr "هنوز هیچ دسته‌ای توسط برنامه‌ها تعریف نشده است."
+
+msgid "settings.apps.move_up"
+msgstr "انتقال دسته به بالا"
+
+msgid "settings.apps.move_down"
+msgstr "انتقال دسته به پایین"
+
+msgid "settings.apps.apps"
+msgstr "برنامه‌های قابل مشاهده"
+
+msgid "settings.apps.apps_hint"
+msgstr "برای پنهان کردن برنامه از منوی برنامه‌ها و پالت فرمان، تیک آن را بردارید."
+
+msgid "settings.apps.no_apps"
+msgstr "برنامه‌ای موجود نیست."
 
 msgid "identity.settings.appearance"
 msgstr "ظاهر"
@@ -144,6 +213,18 @@ msgstr "باز کردن دستیار هوش مصنوعی"
 
 msgid "settings.ai.storage_note"
 msgstr "تنظیمات در سرور در .kaizengo/ai.json ذخیره می‌شود (مجوز فایل کلید API: 0600). متغیرهای محیطی به‌عنوان جایگزین استفاده می‌شوند."
+
+msgid "settings.ai.admin_only"
+msgstr "فقط مدیران می‌توانند تنظیمات دستیار هوش مصنوعی را تغییر دهند."
+
+msgid "settings.ai.test_connection"
+msgstr "آزمایش اتصال"
+
+msgid "settings.ai.testing"
+msgstr "در حال آزمایش…"
+
+msgid "settings.ai.test_ok"
+msgstr "اتصال موفق بود."
 
 msgid "settings.ai.provider_opencode_go"
 msgstr "OpenCode Go"

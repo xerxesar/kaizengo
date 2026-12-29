@@ -5,7 +5,7 @@ import '@/styles/app.css'
 import App from './App'
 
 initTheme()
-void syncDocumentLocale().then(({ locale }) => setI18nLocale(locale))
+void syncDocumentLocale().then(({ locale, dir }) => setI18nLocale(locale, dir))
 
 const root = document.getElementById('app')
 if (root) {

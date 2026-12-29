@@ -8,6 +8,8 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -16,10 +18,11 @@ import (
 )
 
 type backend struct {
-	baseURL  string
-	apiKey   string
-	client   *http.Client
-	fallback search.Backend
+	baseURL   string
+	apiKey    string
+	client    *http.Client
+	fallback  search.Backend
+	vectorDim int
 
 	ensuredMu sync.Mutex
 	ensured   map[string]bool
@@ -31,12 +34,19 @@ func newFromEnv() search.Backend {
 		return nil
 	}
 	key := strings.TrimSpace(os.Getenv("KaizenGo_TYPESENSE_API_KEY"))
+	dim := 0
+	if raw := strings.TrimSpace(os.Getenv("KaizenGo_TYPESENSE_VECTOR_DIM")); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
+			dim = n
+		}
+	}
 	return &backend{
-		baseURL:  strings.TrimRight(url, "/"),
-		apiKey:   key,
-		client:   &http.Client{Timeout: 10 * time.Second},
-		fallback: newMemoryFallback(),
-		ensured:  map[string]bool{},
+		baseURL:   strings.TrimRight(url, "/"),
+		apiKey:    key,
+		client:    &http.Client{Timeout: 10 * time.Second},
+		fallback:  newMemoryFallback(),
+		vectorDim: dim,
+		ensured:   map[string]bool{},
 	}
 }
 
@@ -57,16 +67,7 @@ func RegisterFromEnv() {
 	}
 }
 
-func (b *backend) Upsert(ctx context.Context, doc search.Document) error {
-	if err := b.fallback.Upsert(ctx, doc); err != nil {
-		return err
-	}
-	if b.baseURL == "" {
-		return nil
-	}
-	if err := b.ensureCollection(ctx, doc.Collection); err != nil {
-		return err
-	}
+func (b *backend) documentPayload(doc search.Document) map[string]any {
 	payload := map[string]any{
 		"id":         doc.ID,
 		"org_id":     doc.OrgID,
@@ -77,7 +78,23 @@ func (b *backend) Upsert(ctx context.Context, doc search.Document) error {
 	for k, v := range doc.Fields {
 		payload[k] = v
 	}
-	body, _ := json.Marshal(payload)
+	if b.vectorDim > 0 && len(doc.Embedding) == b.vectorDim {
+		payload["embedding"] = doc.Embedding
+	}
+	return payload
+}
+
+func (b *backend) Upsert(ctx context.Context, doc search.Document) error {
+	if err := b.fallback.Upsert(ctx, doc); err != nil {
+		return err
+	}
+	if b.baseURL == "" {
+		return nil
+	}
+	if err := b.ensureCollection(ctx, doc.Collection); err != nil {
+		return err
+	}
+	body, _ := json.Marshal(b.documentPayload(doc))
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
 		b.baseURL+"/collections/"+doc.Collection+"/documents?action=upsert",
 		bytes.NewReader(body),
@@ -95,6 +112,59 @@ func (b *backend) Upsert(ctx context.Context, doc search.Document) error {
 	if res.StatusCode >= 300 {
 		raw, _ := io.ReadAll(res.Body)
 		return fmt.Errorf("typesense upsert: %s", strings.TrimSpace(string(raw)))
+	}
+	return nil
+}
+
+// UpsertBatch writes the memory fallback immediately and imports each
+// collection through Typesense's JSONL import endpoint in one request.
+func (b *backend) UpsertBatch(ctx context.Context, docs []search.Document) error {
+	byCollection := map[string][]search.Document{}
+	for _, doc := range docs {
+		if err := b.fallback.Upsert(ctx, doc); err != nil {
+			return err
+		}
+		byCollection[doc.Collection] = append(byCollection[doc.Collection], doc)
+	}
+	if b.baseURL == "" {
+		return nil
+	}
+	collections := make([]string, 0, len(byCollection))
+	for collection := range byCollection {
+		collections = append(collections, collection)
+	}
+	sort.Strings(collections)
+	for _, collection := range collections {
+		if err := b.ensureCollection(ctx, collection); err != nil {
+			return err
+		}
+		var body bytes.Buffer
+		for _, doc := range byCollection[collection] {
+			encoded, err := json.Marshal(b.documentPayload(doc))
+			if err != nil {
+				return err
+			}
+			body.Write(encoded)
+			body.WriteByte('\n')
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+			b.baseURL+"/collections/"+collection+"/documents/import?action=upsert",
+			&body,
+		)
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Content-Type", "text/plain")
+		b.setAPIKey(req)
+		res, err := b.client.Do(req)
+		if err != nil {
+			return err
+		}
+		raw, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode >= 300 {
+			return fmt.Errorf("typesense import: %s", strings.TrimSpace(string(raw)))
+		}
 	}
 	return nil
 }
@@ -169,15 +239,21 @@ func (b *backend) ensureCollection(ctx context.Context, name string) error {
 		return fmt.Errorf("typesense get collection: %s", strings.TrimSpace(string(raw)))
 	}
 
+	fields := []map[string]any{
+		{"name": "org_id", "type": "string", "facet": true},
+		{"name": "title", "type": "string"},
+		{"name": "body", "type": "string", "optional": true},
+		{"name": "collection", "type": "string", "facet": true, "optional": true},
+	}
+	if b.vectorDim > 0 {
+		fields = append(fields, map[string]any{
+			"name": "embedding", "type": "float[]", "num_dim": b.vectorDim, "optional": true,
+		})
+	}
+	fields = append(fields, map[string]any{"name": ".*", "type": "auto"})
 	schema := map[string]any{
-		"name": name,
-		"fields": []map[string]any{
-			{"name": "org_id", "type": "string", "facet": true},
-			{"name": "title", "type": "string"},
-			{"name": "body", "type": "string", "optional": true},
-			{"name": "collection", "type": "string", "facet": true, "optional": true},
-			{"name": ".*", "type": "auto"},
-		},
+		"name":   name,
+		"fields": fields,
 	}
 	body, _ := json.Marshal(schema)
 	createReq, err := http.NewRequestWithContext(ctx, http.MethodPost,

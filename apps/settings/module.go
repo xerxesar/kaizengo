@@ -4,6 +4,7 @@ package settings
 
 import (
 	"fmt"
+	"strings"
 
 	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/config"
@@ -30,6 +31,8 @@ type snapshot struct {
 	Locales         []i18n.LocaleInfo
 	DefaultCalendar string
 	ShellTitle      string
+	Theme           string
+	MenuDisplay     string
 	Calendars       []ptime.Calendar
 }
 
@@ -109,6 +112,18 @@ func setup(host *module.Host, _ *engine.EventsSetup) error {
 					return p.Source.(snapshot).ShellTitle, nil
 				},
 			},
+			"theme": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.String),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(snapshot).Theme, nil
+				},
+			},
+			"menuDisplay": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.String),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(snapshot).MenuDisplay, nil
+				},
+			},
 			"calendars": &graphql.Field{
 				Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(calType))),
 				Resolve: func(p graphql.ResolveParams) (any, error) {
@@ -141,6 +156,8 @@ func setup(host *module.Host, _ *engine.EventsSetup) error {
 			Locales:         i18n.LocaleInfos(),
 			DefaultCalendar: config.DefaultCalendar(),
 			ShellTitle:      config.ShellTitle(),
+			Theme:           config.Theme(),
+			MenuDisplay:     config.MenuDisplay(),
 			Calendars:       ptime.List(),
 		}
 	}
@@ -158,6 +175,8 @@ func setup(host *module.Host, _ *engine.EventsSetup) error {
 			"locale":          &graphql.ArgumentConfig{Type: graphql.String},
 			"defaultCalendar": &graphql.ArgumentConfig{Type: graphql.String},
 			"shellTitle":      &graphql.ArgumentConfig{Type: graphql.String},
+			"theme":           &graphql.ArgumentConfig{Type: graphql.String},
+			"menuDisplay":     &graphql.ArgumentConfig{Type: graphql.String},
 		},
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			if v, ok := p.Args["locale"].(string); ok && v != "" {
@@ -182,13 +201,110 @@ func setup(host *module.Host, _ *engine.EventsSetup) error {
 			if v, ok := p.Args["shellTitle"].(string); ok && v != "" {
 				config.SetShellTitle(v)
 			}
+			if v, ok := p.Args["theme"].(string); ok && strings.TrimSpace(v) != "" {
+				v = strings.TrimSpace(v)
+				if !config.ValidTheme(v) {
+					return nil, fmt.Errorf("unknown theme %q", v)
+				}
+				config.SetTheme(v)
+			}
+			if v, ok := p.Args["menuDisplay"].(string); ok && strings.TrimSpace(v) != "" {
+				v = strings.TrimSpace(v)
+				if !config.ValidMenuDisplay(v) {
+					return nil, fmt.Errorf("unknown menu display %q", v)
+				}
+				config.SetMenuDisplay(v)
+			}
 			return snap(), nil
 		},
 	})
 
+	registerAppsMenu(host)
 	registerAI(host)
 
 	return nil
+}
+
+func registerAppsMenu(host *module.Host) {
+	appsMenuType := graphql.NewObject(graphql.ObjectConfig{
+		Name: "AppsMenuSettings",
+		Fields: graphql.Fields{
+			"layout": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.String),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(config.AppsMenuSettings).Layout, nil
+				},
+			},
+			"columns": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.Int),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(config.AppsMenuSettings).Columns, nil
+				},
+			},
+			"categoryOrder": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(graphql.String))),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(config.AppsMenuSettings).CategoryOrder, nil
+				},
+			},
+			"hiddenApps": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(graphql.String))),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(config.AppsMenuSettings).HiddenApps, nil
+				},
+			},
+		},
+	})
+
+	host.GQL.RegisterQuery("appsMenu", &graphql.Field{
+		Type: graphql.NewNonNull(appsMenuType),
+		Resolve: func(graphql.ResolveParams) (any, error) {
+			return config.AppsMenu(), nil
+		},
+	})
+
+	host.GQL.RegisterMutation("updateAppsMenu", &graphql.Field{
+		Type: graphql.NewNonNull(appsMenuType),
+		Args: graphql.FieldConfigArgument{
+			"layout":        &graphql.ArgumentConfig{Type: graphql.String},
+			"columns":       &graphql.ArgumentConfig{Type: graphql.Int},
+			"categoryOrder": &graphql.ArgumentConfig{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},
+			"hiddenApps":    &graphql.ArgumentConfig{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},
+		},
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			next := config.AppsMenu()
+			if v, ok := p.Args["layout"].(string); ok && strings.TrimSpace(v) != "" {
+				next.Layout = v
+			}
+			if v, ok := p.Args["columns"].(int); ok {
+				next.Columns = v
+			}
+			if raw, ok := p.Args["categoryOrder"]; ok {
+				next.CategoryOrder = stringListArg(raw)
+			}
+			if raw, ok := p.Args["hiddenApps"]; ok {
+				next.HiddenApps = stringListArg(raw)
+			}
+			return config.UpdateAppsMenu(next)
+		},
+	})
+}
+
+func stringListArg(v any) []string {
+	switch list := v.(type) {
+	case []string:
+		return append([]string(nil), list...)
+	case []any:
+		out := make([]string, 0, len(list))
+		for _, item := range list {
+			if s, ok := item.(string); ok {
+				out = append(out, s)
+			}
+		}
+		return out
+	default:
+		return nil
+	}
 }
 
 func labelField(key string) *graphql.Field {

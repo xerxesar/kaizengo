@@ -902,10 +902,6 @@ msgstr ""
 msgid "mines.map.layer.boreholes"
 msgstr ""
 
-#: app-pageComponents.yaml
-msgid "mines.map.title"
-msgstr ""
-
 #: app-pageComponents.yaml app.yaml
 msgid "mines.menu.alteration_list"
 msgstr ""
@@ -942,12 +938,12 @@ msgstr ""
 msgid "mines.menu.exploration"
 msgstr ""
 
-#: app.yaml
-msgid "mines.menu.map"
-msgstr ""
-
 #: app-pageComponents.yaml app.yaml
 msgid "mines.menu.mineral_list"
+msgstr ""
+
+#: app.yaml
+msgid "mines.menu.overview"
 msgstr ""
 
 #: app-pageComponents.yaml app.yaml
@@ -984,6 +980,42 @@ msgstr ""
 
 #: app.yaml
 msgid "mines.new_placeholder"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.overview.boreholes_by_state"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.overview.map"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.overview.recent_samples"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.overview.samples_by_state"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.overview.stat.batches"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.overview.stat.boreholes"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.overview.stat.drillings"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.overview.stat.samples"
+msgstr ""
+
+#: app-pageComponents.yaml
+msgid "mines.overview.stats"
 msgstr ""
 
 #: app.yaml

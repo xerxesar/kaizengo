@@ -27,7 +27,12 @@ type Result struct {
 type command struct {
 	usage   string
 	summary string
-	run     func(s *session, args []string) (string, any, error)
+	// mutating marks commands that can change platform state and therefore
+	// require explicit approval. readOnlySubcommands lists subcommands that
+	// are safe even for an otherwise mutating command.
+	mutating            bool
+	readOnlySubcommands []string
+	run                 func(s *session, args []string) (string, any, error)
 }
 
 type session struct {
@@ -39,24 +44,153 @@ var commands map[string]command
 
 func init() {
 	commands = map[string]command{
-		"help":     {"help [command]", "Grouped command list or one command's usage", cmdHelp},
-		"man":      {"man <command> [domain-sub]", "Detailed manual for a command", cmdMan},
-		"whoami":   {"whoami", "Current user, org, and roles", cmdWhoami},
-		"apps":     {"apps", "Apps with callable operations", cmdApps},
-		"app":      {"app [list|install <name>|upgrade <name>]", "App management (list/install/upgrade apps)", cmdApp},
-		"ls":       {"ls [app]", "List queries and commands", cmdLs},
-		"describe": {"describe <app.op>", "Arguments and return fields of an operation", cmdDescribe},
-		"query":    {"query <app.op> [key=value …] [--fields a,b] [--all] [--json]", "Run a query", cmdInvoke("query", "query")},
-		"export":   {"export <app.list> [key=value …] [--fields a,b] [--all] [--format csv|json]", "Export query rows as CSV or JSON", cmdExport},
-		"run":      {"run <app.op> [key=value …] [--fields a,b] [--all] [--json]", "Run a command", cmdInvoke("command", "run")},
-		"batch":    {batchUsage, "Run command mutations atomically in one transaction with $ref links", cmdBatch},
-		"open":     {"open <app> [page] | open <app>.<model> [id=<id>] [--new] [--form=<view>] [--new-tab]", "Open a page, list, or form in the SPA", cmdOpen},
-		"domain":   {domainUsage, "Show, apply, revert, back up, and restore app domains", cmdDomain},
-		"plugins":  {"plugins", "External Go apps loaded over gRPC", cmdPlugins},
-		"gql":      {"gql <document> [variables-json]", "Run raw GraphQL", cmdGQL},
-		"workflow": {"workflow runs | show <id> | notifications | approve <runId> <approved|rejected> | dismiss <runId>", "List runs, show steps, ack an approval, or dismiss a run", cmdWorkflow},
-		"job":      {"job runs | show <id> | run <app.name>", "List job runs or run a job now", cmdJob},
+		"help":     {usage: "help [command]", summary: "Grouped command list or one command's usage", run: cmdHelp},
+		"man":      {usage: "man <command> [domain-sub]", summary: "Detailed manual for a command", run: cmdMan},
+		"whoami":   {usage: "whoami", summary: "Current user, org, and roles", run: cmdWhoami},
+		"apps":     {usage: "apps", summary: "Apps with callable operations", run: cmdApps},
+		"app":      {usage: "app [list|install <name>|upgrade <name>]", summary: "App management (list/install/upgrade apps)", mutating: true, readOnlySubcommands: []string{"list"}, run: cmdApp},
+		"ls":       {usage: "ls [app]", summary: "List queries and commands", run: cmdLs},
+		"describe": {usage: "describe <app.op>", summary: "Arguments and return fields of an operation", run: cmdDescribe},
+		"query":    {usage: "query <app.op> [key=value …] [--fields a,b] [--all] [--json]", summary: "Run a query", run: cmdInvoke("query", "query")},
+		"export":   {usage: "export <app.list> [key=value …] [--fields a,b] [--all] [--format csv|json]", summary: "Export query rows as CSV or JSON", run: cmdExport},
+		"run":      {usage: "run <app.op> [key=value …] [--fields a,b] [--all] [--json]", summary: "Run a command", mutating: true, run: cmdInvoke("command", "run")},
+		"batch":    {usage: batchUsage, summary: "Run command mutations atomically in one transaction with $ref links", mutating: true, run: cmdBatch},
+		"open":     {usage: "open <app> [page] | open <app>.<model> [id=<id>] [--new] [--form=<view>] [--new-tab]", summary: "Open a page, list, or form in the SPA", run: cmdOpen},
+		"domain":   {usage: domainUsage, summary: "Show, apply, revert, back up, and restore app domains", mutating: true, readOnlySubcommands: domainReadOnlySubcommands, run: cmdDomain},
+		"plugins":  {usage: "plugins", summary: "External Go apps loaded over gRPC", run: cmdPlugins},
+		"gql":      {usage: "gql <document> [variables-json]", summary: "Run raw GraphQL", mutating: true, run: cmdGQL},
+		"workflow": {usage: "workflow runs | show <id> | notifications | approve <runId> <approved|rejected> | dismiss <runId>", summary: "List runs, show steps, ack an approval, or dismiss a run", mutating: true, readOnlySubcommands: []string{"runs", "show", "notifications"}, run: cmdWorkflow},
+		"job":      {usage: "job runs | show <id> | run <app.name>", summary: "List job runs or run a job now", mutating: true, readOnlySubcommands: []string{"runs", "show"}, run: cmdJob},
 	}
+}
+
+var domainReadOnlySubcommands = []string{
+	"list", "ls", "show", "get",
+	"show-view", "show-menu", "show-query", "show-command", "show-model", "show-policy",
+	"history", "log", "conflicts", "diff", "export", "backup",
+}
+
+// CheckLine validates a command line before execution. Unknown commands return
+// an actionable error with the closest registered command and tool-routing hint.
+func CheckLine(line string) error {
+	tokens, err := split(strings.TrimSpace(line))
+	if err != nil {
+		return err
+	}
+	if len(tokens) == 0 {
+		return nil
+	}
+	name := strings.ToLower(tokens[0])
+	if _, ok := commands[name]; ok {
+		return nil
+	}
+	if suggestion := SuggestCommand(name); suggestion != "" {
+		return fmt.Errorf("unknown command %q; did you mean %q? Only commands listed in the runtime CLI reference exist; for docs/skills use the knowledge_search tool", name, suggestion)
+	}
+	return fmt.Errorf("unknown command %q; only commands listed in the runtime CLI reference exist (for docs/skills use the knowledge_search tool, for record text search use platform_search)", name)
+}
+
+// SuggestCommand returns the closest registered command within edit distance 2.
+func SuggestCommand(name string) string {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if name == "" {
+		return ""
+	}
+	best := ""
+	bestDist := 3
+	names := make([]string, 0, len(commands))
+	for candidate := range commands {
+		names = append(names, candidate)
+	}
+	sort.Strings(names)
+	for _, candidate := range names {
+		dist := editDistance(name, candidate)
+		if dist < bestDist {
+			best = candidate
+			bestDist = dist
+		}
+	}
+	return best
+}
+
+func editDistance(a, b string) int {
+	ar := []rune(a)
+	br := []rune(b)
+	prev := make([]int, len(br)+1)
+	cur := make([]int, len(br)+1)
+	for j := range prev {
+		prev[j] = j
+	}
+	for i := 1; i <= len(ar); i++ {
+		cur[0] = i
+		for j := 1; j <= len(br); j++ {
+			cost := 1
+			if ar[i-1] == br[j-1] {
+				cost = 0
+			}
+			cur[j] = minInt(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
+		}
+		prev, cur = cur, prev
+	}
+	return prev[len(br)]
+}
+
+func minInt(values ...int) int {
+	best := values[0]
+	for _, value := range values[1:] {
+		if value < best {
+			best = value
+		}
+	}
+	return best
+}
+
+// LineNeedsApproval reports whether a shell command line can change platform
+// state and therefore requires explicit user approval. Classification comes
+// from command metadata; gql is classified by its document. Unknown or
+// unparsable lines fail closed.
+func LineNeedsApproval(line string) bool {
+	tokens, err := split(strings.TrimSpace(line))
+	if err != nil {
+		return true
+	}
+	if len(tokens) == 0 {
+		return false
+	}
+
+	name := strings.ToLower(tokens[0])
+	cmd, ok := commands[name]
+	if !ok {
+		return true
+	}
+	if !cmd.mutating {
+		return false
+	}
+	if name == "gql" {
+		return gqlNeedsApproval(tokens)
+	}
+	if len(cmd.readOnlySubcommands) == 0 {
+		return true
+	}
+	if len(tokens) < 2 {
+		return false
+	}
+
+	sub := strings.ToLower(tokens[1])
+	for _, readOnly := range cmd.readOnlySubcommands {
+		if sub == readOnly {
+			return false
+		}
+	}
+	return true
+}
+
+func gqlNeedsApproval(tokens []string) bool {
+	if len(tokens) < 2 {
+		return false
+	}
+	document := strings.ToLower(strings.TrimSpace(tokens[1]))
+	return !(strings.HasPrefix(document, "{") || strings.HasPrefix(document, "query"))
 }
 
 // Commands returns command names with usage, for client-side completion and help.
@@ -117,6 +251,19 @@ func argDetails(a opArg) string {
 	}
 	if len(a.Values) > 0 {
 		details = append(details, "one of: "+strings.Join(a.Values, ", "))
+	}
+	if a.Min != nil && a.Max != nil {
+		details = append(details, fmt.Sprintf("range: %d..%d", *a.Min, *a.Max))
+	} else if a.Min != nil {
+		details = append(details, fmt.Sprintf("min: %d", *a.Min))
+	} else if a.Max != nil {
+		details = append(details, fmt.Sprintf("max: %d", *a.Max))
+	}
+	if a.MinLength > 0 || a.MaxLength > 0 {
+		details = append(details, fmt.Sprintf("length: %d..%d", a.MinLength, a.MaxLength))
+	}
+	if a.Pattern != "" {
+		details = append(details, "pattern: "+a.Pattern)
 	}
 	if a.Description != "" {
 		details = append(details, a.Description)

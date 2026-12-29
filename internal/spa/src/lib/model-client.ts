@@ -172,6 +172,38 @@ export type ModelMap = {
   layers?: ModelMapLayer[] | null
 }
 
+export type ModelOverviewStat = {
+  id?: string | null
+  label?: string | null
+  labelKey?: string | null
+  hint?: string | null
+  hintKey?: string | null
+  model?: string | null
+  query?: string | null
+  domain?: string | null
+  view?: string | null
+  href?: string | null
+  aggregate?: string | null
+  field?: string | null
+}
+
+export type ModelOverview = {
+  kind: string
+  model?: string | null
+  query?: string | null
+  items?: ModelOverviewStat[] | null
+  chartId?: string | null
+  xField?: string | null
+  yField?: string | null
+  seriesField?: string | null
+  measure?: string | null
+  type?: string | null
+  types?: string[] | null
+  height?: string | null
+  limit?: number | null
+  map?: ModelMap | null
+}
+
 export type ModelView = {
   name: string
   kind: string
@@ -187,6 +219,7 @@ export type ModelView = {
   views?: string[] | null
   groupBy?: string[] | null
   map?: ModelMap | null
+  overview?: ModelOverview | null
   itemClick?: string | null
   itemForm?: string | null
   itemOpen?: string | null
@@ -417,6 +450,14 @@ export async function fetchModelViews(app: string): Promise<ModelView[]> {
           map {
             center zoom height tileUrl attribution
             layers { id label labelKey model query latField lonField labelField titleField popupFields color shape visible domain }
+          }
+          overview {
+            kind model query chartId xField yField seriesField measure type types height limit
+            items { id label labelKey hint hintKey model query domain view href aggregate field }
+            map {
+              center zoom height tileUrl attribution
+              layers { id label labelKey model query latField lonField labelField titleField popupFields color shape visible domain }
+            }
           }
         }
       }`)

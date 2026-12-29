@@ -1,6 +1,9 @@
 name: website
 title: Website
 summary: CMS — content types, pages, posts, categories, tags, sites, publishing, and public front-end API
+icon: Globe
+color: "#9333ea"
+categories: ["Content"]
 depends:
   - home
   - identity

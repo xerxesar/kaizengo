@@ -13,7 +13,7 @@ type QueryFunc func(ctx context.Context, orgID, q string, collections []string, 
 type QueryMiddleware func(next QueryFunc) QueryFunc
 
 var (
-	mwMu         sync.RWMutex
+	mwMu             sync.RWMutex
 	queryMiddlewares []QueryMiddleware
 )
 

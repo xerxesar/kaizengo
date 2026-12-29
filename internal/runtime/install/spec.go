@@ -1,8 +1,8 @@
 package app
 
 import (
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
 )
 
 // LoadAppSpec reads apps/<name>/app.yaml.
@@ -49,11 +49,15 @@ func RegisterNavFromSpec(host *module.Host, appName string, spec appspec.AppSpec
 		title = spec.Title
 	}
 	host.RegisterNav(module.NavEntry{
-		ID:       appName,
-		TitleKey: titleKey,
-		Title:    title,
-		Route:    route,
-		Order:    nav.Order,
+		ID:         appName,
+		TitleKey:   titleKey,
+		Title:      title,
+		Summary:    spec.Summary,
+		Route:      route,
+		Icon:       appspec.ResolveIconRef(appName, spec.Icon),
+		Color:      spec.Color,
+		Categories: append([]string(nil), spec.Categories...),
+		Order:      nav.Order,
 	})
 	RegisterShellNavResource(appName, spec)
 }
@@ -74,11 +78,15 @@ func ReplaceNavFromSpec(host *module.Host, appName string, spec appspec.AppSpec)
 		title = spec.Title
 	}
 	host.ReplaceNav(module.NavEntry{
-		ID:       appName,
-		TitleKey: titleKey,
-		Title:    title,
-		Route:    route,
-		Order:    nav.Order,
+		ID:         appName,
+		TitleKey:   titleKey,
+		Title:      title,
+		Summary:    spec.Summary,
+		Route:      route,
+		Icon:       appspec.ResolveIconRef(appName, spec.Icon),
+		Color:      spec.Color,
+		Categories: append([]string(nil), spec.Categories...),
+		Order:      nav.Order,
 	})
 	RegisterShellNavResource(appName, spec)
 }

@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 const (
@@ -33,6 +34,7 @@ const (
 	defaultOpenRouterModel   = "openai/gpt-4o-mini"
 	defaultOpenCodeGoModel   = "deepseek-v4.1-flash"
 	defaultMaxSteps          = 8
+	defaultContextTokens     = 24000
 	maxStepsCap              = 20
 )
 
@@ -95,6 +97,10 @@ type Config struct {
 	APIKey   string
 	Model    string
 	MaxSteps int
+	// ContextTokens is the approximate prompt budget used to compact history.
+	ContextTokens int
+	// StreamIdleTimeout bounds how long the provider stream may stay silent.
+	StreamIdleTimeout time.Duration
 	// Referer is sent as OpenRouter's HTTP-Referer header when set.
 	Referer string
 	// SessionID is sent as OpenCode Go's x-opencode-session header.
@@ -309,13 +315,28 @@ func LoadConfig() Config {
 		maxSteps = maxStepsCap
 	}
 
+	contextTokens := defaultContextTokens
+	if raw := strings.TrimSpace(os.Getenv("KaizenGo_AI_CONTEXT_TOKENS")); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
+			contextTokens = n
+		}
+	}
+	streamIdle := defaultStreamIdleTimeout
+	if raw := strings.TrimSpace(os.Getenv("KaizenGo_AI_STREAM_IDLE_SECONDS")); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
+			streamIdle = time.Duration(n) * time.Second
+		}
+	}
+
 	return Config{
-		Provider: provider,
-		BaseURL:  baseURL,
-		APIKey:   apiKey,
-		Model:    strings.TrimSpace(model),
-		MaxSteps: maxSteps,
-		Referer:  envAny("KaizenGo_AI_REFERER"),
+		Provider:          provider,
+		BaseURL:           baseURL,
+		APIKey:            apiKey,
+		Model:             strings.TrimSpace(model),
+		MaxSteps:          maxSteps,
+		ContextTokens:     contextTokens,
+		StreamIdleTimeout: streamIdle,
+		Referer:           envAny("KaizenGo_AI_REFERER"),
 	}
 }
 

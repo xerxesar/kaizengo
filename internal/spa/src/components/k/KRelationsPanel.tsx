@@ -15,7 +15,7 @@ import {
   User,
   type LucideIcon,
 } from 'lucide-react'
-import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel'
+import { Panel, PanelBody, PanelHeader, type PanePosition } from '@/components/ui/panel'
 import { Button } from '@/components/ui/button'
 import type { ModelRecord, ModelView, RelationGroup } from '@/lib/model-client'
 import {
@@ -90,6 +90,7 @@ type Props = {
   app: string
   spec: ModelView
   parentModelRef: string
+  position?: PanePosition
 }
 
 function groupLabel(group: RelationGroup, i18n: I18nScope): string {
@@ -805,7 +806,7 @@ export function KRelationsPanel(props: Props) {
   }
 
   return (
-    <Panel className="flex min-h-0 min-w-0 w-full self-stretch">
+    <Panel position={props.position} className="flex min-h-0 min-w-0 w-full self-stretch">
       <PanelHeader className="py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--kg-text-muted)]" aria-hidden />

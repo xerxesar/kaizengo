@@ -8,17 +8,19 @@ import {
   RefreshCw,
   type LucideIcon,
 } from 'lucide-react'
-import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel'
+import { Panel, PanelBody, PanelHeader, type PanePosition } from '@/components/ui/panel'
 import { Button } from '@/components/ui/button'
 import { getI18n } from '@/lib/i18n-context'
-import { recordLabel, translateOr } from '@/lib/labels'
+import { recordLabel, titleCase, translateOr } from '@/lib/labels'
 import {
   fetchModelViews,
   listModelRecordsPage,
   type ModelRecord,
   type ModelView,
 } from '@/lib/model-client'
+import { usePageView } from '@/lib/page-view'
 import { cn } from '@/lib/utils'
+import { resolveItemClick } from './k-collection-click'
 import { useScreenRecordOptional } from './k-screen-record'
 import { openModelRecordForm } from '@/lib/open-model-view'
 
@@ -28,7 +30,16 @@ type Props = {
   spec?: ModelView | null
   parentModelRef?: string
   className?: string
+  position?: PanePosition
+  limit?: number
+  refreshToken?: number
+  /** `embedded` renders only the list body (used inside KOverview). */
+  chrome?: 'panel' | 'embedded'
 }
+
+const DEFAULT_RECENT_LIMIT = 10
+const LABEL_FIELD_PREFERENCE = ['title', 'displayName', 'name', 'code']
+const STATUS_FIELD_PREFERENCE = ['status', 'state']
 
 function splitModelRef(raw?: string | null): { app: string; model: string } {
   const text = raw?.trim() ?? ''
@@ -41,7 +52,7 @@ function resolveModel(app?: string, model?: string, parentModelRef?: string, spe
   const parent = splitModelRef(parentModelRef)
   const direct = splitModelRef(spec?.model ?? model)
   const resolvedApp = (app?.trim() || direct.app || parent.app).trim()
-  const resolvedModel = (spec?.model?.trim() || direct.model || parent.model).trim()
+  const resolvedModel = (direct.model || parent.model).trim()
   return { app: resolvedApp, model: resolvedModel }
 }
 
@@ -69,19 +80,48 @@ function RecentSkeleton({ label }: { label: string }) {
   )
 }
 
+function viewFieldKeys(view: ModelView | undefined): Set<string> {
+  const keys = new Set<string>()
+  for (const column of view?.columns ?? []) keys.add(column.key)
+  for (const field of view?.fields ?? []) keys.add(field.key)
+  return keys
+}
+
+function recentLabelField(view: ModelView | undefined): string {
+  const keys = viewFieldKeys(view)
+  for (const key of LABEL_FIELD_PREFERENCE) {
+    if (keys.has(key)) return key
+  }
+  const column = (view?.columns ?? []).find(
+    (item) => item.key !== 'id' && !STATUS_FIELD_PREFERENCE.includes(item.key),
+  )
+  return column?.key ?? 'id'
+}
+
+function recentStatusField(view: ModelView | undefined): string {
+  const keys = viewFieldKeys(view)
+  for (const key of STATUS_FIELD_PREFERENCE) {
+    if (keys.has(key)) return key
+  }
+  return ''
+}
+
 function RecentRecordRow({
   record,
   labelField,
+  statusField,
   icon: Icon,
   onOpen,
 }: {
   record: ModelRecord
   labelField: string
+  statusField: string
   icon: LucideIcon
   onOpen: (record: ModelRecord, event: ReactMouseEvent<HTMLButtonElement>) => void
 }) {
   const label = recordLabel(record, labelField)
-  const status = record.status as string | undefined
+  const rawStatus = statusField ? record[statusField] : undefined
+  const status = rawStatus == null ? '' : titleCase(String(rawStatus))
   const hasStatus = Boolean(status)
 
   return (
@@ -120,42 +160,23 @@ function RecentRecordRow({
 
 export function KRecentPanel(props: Props) {
   const i18n = getI18n()
+  const { view: screenView } = usePageView()
   const screenRecord = useScreenRecordOptional()
   const { app, model } = resolveModel(props.app, props.model, props.parentModelRef, props.spec)
   const dataRevision = screenRecord?.dataRevision ?? 0
+  const embedded = props.chrome === 'embedded'
+  const limit =
+    props.limit && props.limit > 0 ? props.limit : DEFAULT_RECENT_LIMIT
 
   const [records, setRecords] = useState<ModelRecord[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [reloadToken, setReloadToken] = useState(0)
-  const [labelField, setLabelField] = useState('')
+  const [labelField, setLabelField] = useState('id')
+  const [statusField, setStatusField] = useState('')
+  const [catalogViews, setCatalogViews] = useState<ModelView[]>([])
 
   const tr = (key: string, fallback: string) => translateOr(i18n.t, [key], fallback)
-
-  useEffect(() => {
-    if (!app || !model) return
-    let cancelled = false
-    fetchModelViews(app)
-      .then((views) => {
-        if (cancelled) return
-        const view = views.find((v) => v.model === model && v.kind === 'collection')
-        if (view?.columns?.length) {
-          const titleCol = view.columns.find((c) => c.key === 'title')
-          const labelCandidates = view.columns
-            .filter((c) => c.key !== 'status' && c.key !== 'id')
-            .map((c) => c.key)
-          setLabelField(titleCol?.key ?? labelCandidates[0] ?? 'id')
-        } else {
-          setLabelField('id')
-        }
-      })
-      .catch(() => {
-        setLabelField('id')
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [app, model])
 
   useEffect(() => {
     if (!app || !model) {
@@ -164,34 +185,51 @@ export function KRecentPanel(props: Props) {
       setLoading(false)
       return
     }
+
     let cancelled = false
     setLoading(true)
     setError('')
     setRecords([])
 
-    const fields = ['id', 'title', 'status'].filter(Boolean)
-    void listModelRecordsPage(app, model, fields, {
-      page: 1,
-      pageSize: 10,
-      orderBy: ['createdAt:desc'],
-      includeCount: false,
-    })
-      .then((page) => {
+    void (async () => {
+      try {
+        const views = await fetchModelViews(app)
+        if (cancelled) return
+
+        setCatalogViews(views)
+        const listView =
+          views.find(
+            (view) =>
+              view.model === model &&
+              ['list', 'collection', 'table'].includes(view.kind),
+          ) ?? views.find((view) => view.model === model)
+        const nextLabelField = recentLabelField(listView)
+        const nextStatusField = recentStatusField(listView)
+        setLabelField(nextLabelField)
+        setStatusField(nextStatusField)
+
+        const fields = [...new Set(['id', nextLabelField, nextStatusField].filter(Boolean))]
+        const page = await listModelRecordsPage(app, model, fields, {
+          page: 1,
+          pageSize: limit,
+          orderBy: ['createdAt:desc'],
+          includeCount: false,
+        })
         if (!cancelled) setRecords(page.items)
-      })
-      .catch((e: unknown) => {
+      } catch (e: unknown) {
         if (!cancelled) {
           setRecords([])
           setError(e instanceof Error ? e.message : String(e))
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoading(false)
-      })
+      }
+    })()
+
     return () => {
       cancelled = true
     }
-  }, [app, model, dataRevision, reloadToken])
+  }, [app, model, dataRevision, reloadToken, props.refreshToken, limit])
 
   const title = translateOr(
     i18n.t,
@@ -202,11 +240,81 @@ export function KRecentPanel(props: Props) {
   const emptyHint = tr('k.recent.empty_hint', 'Recently created records will appear here.')
 
   function handleOpen(record: ModelRecord, event: ReactMouseEvent<HTMLButtonElement>) {
+    const click = resolveItemClick({
+      specItemForm: props.spec?.itemForm,
+      specItemOpen: props.spec?.itemOpen,
+      screenView: screenView || undefined,
+      catalogViews,
+    })
+
+    if (click.action !== 'openForm') return
+
+    if (screenRecord) {
+      screenRecord.openRecord(`${app}.${model}`, record.id, {
+        view: click.formView,
+        open: click.open,
+        app,
+        event,
+      })
+      return
+    }
+
     openModelRecordForm({ app, model, id: record.id }, event)
   }
 
+  const body = error ? (
+    <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+      <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--kg-danger-bg)] text-[var(--kg-danger)]">
+        <AlertCircle className="h-4 w-4" aria-hidden />
+      </span>
+      <p className="text-sm font-medium text-[var(--kg-text)]">
+        {tr('k.recent.error', 'Could not load recent records')}
+      </p>
+      <p className="max-w-full break-words text-xs text-[var(--kg-text-muted)]">{error}</p>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        className="mt-1 gap-1.5"
+        onClick={() => setReloadToken((n) => n + 1)}
+      >
+        <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+        {tr('k.recent.retry', 'Retry')}
+      </Button>
+    </div>
+  ) : loading && !records.length ? (
+    <RecentSkeleton label={tr('k.recent.loading', 'Loading recent records')} />
+  ) : !records.length ? (
+    <div className="flex flex-col items-center gap-2 px-5 py-8 text-center">
+      <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--kg-surface-muted)] text-[var(--kg-text-muted)]">
+        <Clock className="h-4 w-4" aria-hidden />
+      </span>
+      <p className="text-sm font-medium text-[var(--kg-text-secondary)]">{emptyTitle}</p>
+      <p className="max-w-[18rem] text-xs text-[var(--kg-text-muted)]">{emptyHint}</p>
+    </div>
+  ) : (
+    <div className={embedded ? undefined : 'p-2'}>
+      <ol className="flex flex-col gap-2">
+        {records.map((record) => (
+          <RecentRecordRow
+            key={record.id}
+            record={record}
+            labelField={labelField}
+            statusField={statusField}
+            icon={FileText}
+            onOpen={handleOpen}
+          />
+        ))}
+      </ol>
+    </div>
+  )
+
+  if (embedded) {
+    return <div className={cn('min-w-0', props.className)}>{body}</div>
+  }
+
   return (
-    <Panel className={cn('flex min-h-0 min-w-0 w-full self-stretch', props.className)}>
+    <Panel position={props.position} className={cn('flex min-h-0 min-w-0 w-full self-stretch', props.className)}>
       <PanelHeader className="py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--kg-text-muted)]" aria-hidden />
@@ -235,53 +343,7 @@ export function KRecentPanel(props: Props) {
           <RefreshCw className="h-3.5 w-3.5" aria-hidden />
         </button>
       </PanelHeader>
-      <PanelBody className="min-h-0 flex-1 gap-0 p-0">
-        {error ? (
-          <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--kg-danger-bg)] text-[var(--kg-danger)]">
-              <AlertCircle className="h-4 w-4" aria-hidden />
-            </span>
-            <p className="text-sm font-medium text-[var(--kg-text)]">
-              {tr('k.recent.error', 'Could not load recent records')}
-            </p>
-            <p className="max-w-full break-words text-xs text-[var(--kg-text-muted)]">{error}</p>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="mt-1 gap-1.5"
-              onClick={() => setReloadToken((n) => n + 1)}
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden />
-              {tr('k.recent.retry', 'Retry')}
-            </Button>
-          </div>
-        ) : loading && !records.length ? (
-          <RecentSkeleton label={tr('k.recent.loading', 'Loading recent records')} />
-        ) : !records.length ? (
-          <div className="flex flex-col items-center gap-2 px-5 py-8 text-center">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--kg-surface-muted)] text-[var(--kg-text-muted)]">
-              <Clock className="h-4 w-4" aria-hidden />
-            </span>
-            <p className="text-sm font-medium text-[var(--kg-text-secondary)]">{emptyTitle}</p>
-            <p className="max-w-[18rem] text-xs text-[var(--kg-text-muted)]">{emptyHint}</p>
-          </div>
-        ) : (
-          <div className="p-2">
-            <ol className="flex flex-col gap-2">
-              {records.map((record) => (
-                <RecentRecordRow
-                  key={record.id}
-                  record={record}
-                  labelField={labelField}
-                  icon={FileText}
-                  onOpen={handleOpen}
-                />
-              ))}
-            </ol>
-          </div>
-        )}
-      </PanelBody>
+      <PanelBody className="min-h-0 flex-1 gap-0 p-0">{body}</PanelBody>
     </Panel>
   )
 }

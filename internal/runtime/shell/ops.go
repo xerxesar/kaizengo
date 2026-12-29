@@ -3,6 +3,7 @@ package shell
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -29,12 +30,17 @@ type opArg struct {
 	Description string   `json:"description"`
 	Values      []string `json:"values"`
 	Default     string   `json:"default"`
+	Min         *int     `json:"min,omitempty"`
+	Max         *int     `json:"max,omitempty"`
+	MinLength   int      `json:"minLength,omitempty"`
+	MaxLength   int      `json:"maxLength,omitempty"`
+	Pattern     string   `json:"pattern,omitempty"`
 	InputFields []opArg  `json:"inputFields"`
 }
 
 const catalogQuery = `query($app:String){ platformCatalog(app:$app) {
 	app kind name field operation returns returnFields dynamic description model
-	args { name type required description values default
+	args { name type required description values default min max minLength maxLength pattern
 		inputFields { name type required description values default }
 	}
 } }`
@@ -269,6 +275,9 @@ func parseInvocation(op operation, tokens []string) (*invocation, error) {
 			if err := validateArgValue(a, raw); err != nil {
 				return nil, err
 			}
+			if err := validateArgConstraints(a, raw); err != nil {
+				return nil, err
+			}
 			inv.values[key] = v
 		}
 	}
@@ -294,6 +303,37 @@ func validateArgValue(a opArg, raw string) error {
 		}
 	}
 	return fmt.Errorf("%s must be one of [%s] (got %q)%s", a.Name, strings.Join(a.Values, " "), got, defaultHint(a))
+}
+
+func validateArgConstraints(a opArg, raw string) error {
+	if a.Min != nil || a.Max != nil {
+		n, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
+		if err == nil {
+			if a.Min != nil && n < float64(*a.Min) {
+				return fmt.Errorf("%s must be >= %d (got %s)", a.Name, *a.Min, strings.TrimSpace(raw))
+			}
+			if a.Max != nil && n > float64(*a.Max) {
+				return fmt.Errorf("%s must be <= %d (got %s)", a.Name, *a.Max, strings.TrimSpace(raw))
+			}
+		}
+	}
+	if a.MinLength > 0 || a.MaxLength > 0 || a.Pattern != "" {
+		value := strings.TrimSpace(raw)
+		length := len([]rune(value))
+		if a.MinLength > 0 && length < a.MinLength {
+			return fmt.Errorf("%s must be at least %d characters", a.Name, a.MinLength)
+		}
+		if a.MaxLength > 0 && length > a.MaxLength {
+			return fmt.Errorf("%s must be at most %d characters", a.Name, a.MaxLength)
+		}
+		if a.Pattern != "" {
+			re, err := regexp.Compile(a.Pattern)
+			if err == nil && !re.MatchString(value) {
+				return fmt.Errorf("%s must match pattern %s", a.Name, a.Pattern)
+			}
+		}
+	}
+	return nil
 }
 
 func argValuesHint(a opArg) string {

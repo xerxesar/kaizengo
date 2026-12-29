@@ -300,6 +300,7 @@ func legacyViewToPage(v ViewSpec) (PageSpec, []PageComponentSpec, error) {
 		FormView: v.FormView,
 		Columns:  v.Columns,
 		Map:      v.Map,
+		Overview: v.Overview,
 	}
 	pc = normalizeComponentView(pc)
 	layout := v.ResolvedLayout()

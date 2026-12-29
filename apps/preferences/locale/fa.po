@@ -1,0 +1,49 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "preferences.menu.general"
+msgstr "عمومی"
+
+msgid "preferences.heading"
+msgstr "ترجیحات"
+
+msgid "preferences.description"
+msgstr "زبان، حالت منوی برنامه و پوسته شخصی خود را انتخاب کنید. این تنظیمات فقط برای حساب شما اعمال می‌شود."
+
+msgid "preferences.using_defaults"
+msgstr "هنوز ترجیح شخصی ذخیره نشده است. مقادیر زیر پیش‌فرض‌های سکو از بخش تنظیمات هستند."
+
+msgid "preferences.language"
+msgstr "زبان"
+
+msgid "preferences.language_desc"
+msgstr "زبان مورد استفاده در رابط کاربری."
+
+msgid "preferences.menu"
+msgstr "حالت منوی برنامه"
+
+msgid "preferences.menu_desc"
+msgstr "محل نمایش منوی برنامه: در نوار بالای صفحه یا در نوار کناری."
+
+msgid "preferences.menu_navbar"
+msgstr "نوار بالا"
+
+msgid "preferences.menu_sidebar"
+msgstr "نوار کناری"
+
+msgid "preferences.theme"
+msgstr "پوسته"
+
+msgid "preferences.theme_desc"
+msgstr "پوسته رنگی رابط KaizenGo."
+
+msgid "preferences.save"
+msgstr "ذخیره ترجیحات"
+
+msgid "preferences.reset"
+msgstr "بازنشانی به پیش‌فرض‌ها"
+
+msgid "preferences.saved"
+msgstr "ترجیحات ذخیره شد."

@@ -629,6 +629,13 @@ func layoutNodeType(name string) *graphql.Object {
 	return node
 }
 
+func emptyStringNil(value string) any {
+	if strings.TrimSpace(value) == "" {
+		return nil
+	}
+	return value
+}
+
 func newViewType(name string, host *module.Host) *graphql.Object {
 	columnType := graphql.NewObject(graphql.ObjectConfig{
 		Name: name + "Column",
@@ -830,6 +837,80 @@ func newViewType(name string, host *module.Host) *graphql.Object {
 			"layers":      &graphql.Field{Type: graphql.NewList(graphql.NewNonNull(mapLayerType))},
 		},
 	})
+	overviewStatType := graphql.NewObject(graphql.ObjectConfig{
+		Name: name + "OverviewStat",
+		Fields: graphql.Fields{
+			"id": &graphql.Field{Type: graphql.String, Resolve: func(p graphql.ResolveParams) (any, error) {
+				return emptyStringNil(p.Source.(views.OverviewStat).ID), nil
+			}},
+			"label":     &graphql.Field{Type: graphql.String},
+			"labelKey":  &graphql.Field{Type: graphql.String},
+			"hint":      &graphql.Field{Type: graphql.String},
+			"hintKey":   &graphql.Field{Type: graphql.String},
+			"model":     &graphql.Field{Type: graphql.String},
+			"query":     &graphql.Field{Type: graphql.String},
+			"domain":    &graphql.Field{Type: graphql.String},
+			"view":      &graphql.Field{Type: graphql.String},
+			"href":      &graphql.Field{Type: graphql.String},
+			"aggregate": &graphql.Field{Type: graphql.String},
+			"field":     &graphql.Field{Type: graphql.String},
+		},
+	})
+	overviewType := graphql.NewObject(graphql.ObjectConfig{
+		Name: name + "Overview",
+		Fields: graphql.Fields{
+			"kind": &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"model": &graphql.Field{Type: graphql.String, Resolve: func(p graphql.ResolveParams) (any, error) {
+				return emptyStringNil(p.Source.(views.Overview).Model), nil
+			}},
+			"query": &graphql.Field{Type: graphql.String, Resolve: func(p graphql.ResolveParams) (any, error) {
+				return emptyStringNil(p.Source.(views.Overview).Query), nil
+			}},
+			"chartId": &graphql.Field{Type: graphql.String, Resolve: func(p graphql.ResolveParams) (any, error) {
+				return emptyStringNil(p.Source.(views.Overview).ChartID), nil
+			}},
+			"xField": &graphql.Field{Type: graphql.String, Resolve: func(p graphql.ResolveParams) (any, error) {
+				return emptyStringNil(p.Source.(views.Overview).XField), nil
+			}},
+			"yField": &graphql.Field{Type: graphql.String, Resolve: func(p graphql.ResolveParams) (any, error) {
+				return emptyStringNil(p.Source.(views.Overview).YField), nil
+			}},
+			"seriesField": &graphql.Field{Type: graphql.String, Resolve: func(p graphql.ResolveParams) (any, error) {
+				return emptyStringNil(p.Source.(views.Overview).SeriesField), nil
+			}},
+			"measure": &graphql.Field{Type: graphql.String, Resolve: func(p graphql.ResolveParams) (any, error) {
+				return emptyStringNil(p.Source.(views.Overview).Measure), nil
+			}},
+			"type": &graphql.Field{Type: graphql.String, Resolve: func(p graphql.ResolveParams) (any, error) {
+				return emptyStringNil(p.Source.(views.Overview).Type), nil
+			}},
+			"types": &graphql.Field{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},
+			"height": &graphql.Field{Type: graphql.String, Resolve: func(p graphql.ResolveParams) (any, error) {
+				return emptyStringNil(p.Source.(views.Overview).Height), nil
+			}},
+			"limit": &graphql.Field{Type: graphql.Int},
+			"items": &graphql.Field{
+				Type: graphql.NewList(graphql.NewNonNull(overviewStatType)),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					src := p.Source.(views.Overview).Items
+					if len(src) == 0 {
+						return nil, nil
+					}
+					return src, nil
+				},
+			},
+			"map": &graphql.Field{
+				Type: mapType,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					m := p.Source.(views.Overview).Map
+					if m == nil {
+						return nil, nil
+					}
+					return *m, nil
+				},
+			},
+		},
+	})
 	actionType := graphql.NewObject(graphql.ObjectConfig{
 		Name: name + "Action",
 		Fields: graphql.Fields{
@@ -1018,6 +1099,17 @@ func newViewType(name string, host *module.Host) *graphql.Object {
 						return nil, nil
 					}
 					return *m, nil
+				},
+			},
+			"overview": &graphql.Field{
+				Type:        overviewType,
+				Description: "Overview component configuration (stats, chart, recent, map widgets)",
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					o := p.Source.(views.View).Overview
+					if o == nil {
+						return nil, nil
+					}
+					return *o, nil
 				},
 			},
 			"layout": &graphql.Field{

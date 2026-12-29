@@ -73,6 +73,8 @@ func publishLayout(spec appspec.AppSpec, out []views.View, sc appspec.ViewSpec) 
 	var next views.View
 	if sc.Kind == "map" {
 		next = buildMapView(sc)
+	} else if sc.Kind == "overview" {
+		next = buildOverviewView(sc)
 	} else {
 		m, ok := modelByName(spec, sc.Model)
 		if !ok {
@@ -150,6 +152,66 @@ func mapViewFromSpec(spec *appspec.MapSpec) *views.Map {
 			Visible:     visible,
 			Domain:      domain,
 		})
+	}
+
+	return out
+}
+
+func buildOverviewView(sc appspec.ViewSpec) views.View {
+	return views.View{
+		Name:      sc.Name,
+		Model:     sc.Model,
+		Kind:      views.OverviewView,
+		Label:     sc.Label,
+		LabelKey:  sc.LabelKey,
+		ItemClick: sc.ItemClick,
+		ItemForm:  sc.ItemForm,
+		ItemOpen:  sc.ItemOpen,
+		Overview:  overviewFromSpec(sc.Overview),
+	}
+}
+
+func overviewFromSpec(spec *appspec.OverviewSpec) *views.Overview {
+	if spec == nil {
+		return nil
+	}
+
+	out := &views.Overview{
+		Kind:        spec.Kind,
+		Model:       spec.Model,
+		Query:       spec.Query,
+		ChartID:     spec.ChartID,
+		XField:      spec.XField,
+		YField:      spec.YField,
+		SeriesField: spec.SeriesField,
+		Measure:     spec.Measure,
+		Type:        spec.Type,
+		Types:       append([]string(nil), spec.Types...),
+		Height:      spec.Height,
+		Limit:       spec.Limit,
+		Map:         mapViewFromSpec(spec.Map),
+	}
+
+	if len(spec.Items) > 0 {
+		out.Items = make([]views.OverviewStat, 0, len(spec.Items))
+
+		for _, item := range spec.Items {
+			domain, _ := appspec.EncodeFilterDomain(item.Domain)
+			out.Items = append(out.Items, views.OverviewStat{
+				ID:        item.ID,
+				Label:     item.Label,
+				LabelKey:  item.LabelKey,
+				Hint:      item.Hint,
+				HintKey:   item.HintKey,
+				Model:     item.Model,
+				Query:     item.Query,
+				Domain:    domain,
+				View:      item.View,
+				Href:      item.Href,
+				Aggregate: item.Aggregate,
+				Field:     item.Field,
+			})
+		}
 	}
 
 	return out

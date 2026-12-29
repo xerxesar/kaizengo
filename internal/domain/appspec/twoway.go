@@ -9,6 +9,14 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+func hasAppAISpec(spec AISpec) bool {
+	return strings.TrimSpace(spec.Instructions) != "" ||
+		len(spec.Examples) > 0 ||
+		len(spec.Guardrails) > 0 ||
+		len(spec.Glossary) > 0 ||
+		len(spec.Skills) > 0
+}
+
 // Conflict is one path where both sides changed away from the ancestor differently
 // (or, with no ancestor, where ours and theirs simply differ).
 type Conflict struct {
@@ -99,10 +107,20 @@ func MergeThreeWayOpts(ancestor, ours, theirs AppSpec, opts MergeOpts) (MergeRes
 	out.Extends = append([]ExtendSpec(nil), theirs.Extends...)
 	out.Exports.Components = append([]ComponentExportSpec(nil), theirs.Exports.Components...)
 	out.Exports.Views = append([]ViewExtendSpec(nil), theirs.Exports.Views...)
+	out.AI = theirs.AI
+	if !hasAppAISpec(out.AI) {
+		out.AI = ours.AI
+	}
+	if !hasAppAISpec(out.AI) {
+		out.AI = ancestor.AI
+	}
 
 	var conflicts []Conflict
 	out.Title, conflicts = pick3("title", ancestor.Title, ours.Title, theirs.Title, opts, anc, conflicts)
 	out.Summary, conflicts = pick3("summary", ancestor.Summary, ours.Summary, theirs.Summary, opts, anc, conflicts)
+	out.Icon, conflicts = pick3("icon", ancestor.Icon, ours.Icon, theirs.Icon, opts, anc, conflicts)
+	out.Color, conflicts = pick3("color", ancestor.Color, ours.Color, theirs.Color, opts, anc, conflicts)
+	out.Categories = unionFold(unionFold(ancestor.Categories, ours.Categories), theirs.Categories)
 	out.Depends = union(union(ancestor.Depends, ours.Depends), theirs.Depends)
 	out.Provides = union(union(ancestor.Provides, ours.Provides), theirs.Provides)
 	out.Uses = union(union(ancestor.Uses, ours.Uses), theirs.Uses)
@@ -168,7 +186,8 @@ func firstNonEmpty(vals ...string) string {
 }
 
 func hasAncestorDoc(a AppSpec) bool {
-	return a.Name != "" || a.Title != "" || a.Summary != "" ||
+	return a.Name != "" || a.Title != "" || a.Summary != "" || a.Icon != "" ||
+		a.Color != "" || len(a.Categories) > 0 ||
 		len(a.Models) > 0 || len(a.Views) > 0 || len(a.Menus) > 0 ||
 		len(a.Queries) > 0 || len(a.Commands) > 0 || len(a.Jobs) > 0 || len(a.Workflows) > 0
 }

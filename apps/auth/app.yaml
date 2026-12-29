@@ -1,6 +1,9 @@
 name: auth
 title: Auth
 summary: Login, sessions, and credentials
+icon: KeyRound
+color: "#ca8a04"
+categories: ["Platform"]
 depends:
   - home
   - identity

@@ -16,7 +16,7 @@ type reindexEntry struct {
 }
 
 var (
-	reindexMu sync.RWMutex
+	reindexMu  sync.RWMutex
 	reindexers []reindexEntry
 )
 

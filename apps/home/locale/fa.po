@@ -30,6 +30,9 @@ msgstr "در حال بارگذاری…"
 msgid "shell.apps"
 msgstr "برنامه‌ها"
 
+msgid "shell.apps.other"
+msgstr "سایر"
+
 msgid "shell.home"
 msgstr "خانه"
 
@@ -129,6 +132,22 @@ msgstr "منوی برنامه‌ها را باز کنید تا یک ماژول �
 msgid "shell.close_menu"
 msgstr "بستن منو"
 
+msgid "shell.menu.resize"
+msgstr "تغییر اندازه پنل منوی برنامه"
+
+
+
+
+
+msgid "shell.menu.title"
+msgstr "منو"
+
+msgid "shell.menu.hide_pane"
+msgstr "پنهان کردن پنل منوی برنامه"
+
+msgid "shell.menu.show_pane"
+msgstr "نمایش پنل منوی برنامه"
+
 msgid "shell.menu.display"
 msgstr "محل نمایش منوی برنامه"
 
@@ -206,6 +225,9 @@ msgstr "پالت فرمان"
 
 msgid "keymap.shell.toggle_terminal"
 msgstr "نمایش/پنهان کردن ترمینال"
+
+msgid "keymap.shell.toggle_ai"
+msgstr "نمایش/پنهان کردن دستیار هوش مصنوعی"
 
 msgid "keymap.shell.terminal_fullscreen"
 msgstr "تمام‌صفحه ترمینال"
@@ -1116,6 +1138,39 @@ msgstr "فقط تصاویر PNG، JPEG، WebP و GIF پشتیبانی می‌ش�
 msgid "shell.ai.image_read_failed"
 msgstr "خواندن تصویر ممکن نشد."
 
+msgid "shell.ai.reasoning"
+msgstr "استدلال"
+
+msgid "shell.ai.tokens_used"
+msgstr "%s توکن استفاده شد"
+
+msgid "shell.ai.confirm_delete_session"
+msgstr "این جلسه گفتگو حذف شود؟"
+
+msgid "shell.ai.mode"
+msgstr "حالت"
+
+msgid "shell.ai.mode_plan"
+msgstr "برنامه"
+
+msgid "shell.ai.mode_action"
+msgstr "اجرا"
+
+msgid "shell.ai.plan_mode_hint"
+msgstr "حالت برنامه فقط خواندنی است. برنامه را بررسی کنید، سپس برای اعمال تغییرات به حالت اجرا بروید."
+
+msgid "shell.ai.switch_to_action"
+msgstr "رفتن به حالت اجرا"
+
+msgid "shell.ai.question_answered"
+msgstr "پاسخ داده شد"
+
+msgid "shell.ai.question_placeholder"
+msgstr "پاسخ خود را بنویسید…"
+
+msgid "shell.ai.question_send"
+msgstr "ارسال پاسخ"
+
 msgid "k.map.layers"
 msgstr "لایه‌ها"
 
@@ -1361,3 +1416,39 @@ msgstr "%s جدید"
 
 msgid "k.collection.records"
 msgstr "رکوردها"
+
+msgid "k.overview.title"
+msgstr "نمای کلی"
+
+msgid "k.overview.unknown_kind"
+msgstr "نوع نمای کلی ناشناخته است."
+
+msgid "k.overview.missing_config"
+msgstr "نمای کلی پیکربندی نشده است."
+
+msgid "k.overview.missing_source"
+msgstr "برای نمودار نمای کلی، query یا model را تعیین کنید."
+
+msgid "k.stat.value"
+msgstr "مقدار"
+
+msgid "k.stat.error"
+msgstr "بارگذاری نشد"
+
+msgid "shell.ai.tool_search"
+msgstr "جستجوی رکوردها"
+
+msgid "shell.ai.tool_knowledge"
+msgstr "جستجوی دانش"
+
+msgid "shell.ai.tool_skill"
+msgstr "بارگذاری مهارت"
+
+msgid "shell.ai.tool_memory"
+msgstr "ذخیره حافظه"
+
+msgid "shell.ai.tool_failed"
+msgstr "ناموفق"
+
+msgid "shell.ai.collapse"
+msgstr "بستن"

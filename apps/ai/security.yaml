@@ -63,3 +63,62 @@ entries:
     actions: [delete]
     fields: "*"
     domain: [[authorId, "=", "$user.id"]]
+
+  - name: ai-member-query-memories
+    role: member
+    effect: allow
+    kind: query
+    resource: ai.query.aiMemories
+  - name: ai-member-query-memory
+    role: member
+    effect: allow
+    kind: query
+    resource: ai.query.aiMemory
+
+  - name: ai-member-cmd-create-memory
+    role: member
+    effect: allow
+    kind: command
+    resource: ai.command.aiCreateMemory
+  - name: ai-member-cmd-update-memory
+    role: member
+    effect: allow
+    kind: command
+    resource: ai.command.aiUpdateMemory
+  - name: ai-member-cmd-delete-memory
+    role: member
+    effect: allow
+    kind: command
+    resource: ai.command.aiDeleteMemory
+
+  - name: ai-member-read-own-memory
+    role: member
+    effect: allow
+    kind: model
+    resource: ai.memory
+    actions: [read]
+    fields: "*"
+    domain: [[authorId, "=", "$user.id"]]
+  - name: ai-member-create-memory
+    role: member
+    effect: allow
+    kind: model
+    resource: ai.memory
+    actions: [create]
+    fields: "*"
+  - name: ai-member-update-own-memory
+    role: member
+    effect: allow
+    kind: model
+    resource: ai.memory
+    actions: [update]
+    fields: "*"
+    domain: [[authorId, "=", "$user.id"]]
+  - name: ai-member-delete-own-memory
+    role: member
+    effect: allow
+    kind: model
+    resource: ai.memory
+    actions: [delete]
+    fields: "*"
+    domain: [[authorId, "=", "$user.id"]]

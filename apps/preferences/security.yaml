@@ -1,0 +1,12 @@
+# Every signed-in member can open their own Preferences page. Query and mutation
+# resolvers scope rows to the authenticated principal (auth.Principal).
+roles:
+  - name: member
+    label: Member
+
+entries:
+  - name: preferences-member-view-preferences
+    role: member
+    effect: allow
+    kind: view
+    resource: preferences.view.Preferences

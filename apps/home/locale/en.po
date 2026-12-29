@@ -30,6 +30,9 @@ msgstr "Loading…"
 msgid "shell.apps"
 msgstr "Apps"
 
+msgid "shell.apps.other"
+msgstr "Other"
+
 msgid "shell.overview"
 msgstr "Overview"
 
@@ -129,6 +132,22 @@ msgstr "Open the Apps menu to launch a module."
 msgid "shell.close_menu"
 msgstr "Close menu"
 
+msgid "shell.menu.resize"
+msgstr "Resize app menu pane"
+
+
+
+
+
+msgid "shell.menu.title"
+msgstr "Menu"
+
+msgid "shell.menu.hide_pane"
+msgstr "Hide app menu pane"
+
+msgid "shell.menu.show_pane"
+msgstr "Show app menu pane"
+
 msgid "shell.menu.display"
 msgstr "App menu placement"
 
@@ -206,6 +225,9 @@ msgstr "Command palette"
 
 msgid "keymap.shell.toggle_terminal"
 msgstr "Toggle terminal"
+
+msgid "keymap.shell.toggle_ai"
+msgstr "Toggle AI assistant"
 
 msgid "keymap.shell.terminal_fullscreen"
 msgstr "Terminal fullscreen"
@@ -1023,6 +1045,39 @@ msgstr "Only PNG, JPEG, WebP, and GIF images are supported."
 msgid "shell.ai.image_read_failed"
 msgstr "Could not read the image."
 
+msgid "shell.ai.reasoning"
+msgstr "Reasoning"
+
+msgid "shell.ai.tokens_used"
+msgstr "%s tokens used"
+
+msgid "shell.ai.confirm_delete_session"
+msgstr "Delete this chat session?"
+
+msgid "shell.ai.mode"
+msgstr "Mode"
+
+msgid "shell.ai.mode_plan"
+msgstr "Plan"
+
+msgid "shell.ai.mode_action"
+msgstr "Action"
+
+msgid "shell.ai.plan_mode_hint"
+msgstr "Plan mode is read-only. Review the plan, then switch to Action to apply changes."
+
+msgid "shell.ai.switch_to_action"
+msgstr "Switch to Action mode"
+
+msgid "shell.ai.question_answered"
+msgstr "Answered"
+
+msgid "shell.ai.question_placeholder"
+msgstr "Type your answer…"
+
+msgid "shell.ai.question_send"
+msgstr "Send answer"
+
 msgid "k.map.layers"
 msgstr "Layers"
 
@@ -1274,3 +1329,39 @@ msgstr "New %s"
 
 msgid "k.collection.records"
 msgstr "Records"
+
+msgid "k.overview.title"
+msgstr "Overview"
+
+msgid "k.overview.unknown_kind"
+msgstr "Unknown overview kind."
+
+msgid "k.overview.missing_config"
+msgstr "Overview is not configured."
+
+msgid "k.overview.missing_source"
+msgstr "Set query or model for this overview chart."
+
+msgid "k.stat.value"
+msgstr "Value"
+
+msgid "k.stat.error"
+msgstr "Could not load"
+
+msgid "shell.ai.tool_search"
+msgstr "Record search"
+
+msgid "shell.ai.tool_knowledge"
+msgstr "Knowledge search"
+
+msgid "shell.ai.tool_skill"
+msgstr "Load skill"
+
+msgid "shell.ai.tool_memory"
+msgstr "Save memory"
+
+msgid "shell.ai.tool_failed"
+msgstr "failed"
+
+msgid "shell.ai.collapse"
+msgstr "Collapse"

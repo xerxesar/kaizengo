@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+
+	"kaizengo/internal/runtime/shell"
 )
 
 // platformCommandResult is the outcome of one CLI command inside a batch.
@@ -82,6 +84,10 @@ func platformCommandLines(input map[string]any) ([]string, error) {
 }
 
 func (s *Server) runPlatformLine(ctx context.Context, line string, outputBudget, dataBudget int) platformCommandResult {
+	if err := shell.CheckLine(line); err != nil {
+		message := err.Error()
+		return platformCommandResult{Line: line, OK: false, Output: message, Error: message}
+	}
 	res := s.runShell(ctx, line)
 	out := platformCommandResult{
 		Line:    line,

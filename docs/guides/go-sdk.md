@@ -398,6 +398,34 @@ nav:
 
 If `nav` is omitted, defaults are `labelKey: nav.{name}`, `route: {name}`, `label: {title}`.
 
+**App appearance and grouping** (`icon`, `color`, `categories`) — shown in the wide Apps
+dropdown, command palette, and App Manager:
+
+```yaml
+icon: ClipboardList          # Lucide icon name (PascalCase or kebab-case)
+# or a custom PNG/SVG file relative to apps/<name>/:
+# icon: assets/icon.svg
+color: "#2563eb"             # Lucide icons inherit this accent color
+categories: [Operations]     # Apps menu groups; apps may belong to several
+```
+
+Lucide names resolve against the SPA's `lucide-react` icon set; `clipboard-list` and
+`lucide:ClipboardList` are accepted and normalized to `ClipboardList`. Custom images must
+be `.png` or `.svg` inside the app directory (spec validation checks that the file exists)
+and are served from `GET /api/apps/<name>/icon` (requires a session). Apps without an icon
+or with an unknown Lucide name render the shell fallback icon.
+
+`color` accepts a hex value, a named CSS color, or `var(--token)`; the Apps menu uses it for
+the icon tint and tile background. `categories` is a list of app-defined labels (max 60
+characters each); the Apps menu groups apps by category and groups apps with no categories
+under **Other**. An app listed in multiple categories appears in each.
+
+Admins can customize the Apps menu from **Settings → Apps menu**: reorder categories, switch
+between the **Columns** and **Sections** layouts, choose 1–4 columns, and hide apps from the
+Apps menu and command palette. Those settings are persisted in `.kaizengo/apps-menu.json`
+(`KaizenGo_APPS_MENU_CONFIG`) and exposed through the `appsMenu` / `updateAppsMenu` GraphQL
+fields and `GET /api/apps/menu`.
+
 **In-app menus** (`menus`) — Odoo-style tree linking to views:
 
 A menu leaf picks **one** of:
@@ -428,13 +456,14 @@ Rules:
 - items sort by `order`, then `id`; set `order` when the visual sequence differs from alphabetical
 - if `menus` is omitted, apps without menus fall back to `views/Index.page.tsx`
 
-The core shell renders the app menu in the top bar by default; users can toggle it to a
-collapsible sidebar from the shell top bar or **Settings → General** (preference stored under
-`kaizengo:menu-display` in `localStorage`).
+The core shell renders the app menu in the top bar by default. Users choose the app menu
+placement (navbar or sidebar), language, and theme in the **Preferences** app; users with no
+saved preferences inherit the platform defaults configured in **Settings → General**. In
+sidebar mode the app menu is a collapsible left-docked sidebar (flat layout like the AI assistant dock) with drag-resize and persisted width, a title-bar hide/show button, arrow-key tree navigation, and `Alt+M` focusing (and opening, if needed) the sidebar.
 
 GraphQL: `helloMenus { id label view model route children { … } }`
 
-**Views** (`views`) — every mountable UI surface. A screen lists `components` (each with `id`, `kind`, `model`, and its own columns, form `view`, filters, and groupBy) and a `layout`. `layout` is a scalar `column` or `row`, or a tree of regions. A region has `direction`, nested `items`, and either a `component` id or more regions. `span` is the track weight (`2` → `2fr`); `size` is an explicit track (`18rem`, `40%`, `1fr`, `auto`). `resizable: true` on a region lets the user drag the split between its `items` (weights persist in `localStorage`). A dynamic screen has no `path` and the shell renders the tree. `path:` mounts a compiled page; `<SpecLayout />` renders that same tree, or `<SpecScreen id="…" />` places one component. A page with no model screen is `path` only. Catalog name of a component is `{view}.{id}`. Do not set `kind` on the view itself. Admins edit components and layout on the tip (`domain set-view`). A layout whose name matches the generated `{Model}List` or `{Model}Form` replaces that catalog entry. Component `filters` replace the model's presets for that screen when set. Built-in widgets: `input`, `textarea`, `checkbox`, `select`, `relation`. `widget: status` is `KStatus`: on a form it draws every enum value with the current one active; in a collection it draws that value as a badge. `widget: image` renders an image preview/thumbnail (used in form previews and gallery kanban cards); `widget: imageThumb` renders a compact table thumbnail. Form field items (and list columns) accept `autocomplete: true` plus `candidateMode: shadow | list` to switch `select` / `relation` dropdowns into a plain autocomplete text input: candidates appear as inline ghost text (`shadow`) or a panel below (`list`), `Tab` / `Enter` / `Space` apply a candidate, and multiple relation values render as chips inside the control. `autoCompleteFields: [code, id]` limits relation matching/completion to those fields; when omitted, the display-label precedence fields are used (`displayName`, `title`, `label`, `code`, `name`, filtered to the model). Form/list `fields` expose each model field's `default`, which `KForm` seeds into new create drafts. Any other `widget` id must be registered with `registerFieldWidget`. `kind: map` components render `KMapView` with `map.layers` (model, `latField` / `lonField`, optional label/title/popup fields and color); layer points come from each model's list binding and marker clicks open `itemForm` records.
+**Views** (`views`) — every mountable UI surface. A screen lists `components` (each with `id`, `kind`, `model`, and its own columns, form `view`, filters, and groupBy) and a `layout`. `layout` is a scalar `column` or `row`, or a tree of regions. A region has `direction`, nested `items`, and either a `component` id or more regions. `span` is the track weight (`2` → `2fr`); `size` is an explicit track (`18rem`, `40%`, `1fr`, `auto`). `resizable: true` on a region lets the user drag the split between its `items` (weights persist in `localStorage`). A dynamic screen has no `path` and the shell renders the tree. `path:` mounts a compiled page; `<SpecLayout />` renders that same tree, or `<SpecScreen id="…" />` places one component. A page with no model screen is `path` only. Catalog name of a component is `{view}.{id}`. Do not set `kind` on the view itself. Admins edit components and layout on the tip (`domain set-view`). A layout whose name matches the generated `{Model}List` or `{Model}Form` replaces that catalog entry. Component `filters` replace the model's presets for that screen when set. Built-in widgets: `input`, `textarea`, `checkbox`, `select`, `relation`. `widget: status` is `KStatus`: on a form it draws every enum value with the current one active; in a collection it draws that value as a badge. `widget: image` renders an image preview/thumbnail (used in form previews and gallery kanban cards); `widget: imageThumb` renders a compact table thumbnail. Form field items (and list columns) accept `autocomplete: true` plus `candidateMode: shadow | list` to switch `select` / `relation` dropdowns into a plain autocomplete text input: candidates appear as inline ghost text (`shadow`) or a panel below (`list`), `Tab` / `Enter` / `Space` apply a candidate, and multiple relation values render as chips inside the control. `autoCompleteFields: [code, id]` limits relation matching/completion to those fields; when omitted, the display-label precedence fields are used (`displayName`, `title`, `label`, `code`, `name`, filtered to the model). Form/list `fields` expose each model field's `default`, which `KForm` seeds into new create drafts. Any other `widget` id must be registered with `registerFieldWidget`. `kind: map` components render `KMapView` with `map.layers` (model, `latField` / `lonField`, optional label/title/popup fields and color); layer points come from each model's list binding and marker clicks open `itemForm` records. `kind: overview` components render `KOverview` with an `overview:` block whose `kind` is `stats`, `chart`, `recent` or `map`: stats items bind model/query counts or aggregates, charts bind model/query plus `xField` / `yField` / `measure` / `type`, recent binds a model and `limit`, and map reuses the `map:` layer spec; compose multiple overview components in the page layout, and use `itemForm` / `itemOpen` for record clicks.
 
 ```yaml
 views:
@@ -442,7 +471,7 @@ views:
     layout: column
     components:
       - id: list
-        kind: collection        # collection | table | kanban | chart | form | relations | map
+        kind: collection        # collection | table | kanban | chart | form | relations | map | overview
         model: greeting
         defaultView: table
         views: [table, kanban]   # collection modes: table | kanban | chart | pivot | simple | map

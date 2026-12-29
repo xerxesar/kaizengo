@@ -114,8 +114,8 @@ func queryByForCollection(collection string) []string {
 
 type tsSearchResponse struct {
 	Hits []struct {
-		Document map[string]any `json:"document"`
-		TextMatch float64       `json:"text_match"`
+		Document  map[string]any `json:"document"`
+		TextMatch float64        `json:"text_match"`
 	} `json:"hits"`
 }
 
@@ -152,6 +152,10 @@ func (b *backend) searchCollection(
 	if err := json.Unmarshal(raw, &parsed); err != nil {
 		return nil, err
 	}
+	return parseTypesenseHits(parsed, collection), nil
+}
+
+func parseTypesenseHits(parsed tsSearchResponse, collection string) []search.Hit {
 	out := make([]search.Hit, 0, len(parsed.Hits))
 	for _, h := range parsed.Hits {
 		doc := h.Document
@@ -163,9 +167,22 @@ func (b *backend) searchCollection(
 		if title == "" {
 			title = id
 		}
+		body, _ := doc["body"].(string)
 		snippet := title
-		if body, ok := doc["body"].(string); ok && body != "" {
+		if body != "" {
 			snippet = title + " — " + truncate(body, 120)
+		}
+		fields := map[string]string{}
+		for key, value := range doc {
+			switch key {
+			case "id", "org_id", "collection", "title", "body", "embedding":
+				continue
+			}
+			if text, ok := value.(string); ok {
+				fields[key] = text
+			} else if value != nil {
+				fields[key] = fmt.Sprint(value)
+			}
 		}
 		out = append(out, search.Hit{
 			ID:         id,
@@ -173,7 +190,76 @@ func (b *backend) searchCollection(
 			Title:      title,
 			Snippet:    snippet,
 			Score:      h.TextMatch,
+			Body:       body,
+			Fields:     fields,
 		})
+	}
+	return out
+}
+
+// QueryVector searches Typesense collections by embedding similarity when a
+// vector dimension is configured; otherwise it delegates to the memory fallback.
+func (b *backend) QueryVector(ctx context.Context, orgID string, embedding []float32, collections []string, limit int) ([]search.Hit, error) {
+	if b == nil || b.baseURL == "" || b.vectorDim <= 0 || len(embedding) != b.vectorDim {
+		if vb, ok := b.fallback.(search.VectorBackend); ok {
+			return vb.QueryVector(ctx, orgID, embedding, collections, limit)
+		}
+		return []search.Hit{}, nil
+	}
+	if limit <= 0 {
+		limit = 20
+	}
+	targets := collections
+	if len(targets) == 0 {
+		for name := range b.CollectionCounts() {
+			targets = append(targets, name)
+		}
+	}
+	vectorText := make([]string, len(embedding))
+	for i, value := range embedding {
+		vectorText[i] = strconv.FormatFloat(float64(value), 'f', 6, 32)
+	}
+	q := "embedding:([" + strings.Join(vectorText, ",") + "], k:" + strconv.Itoa(limit) + ")"
+	out := make([]search.Hit, 0, limit)
+	for _, collection := range targets {
+		collection = strings.TrimSpace(collection)
+		if collection == "" {
+			continue
+		}
+		if err := b.ensureCollection(ctx, collection); err != nil {
+			return nil, err
+		}
+		params := url.Values{}
+		params.Set("q", q)
+		params.Set("query_by", "embedding")
+		params.Set("filter_by", "org_id:="+orgID)
+		params.Set("per_page", strconv.Itoa(limit))
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet,
+			b.baseURL+"/collections/"+url.PathEscape(collection)+"/documents/search?"+params.Encode(), nil)
+		if err != nil {
+			return nil, err
+		}
+		b.setAPIKey(req)
+		res, err := b.client.Do(req)
+		if err != nil {
+			return nil, err
+		}
+		raw, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode >= 300 {
+			return nil, fmt.Errorf("typesense vector search: %s", strings.TrimSpace(string(raw)))
+		}
+		var parsed tsSearchResponse
+		if err := json.Unmarshal(raw, &parsed); err != nil {
+			return nil, err
+		}
+		out = append(out, parseTypesenseHits(parsed, collection)...)
+		if len(out) >= limit {
+			break
+		}
+	}
+	if len(out) > limit {
+		out = out[:limit]
 	}
 	return out, nil
 }

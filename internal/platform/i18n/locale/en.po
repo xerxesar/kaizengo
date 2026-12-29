@@ -151,6 +151,9 @@ msgstr "Permissions"
 msgid "permissions.subtitle"
 msgstr "Unified RBAC / ACL policies (roles, assignments, acl_entry)"
 
+msgid "nav.preferences"
+msgstr "Preferences"
+
 msgid "nav.procure"
 msgstr "Purchasing"
 

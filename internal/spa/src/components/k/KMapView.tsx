@@ -41,6 +41,11 @@ export type KMapViewProps = {
   app: string
   spec: ModelView
   className?: string
+  /** `embedded` renders only the map (used inside KOverview). */
+  chrome?: 'panel' | 'embedded'
+  refreshToken?: number
+  /** Toggle the layer legend panel (default true in panel chrome). */
+  showLayerPanel?: boolean
 }
 
 function layerFieldKeys(layer: ModelMapLayer): string[] {
@@ -131,7 +136,14 @@ function useMapLayerData(
 }
 
 /** Spec-driven map view: fetches each layer's records and renders KMap. */
-export function KMapView({ app, spec, className }: KMapViewProps) {
+export function KMapView({
+  app,
+  spec,
+  className,
+  chrome = 'panel',
+  refreshToken,
+  showLayerPanel,
+}: KMapViewProps) {
   const i18n = getI18n()
   const { view: screenView } = usePageView()
   const screenRecord = useScreenRecordOptional()
@@ -156,7 +168,7 @@ export function KMapView({ app, spec, className }: KMapViewProps) {
     }
   }, [app])
 
-  const revisionKey = `${screenRecord?.dataRevision ?? 0}:${refreshTick}`
+  const revisionKey = `${screenRecord?.dataRevision ?? 0}:${refreshTick}:${refreshToken ?? 0}`
   const states = useMapLayerData(app, layerSpecs, revisionKey)
   const modelByLayerId = useMemo(
     () => new Map(layerSpecs.map((layer) => [layer.id, layer.model])),
@@ -217,13 +229,34 @@ export function KMapView({ app, spec, className }: KMapViewProps) {
   )
 
   if (!mapSpec || layerSpecs.length === 0) {
-    return (
-      <section className={cn(kRecordShellClass, className)}>
-        <p className="p-4 text-sm text-[var(--kg-danger)]">
-          {translateOr(i18n.t, ['k.map.no_layers'], 'Map has no layers configured.')}
-        </p>
-      </section>
+    const empty = (
+      <p className="p-4 text-sm text-[var(--kg-danger)]">
+        {translateOr(i18n.t, ['k.map.no_layers'], 'Map has no layers configured.')}
+      </p>
     )
+    return chrome === 'embedded' ? (
+      <div className={cn('min-w-0', className)}>{empty}</div>
+    ) : (
+      <section className={cn(kRecordShellClass, className)}>{empty}</section>
+    )
+  }
+
+  const map = (
+    <KMap
+      layers={layers}
+      center={resolveMapCenter(mapSpec.center)}
+      zoom={mapSpec.zoom ?? undefined}
+      height={mapSpec.height?.trim() || DEFAULT_MAP_HEIGHT}
+      tileUrl={mapSpec.tileUrl ?? undefined}
+      attribution={mapSpec.attribution ?? undefined}
+      showLayerPanel={showLayerPanel}
+      persistenceKey={`map:${app}:${spec.name}`}
+      onPointClick={openPoint}
+    />
+  )
+
+  if (chrome === 'embedded') {
+    return <div className={cn('min-w-0', className)}>{map}</div>
   }
 
   return (
@@ -240,18 +273,7 @@ export function KMapView({ app, spec, className }: KMapViewProps) {
           {totalPoints}
         </span>
       </header>
-      <div className={kRecordShellBodyClass}>
-        <KMap
-          layers={layers}
-          center={resolveMapCenter(mapSpec.center)}
-          zoom={mapSpec.zoom ?? undefined}
-          height={mapSpec.height?.trim() || DEFAULT_MAP_HEIGHT}
-          tileUrl={mapSpec.tileUrl ?? undefined}
-          attribution={mapSpec.attribution ?? undefined}
-          persistenceKey={`map:${app}:${spec.name}`}
-          onPointClick={openPoint}
-        />
-      </div>
+      <div className={kRecordShellBodyClass}>{map}</div>
     </section>
   )
 }

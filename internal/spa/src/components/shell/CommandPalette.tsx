@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { motion } from 'motion/react'
+import { AppIcon } from '@/components/ui/app-icon'
 import { Dialog } from '@/components/ui/dialog'
 import {
   appPath,
@@ -26,6 +27,8 @@ type Item = {
   group: 'apps' | 'menus' | 'queries' | 'commands' | 'shell'
   label: string
   detail: string
+  icon?: string
+  color?: string
   href?: string
   run: () => void
 }
@@ -134,6 +137,8 @@ export function CommandPalette({ open, onOpenChange, apps, onNavigate }: Props) 
       group: 'apps',
       label: a.title,
       detail: a.route,
+      icon: a.icon,
+      color: a.color,
       href: appPath(a.route),
       run: () => close(() => onNavigate(a.route)),
     })),
@@ -249,7 +254,10 @@ export function CommandPalette({ open, onOpenChange, apps, onNavigate }: Props) 
                     item.run()
                   }}
                 >
-                  <span className="kg-palette-label">{item.label}</span>
+                  <span className="kg-palette-label inline-flex items-center gap-2">
+                    {item.icon ? <AppIcon icon={item.icon} color={item.color} size={14} /> : null}
+                    {item.label}
+                  </span>
                   <span className="kg-palette-detail">{item.detail}</span>
                 </a>
               ) : (
@@ -261,7 +269,10 @@ export function CommandPalette({ open, onOpenChange, apps, onNavigate }: Props) 
                   onMouseMove={() => setActive(i)}
                   onClick={item.run}
                 >
-                  <span className="kg-palette-label">{item.label}</span>
+                  <span className="kg-palette-label inline-flex items-center gap-2">
+                    {item.icon ? <AppIcon icon={item.icon} color={item.color} size={14} /> : null}
+                    {item.label}
+                  </span>
                   <span className="kg-palette-detail">{item.detail}</span>
                 </button>
               )}

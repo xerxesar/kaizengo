@@ -13,6 +13,7 @@ import type {
 import type { UIMessage } from 'ai'
 import { createAssistantStream } from 'assistant-stream'
 import {
+  compactSessionMessages,
   createAiSession,
   deleteAiSession,
   deriveSessionTitle,
@@ -97,8 +98,9 @@ function createAiHistoryAdapter(
       const current = await loadMessages(remoteId)
       const next = change(current)
       if (next === current) return
-      await updateAiSession(remoteId, { messages: next })
-      cache.set(remoteId, next)
+      const stored = compactSessionMessages(next)
+      await updateAiSession(remoteId, { messages: stored })
+      cache.set(remoteId, stored)
     })
   }
 

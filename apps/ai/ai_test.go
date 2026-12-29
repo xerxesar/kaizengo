@@ -23,10 +23,17 @@ func TestSessionAppSpec(t *testing.T) {
 	if spec.Name != "ai" || !spec.AutoInstall || spec.EnableSPA {
 		t.Fatalf("app manifest = name:%q autoInstall:%v spa:%v", spec.Name, spec.AutoInstall, spec.EnableSPA)
 	}
-	if len(spec.Models) != 1 || spec.Models[0].Name != "session" {
+	if len(spec.Models) != 2 {
 		t.Fatalf("models = %#v", spec.Models)
 	}
-	model := spec.Models[0]
+	modelBy := map[string]appspec.ModelSpec{}
+	for _, model := range spec.Models {
+		modelBy[model.Name] = model
+	}
+	model, ok := modelBy["session"]
+	if !ok {
+		t.Fatalf("missing session model: %#v", spec.Models)
+	}
 	fields := map[string]bool{}
 	for _, f := range model.Fields {
 		fields[f.Name] = true
@@ -39,7 +46,20 @@ func TestSessionAppSpec(t *testing.T) {
 	if len(model.Context.Disable) != 3 {
 		t.Fatalf("expected placement context disabled: %#v", model.Context.Disable)
 	}
-	if len(spec.Queries) != 2 || len(spec.Commands) != 3 {
+	memory, ok := modelBy["memory"]
+	if !ok {
+		t.Fatalf("missing memory model: %#v", spec.Models)
+	}
+	memoryFields := map[string]bool{}
+	for _, f := range memory.Fields {
+		memoryFields[f.Name] = true
+	}
+	for _, want := range []string{"key", "value"} {
+		if !memoryFields[want] {
+			t.Fatalf("missing memory field %q", want)
+		}
+	}
+	if len(spec.Queries) != 4 || len(spec.Commands) != 6 {
 		t.Fatalf("queries=%d commands=%d", len(spec.Queries), len(spec.Commands))
 	}
 	if spec.Security.Empty() {

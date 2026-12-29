@@ -19,6 +19,9 @@ type AppInfo struct {
 	Name               string
 	Title              string
 	Summary            string
+	Icon               string
+	Color              string
+	Categories         []string
 	Version            string
 	InstalledVersion   string
 	Depends            []string
@@ -274,6 +277,8 @@ func (m *Manager) Apps(ctx context.Context) ([]AppInfo, error) {
 		}
 		mf := a.Manifest()
 		title, summary := mf.Name, mf.Summary
+		icon, color := "", ""
+		var categories []string
 		auto := false
 		depends := mf.Depends
 		if spec, err := appspec.LoadApp(name); err == nil {
@@ -283,6 +288,9 @@ func (m *Manager) Apps(ctx context.Context) ([]AppInfo, error) {
 			if spec.Summary != "" {
 				summary = spec.Summary
 			}
+			icon = appspec.ResolveIconRef(name, spec.Icon)
+			color = spec.Color
+			categories = append([]string(nil), spec.Categories...)
 			auto = spec.AutoInstall
 			if len(spec.Depends) > 0 {
 				depends = spec.Depends
@@ -293,6 +301,9 @@ func (m *Manager) Apps(ctx context.Context) ([]AppInfo, error) {
 			Name:        name,
 			Title:       title,
 			Summary:     summary,
+			Icon:        icon,
+			Color:       color,
+			Categories:  categories,
 			Version:     mf.Version,
 			Depends:     depends,
 			Installed:   ok,

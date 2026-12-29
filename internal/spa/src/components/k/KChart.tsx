@@ -66,6 +66,8 @@ export type KChartViewProps<T extends Record<string, unknown> = ModelRecord> = {
   model?: string
   /** Show preset/type toolbar (default true). */
   toolbar?: boolean
+  /** Apply spec/user chart presets (default true). Disable to honor explicit fields. */
+  usePresets?: boolean
   /** Sync chart preset/type/draft fields to URL (default true). */
   url?: boolean
   fieldLabel?: (field: string) => string
@@ -123,6 +125,7 @@ export function chartConfigFromPreset(preset: {
 export function KChartView<T extends Record<string, unknown>>(props: KChartViewProps<T>) {
   const labelOf = props.fieldLabel ?? ((field: string) => field)
   const showToolbar = props.toolbar !== false
+  const usePresets = props.usePresets !== false
   const designable = Boolean(props.fields?.length)
   const syncUrl = props.url !== false
   const chartUrl = useChartUrlState({ url: syncUrl })
@@ -137,7 +140,7 @@ export function KChartView<T extends Record<string, unknown>>(props: KChartViewP
   const defaultAppliedRef = useRef(false)
 
   useEffect(() => {
-    if (!props.model) return
+    if (!props.model || !usePresets) return
     let cancelled = false
     void (async () => {
       const items = await listChartPresets(props.model!)
@@ -163,10 +166,11 @@ export function KChartView<T extends Record<string, unknown>>(props: KChartViewP
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.model])
+  }, [props.model, usePresets])
 
   const specPresets = props.presets ?? []
   const mergedPresets = useMemo(() => {
+    if (!usePresets) return []
     const byId = new Map<string, KChartConfig>()
     for (const p of specPresets) if (p.id) byId.set(p.id, p)
     for (const p of userPresets.map(savedToChartConfig)) {
@@ -174,7 +178,7 @@ export function KChartView<T extends Record<string, unknown>>(props: KChartViewP
       byId.set(p.id, { ...byId.get(p.id), ...p })
     }
     return [...byId.values()]
-  }, [specPresets, userPresets])
+  }, [specPresets, userPresets, usePresets])
 
   const urlDraft: KChartConfig | null =
     chartUrl.hasUrlDraft
@@ -437,6 +441,14 @@ type QueryProps = {
   types?: KChartType[]
   paginated?: boolean | KChartPaginationConfig
   searchable?: boolean | KChartSearchConfig
+  /** Show the preset/type/builder toolbar (default true). */
+  toolbar?: boolean
+  /** Apply spec/user chart presets (default true). */
+  usePresets?: boolean
+  /** Show the query refresh control (default true). */
+  showRefresh?: boolean
+  /** Chart canvas height. */
+  height?: number | string
   /** Sync chart settings to URL (default true). */
   url?: boolean
   emptyMessage?: string
@@ -461,6 +473,12 @@ type ItemsProps<T extends Record<string, unknown>> = {
   model?: string
   fieldLabel?: (field: string) => string
   valueLabel?: (field: string, value: string) => string
+  /** Show the preset/type/builder toolbar (default true). */
+  toolbar?: boolean
+  /** Apply chart presets when available (default true). */
+  usePresets?: boolean
+  /** Chart canvas height. */
+  height?: number | string
   /** Sync chart settings to URL (default true). */
   url?: boolean
   emptyMessage?: string
@@ -519,6 +537,9 @@ export function KChart<T extends Record<string, unknown> = ModelRecord>(
       emptyMessage={itemsProps.emptyMessage}
       className={itemsProps.className ?? itemsProps.class}
       url={itemsProps.url}
+      toolbar={itemsProps.toolbar}
+      usePresets={itemsProps.usePresets}
+      height={itemsProps.height}
     />
   )
 }
@@ -558,6 +579,7 @@ function KChartQuery(props: QueryProps) {
       query={kq}
       emptyMessage={props.emptyMessage}
       className={props.className ?? props.class}
+      showRefresh={props.showRefresh}
     >
       <KChartView
         rows={kq.items}
@@ -576,6 +598,9 @@ function KChartQuery(props: QueryProps) {
         }
         valueLabel={fieldValueLabel}
         url={props.url}
+        toolbar={props.toolbar}
+        usePresets={props.usePresets}
+        height={props.height}
       />
     </KQueryShell>
   )

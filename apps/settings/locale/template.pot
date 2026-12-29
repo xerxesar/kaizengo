@@ -6,24 +6,12 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: views/General.page.tsx
-msgid "identity.settings.appearance"
-msgstr ""
-
-#: views/General.page.tsx
-msgid "identity.settings.theme"
-msgstr ""
-
-#: views/General.page.tsx
-msgid "identity.settings.theme_desc"
-msgstr ""
-
-#: views/General.page.tsx
-msgid "identity.settings.theme_label"
-msgstr ""
-
 #: app.yaml
 msgid "nav.settings"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.admin_only"
 msgstr ""
 
 #: views/Ai.page.tsx
@@ -154,16 +142,120 @@ msgstr ""
 msgid "settings.ai.storage_note"
 msgstr ""
 
-#: module.go
+#: views/Ai.page.tsx
+msgid "settings.ai.test_connection"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.test_ok"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.testing"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.apps"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.apps_hint"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.categories"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.categories_empty"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.categories_hint"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.columns"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.columns_hint"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.description"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.heading"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.layout"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.layout_columns"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.layout_hint"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.layout_sections"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.move_down"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.move_up"
+msgstr ""
+
+#: views/AppsMenu.page.tsx
+msgid "settings.apps.no_apps"
+msgstr ""
+
+#: module.go views/General.page.tsx
 msgid "settings.calendar"
 msgstr ""
 
-#: module.go
+#: views/General.page.tsx
+msgid "settings.defaults.description"
+msgstr ""
+
+#: views/General.page.tsx
+msgid "settings.defaults.heading"
+msgstr ""
+
+#: views/General.page.tsx
+msgid "settings.defaults.menu"
+msgstr ""
+
+#: views/General.page.tsx
+msgid "settings.defaults.menu_hint"
+msgstr ""
+
+#: views/General.page.tsx
+msgid "settings.defaults.theme"
+msgstr ""
+
+#: views/General.page.tsx
+msgid "settings.defaults.theme_hint"
+msgstr ""
+
+#: module.go views/General.page.tsx
 msgid "settings.locale"
 msgstr ""
 
 #: app.yaml
 msgid "settings.menu.ai"
+msgstr ""
+
+#: app.yaml
+msgid "settings.menu.apps"
 msgstr ""
 
 #: app.yaml
@@ -178,15 +270,15 @@ msgstr ""
 msgid "settings.ping"
 msgstr ""
 
-#: module.go
+#: module.go views/AppsMenu.page.tsx views/General.page.tsx
 msgid "settings.save"
 msgstr ""
 
-#: module.go
+#: module.go views/AppsMenu.page.tsx views/General.page.tsx
 msgid "settings.saved"
 msgstr ""
 
-#: module.go
+#: module.go views/General.page.tsx
 msgid "settings.shell"
 msgstr ""
 
@@ -198,12 +290,12 @@ msgstr ""
 msgid "settings.title"
 msgstr ""
 
-#: views/General.page.tsx
-msgid "shell.menu.display"
+#: views/AppsMenu.page.tsx
+msgid "shell.dismiss"
 msgstr ""
 
-#: views/General.page.tsx
-msgid "shell.menu.display_desc"
+#: views/AppsMenu.page.tsx
+msgid "shell.loading"
 msgstr ""
 
 #: views/General.page.tsx

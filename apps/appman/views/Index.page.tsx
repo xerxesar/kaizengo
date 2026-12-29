@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Alert } from '@/components/ui/alert'
+import { AppIconBadge } from '@/components/ui/app-icon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { activateAppPath, currentMenuPage, t, type Column, badgeVariants, type NavClick } from '@/lib'
@@ -67,9 +68,17 @@ function tableColumns(): Column<ModelRecord>[] {
       key: 'title',
       label: t('appman.col.title'),
       cell: (app) => (
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-medium text-[var(--kg-text)]">{String(app.title ?? '')}</span>
-          <span className="font-mono text-xs text-[var(--kg-text-muted)]">{String(app.name ?? '')}</span>
+        <div className="flex min-w-0 items-start gap-2">
+          <AppIconBadge
+            icon={app.icon as string | null | undefined}
+            color={app.color as string | null | undefined}
+            size={28}
+            className="mt-0.5"
+          />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="font-medium text-[var(--kg-text)]">{String(app.title ?? '')}</span>
+            <span className="font-mono text-xs text-[var(--kg-text-muted)]">{String(app.name ?? '')}</span>
+          </div>
         </div>
       ),
     },
@@ -276,13 +285,21 @@ export default function Index() {
           return (
             <div className="flex min-h-0 flex-col gap-2">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h4 className="truncate text-sm font-semibold text-[var(--kg-text)]">
-                    {String(app.title ?? '')}
-                  </h4>
-                  <p className="truncate font-mono text-xs text-[var(--kg-text-muted)]">
-                    {String(app.name ?? '')}
-                  </p>
+                <div className="flex min-w-0 items-start gap-2">
+                  <AppIconBadge
+                    icon={app.icon as string | null | undefined}
+                    color={app.color as string | null | undefined}
+                    size={32}
+                    className="mt-0.5"
+                  />
+                  <div className="min-w-0">
+                    <h4 className="truncate text-sm font-semibold text-[var(--kg-text)]">
+                      {String(app.title ?? '')}
+                    </h4>
+                    <p className="truncate font-mono text-xs text-[var(--kg-text-muted)]">
+                      {String(app.name ?? '')}
+                    </p>
+                  </div>
                 </div>
                 <Badge variant={laneBadgeVariant(lane)} className="shrink-0">
                   {laneLabel(lane)}

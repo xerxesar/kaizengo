@@ -150,7 +150,7 @@ export { getI18n, t, useI18n, type I18nScope } from './i18n-context'
 export { I18nProvider } from './I18nProvider'
 export { AuthProvider, getCurrentUser, useAuth, type AuthContextValue, type AuthUser } from './auth-context'
 export { gqlFetch } from './auth'
-export { setI18nLocale, getI18nLocale } from './i18n-runtime'
+export { setI18nLocale, getI18nLocale, useI18nLocale } from './i18n-runtime'
 export {
   getTheme,
   getThemeDef,
@@ -170,6 +170,38 @@ export {
   useMenuDisplay,
   type MenuDisplay,
 } from './menu-display'
+export {
+  MENU_PANE_WIDTH_DEFAULT,
+  MENU_PANE_WIDTH_MIN,
+  getMenuPaneOpen,
+  getMenuPaneState,
+  setMenuPaneOpen,
+  setMenuPaneWidth,
+  toggleMenuPaneOpen,
+  useMenuPaneOpen,
+  useMenuPaneState,
+  type MenuPaneState,
+} from './menu-pane'
+export {
+  applyUserPreferences,
+  fetchUserPreferences,
+  resetUserPreferences,
+  updateUserPreferences,
+  type PreferenceDefaults,
+  type PreferenceLocale,
+  type UserPreferences,
+} from './preferences'
+export {
+  DEFAULT_APPS_MENU_SETTINGS,
+  collectAppCategories,
+  dedupeCategoryLabels,
+  fetchAppsMenuSettings,
+  fetchNavApps,
+  normalizeAppsMenuSettings,
+  orderCategoryLabels,
+  type AppsMenuLayout,
+  type AppsMenuSettings,
+} from './apps-menu'
 export {
   KeymapProvider,
   KeymapHints,
@@ -203,6 +235,10 @@ export {
   KTableView,
   KChart,
   KChartView,
+  KOverview,
+  KStats,
+  registerOverviewWidget,
+  resolveOverviewWidget,
   KPivot,
   KPivotView,
   KKanban,
@@ -227,6 +263,12 @@ export {
   type KCollectionView,
   type KChartProps,
   type KChartViewProps,
+  type KOverviewConfig,
+  type KOverviewProps,
+  type KOverviewWidget,
+  type KOverviewWidgetProps,
+  type KStatsItem,
+  type KStatsProps,
   type KPivotProps,
   type KPivotViewProps,
   type KFormActionsContext,

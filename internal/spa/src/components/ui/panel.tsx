@@ -1,10 +1,22 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-/** Elevated section shell (forms, collections). */
-export function Panel({ className, children }: { className?: string; children: ReactNode }) {
+export type PanePosition = 'left' | 'right'
+
+/** Elevated section shell (forms, collections, and side panes). */
+export function Panel({
+  className,
+  children,
+  position,
+}: {
+  className?: string
+  children: ReactNode
+  /** Optional side-pane position; layout containers can align around it. */
+  position?: PanePosition
+}) {
   return (
     <section
+      data-pane-position={position}
       className={cn(
         'flex min-w-0 flex-col overflow-hidden rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] shadow-[var(--kg-shadow-sm)] mb-4',
         className,

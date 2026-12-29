@@ -55,6 +55,9 @@ msgstr "صورتحساب"
 msgid "nav.permissions"
 msgstr "دسترسی‌ها"
 
+msgid "nav.preferences"
+msgstr "ترجیحات"
+
 msgid "nav.procure"
 msgstr "خرید"
 
