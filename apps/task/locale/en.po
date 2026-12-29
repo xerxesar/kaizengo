@@ -1,0 +1,292 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "nav.task"
+msgstr "Tasks"
+
+msgid "task.action.approve"
+msgstr "Approve"
+
+msgid "task.action.delete"
+msgstr "Delete"
+
+msgid "task.action.reject"
+msgstr "Reject"
+
+msgid "task.collection.requests"
+msgstr "Task requests"
+
+msgid "task.collection.tasks"
+msgstr "Task definitions"
+
+msgid "task.collection.triggers"
+msgstr "Triggers"
+
+msgid "task.create"
+msgstr "Create"
+
+msgid "task.created"
+msgstr "Created."
+
+msgid "task.empty"
+msgstr "No tasks yet."
+
+msgid "task.enum.task.escalateLevel.critical"
+msgstr "Critical"
+
+msgid "task.enum.task.escalateLevel.info"
+msgstr "Info"
+
+msgid "task.enum.task.escalateLevel.normal"
+msgstr "Normal"
+
+msgid "task.enum.task.escalateLevel.warning"
+msgstr "Warning"
+
+msgid "task.enum.task.kind.approval"
+msgstr "Approval"
+
+msgid "task.enum.task.kind.contact"
+msgstr "Contact"
+
+msgid "task.enum.task.kind.quality_control"
+msgstr "Quality control"
+
+msgid "task.enum.task.kind.query"
+msgstr "Query"
+
+msgid "task.enum.task.kind.report"
+msgstr "Report"
+
+msgid "task.enum.task.kind.review"
+msgstr "Review"
+
+msgid "task.enum.task_request.kind.approval"
+msgstr "Approval"
+
+msgid "task.enum.task_request.kind.contact"
+msgstr "Contact"
+
+msgid "task.enum.task_request.kind.quality_control"
+msgstr "Quality control"
+
+msgid "task.enum.task_request.kind.query"
+msgstr "Query"
+
+msgid "task.enum.task_request.kind.report"
+msgstr "Report"
+
+msgid "task.enum.task_request.kind.review"
+msgstr "Review"
+
+msgid "task.enum.task_request.status.approved"
+msgstr "Approved"
+
+msgid "task.enum.task_request.status.cancelled"
+msgstr "Cancelled"
+
+msgid "task.enum.task_request.status.pending"
+msgstr "Pending"
+
+msgid "task.enum.task_request.status.rejected"
+msgstr "Rejected"
+
+msgid "task.enum.task_trigger.action.notify"
+msgstr "Notify"
+
+msgid "task.enum.task_trigger.action.workflow"
+msgstr "Workflow"
+
+msgid "task.enum.task_trigger.event.approve"
+msgstr "Approve"
+
+msgid "task.enum.task_trigger.event.escalate"
+msgstr "Escalate"
+
+msgid "task.enum.task_trigger.event.reject"
+msgstr "Reject"
+
+msgid "task.enum.task_trigger.event.request"
+msgstr "Request"
+
+msgid "task.enum.task_trigger.level.critical"
+msgstr "Critical"
+
+msgid "task.enum.task_trigger.level.info"
+msgstr "Info"
+
+msgid "task.enum.task_trigger.level.normal"
+msgstr "Normal"
+
+msgid "task.enum.task_trigger.level.warning"
+msgstr "Warning"
+
+msgid "task.error.task.internal"
+msgstr "Internal error"
+
+msgid "task.error.task_request.internal"
+msgstr "Internal error"
+
+msgid "task.error.task_trigger.internal"
+msgstr "Internal error"
+
+msgid "task.field.action"
+msgstr "Action"
+
+msgid "task.field.active"
+msgstr "Active"
+
+msgid "task.field.comment"
+msgstr "Comment"
+
+msgid "task.field.companyId"
+msgstr "Company"
+
+msgid "task.field.config"
+msgstr "Configuration"
+
+msgid "task.field.decidedAt"
+msgstr "Decided at"
+
+msgid "task.field.decidedBy"
+msgstr "Decided by"
+
+msgid "task.field.escalateAfter"
+msgstr "Escalate after"
+
+msgid "task.field.escalateLevel"
+msgstr "Escalation level"
+
+msgid "task.field.escalateTo"
+msgstr "Escalate to"
+
+msgid "task.field.escalationCount"
+msgstr "Escalation count"
+
+msgid "task.field.event"
+msgstr "Event"
+
+msgid "task.field.kind"
+msgstr "Kind"
+
+msgid "task.field.lastEscalatedAt"
+msgstr "Last escalated at"
+
+msgid "task.field.level"
+msgstr "Level"
+
+msgid "task.field.maxEscalations"
+msgstr "Max escalations"
+
+msgid "task.field.message"
+msgstr "Message"
+
+msgid "task.field.name"
+msgstr "Name"
+
+msgid "task.field.nextEscalationAt"
+msgstr "Next escalation at"
+
+msgid "task.field.projectId"
+msgstr "Project"
+
+msgid "task.field.repeatEvery"
+msgstr "Repeat every"
+
+msgid "task.field.requestedBy"
+msgstr "Requested by"
+
+msgid "task.field.sendMail"
+msgstr "Send mail"
+
+msgid "task.field.siteId"
+msgstr "Site"
+
+msgid "task.field.status"
+msgstr "Status"
+
+msgid "task.field.statusField"
+msgstr "Status field"
+
+msgid "task.field.stepKey"
+msgstr "Step key"
+
+msgid "task.field.targetApp"
+msgstr "Target app"
+
+msgid "task.field.targetModel"
+msgstr "Target model"
+
+msgid "task.field.targetRecordId"
+msgstr "Target record"
+
+msgid "task.field.targetStatus"
+msgstr "Target status"
+
+msgid "task.field.taskId"
+msgstr "Task"
+
+msgid "task.field.taskKey"
+msgstr "Task key"
+
+msgid "task.field.to"
+msgstr "To"
+
+msgid "task.field.triggers"
+msgstr "Triggers"
+
+msgid "task.field.workflow"
+msgstr "Workflow"
+
+msgid "task.field.workflowRunId"
+msgstr "Workflow run"
+
+msgid "task.group.decision"
+msgstr "Decision"
+
+msgid "task.group.escalation"
+msgstr "Escalation"
+
+msgid "task.group.request"
+msgstr "Task request"
+
+msgid "task.group.task"
+msgstr "Task"
+
+msgid "task.menu.definitions"
+msgstr "Definitions"
+
+msgid "task.menu.requests"
+msgstr "Requests"
+
+msgid "task.model.task"
+msgstr "Task"
+
+msgid "task.model.task_request"
+msgstr "Task request"
+
+msgid "task.model.task_trigger"
+msgstr "Task trigger"
+
+msgid "task.new_placeholder"
+msgstr "New task"
+
+msgid "task.ping"
+msgstr "API status"
+
+msgid "task.save"
+msgstr "Save"
+
+msgid "task.saved"
+msgstr "Saved."
+
+msgid "task.subtitle"
+msgstr "Reusable tasks — approvals, quality control, review, query, contact, report — with gates, escalation, and triggers"
+
+msgid "task.tab.triggers"
+msgstr "Triggers"
+
+msgid "task.title"
+msgstr "Tasks"

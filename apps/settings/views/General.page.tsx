@@ -11,7 +11,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { applyLocale, Card, FormActions, FormSection, getTheme, setTheme, t, THEMES, type ThemeId } from '@/lib'
+import {
+  applyLocale,
+  Card,
+  FormActions,
+  FormSection,
+  getTheme,
+  setTheme,
+  t,
+  THEMES,
+  useMenuDisplay,
+  type MenuDisplay,
+  type ThemeId,
+} from '@/lib'
 import { KAppStatus } from '@/k'
 import { fetchSettings, updateSettings, type PlatformSettings } from '../lib/graphql'
 
@@ -46,6 +58,7 @@ export default function General() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [menuDisplay, setMenuDisplay] = useMenuDisplay()
 
   async function load() {
     setLoading(true)
@@ -181,6 +194,23 @@ export default function General() {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+        </FormSection>
+        <FormSection
+          title={t('shell.menu.display')}
+          description={t('shell.menu.display_desc')}
+        >
+          <div className="flex max-w-md flex-col gap-1">
+            <Label>{t('shell.menu.display')}</Label>
+            <OptionSelect
+              value={menuDisplay}
+              options={[
+                { value: 'top', label: t('shell.menu.display_top') },
+                { value: 'sidebar', label: t('shell.menu.display_sidebar') },
+              ]}
+              onChange={(value) => setMenuDisplay(value as MenuDisplay)}
+              aria-label={t('shell.menu.display')}
+            />
           </div>
         </FormSection>
       </Card>

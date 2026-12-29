@@ -9,6 +9,7 @@ depends:
 autoInstall: true
 
 nav:
+  labelKey: nav.billing
   label: Billing
   route: billing
   order: 57
@@ -40,6 +41,7 @@ views:
       - id: list
         kind: collection
         model: invoice_draft
+        labelKey: billing.collection.invoice_drafts
         label: Invoice drafts
         defaultView: table
         views: [table]
@@ -51,5 +53,14 @@ views:
 
 menus:
   - id: drafts
+    labelKey: billing.menu.drafts
     label: Invoice drafts
     view: Drafts
+
+locales:
+  - id: en
+    name: English
+    dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

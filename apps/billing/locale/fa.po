@@ -1,0 +1,64 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "billing.collection.invoice_drafts"
+msgstr "پیش‌نویس فاکتورها"
+
+msgid "billing.create"
+msgstr "ایجاد"
+
+msgid "billing.created"
+msgstr "ایجاد شد."
+
+msgid "billing.empty"
+msgstr "هنوز پیش‌نویس فاکتوری نیست."
+
+msgid "billing.error.invoice_draft.internal"
+msgstr "خطای داخلی"
+
+msgid "billing.field.amount"
+msgstr "مبلغ"
+
+msgid "billing.field.companyId"
+msgstr "شرکت"
+
+msgid "billing.field.projectId"
+msgstr "پروژه"
+
+msgid "billing.field.requestId"
+msgstr "درخواست خرید"
+
+msgid "billing.field.siteId"
+msgstr "سایت"
+
+msgid "billing.field.title"
+msgstr "عنوان"
+
+msgid "billing.menu.drafts"
+msgstr "پیش‌نویس فاکتورها"
+
+msgid "billing.model.invoice_draft"
+msgstr "پیش‌نویس فاکتور"
+
+msgid "billing.new_placeholder"
+msgstr "فاکتور جدید"
+
+msgid "billing.ping"
+msgstr "وضعیت API"
+
+msgid "billing.save"
+msgstr "ذخیره"
+
+msgid "billing.saved"
+msgstr "ذخیره شد."
+
+msgid "billing.subtitle"
+msgstr "پیش‌نویس فاکتورهای خرید ایجادشده توسط گردش‌کار خرید"
+
+msgid "billing.title"
+msgstr "صورتحساب"
+
+msgid "nav.billing"
+msgstr "صورتحساب"

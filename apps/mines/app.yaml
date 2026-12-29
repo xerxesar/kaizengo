@@ -13,6 +13,7 @@ security:
   - security.yaml
 
 nav:
+  labelKey: nav.mines
   label: Mines
   route: mines
   order: 54
@@ -771,36 +772,35 @@ menus:
         labelKey: mines.menu.map
         order: 0
         view: MinesMap
-      - id: boreholes
-        labelKey: mines.menu.boreholes
+      - id: borehole_list
+        labelKey: mines.menu.borehole_list
         order: 1
-        children:
-          - { id: borehole_list, labelKey: mines.menu.borehole_list, view: BoreholeList }
+        view: BoreholeList
       - id: drilling
         labelKey: mines.menu.drilling
         order: 2
         children:
-          - { id: drilling_list, labelKey: mines.menu.drilling_list, view: DrillingList }
-          - { id: stop_list, labelKey: mines.menu.stop_list, view: StopList }
+          - { id: drilling_list, labelKey: mines.menu.drilling_list, view: DrillingList, order: 1 }
+          - { id: stop_list, labelKey: mines.menu.stop_list, view: StopList, order: 2 }
       - id: samples
         labelKey: mines.menu.samples
         order: 3
         children:
-          - { id: sample_list, labelKey: mines.menu.sample_list, view: SampleList }
-          - { id: batch_list, labelKey: mines.menu.batch_list, view: BatchList }
+          - { id: sample_list, labelKey: mines.menu.sample_list, view: SampleList, order: 1 }
+          - { id: batch_list, labelKey: mines.menu.batch_list, view: BatchList, order: 2 }
       - id: coding
         labelKey: mines.menu.coding
         order: 4
         children:
-          - { id: rock_list, labelKey: mines.menu.rock_list, view: RockList }
-          - { id: veinlet_list, labelKey: mines.menu.veinlet_list, view: VeinletList }
-          - { id: mineral_list, labelKey: mines.menu.mineral_list, view: MineralList }
-          - { id: alteration_list, labelKey: mines.menu.alteration_list, view: AlterationList }
-          - { id: color_list, labelKey: mines.menu.color_list, view: ColorList }
-          - { id: element_list, labelKey: mines.menu.element_list, view: ElementList }
-          - { id: unit_list, labelKey: mines.menu.unit_list, view: UnitList }
-          - { id: sampling_type_list, labelKey: mines.menu.sampling_type_list, view: SamplingTypeList }
-          - { id: sample_origin_list, labelKey: mines.menu.sample_origin_list, view: SampleOriginList }
+          - { id: rock_list, labelKey: mines.menu.rock_list, view: RockList, order: 1 }
+          - { id: veinlet_list, labelKey: mines.menu.veinlet_list, view: VeinletList, order: 2 }
+          - { id: mineral_list, labelKey: mines.menu.mineral_list, view: MineralList, order: 3 }
+          - { id: alteration_list, labelKey: mines.menu.alteration_list, view: AlterationList, order: 4 }
+          - { id: color_list, labelKey: mines.menu.color_list, view: ColorList, order: 5 }
+          - { id: element_list, labelKey: mines.menu.element_list, view: ElementList, order: 6 }
+          - { id: unit_list, labelKey: mines.menu.unit_list, view: UnitList, order: 7 }
+          - { id: sampling_type_list, labelKey: mines.menu.sampling_type_list, view: SamplingTypeList, order: 8 }
+          - { id: sample_origin_list, labelKey: mines.menu.sample_origin_list, view: SampleOriginList, order: 9 }
 
 locales:
   - id: en

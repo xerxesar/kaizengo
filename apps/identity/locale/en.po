@@ -521,3 +521,24 @@ msgstr "Project scope"
 
 msgid "identity.users.placement.all"
 msgstr "Organization-wide"
+
+msgid "identity.model.user"
+msgstr "User"
+
+msgid "identity.model.organization"
+msgstr "Organization"
+
+msgid "identity.model.company"
+msgstr "Company"
+
+msgid "identity.model.site"
+msgstr "Site"
+
+msgid "identity.model.project"
+msgstr "Project"
+
+msgid "identity.model.org_unit"
+msgstr "Organizational unit"
+
+msgid "identity.model.membership"
+msgstr "Membership"

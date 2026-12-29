@@ -156,3 +156,12 @@ msgstr "موضوع جدید"
 
 msgid "hellospec.menu.tag_new"
 msgstr "برچسب جدید"
+
+msgid "hellospec.model.greeting"
+msgstr "سلام"
+
+msgid "hellospec.model.topic"
+msgstr "موضوع"
+
+msgid "hellospec.model.tag"
+msgstr "برچسب"

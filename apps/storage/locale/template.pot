@@ -22,7 +22,7 @@ msgstr ""
 msgid "storage.created"
 msgstr ""
 
-#: app.yaml
+#: app.yaml views/FileListPage.page.tsx
 msgid "storage.empty"
 msgstr ""
 
@@ -58,11 +58,11 @@ msgstr ""
 msgid "storage.field.bucketId"
 msgstr ""
 
-#: app.yaml
+#: app.yaml views/FolderTree.page.tsx
 msgid "storage.field.bucketName"
 msgstr ""
 
-#: app.yaml
+#: app.yaml views/FolderTree.page.tsx
 msgid "storage.field.description"
 msgstr ""
 
@@ -98,7 +98,7 @@ msgstr ""
 msgid "storage.field.mimeType"
 msgstr ""
 
-#: app.yaml
+#: app.yaml views/FolderTree.page.tsx
 msgid "storage.field.name"
 msgstr ""
 
@@ -114,7 +114,7 @@ msgstr ""
 msgid "storage.field.ownerRecordId"
 msgstr ""
 
-#: app.yaml
+#: app.yaml views/FolderTree.page.tsx
 msgid "storage.field.path"
 msgstr ""
 
@@ -134,6 +134,102 @@ msgstr ""
 msgid "storage.field.visibility"
 msgstr ""
 
+#: views/FileListPage.page.tsx
+msgid "storage.files.filter_title"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.bucket_required"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.cancel"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.count"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.create"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.created"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.delete"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.delete_message"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.delete_title"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.deleted"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.details"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.edit"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.empty"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.name_placeholder"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.name_required"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.new"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.new_child"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.parent"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.path_preview"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.root"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.save"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.select_hint"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.updated"
+msgstr ""
+
+#: views/FolderTree.page.tsx
+msgid "storage.folders.virtual"
+msgstr ""
+
 #: app.yaml
 msgid "storage.form.bucket"
 msgstr ""
@@ -147,14 +243,10 @@ msgid "storage.form.file"
 msgstr ""
 
 #: app.yaml
-msgid "storage.form.folder"
-msgstr ""
-
-#: app.yaml
 msgid "storage.form.preview"
 msgstr ""
 
-#: app.yaml
+#: app.yaml views/FileListPage.page.tsx
 msgid "storage.menu.all_files"
 msgstr ""
 
@@ -175,6 +267,10 @@ msgid "storage.menu.gallery"
 msgstr ""
 
 #: app.yaml
+msgid "storage.menu.settings"
+msgstr ""
+
+#: app.yaml
 msgid "storage.menu.upload"
 msgstr ""
 
@@ -192,6 +288,118 @@ msgstr ""
 
 #: app.yaml
 msgid "storage.saved"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.access_key"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.access_key_placeholder"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.bucket"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.clear_key"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.configured"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.endpoint"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.endpoint_hint"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.heading"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.keep_key"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.key_keep"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.key_missing"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.key_set"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.key_will_clear"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.max_upload"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.max_upload_error"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.not_configured"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.prefix"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.region"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.save"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.saved"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.secret_key"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.secret_key_placeholder"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.storage_note"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.test"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.test_failed"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.test_ok"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.test_ok_missing_bucket"
+msgstr ""
+
+#: views/StorageSettings.page.tsx
+msgid "storage.settings.testing"
 msgstr ""
 
 #: app.yaml

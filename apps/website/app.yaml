@@ -529,14 +529,14 @@ views:
         model: page
 
 menus:
-  - id: sites_section
+  - id: sites
     labelKey: website.menu.sites
-    children:
-      - { id: sites, labelKey: website.menu.sites, view: WebsiteSites }
-  - id: content_section
+    view: WebsiteSites
+    order: 1
+  - id: content
     labelKey: website.menu.content
-    children:
-      - { id: content, labelKey: website.menu.content_manager, view: WebsiteContent }
+    view: WebsiteContent
+    order: 2
 
 locales:
   - id: en

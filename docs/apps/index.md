@@ -25,7 +25,7 @@ All apps below are blank-imported in `apps/apps.go` except `status`, which is a 
 | `website` | yes | `/app/website` | Multi-site CMS (pages/posts/taxonomies/redirects), published GraphQL/REST API, dist upload, media uploads via `storage`, proxy hosting | [Website app](website.md) · [Hosting](../operations/website-hosting.md) |
 | `mines` | yes | `/app/mines` | Mining exploration: boreholes, drilling, logs, samples, analysis batches, catalogs, exploration map | [Mines app](mines.md) |
 | `maps` | yes | — | Headless global map attachment store (imported image layers in `storage`, point layers) used by map UI | [Maps app](maps.md) |
-| `storage` | yes | `/app/storage` | Central S3/SeaweedFS object storage (`storage.files`) with Gallery, All files, Upload form, Buckets/Folders management, metadata, GraphQL and `/api/storage/*` routes | [Storage app](storage.md) |
+| `storage` | yes | `/app/storage` | Central S3/SeaweedFS object storage (`storage.files`) with Gallery, All files, Upload form, Buckets and a hierarchical Folders tree, Settings → Storage backend settings, metadata, GraphQL and `/api/storage/*` routes | [Storage app](storage.md) |
 | `ai` | yes | `/app/ai` | AI assistant sessions, chat dock/page and settings | [AI assistant](ai.md) |
 | `typesense` | no | — | Optional Typesense search driver, list search bar addon, and settings UI | [Typesense addon](typesense.md) |
 | `audit` | no | — | Optional cross-app mutation audit logger via `model.*.*.after*` extension points | [Audit addon](audit.md) |

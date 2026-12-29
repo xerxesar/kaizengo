@@ -204,14 +204,27 @@ export function enableConfig<T extends object>(
   return value
 }
 
+function fieldCatalogLabel(
+  app: string,
+  key: string,
+  label: string | undefined,
+  fallbackKey?: string,
+): string {
+  const fieldKey = key.trim()
+  const fallback = humanizeLabel(label || fallbackKey || fieldKey)
+  if (!app || !fieldKey) return fallback
+  return translateOr(t, [`${app}.field.${fieldKey}`], fallback)
+}
+
 function toSearchFields(
   fields: ModelField[] | undefined,
   columns: { key: string; label: string }[],
+  app: string,
 ): SearchField[] {
   if (fields?.length) {
     return fields.map((f) => ({
       key: f.key,
-      label: humanizeLabel(f.label || f.key),
+      label: fieldCatalogLabel(app, f.key, f.label || f.key),
       type: f.type,
       values: f.values,
       relation: fieldRelation(f.key, f.relation),
@@ -219,7 +232,7 @@ function toSearchFields(
   }
   return columns.map((c) => ({
     key: c.key,
-    label: humanizeLabel(c.label || c.key),
+    label: fieldCatalogLabel(app, c.key, c.label || c.key),
     type: 'string',
     relation: fieldRelation(c.key),
   }))
@@ -254,6 +267,7 @@ function buildColumns(
     visibleWhen?: string | null
   }[],
   fields?: ModelField[],
+  app = '',
 ): Column<ModelRecord>[] {
   const byKey = new Map((fields ?? []).map((field) => [field.key, field]))
   return keys.map((col) => {
@@ -261,7 +275,7 @@ function buildColumns(
     const type = field?.type
     return {
       key: col.key,
-      label: humanizeLabel(col.label || col.key),
+      label: fieldCatalogLabel(app, col.key, col.label || col.key),
       width: col.width,
       minWidth: col.minWidth,
       maxWidth: col.maxWidth,
@@ -440,8 +454,8 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
       setModelRef(`${nextApp}.${nextView.model}`)
       setView(nextView)
       setDeleteCommand(nextView.deleteCommand?.trim() || undefined)
-      setColumns(buildColumns(nextView.columns ?? [], nextView.fields))
-      setSearchFields(toSearchFields(nextView.fields, nextView.columns ?? []))
+      setColumns(buildColumns(nextView.columns ?? [], nextView.fields, nextApp))
+      setSearchFields(toSearchFields(nextView.fields, nextView.columns ?? [], nextApp))
 
       if (!enabled) {
         setItems([])

@@ -964,3 +964,57 @@ msgstr "Remove {name}"
 
 msgid "mines.mineralization.open"
 msgstr "Edit mineralization levels"
+
+msgid "mines.model.sampling_type"
+msgstr "Sampling type"
+
+msgid "mines.model.sample_origin"
+msgstr "Sample origin"
+
+msgid "mines.model.rock"
+msgstr "Rock"
+
+msgid "mines.model.veinlet"
+msgstr "Veinlet"
+
+msgid "mines.model.alteration"
+msgstr "Alteration"
+
+msgid "mines.model.mineral"
+msgstr "Mineral"
+
+msgid "mines.model.color"
+msgstr "Color"
+
+msgid "mines.model.element"
+msgstr "Element"
+
+msgid "mines.model.unit"
+msgstr "Unit"
+
+msgid "mines.model.borehole"
+msgstr "Borehole"
+
+msgid "mines.model.drilling"
+msgstr "Drilling"
+
+msgid "mines.model.drilling_line"
+msgstr "Drilling line"
+
+msgid "mines.model.stop"
+msgstr "Stop"
+
+msgid "mines.model.log"
+msgstr "Log"
+
+msgid "mines.model.log_mineralization"
+msgstr "Mineralization log"
+
+msgid "mines.model.sample"
+msgstr "Sample"
+
+msgid "mines.model.sample_result"
+msgstr "Sample result"
+
+msgid "mines.model.batch"
+msgstr "Batch"

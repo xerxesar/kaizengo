@@ -7,7 +7,7 @@ msgid "status.title"
 msgstr "Status"
 
 msgid "status.subtitle"
-msgstr "Example Svelte module in the core shell"
+msgstr "Example SPA app in the core shell"
 
 msgid "status.health"
 msgstr "Module health"

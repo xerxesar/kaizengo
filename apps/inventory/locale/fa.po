@@ -110,3 +110,9 @@ msgstr "انبار"
 
 msgid "inventory.menu.catalog_item_new"
 msgstr "قلم جدید"
+
+msgid "inventory.model.catalog_item"
+msgstr "آیتم کاتالوگ"
+
+msgid "inventory.model.receipt_draft"
+msgstr "پیش‌نویس رسید"

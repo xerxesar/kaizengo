@@ -1,0 +1,64 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "billing.collection.invoice_drafts"
+msgstr "Invoice drafts"
+
+msgid "billing.create"
+msgstr "Create"
+
+msgid "billing.created"
+msgstr "Created."
+
+msgid "billing.empty"
+msgstr "No invoice drafts yet."
+
+msgid "billing.error.invoice_draft.internal"
+msgstr "Internal error"
+
+msgid "billing.field.amount"
+msgstr "Amount"
+
+msgid "billing.field.companyId"
+msgstr "Company"
+
+msgid "billing.field.projectId"
+msgstr "Project"
+
+msgid "billing.field.requestId"
+msgstr "Purchase request"
+
+msgid "billing.field.siteId"
+msgstr "Site"
+
+msgid "billing.field.title"
+msgstr "Title"
+
+msgid "billing.menu.drafts"
+msgstr "Invoice drafts"
+
+msgid "billing.model.invoice_draft"
+msgstr "Invoice draft"
+
+msgid "billing.new_placeholder"
+msgstr "New invoice"
+
+msgid "billing.ping"
+msgstr "API status"
+
+msgid "billing.save"
+msgstr "Save"
+
+msgid "billing.saved"
+msgstr "Saved."
+
+msgid "billing.subtitle"
+msgstr "Draft purchase invoices created by the purchasing workflow"
+
+msgid "billing.title"
+msgstr "Billing"
+
+msgid "nav.billing"
+msgstr "Billing"

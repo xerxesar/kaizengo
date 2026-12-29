@@ -263,3 +263,102 @@ msgstr "Domain changes applied."
 
 msgid "appman.load_error"
 msgstr "The app failed to load."
+
+msgid "appman.create"
+msgstr "Create"
+
+msgid "appman.created"
+msgstr "Created."
+
+msgid "appman.enum.app.status.available"
+msgstr "Available"
+
+msgid "appman.enum.app.status.conflict"
+msgstr "Conflict"
+
+msgid "appman.enum.app.status.installed"
+msgstr "Installed"
+
+msgid "appman.enum.app.status.system"
+msgstr "System"
+
+msgid "appman.enum.app.status.upgrade"
+msgstr "Upgrade"
+
+msgid "appman.error.app.internal"
+msgstr "Internal app error"
+
+msgid "appman.field.autoInstall"
+msgstr "Auto install"
+
+msgid "appman.field.conflictCount"
+msgstr "Conflict count"
+
+msgid "appman.field.conflicts"
+msgstr "Conflicts"
+
+msgid "appman.field.depends"
+msgstr "Depends on"
+
+msgid "appman.field.installed"
+msgstr "Installed"
+
+msgid "appman.field.installedVersion"
+msgstr "Installed version"
+
+msgid "appman.field.loaded"
+msgstr "Loaded"
+
+msgid "appman.field.migratePending"
+msgstr "Pending migrations"
+
+msgid "appman.field.migrationConflicts"
+msgstr "Migration conflicts"
+
+msgid "appman.field.name"
+msgstr "Name"
+
+msgid "appman.field.pendingMigrations"
+msgstr "Pending migrations"
+
+msgid "appman.field.rebaseStatus"
+msgstr "Rebase status"
+
+msgid "appman.field.status"
+msgstr "Status"
+
+msgid "appman.field.summary"
+msgstr "Summary"
+
+msgid "appman.field.title"
+msgstr "Title"
+
+msgid "appman.field.upgrade"
+msgstr "Upgrade"
+
+msgid "appman.field.version"
+msgstr "Version"
+
+msgid "appman.new_placeholder"
+msgstr "Enter a name…"
+
+msgid "appman.ping"
+msgstr "API status"
+
+msgid "appman.save"
+msgstr "Save"
+
+msgid "appman.saved"
+msgstr "Saved."
+
+msgid "appman.col.title"
+msgstr "Title"
+
+msgid "appman.col.summary"
+msgstr "Summary"
+
+msgid "appman.col.version"
+msgstr "Version"
+
+msgid "appman.col.status"
+msgstr "Status"

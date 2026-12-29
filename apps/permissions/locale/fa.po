@@ -500,3 +500,12 @@ msgstr "سیاست‌های یکپارچه RBAC / ACL (نقش‌ها، اختص�
 
 msgid "permissions.title"
 msgstr "دسترسی‌ها"
+
+msgid "permissions.model.role"
+msgstr "نقش"
+
+msgid "permissions.model.user_role"
+msgstr "نقش کاربر"
+
+msgid "permissions.model.acl_entry"
+msgstr "قاعده دسترسی"

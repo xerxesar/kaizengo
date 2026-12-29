@@ -173,3 +173,12 @@ msgstr "خرید"
 
 msgid "procure.menu.purchase_request_new"
 msgstr "درخواست خرید جدید"
+
+msgid "procure.model.purchase_request"
+msgstr "درخواست خرید"
+
+msgid "procure.model.purchase_request_line"
+msgstr "ردیف درخواست خرید"
+
+msgid "procure.enum.purchase_request.status.inprogress"
+msgstr "در حال انجام"

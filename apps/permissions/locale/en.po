@@ -410,3 +410,18 @@ msgstr "Users without a role"
 
 msgid "permissions.role.everyone_assigned"
 msgstr "Every user already has this role."
+
+msgid "permissions.title"
+msgstr "Permissions"
+
+msgid "permissions.subtitle"
+msgstr "Unified RBAC / ACL policies (roles, assignments, acl_entry)"
+
+msgid "permissions.model.role"
+msgstr "Role"
+
+msgid "permissions.model.user_role"
+msgstr "User role"
+
+msgid "permissions.model.acl_entry"
+msgstr "Access rule"

@@ -12,6 +12,7 @@ provides:
 autoInstall: true
 
 nav:
+  labelKey: nav.automation
   label: Automation
   route: automation
   order: 55
@@ -239,26 +240,32 @@ pages:
 
 menus:
   - id: workflows
+    labelKey: workflow.menu.workflows
     label: Workflows
     order: 1
     children:
       - id: workflow_definitions
+        labelKey: workflow.menu.definitions
         label: Definitions
         view: Definitions
         order: 1
       - id: workflow_runs
+        labelKey: workflow.menu.runs
         label: Runs
         view: Runs
         order: 2
   - id: jobs
+    labelKey: workflow.menu.jobs
     label: Jobs
     order: 2
     children:
       - id: job_definitions
+        labelKey: workflow.menu.definitions
         label: Definitions
         view: JobDefinitions
         order: 1
       - id: job_runs
+        labelKey: workflow.menu.runs
         label: Runs
         view: JobRuns
         order: 2

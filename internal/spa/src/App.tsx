@@ -1,6 +1,6 @@
 import { startTransition, useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
-import { ChevronDownIcon, Eye, EyeOff, LayoutGrid, LayoutGridIcon, LogOut, Search, SquareTerminal, UserRound } from 'lucide-react'
+import { ChevronDownIcon, Eye, EyeOff, LayoutGrid, LayoutGridIcon, LogOut, PanelLeft, Search, SquareTerminal, UserRound } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -34,7 +34,7 @@ import {
   syncPrefsFromURL,
   syncURLFromPrefs,
 } from '@/lib/db-prefs'
-import { invalidateModelViews, setI18nLocale, syncDocumentLocale, t } from '@/lib'
+import { invalidateModelViews, setI18nLocale, syncDocumentLocale, t, useMenuDisplay } from '@/lib'
 import { KeymapProvider } from '@/lib/keymap'
 import {
   AI_PANEL_STATE_EVENT,
@@ -162,6 +162,7 @@ function Shell() {
   const [error, setError] = useState('')
   const [shellTitle, setShellTitle] = useState('KaizenGo')
   const [theme, setThemeState] = useState<ThemeId>(getTheme())
+  const [menuDisplay, setMenuDisplay] = useMenuDisplay()
   const [user, setUser] = useState<AuthUser | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [appsMenuOpen, setAppsMenuOpen] = useState(false)
@@ -364,6 +365,24 @@ function Shell() {
 
             <div className="user-menu">
               <Inbox />
+              <button
+                type="button"
+                className="shell-tool"
+                title={
+                  menuDisplay === 'sidebar'
+                    ? t('shell.menu.toggle_top')
+                    : t('shell.menu.toggle_sidebar')
+                }
+                aria-label={
+                  menuDisplay === 'sidebar'
+                    ? t('shell.menu.toggle_top')
+                    : t('shell.menu.toggle_sidebar')
+                }
+                aria-pressed={menuDisplay === 'sidebar'}
+                onClick={() => setMenuDisplay(menuDisplay === 'sidebar' ? 'top' : 'sidebar')}
+              >
+                <PanelLeft size={16} />
+              </button>
               <button
                 type="button"
                 className="shell-tool"

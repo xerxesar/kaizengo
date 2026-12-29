@@ -1,0 +1,292 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "nav.task"
+msgstr "وظایف"
+
+msgid "task.action.approve"
+msgstr "تأیید"
+
+msgid "task.action.delete"
+msgstr "حذف"
+
+msgid "task.action.reject"
+msgstr "رد"
+
+msgid "task.collection.requests"
+msgstr "درخواست‌های وظیفه"
+
+msgid "task.collection.tasks"
+msgstr "تعریف وظایف"
+
+msgid "task.collection.triggers"
+msgstr "محرک‌ها"
+
+msgid "task.create"
+msgstr "ایجاد"
+
+msgid "task.created"
+msgstr "ایجاد شد."
+
+msgid "task.empty"
+msgstr "هنوز وظیفه‌ای نیست."
+
+msgid "task.enum.task.escalateLevel.critical"
+msgstr "بحرانی"
+
+msgid "task.enum.task.escalateLevel.info"
+msgstr "اطلاع"
+
+msgid "task.enum.task.escalateLevel.normal"
+msgstr "عادی"
+
+msgid "task.enum.task.escalateLevel.warning"
+msgstr "هشدار"
+
+msgid "task.enum.task.kind.approval"
+msgstr "تأیید"
+
+msgid "task.enum.task.kind.contact"
+msgstr "تماس"
+
+msgid "task.enum.task.kind.quality_control"
+msgstr "کنترل کیفیت"
+
+msgid "task.enum.task.kind.query"
+msgstr "پرسش"
+
+msgid "task.enum.task.kind.report"
+msgstr "گزارش"
+
+msgid "task.enum.task.kind.review"
+msgstr "بازبینی"
+
+msgid "task.enum.task_request.kind.approval"
+msgstr "تأیید"
+
+msgid "task.enum.task_request.kind.contact"
+msgstr "تماس"
+
+msgid "task.enum.task_request.kind.quality_control"
+msgstr "کنترل کیفیت"
+
+msgid "task.enum.task_request.kind.query"
+msgstr "پرسش"
+
+msgid "task.enum.task_request.kind.report"
+msgstr "گزارش"
+
+msgid "task.enum.task_request.kind.review"
+msgstr "بازبینی"
+
+msgid "task.enum.task_request.status.approved"
+msgstr "تأییدشده"
+
+msgid "task.enum.task_request.status.cancelled"
+msgstr "لغوشده"
+
+msgid "task.enum.task_request.status.pending"
+msgstr "در انتظار"
+
+msgid "task.enum.task_request.status.rejected"
+msgstr "ردشده"
+
+msgid "task.enum.task_trigger.action.notify"
+msgstr "اعلان"
+
+msgid "task.enum.task_trigger.action.workflow"
+msgstr "گردش‌کار"
+
+msgid "task.enum.task_trigger.event.approve"
+msgstr "تأیید"
+
+msgid "task.enum.task_trigger.event.escalate"
+msgstr "ارتقا"
+
+msgid "task.enum.task_trigger.event.reject"
+msgstr "رد"
+
+msgid "task.enum.task_trigger.event.request"
+msgstr "درخواست"
+
+msgid "task.enum.task_trigger.level.critical"
+msgstr "بحرانی"
+
+msgid "task.enum.task_trigger.level.info"
+msgstr "اطلاع"
+
+msgid "task.enum.task_trigger.level.normal"
+msgstr "عادی"
+
+msgid "task.enum.task_trigger.level.warning"
+msgstr "هشدار"
+
+msgid "task.error.task.internal"
+msgstr "خطای داخلی"
+
+msgid "task.error.task_request.internal"
+msgstr "خطای داخلی"
+
+msgid "task.error.task_trigger.internal"
+msgstr "خطای داخلی"
+
+msgid "task.field.action"
+msgstr "اقدام"
+
+msgid "task.field.active"
+msgstr "فعال"
+
+msgid "task.field.comment"
+msgstr "توضیح"
+
+msgid "task.field.companyId"
+msgstr "شرکت"
+
+msgid "task.field.config"
+msgstr "پیکربندی"
+
+msgid "task.field.decidedAt"
+msgstr "زمان تصمیم"
+
+msgid "task.field.decidedBy"
+msgstr "تصمیم‌گیرنده"
+
+msgid "task.field.escalateAfter"
+msgstr "ارتقا پس از"
+
+msgid "task.field.escalateLevel"
+msgstr "سطح ارتقا"
+
+msgid "task.field.escalateTo"
+msgstr "ارتقا به"
+
+msgid "task.field.escalationCount"
+msgstr "تعداد ارتقا"
+
+msgid "task.field.event"
+msgstr "رویداد"
+
+msgid "task.field.kind"
+msgstr "نوع"
+
+msgid "task.field.lastEscalatedAt"
+msgstr "آخرین ارتقا"
+
+msgid "task.field.level"
+msgstr "سطح"
+
+msgid "task.field.maxEscalations"
+msgstr "حداکثر ارتقا"
+
+msgid "task.field.message"
+msgstr "پیام"
+
+msgid "task.field.name"
+msgstr "نام"
+
+msgid "task.field.nextEscalationAt"
+msgstr "زمان ارتقای بعدی"
+
+msgid "task.field.projectId"
+msgstr "پروژه"
+
+msgid "task.field.repeatEvery"
+msgstr "تکرار هر"
+
+msgid "task.field.requestedBy"
+msgstr "درخواست‌کننده"
+
+msgid "task.field.sendMail"
+msgstr "ارسال ایمیل"
+
+msgid "task.field.siteId"
+msgstr "سایت"
+
+msgid "task.field.status"
+msgstr "وضعیت"
+
+msgid "task.field.statusField"
+msgstr "فیلد وضعیت"
+
+msgid "task.field.stepKey"
+msgstr "کلید گام"
+
+msgid "task.field.targetApp"
+msgstr "برنامه هدف"
+
+msgid "task.field.targetModel"
+msgstr "مدل هدف"
+
+msgid "task.field.targetRecordId"
+msgstr "رکورد هدف"
+
+msgid "task.field.targetStatus"
+msgstr "وضعیت هدف"
+
+msgid "task.field.taskId"
+msgstr "وظیفه"
+
+msgid "task.field.taskKey"
+msgstr "کلید وظیفه"
+
+msgid "task.field.to"
+msgstr "گیرندگان"
+
+msgid "task.field.triggers"
+msgstr "محرک‌ها"
+
+msgid "task.field.workflow"
+msgstr "گردش‌کار"
+
+msgid "task.field.workflowRunId"
+msgstr "اجرای گردش‌کار"
+
+msgid "task.group.decision"
+msgstr "تصمیم"
+
+msgid "task.group.escalation"
+msgstr "ارتقا"
+
+msgid "task.group.request"
+msgstr "درخواست وظیفه"
+
+msgid "task.group.task"
+msgstr "وظیفه"
+
+msgid "task.menu.definitions"
+msgstr "تعریف‌ها"
+
+msgid "task.menu.requests"
+msgstr "درخواست‌ها"
+
+msgid "task.model.task"
+msgstr "وظیفه"
+
+msgid "task.model.task_request"
+msgstr "درخواست وظیفه"
+
+msgid "task.model.task_trigger"
+msgstr "محرک وظیفه"
+
+msgid "task.new_placeholder"
+msgstr "وظیفه جدید"
+
+msgid "task.ping"
+msgstr "وضعیت API"
+
+msgid "task.save"
+msgstr "ذخیره"
+
+msgid "task.saved"
+msgstr "ذخیره شد."
+
+msgid "task.subtitle"
+msgstr "وظایف قابل‌استفاده مجدد — تأیید، کنترل کیفیت، بازبینی، پرسش، تماس و گزارش — با دروازه‌ها، ارتقا و محرک‌ها"
+
+msgid "task.tab.triggers"
+msgstr "محرک‌ها"
+
+msgid "task.title"
+msgstr "وظایف"

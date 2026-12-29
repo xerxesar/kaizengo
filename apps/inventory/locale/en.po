@@ -35,3 +35,15 @@ msgstr "Active"
 
 msgid "inventory.menu.catalog_item_new"
 msgstr "New item"
+
+msgid "inventory.title"
+msgstr "Inventory"
+
+msgid "inventory.subtitle"
+msgstr "Product and service catalog plus receipt drafts from purchasing"
+
+msgid "inventory.model.catalog_item"
+msgstr "Catalog item"
+
+msgid "inventory.model.receipt_draft"
+msgstr "Receipt draft"

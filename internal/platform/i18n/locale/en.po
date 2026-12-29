@@ -39,3 +39,174 @@ msgstr "Inventory"
 
 msgid "nav.mines"
 msgstr "Mines"
+
+msgid "nav.ai"
+msgstr "AI"
+
+msgid "ai.title"
+msgstr "AI"
+
+msgid "ai.subtitle"
+msgstr "AI assistant chat sessions"
+
+msgid "appman.title"
+msgstr "Apps"
+
+msgid "appman.subtitle"
+msgstr "Install or upgrade bundled apps, including platform apps. Upgrade runs pending migrations and stamps the new version after domain conflicts and changed migration files are resolved."
+
+msgid "nav.audit"
+msgstr "Audit"
+
+msgid "audit.title"
+msgstr "Audit"
+
+msgid "audit.subtitle"
+msgstr "Cross-app mutation audit log via global extension points"
+
+msgid "nav.auth"
+msgstr "Auth"
+
+msgid "auth.title"
+msgstr "Auth"
+
+msgid "auth.subtitle"
+msgstr "Login, sessions, and credentials"
+
+msgid "nav.automation"
+msgstr "Automation"
+
+msgid "automation.title"
+msgstr "Automation"
+
+msgid "automation.subtitle"
+msgstr "Workflows, background jobs, and scheduled jobs"
+
+msgid "nav.billing"
+msgstr "Billing"
+
+msgid "billing.title"
+msgstr "Billing"
+
+msgid "billing.subtitle"
+msgstr "Draft purchase invoices created by the purchasing workflow"
+
+msgid "nav.forms"
+msgstr "Forms"
+
+msgid "forms.title"
+msgstr "Forms"
+
+msgid "forms.subtitle"
+msgstr "Interactive question forms with private response links and live calculations"
+
+msgid "hellospec.title"
+msgstr "HelloSpec"
+
+msgid "hellospec.subtitle"
+msgstr "Spec-driven greetings with declarative menus"
+
+msgid "nav.home"
+msgstr "Home"
+
+msgid "home.title"
+msgstr "Home"
+
+msgid "home.subtitle"
+msgstr "Home screen, notifications, and mail inbox"
+
+msgid "identity.title"
+msgstr "Identity & Organization"
+
+msgid "identity.subtitle"
+msgstr "Manage users, organizational structure, and tenant settings"
+
+msgid "inventory.title"
+msgstr "Inventory"
+
+msgid "inventory.subtitle"
+msgstr "Product and service catalog plus receipt drafts from purchasing"
+
+msgid "nav.maps"
+msgstr "Maps"
+
+msgid "maps.title"
+msgstr "Maps"
+
+msgid "maps.subtitle"
+msgstr "Global map attachments — imported image overlays and point sets shared across map views"
+
+msgid "mines.title"
+msgstr "Mines"
+
+msgid "mines.subtitle"
+msgstr "Mining exploration — boreholes, drilling reports, logsheets, samples and analysis batches"
+
+msgid "nav.permissions"
+msgstr "Permissions"
+
+msgid "permissions.title"
+msgstr "Permissions"
+
+msgid "permissions.subtitle"
+msgstr "Unified RBAC / ACL policies (roles, assignments, acl_entry)"
+
+msgid "nav.procure"
+msgstr "Purchasing"
+
+msgid "procure.title"
+msgstr "Purchasing"
+
+msgid "procure.subtitle"
+msgstr "Purchase requests that start the task approval workflow"
+
+msgid "settings.title"
+msgstr "Settings"
+
+msgid "settings.subtitle"
+msgstr "Configure platform locale, calendar, shell title, and AI assistant"
+
+msgid "status.title"
+msgstr "Status"
+
+msgid "status.subtitle"
+msgstr "Example SPA app in the core shell"
+
+msgid "nav.storage"
+msgstr "Storage"
+
+msgid "storage.title"
+msgstr "Storage"
+
+msgid "storage.subtitle"
+msgstr "Central S3-compatible object storage"
+
+msgid "nav.task"
+msgstr "Tasks"
+
+msgid "task.title"
+msgstr "Tasks"
+
+msgid "task.subtitle"
+msgstr "Reusable tasks — approvals, quality control, review, query, contact, report — with gates, escalation, and triggers"
+
+msgid "nav.typesense"
+msgstr "Typesense"
+
+msgid "typesense.title"
+msgstr "Search"
+
+msgid "typesense.subtitle"
+msgstr "Configure Typesense indexing for models and fields"
+
+msgid "nav.website"
+msgstr "Website CMS"
+
+msgid "website.title"
+msgstr "Website"
+
+msgid "website.subtitle"
+msgstr "CMS — content types, pages, posts, categories, tags, sites, publishing, and public front-end API"
+
+msgid "shell.home"
+msgstr "Home"

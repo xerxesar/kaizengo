@@ -71,3 +71,15 @@ msgstr "Invoices"
 
 msgid "procure.menu.purchase_request_new"
 msgstr "New purchase request"
+
+msgid "procure.title"
+msgstr "Purchasing"
+
+msgid "procure.subtitle"
+msgstr "Purchase requests that start the task approval workflow"
+
+msgid "procure.model.purchase_request"
+msgstr "Purchase request"
+
+msgid "procure.model.purchase_request_line"
+msgstr "Purchase request line"

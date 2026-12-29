@@ -23,12 +23,15 @@ menus:
   - id: general
     labelKey: settings.menu.general
     view: General
+    order: 1
   - id: ai
     labelKey: settings.menu.ai
     view: Ai
+    order: 2
   - id: keymap
     labelKey: settings.menu.keymap
     view: Keymap
+    order: 3
 locales:
   - id: en
     name: English

@@ -16,7 +16,7 @@ export function Card({
   children?: ReactNode
 }) {
   return (
-    <section className={cn('rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] shadow-[var(--kg-shadow-sm)]', className)}>
+    <section className={cn('rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface)] shadow-[var(--kg-shadow-sm)] mb-4', className)}>
       {(title || actions) && (
         <header className="flex items-center justify-between gap-3 border-b border-[var(--kg-border)] px-5 py-4">
           {title ? <h3 className="text-sm font-semibold text-[var(--kg-text)]">{title}</h3> : <span />}

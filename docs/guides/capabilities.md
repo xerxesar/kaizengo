@@ -65,7 +65,7 @@ Always available without an app provider:
 | `permissions.rbac` | `permissions` | Unified `acl_entry` RBAC (`Can` / `MustAllow` / `ListDomain`) |
 | `appman.apps` | `appman` | GraphQL `apps`, `installApp`, `upgradeApp` |
 | `platform.search.backend` | `typesense` | GraphQL `search`, index sync on CRUD |
-| `storage.files` | `storage` | In-process `storage.Service`, GraphQL `storageConfig`/`storageFiles`/`storageFile`/`storageUpdateFile`/`storagePresignFile`/`storageDeleteFile`, HTTP `/api/storage/*`; owned files enforce the owner record ACL, including list/count/group filtering |
+| `storage.files` | `storage` | In-process `storage.Service`, GraphQL `storageConfig`/`storageSettings`/`updateStorageSettings`/`testStorageSettings`/`storageFiles`/`storageFile`/`storageUpdateFile`/`storagePresignFile`/`storageDeleteFile`, HTTP `/api/storage/*`; owned files enforce the owner record ACL, including list/count/group filtering |
 | `workflow.engine` | `automation` | Durable runs, notifications, and inbox GraphQL. Steps call commands and queries |
 | `jobs.engine` | `automation` | `jobs:` definitions, scheduled ticks, and `kaizengo.job_run` |
 | `task.engine` | `task` | Reusable task requests, kinds, triggers, escalation, and lifecycle gates |

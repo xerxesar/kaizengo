@@ -198,3 +198,19 @@ msgstr ""
 msgid "settings.title"
 msgstr ""
 
+#: views/General.page.tsx
+msgid "shell.menu.display"
+msgstr ""
+
+#: views/General.page.tsx
+msgid "shell.menu.display_desc"
+msgstr ""
+
+#: views/General.page.tsx
+msgid "shell.menu.display_sidebar"
+msgstr ""
+
+#: views/General.page.tsx
+msgid "shell.menu.display_top"
+msgstr ""
+

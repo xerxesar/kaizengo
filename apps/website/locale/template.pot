@@ -339,10 +339,6 @@ msgid "website.menu.content"
 msgstr ""
 
 #: app.yaml
-msgid "website.menu.content_manager"
-msgstr ""
-
-#: app.yaml
 msgid "website.menu.sites"
 msgstr ""
 

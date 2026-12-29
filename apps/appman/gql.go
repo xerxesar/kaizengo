@@ -8,6 +8,7 @@ import (
 	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/domain/appspec"
 	"kaizengo/internal/host/module"
+	"kaizengo/internal/platform/i18n"
 	"kaizengo/internal/runtime/engine"
 
 	"github.com/graphql-go/graphql"
@@ -147,8 +148,8 @@ func appToRecord(a engine.AppInfo) engine.Record {
 	return engine.Record{
 		"id":                 a.Name,
 		"name":               a.Name,
-		"title":              a.Title,
-		"summary":            a.Summary,
+		"title":              localizedAppText(a.Name, "title", a.Title),
+		"summary":            localizedAppText(a.Name, "subtitle", a.Summary),
 		"version":            a.Version,
 		"installedVersion":   a.InstalledVersion,
 		"installed":          a.Installed,
@@ -165,6 +166,16 @@ func appToRecord(a engine.AppInfo) engine.Record {
 		"migrationConflicts": conflictsListJSON(a.MigrationConflicts),
 		"loadError":          a.LoadError,
 	}
+}
+
+// localizedAppText looks up "<app>.<suffix>" in the active locale and keeps
+// the manifest text when no catalog entry exists.
+func localizedAppText(app, suffix, fallback string) string {
+	key := app + "." + suffix
+	if translated := i18n.T(key); translated != key && strings.TrimSpace(translated) != "" {
+		return translated
+	}
+	return fallback
 }
 
 func conflictsJSON(cs []appspec.Conflict) string {

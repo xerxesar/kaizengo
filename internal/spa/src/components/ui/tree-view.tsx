@@ -24,6 +24,8 @@ export type TreeViewProps<T> = {
   nodes: TreeNode<T>[]
   selectedId?: string
   onSelect?: (node: TreeNode<T>) => void
+  /** Also call onSelect when clicking a node that has children (it still toggles). */
+  selectParents?: boolean
   className?: string
   renderMeta?: (node: TreeNode<T>) => ReactNode
   /** Right-click menu content for a node (built by KTreeView or app code). */
@@ -39,6 +41,7 @@ function NodeRow<T>({
   depth,
   selectedId,
   onSelect,
+  selectParents,
   renderMeta,
   renderNodeContextMenu,
 }: {
@@ -46,6 +49,7 @@ function NodeRow<T>({
   depth: number
   selectedId?: string
   onSelect?: (node: TreeNode<T>) => void
+  selectParents?: boolean
   renderMeta?: (node: TreeNode<T>) => ReactNode
   renderNodeContextMenu?: (node: TreeNode<T>) => ReactNode
 }) {
@@ -60,8 +64,12 @@ function NodeRow<T>({
       style={{ paddingLeft: `calc(1.25rem + ${depth} * 1rem)` }}
       data-selected={selectedId === node.id ? '' : undefined}
       onClick={() => {
-        if (hasChildren) expand.toggle(node.id, node.defaultOpen)
-        else onSelect?.(node)
+        if (hasChildren) {
+          expand.toggle(node.id, node.defaultOpen)
+          if (selectParents) onSelect?.(node)
+        } else {
+          onSelect?.(node)
+        }
       }}
     >
       {hasChildren ? (
@@ -97,6 +105,7 @@ function NodeRow<T>({
               depth={depth + 1}
               selectedId={selectedId}
               onSelect={onSelect}
+              selectParents={selectParents}
               renderMeta={renderMeta}
               renderNodeContextMenu={renderNodeContextMenu}
             />
@@ -110,6 +119,7 @@ export function TreeView<T>({
   nodes,
   selectedId,
   onSelect,
+  selectParents,
   className,
   renderMeta,
   renderNodeContextMenu,
@@ -125,6 +135,7 @@ export function TreeView<T>({
             depth={0}
             selectedId={selectedId}
             onSelect={onSelect}
+            selectParents={selectParents}
             renderMeta={renderMeta}
             renderNodeContextMenu={renderNodeContextMenu}
           />

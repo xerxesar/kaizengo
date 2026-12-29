@@ -675,6 +675,22 @@ msgid "workflow.jobs.unnamed"
 msgstr ""
 
 #: app.yaml
+msgid "workflow.menu.definitions"
+msgstr ""
+
+#: app.yaml
+msgid "workflow.menu.jobs"
+msgstr ""
+
+#: app.yaml
+msgid "workflow.menu.runs"
+msgstr ""
+
+#: app.yaml
+msgid "workflow.menu.workflows"
+msgstr ""
+
+#: app.yaml
 msgid "workflow.runs.context"
 msgstr ""
 

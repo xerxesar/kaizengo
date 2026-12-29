@@ -276,18 +276,14 @@ views:
     path: views/PublicResponse.page.tsx
 
 menus:
-  - id: questions
+  - id: question_forms
     labelKey: forms.menu.questions
-    children:
-      - id: question_forms
-        labelKey: forms.menu.question_forms
-        view: QuestionForms
-  - id: responses
+    view: QuestionForms
+    order: 1
+  - id: response_list
     labelKey: forms.menu.responses
-    children:
-      - id: response_list
-        labelKey: forms.menu.response_list
-        view: ResponseList
+    view: ResponseList
+    order: 2
 
 locales:
   - id: en

@@ -10,6 +10,7 @@ import {
   type RefObject,
   type SetStateAction,
 } from 'react'
+import { ChevronDownIcon } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,6 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { getLayoutRegistry, inferAppName } from '@/lib/layout-context'
 import { fetchAppMenus } from '@/lib/menu-client'
+import { useMenuDisplay } from '@/lib/menu-display'
 import {
   currentAppRoute,
   currentMenuPage,
@@ -48,6 +50,18 @@ type Props = {
 function hasActiveDescendant(item: MenuItem, active: string): boolean {
   if (item.id === active) return true
   return (item.children ?? []).some((child) => hasActiveDescendant(child, active))
+}
+
+/** Menu ids from the root down to the active item (inclusive). */
+function menuPathTo(items: MenuItem[], active: string): string[] {
+  for (const item of items) {
+    if (item.id === active) return [item.id]
+    if (item.children?.length) {
+      const nested = menuPathTo(item.children, active)
+      if (nested.length) return [item.id, ...nested]
+    }
+  }
+  return []
 }
 
 function MenuNodes({
@@ -386,10 +400,130 @@ function MenuBar({
   )
 }
 
+function SidebarNodes({
+  nodes,
+  depth = 0,
+  app,
+  active,
+  collapsedGroups,
+  onToggleGroup,
+}: {
+  nodes: MenuItem[]
+  depth?: number
+  app: string
+  active: string
+  collapsedGroups: Set<string>
+  onToggleGroup: (id: string) => void
+}) {
+  const indentStyle = { paddingInlineStart: `calc(0.625rem + ${depth} * 0.85rem)` }
+  return (
+    <>
+      {nodes.map((node) => {
+        const isLeaf = !node.children?.length
+        if (isLeaf) {
+          if (isPlaceholderMenu(node)) {
+            return (
+              <span
+                key={node.id}
+                className="kg-sidebar-item"
+                style={indentStyle}
+                aria-disabled="true"
+                data-kg-menu-top={depth === 0 ? node.id : undefined}
+              >
+                {node.label}
+              </span>
+            )
+          }
+          const isActive = active === node.id
+          return (
+            <a
+              key={node.id}
+              href={menuItemHref(app, node)}
+              className="kg-sidebar-item"
+              style={indentStyle}
+              aria-current={isActive ? 'page' : undefined}
+              data-kg-menu-top={depth === 0 ? node.id : undefined}
+              onClick={onSpaLinkClick}
+            >
+              <span className="min-w-0 flex-1 truncate">{node.label}</span>
+            </a>
+          )
+        }
+        const isCollapsed = collapsedGroups.has(node.id)
+        const containsActive = hasActiveDescendant(node, active)
+        return (
+          <div key={node.id} className="kg-sidebar-group">
+            <button
+              type="button"
+              className="kg-sidebar-item kg-sidebar-group-trigger"
+              style={indentStyle}
+              aria-expanded={!isCollapsed}
+              data-active={containsActive ? 'true' : undefined}
+              data-kg-menu-top={depth === 0 ? node.id : undefined}
+              onClick={() => onToggleGroup(node.id)}
+            >
+              <span className="min-w-0 flex-1 truncate text-start">{node.label}</span>
+              <ChevronDownIcon
+                className={cn('kg-sidebar-caret h-3.5 w-3.5', isCollapsed && '-rotate-90')}
+                aria-hidden="true"
+              />
+            </button>
+            {!isCollapsed ? (
+              <div className="kg-sidebar-group-items">
+                <SidebarNodes
+                  nodes={node.children ?? []}
+                  depth={depth + 1}
+                  app={app}
+                  active={active}
+                  collapsedGroups={collapsedGroups}
+                  onToggleGroup={onToggleGroup}
+                />
+              </div>
+            ) : null}
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+type SidebarMenuProps = {
+  app: string
+  items: MenuItem[]
+  active: string
+  label?: string
+  navRef: RefObject<HTMLElement | null>
+  collapsedGroups: Set<string>
+  onToggleGroup: (id: string) => void
+}
+
+function SidebarMenu({
+  app,
+  items,
+  active,
+  label,
+  navRef,
+  collapsedGroups,
+  onToggleGroup,
+}: SidebarMenuProps) {
+  return (
+    <nav ref={navRef} className="kg-sidebar-menu" aria-label={label ?? 'Menu'}>
+      <SidebarNodes
+        nodes={items}
+        app={app}
+        active={active}
+        collapsedGroups={collapsedGroups}
+        onToggleGroup={onToggleGroup}
+      />
+    </nav>
+  )
+}
+
 export function LayoutMenu(props: Props) {
   const registry = getLayoutRegistry()
   const when = props.when ?? true
 
+  const [menuDisplay] = useMenuDisplay()
   const [appName, setAppName] = useState('')
   const [items, setItems] = useState<MenuItem[]>([])
   const [active, setActive] = useState('')
@@ -397,6 +531,7 @@ export function LayoutMenu(props: Props) {
   const [loadError, setLoadError] = useState('')
   const [, setUrlVersion] = useState(0)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set())
   const navRef = useRef<HTMLElement | null>(null)
   const prevFocusRef = useRef<HTMLElement | null>(null)
   const restoreOnCloseRef = useRef(false)
@@ -446,6 +581,34 @@ export function LayoutMenu(props: Props) {
     return true
   }, [])
 
+  const toggleSidebarGroup = useCallback((id: string) => {
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }, [])
+
+  const expandPathToActive = useCallback(() => {
+    const ancestors = menuPathTo(items, active).slice(0, -1)
+    if (!ancestors.length) return
+    setCollapsedGroups((prev) => {
+      if (!ancestors.some((id) => prev.has(id))) return prev
+      const next = new Set(prev)
+      for (const id of ancestors) next.delete(id)
+      return next
+    })
+  }, [items, active])
+
+  useEffect(() => {
+    expandPathToActive()
+  }, [expandPathToActive])
+
+  useEffect(() => {
+    if (menuDisplay !== 'top') setOpenMenuId(null)
+  }, [menuDisplay])
+
   const focusAppMenu = useCallback(() => {
     const nav = navRef.current
     if (!nav) return
@@ -466,11 +629,12 @@ export function LayoutMenu(props: Props) {
     target.focus()
     if (activeTop?.children?.length) {
       setOpenMenuId(activeTop.id)
+      if (menuDisplay === 'sidebar') expandPathToActive()
     } else if (!activeTop) {
       const first = items[0]
       if (first?.children?.length) setOpenMenuId(first.id)
     }
-  }, [items, active])
+  }, [items, active, menuDisplay, expandPathToActive])
 
   const stepMenuPage = useCallback(
     (delta: 1 | -1) => {
@@ -531,7 +695,10 @@ export function LayoutMenu(props: Props) {
       setAppName(name)
       if (!refreshInPlace) setLoading(true)
       setLoadError('')
-      if (!refreshInPlace) setOpenMenuId(null)
+      if (!refreshInPlace) {
+        setOpenMenuId(null)
+        setCollapsedGroups(new Set())
+      }
       try {
         const menus = await fetchAppMenus(name)
         if (cancelled) return
@@ -587,17 +754,29 @@ export function LayoutMenu(props: Props) {
     const nav: ReactNode = loadError ? (
       <p className="kg-menubar-error px-6 py-2 text-sm text-red-600">{loadError}</p>
     ) : !loading && appName && hasMenus ? (
-      <MenuBar
-        app={appName}
-        items={items}
-        active={active}
-        label={props.label}
-        navRef={navRef}
-        openId={openMenuId}
-        setOpenId={setOpenMenuId}
-        onRestoreFocus={restoreFocus}
-        restoreOnCloseRef={restoreOnCloseRef}
-      />
+      menuDisplay === 'sidebar' ? (
+        <SidebarMenu
+          app={appName}
+          items={items}
+          active={active}
+          label={props.label}
+          navRef={navRef}
+          collapsedGroups={collapsedGroups}
+          onToggleGroup={toggleSidebarGroup}
+        />
+      ) : (
+        <MenuBar
+          app={appName}
+          items={items}
+          active={active}
+          label={props.label}
+          navRef={navRef}
+          openId={openMenuId}
+          setOpenId={setOpenMenuId}
+          onRestoreFocus={restoreFocus}
+          restoreOnCloseRef={restoreOnCloseRef}
+        />
+      )
     ) : null
     registry.setNav(nav)
   }, [
@@ -610,8 +789,11 @@ export function LayoutMenu(props: Props) {
     active,
     props.label,
     registry,
+    menuDisplay,
     openMenuId,
+    collapsedGroups,
     restoreFocus,
+    toggleSidebarGroup,
   ])
 
   return null

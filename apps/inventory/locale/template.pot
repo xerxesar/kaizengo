@@ -102,7 +102,7 @@ msgstr ""
 msgid "inventory.menu.catalog"
 msgstr ""
 
-#: app-pageComponents.yaml app.yaml
+#: app-pageComponents.yaml
 msgid "inventory.menu.draft_list"
 msgstr ""
 
@@ -110,7 +110,7 @@ msgstr ""
 msgid "inventory.menu.drafts"
 msgstr ""
 
-#: app-pageComponents.yaml app.yaml
+#: app-pageComponents.yaml
 msgid "inventory.menu.list"
 msgstr ""
 

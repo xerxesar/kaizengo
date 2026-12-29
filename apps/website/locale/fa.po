@@ -400,3 +400,288 @@ msgstr "در حال بارگذاری…"
 
 msgid "website.ui.upload_failed"
 msgstr "بارگذاری ناموفق بود."
+
+msgid "website.title"
+msgstr "وب‌سایت"
+
+msgid "website.subtitle"
+msgstr "سامانه مدیریت محتوا — انواع محتوا، صفحه‌ها، نوشته‌ها، دسته‌ها، برچسب‌ها، سایت‌ها، انتشار و API عمومی فرانت‌اند"
+
+msgid "website.model.site"
+msgstr "سایت"
+
+msgid "website.model.category"
+msgstr "دسته"
+
+msgid "website.model.tag"
+msgstr "برچسب"
+
+msgid "website.model.content_type"
+msgstr "نوع محتوا"
+
+msgid "website.model.content_entry"
+msgstr "مدخل محتوا"
+
+msgid "website.model.page"
+msgstr "صفحه"
+
+msgid "website.model.published_content"
+msgstr "محتوای منتشرشده"
+
+msgid "website.model.redirect"
+msgstr "تغییر مسیر"
+
+msgid "website.create"
+msgstr "ایجاد"
+
+msgid "website.created"
+msgstr "ایجاد شد."
+
+msgid "website.empty"
+msgstr "هنوز محتوایی نیست."
+
+msgid "website.enum.content_entry.status.approved"
+msgstr "تأییدشده"
+
+msgid "website.enum.content_entry.status.archived"
+msgstr "بایگانی‌شده"
+
+msgid "website.enum.content_entry.status.draft"
+msgstr "پیش‌نویس"
+
+msgid "website.enum.content_entry.status.in_review"
+msgstr "در حال بازبینی"
+
+msgid "website.enum.content_entry.status.published"
+msgstr "منتشرشده"
+
+msgid "website.enum.content_entry.status.scheduled"
+msgstr "زمان‌بندی‌شده"
+
+msgid "website.enum.page.status.approved"
+msgstr "تأییدشده"
+
+msgid "website.enum.page.status.archived"
+msgstr "بایگانی‌شده"
+
+msgid "website.enum.page.status.draft"
+msgstr "پیش‌نویس"
+
+msgid "website.enum.page.status.in_review"
+msgstr "در حال بازبینی"
+
+msgid "website.enum.page.status.published"
+msgstr "منتشرشده"
+
+msgid "website.enum.page.status.scheduled"
+msgstr "زمان‌بندی‌شده"
+
+msgid "website.enum.published_content.kind.entry"
+msgstr "نوشته"
+
+msgid "website.enum.published_content.kind.page"
+msgstr "صفحه"
+
+msgid "website.enum.site.serveMode.dist"
+msgstr "خروجی استاتیک"
+
+msgid "website.enum.site.serveMode.proxy"
+msgstr "پروکسی"
+
+msgid "website.error.category.internal"
+msgstr "خطای داخلی"
+
+msgid "website.error.content_entry.internal"
+msgstr "خطای داخلی"
+
+msgid "website.error.content_type.internal"
+msgstr "خطای داخلی"
+
+msgid "website.error.page.internal"
+msgstr "خطای داخلی"
+
+msgid "website.error.published_content.internal"
+msgstr "خطای داخلی"
+
+msgid "website.error.redirect.internal"
+msgstr "خطای داخلی"
+
+msgid "website.error.site.internal"
+msgstr "خطای داخلی"
+
+msgid "website.error.tag.internal"
+msgstr "خطای داخلی"
+
+msgid "website.field.active"
+msgstr "فعال"
+
+msgid "website.field.author"
+msgstr "نویسنده"
+
+msgid "website.field.authorName"
+msgstr "نام نویسنده"
+
+msgid "website.field.body"
+msgstr "متن"
+
+msgid "website.field.categories"
+msgstr "دسته‌ها"
+
+msgid "website.field.categoryIds"
+msgstr "دسته‌ها"
+
+msgid "website.field.companyId"
+msgstr "شرکت"
+
+msgid "website.field.coverImage"
+msgstr "تصویر کاور"
+
+msgid "website.field.data"
+msgstr "داده"
+
+msgid "website.field.defaultLocale"
+msgstr "زبان پیش‌فرض"
+
+msgid "website.field.description"
+msgstr "توضیح"
+
+msgid "website.field.devMode"
+msgstr "حالت توسعه"
+
+msgid "website.field.distUploadedAt"
+msgstr "زمان بارگذاری بسته"
+
+msgid "website.field.distVersion"
+msgstr "نسخه بسته"
+
+msgid "website.field.domain"
+msgstr "دامنه"
+
+msgid "website.field.excerpt"
+msgstr "خلاصه"
+
+msgid "website.field.expiresAt"
+msgstr "زمان انقضا"
+
+msgid "website.field.favicon"
+msgstr "فاوآیکون"
+
+msgid "website.field.featured"
+msgstr "ویژه"
+
+msgid "website.field.fromPath"
+msgstr "مسیر مبدأ"
+
+msgid "website.field.kind"
+msgstr "نوع"
+
+msgid "website.field.layout"
+msgstr "چیدمان"
+
+msgid "website.field.locale"
+msgstr "زبان"
+
+msgid "website.field.locales"
+msgstr "زبان‌ها"
+
+msgid "website.field.logo"
+msgstr "نشان"
+
+msgid "website.field.name"
+msgstr "نام"
+
+msgid "website.field.parentId"
+msgstr "صفحه والد"
+
+msgid "website.field.path"
+msgstr "مسیر"
+
+msgid "website.field.projectId"
+msgstr "پروژه"
+
+msgid "website.field.proxyUrl"
+msgstr "نشانی پروکسی"
+
+msgid "website.field.publishAt"
+msgstr "زمان انتشار"
+
+msgid "website.field.publishedAt"
+msgstr "زمان انتشار"
+
+msgid "website.field.publishedBy"
+msgstr "منتشرکننده"
+
+msgid "website.field.rootMode"
+msgstr "حالت ریشه"
+
+msgid "website.field.schema"
+msgstr "طرح‌واره"
+
+msgid "website.field.seo"
+msgstr "سئو"
+
+msgid "website.field.seoDefaults"
+msgstr "پیش‌فرض‌های سئو"
+
+msgid "website.field.serveMode"
+msgstr "حالت ارائه"
+
+msgid "website.field.showInNav"
+msgstr "نمایش در ناوبری"
+
+msgid "website.field.siteId"
+msgstr "سایت"
+
+msgid "website.field.slug"
+msgstr "نامک"
+
+msgid "website.field.sortOrder"
+msgstr "ترتیب"
+
+msgid "website.field.sourceId"
+msgstr "شناسه منبع"
+
+msgid "website.field.ssr"
+msgstr "رندر سمت سرور"
+
+msgid "website.field.status"
+msgstr "وضعیت"
+
+msgid "website.field.statusCode"
+msgstr "کد وضعیت"
+
+msgid "website.field.tagIds"
+msgstr "برچسب‌ها"
+
+msgid "website.field.tags"
+msgstr "برچسب‌ها"
+
+msgid "website.field.theme"
+msgstr "پوسته"
+
+msgid "website.field.title"
+msgstr "عنوان"
+
+msgid "website.field.toPath"
+msgstr "مسیر مقصد"
+
+msgid "website.field.translationId"
+msgstr "شناسه ترجمه"
+
+msgid "website.field.typeId"
+msgstr "نوع محتوا"
+
+msgid "website.field.version"
+msgstr "نسخه"
+
+msgid "website.new_placeholder"
+msgstr "مورد جدید"
+
+msgid "website.ping"
+msgstr "وضعیت API"
+
+msgid "website.save"
+msgstr "ذخیره"
+
+msgid "website.saved"
+msgstr "ذخیره شد."

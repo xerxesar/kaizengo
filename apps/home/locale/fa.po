@@ -129,6 +129,24 @@ msgstr "منوی برنامه‌ها را باز کنید تا یک ماژول �
 msgid "shell.close_menu"
 msgstr "بستن منو"
 
+msgid "shell.menu.display"
+msgstr "محل نمایش منوی برنامه"
+
+msgid "shell.menu.display_desc"
+msgstr "انتخاب کنید که پیمایش برنامه در نوار بالا یا در نوار کناری نمایش داده شود."
+
+msgid "shell.menu.display_top"
+msgstr "نوار بالا"
+
+msgid "shell.menu.display_sidebar"
+msgstr "نوار کناری"
+
+msgid "shell.menu.toggle_sidebar"
+msgstr "انتقال منوی برنامه به نوار کناری"
+
+msgid "shell.menu.toggle_top"
+msgstr "انتقال منوی برنامه به نوار بالا"
+
 msgid "keymap.group.navigation"
 msgstr "پیمایش"
 
@@ -1334,3 +1352,12 @@ msgstr "وظیفه تأیید شد"
 
 msgid "k.tasks.rejected"
 msgstr "وظیفه رد شد"
+
+msgid "k.form.edit_title"
+msgstr "ویرایش %s"
+
+msgid "k.form.new_title"
+msgstr "%s جدید"
+
+msgid "k.collection.records"
+msgstr "رکوردها"

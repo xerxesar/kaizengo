@@ -159,4 +159,6 @@ func registerGQL(host *module.Host, svc *Service) {
 			return presignView{URL: url, ExpiresAt: exp.UTC().Format(time.RFC3339)}, nil
 		},
 	})
+
+	registerStorageSettings(host, svc)
 }

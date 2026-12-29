@@ -88,7 +88,7 @@ func normalizeFolderPath(raw string) (string, error) {
 }
 
 func (s *Service) ensureDefaultBucketRecord(ctx context.Context, orgID, authorID string) (engine.Record, error) {
-	name := strings.TrimSpace(s.cfg.Bucket)
+	name := strings.TrimSpace(s.Config().Bucket)
 	if name == "" {
 		return nil, fmt.Errorf("storage: default bucket is not configured")
 	}
@@ -122,7 +122,7 @@ func filterBucketList(ctx context.Context, host *module.Host, records []engine.R
 	if err != nil {
 		return records, nil
 	}
-	name := strings.TrimSpace(svc.cfg.Bucket)
+	name := strings.TrimSpace(svc.Config().Bucket)
 	if name == "" {
 		return records, nil
 	}
@@ -148,7 +148,7 @@ func handleCreateBucket(c engine.HandlerCtx, args map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if name == strings.TrimSpace(svc.cfg.Bucket) {
+	if name == strings.TrimSpace(svc.Config().Bucket) {
 		return nil, fmt.Errorf("%w: bucket %q is the configured default bucket", pstorage.ErrAlreadyExists, name)
 	}
 	all, err := c.Models.ListAll(engine.WithInternal(c.Context), "bucket")
@@ -231,7 +231,7 @@ func handleDeleteBucket(c engine.HandlerCtx, args map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if recBool(rec, "isDefault") || name == strings.TrimSpace(svc.cfg.Bucket) {
+	if recBool(rec, "isDefault") || name == strings.TrimSpace(svc.Config().Bucket) {
 		return nil, fmt.Errorf("the default bucket cannot be deleted")
 	}
 	files, err := c.Models.ListBy(engine.WithInternal(c.Context), c.OrgID, "file", "bucket", name)
@@ -357,6 +357,22 @@ func handleDeleteFolder(c engine.HandlerCtx, args map[string]any) (any, error) {
 	}
 	if len(files) > 0 {
 		return nil, fmt.Errorf("folder %q is not empty (%d files)", recString(rec, "path"), len(files))
+	}
+	path := recString(rec, "path")
+	if path != "" {
+		siblings, err := c.Models.ListBy(engine.WithInternal(c.Context), c.OrgID, "folder", "bucketId", recString(rec, "bucketId"))
+		if err != nil {
+			return nil, err
+		}
+		prefix := path + "/"
+		for _, other := range siblings {
+			if recString(other, "id") == id {
+				continue
+			}
+			if strings.HasPrefix(recString(other, "path"), prefix) {
+				return nil, fmt.Errorf("folder %q has subfolders", path)
+			}
+		}
 	}
 	if err := c.Models.Delete(engine.WithInternal(c.Context), c.OrgID, "folder", id); err != nil {
 		return nil, wrapModelError(err)

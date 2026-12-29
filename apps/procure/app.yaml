@@ -19,6 +19,7 @@ security:
 autoInstall: true
 
 nav:
+  labelKey: nav.procure
   label: Purchasing
   route: procure
   order: 58
@@ -93,13 +94,16 @@ commands:
 menus:
   - id: requests
     labelKey: procure.menu.requests
+    order: 1
     children:
       - id: request_list
         labelKey: procure.menu.list
         view: RequestList
+        order: 1
       - id: request_board
         labelKey: procure.menu.board
         view: RequestBoard
+        order: 2
 
 locales:
   - id: en

@@ -23,7 +23,9 @@ import (
 // Service implements storage.Service using the central file model and the
 // configured S3/SeaweedFS backend.
 type Service struct {
-	models  *engine.ModelRegistry
+	models *engine.ModelRegistry
+
+	cfgMu   sync.RWMutex
 	cfg     pstorage.Config
 	backend pstorage.Backend
 
@@ -35,39 +37,59 @@ func NewService(models *engine.ModelRegistry, cfg pstorage.Config, backend pstor
 	return &Service{models: models, cfg: cfg, backend: backend, buckets: map[string]bool{}}
 }
 
-func (s *Service) Config() pstorage.Config { return s.cfg }
+func (s *Service) snapshot() (pstorage.Config, pstorage.Backend) {
+	s.cfgMu.RLock()
+	defer s.cfgMu.RUnlock()
+	return s.cfg, s.backend
+}
+
+func (s *Service) Config() pstorage.Config {
+	cfg, _ := s.snapshot()
+	return cfg
+}
 
 func (s *Service) maxUploadBytes() int64 {
-	if s.cfg.MaxUploadBytes > 0 {
-		return s.cfg.MaxUploadBytes
+	cfg, _ := s.snapshot()
+	return maxUploadBytesFor(cfg)
+}
+
+func maxUploadBytesFor(cfg pstorage.Config) int64 {
+	if cfg.MaxUploadBytes > 0 {
+		return cfg.MaxUploadBytes
 	}
 	return pstorage.DefaultMaxUploadBytes
 }
 
-func (s *Service) backendForBucket(bucket string) (pstorage.Backend, error) {
-	if s.backend == nil {
+func backendForBucketIn(cfg pstorage.Config, backend pstorage.Backend, bucket string) (pstorage.Backend, error) {
+	if backend == nil {
 		return nil, pstorage.ErrNotConfigured
 	}
 	bucket = strings.TrimSpace(bucket)
-	if bucket == "" || bucket == s.cfg.Bucket || bucket == s.backend.Bucket() {
-		return s.backend, nil
+	if bucket == "" || bucket == cfg.Bucket || bucket == backend.Bucket() {
+		return backend, nil
 	}
-	mb, ok := s.backend.(pstorage.BucketBackend)
+	mb, ok := backend.(pstorage.BucketBackend)
 	if !ok {
 		return nil, fmt.Errorf("storage: backend does not support multiple buckets")
 	}
 	return mb.ForBucket(bucket), nil
 }
 
+func (s *Service) backendForBucket(bucket string) (pstorage.Backend, error) {
+	cfg, backend := s.snapshot()
+	return backendForBucketIn(cfg, backend, bucket)
+}
+
 func (s *Service) ensureBucketFor(ctx context.Context, bucket string) error {
-	if s.backend == nil {
+	cfg, backend := s.snapshot()
+	if backend == nil {
 		return pstorage.ErrNotConfigured
 	}
 	bucket = strings.TrimSpace(bucket)
 	if bucket == "" {
-		bucket = s.cfg.Bucket
+		bucket = cfg.Bucket
 	}
-	backend, err := s.backendForBucket(bucket)
+	b, err := backendForBucketIn(cfg, backend, bucket)
 	if err != nil {
 		return err
 	}
@@ -79,7 +101,7 @@ func (s *Service) ensureBucketFor(ctx context.Context, bucket string) error {
 	if s.buckets[bucket] {
 		return nil
 	}
-	if err := backend.EnsureBucket(ctx); err != nil {
+	if err := b.EnsureBucket(ctx); err != nil {
 		return err
 	}
 	s.buckets[bucket] = true
@@ -87,14 +109,16 @@ func (s *Service) ensureBucketFor(ctx context.Context, bucket string) error {
 }
 
 func (s *Service) ensureBucket(ctx context.Context) error {
-	return s.ensureBucketFor(ctx, s.cfg.Bucket)
+	cfg := s.Config()
+	return s.ensureBucketFor(ctx, cfg.Bucket)
 }
 
 func (s *Service) bucketAPI() (pstorage.BucketBackend, error) {
-	if s.backend == nil {
+	_, backend := s.snapshot()
+	if backend == nil {
 		return nil, pstorage.ErrNotConfigured
 	}
-	api, ok := s.backend.(pstorage.BucketBackend)
+	api, ok := backend.(pstorage.BucketBackend)
 	if !ok {
 		return nil, fmt.Errorf("storage: backend does not support bucket management")
 	}
@@ -126,17 +150,19 @@ func (s *Service) DeleteBucket(ctx context.Context, name string) error {
 }
 
 func (s *Service) Healthy(ctx context.Context) error {
-	if s.backend == nil {
+	_, backend := s.snapshot()
+	if backend == nil {
 		return pstorage.ErrNotConfigured
 	}
 	if err := s.ensureBucket(ctx); err != nil {
 		return err
 	}
-	return s.backend.Healthy(ctx)
+	return backend.Healthy(ctx)
 }
 
 func (s *Service) Put(ctx context.Context, opts pstorage.PutOptions, body io.Reader) (*pstorage.File, error) {
-	if s.backend == nil {
+	cfg, currentBackend := s.snapshot()
+	if currentBackend == nil {
 		return nil, pstorage.ErrNotConfigured
 	}
 	orgID := strings.TrimSpace(opts.OrgID)
@@ -180,9 +206,9 @@ func (s *Service) Put(ctx context.Context, opts pstorage.PutOptions, body io.Rea
 	}
 	bucket := strings.TrimSpace(opts.Bucket)
 	if bucket == "" {
-		bucket = s.cfg.Bucket
+		bucket = cfg.Bucket
 	}
-	if bucket != s.cfg.Bucket {
+	if bucket != cfg.Bucket {
 		existing, err := s.models.ListBy(engine.WithInternal(ctx), orgID, "bucket", "name", bucket)
 		if err != nil {
 			return nil, err
@@ -206,12 +232,12 @@ func (s *Service) Put(ctx context.Context, opts pstorage.PutOptions, body io.Rea
 	if err := s.ensureBucketFor(ctx, bucket); err != nil {
 		return nil, err
 	}
-	backend, err := s.backendForBucket(bucket)
+	backend, err := backendForBucketIn(cfg, currentBackend, bucket)
 	if err != nil {
 		return nil, err
 	}
-	key := objectKey(s.cfg.KeyPrefix, orgID, app, folderPath, name)
-	obj, err := backend.Put(ctx, key, body, contentType, s.maxUploadBytes())
+	key := objectKey(cfg.KeyPrefix, orgID, app, folderPath, name)
+	obj, err := backend.Put(ctx, key, body, contentType, maxUploadBytesFor(cfg))
 	if err != nil {
 		return nil, err
 	}

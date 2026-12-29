@@ -63,3 +63,150 @@ msgstr "Typesense"
 
 msgid "shell.home"
 msgstr "خانه"
+
+msgid "nav.ai"
+msgstr "هوش مصنوعی"
+
+msgid "ai.title"
+msgstr "هوش مصنوعی"
+
+msgid "ai.subtitle"
+msgstr "نشست‌های گفت‌وگوی دستیار هوش مصنوعی"
+
+msgid "appman.title"
+msgstr "برنامه‌ها"
+
+msgid "appman.subtitle"
+msgstr "نصب یا ارتقای برنامه‌های همراه، از جمله برنامه‌های سکو. ارتقا مهاجرت‌های مانده را اجرا می‌کند و نسخهٔ جدید را پس از رفع تعارض‌های دامنه و فایل‌های مهاجرتِ تغییرکرده ثبت می‌کند."
+
+msgid "audit.title"
+msgstr "ممیزی"
+
+msgid "audit.subtitle"
+msgstr "گزارش تغییرات بین‌اپی از طریق نقاط افزونه سراسری"
+
+msgid "auth.title"
+msgstr "احراز هویت"
+
+msgid "auth.subtitle"
+msgstr "ورود، نشست‌ها و اعتبارنامه‌ها"
+
+msgid "automation.title"
+msgstr "اتوماسیون"
+
+msgid "automation.subtitle"
+msgstr "گردش‌کارها، کارهای پس‌زمینه و کارهای زمان‌بندی‌شده"
+
+msgid "billing.title"
+msgstr "صورتحساب"
+
+msgid "billing.subtitle"
+msgstr "پیش‌نویس فاکتورهای خرید ایجادشده توسط گردش‌کار خرید"
+
+msgid "nav.forms"
+msgstr "فرم‌ها"
+
+msgid "forms.title"
+msgstr "فرم‌ها"
+
+msgid "forms.subtitle"
+msgstr "فرم‌های پرسشی تعاملی با پیوندهای پاسخ خصوصی و محاسبات زنده"
+
+msgid "hellospec.title"
+msgstr "HelloSpec"
+
+msgid "hellospec.subtitle"
+msgstr "سلام‌های مبتنی بر spec با منوی declarative"
+
+msgid "nav.home"
+msgstr "خانه"
+
+msgid "home.title"
+msgstr "خانه"
+
+msgid "home.subtitle"
+msgstr "صفحه اصلی، اعلان‌ها و صندوق نامه"
+
+msgid "identity.title"
+msgstr "هویت و سازمان"
+
+msgid "identity.subtitle"
+msgstr "مدیریت کاربران، ساختار سازمانی و تنظیمات مستأجر"
+
+msgid "inventory.title"
+msgstr "انبار"
+
+msgid "inventory.subtitle"
+msgstr "کاتالوگ محصولات و خدمات به همراه پیش‌نویس‌های رسید از خرید"
+
+msgid "nav.maps"
+msgstr "نقشه‌ها"
+
+msgid "maps.title"
+msgstr "نقشه‌ها"
+
+msgid "maps.subtitle"
+msgstr "پیوست‌های نقشه سراسری — تصاویر واردشده و مجموعه‌نقاط مشترک میان نمای نقشه"
+
+msgid "mines.title"
+msgstr "معادن"
+
+msgid "mines.subtitle"
+msgstr "اکتشاف معدن — گمانه‌ها، گزارش‌های حفاری، لاگ‌شیت‌ها، نمونه‌ها و دسته‌های آنالیز"
+
+msgid "permissions.title"
+msgstr "دسترسی‌ها"
+
+msgid "permissions.subtitle"
+msgstr "سیاست‌های یکپارچه RBAC / ACL (نقش‌ها، تخصیص‌ها، acl_entry)"
+
+msgid "procure.title"
+msgstr "خرید"
+
+msgid "procure.subtitle"
+msgstr "درخواست‌های خرید که گردش‌کار تأیید را آغاز می‌کنند"
+
+msgid "settings.title"
+msgstr "تنظیمات"
+
+msgid "settings.subtitle"
+msgstr "پیکربندی زبان، تقویم، عنوان پوسته و دستیار هوش مصنوعی"
+
+msgid "status.title"
+msgstr "وضعیت"
+
+msgid "status.subtitle"
+msgstr "برنامه نمونه SPA در پوسته اصلی"
+
+msgid "nav.storage"
+msgstr "ذخیره‌سازی"
+
+msgid "storage.title"
+msgstr "ذخیره‌سازی"
+
+msgid "storage.subtitle"
+msgstr "ذخیره‌سازی شیء مرکزی سازگار با S3"
+
+msgid "nav.task"
+msgstr "وظایف"
+
+msgid "task.title"
+msgstr "وظایف"
+
+msgid "task.subtitle"
+msgstr "وظایف قابل‌استفاده مجدد — تأیید، کنترل کیفیت، بازبینی، پرسش، تماس و گزارش — با دروازه‌ها، ارتقا و محرک‌ها"
+
+msgid "typesense.title"
+msgstr "جستجو"
+
+msgid "typesense.subtitle"
+msgstr "پیکربندی نمایه‌سازی Typesense برای مدل‌ها و فیلدها"
+
+msgid "nav.website"
+msgstr "مدیریت محتوا"
+
+msgid "website.title"
+msgstr "وب‌سایت"
+
+msgid "website.subtitle"
+msgstr "سامانه مدیریت محتوا — انواع محتوا، صفحه‌ها، نوشته‌ها، دسته‌ها، برچسب‌ها، سایت‌ها، انتشار و API عمومی فرانت‌اند"

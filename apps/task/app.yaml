@@ -16,6 +16,7 @@ security:
 autoInstall: true
 
 nav:
+  labelKey: nav.task
   label: Tasks
   route: task
   order: 59
@@ -138,6 +139,7 @@ pageComponents:
   - id: tasks_list
     kind: collection
     model: task
+    labelKey: task.collection.tasks
     label: Task definitions
     defaultView: table
     views: [table]
@@ -145,6 +147,7 @@ pageComponents:
     itemOpen: dialog
     actions:
       - id: delete
+        labelKey: task.action.delete
         label: Delete
         command: deleteTask
         variant: danger
@@ -166,6 +169,7 @@ pageComponents:
     model: task
     actions:
       - id: delete
+        labelKey: task.action.delete
         label: Delete
         command: deleteTask
         variant: danger
@@ -174,6 +178,7 @@ pageComponents:
     view:
       col:
         - group:
+            labelKey: task.group.task
             label: Task
             col:
               - { field: kind, widget: status }
@@ -184,6 +189,7 @@ pageComponents:
               - { field: targetStatus }
               - { field: statusField }
         - group:
+            labelKey: task.group.escalation
             label: Escalation
             col:
               - { field: escalateAfter }
@@ -193,11 +199,13 @@ pageComponents:
               - { field: escalateTo, span: 2 }
         - notebook:
             tabs:
-              - label: Triggers
+              - labelKey: task.tab.triggers
+                label: Triggers
                 component: task_triggers
   - id: task_triggers
     kind: collection
     model: task_trigger
+    labelKey: task.collection.triggers
     label: Triggers
     defaultView: table
     views: [table]
@@ -215,6 +223,7 @@ pageComponents:
   - id: task_requests_list
     kind: collection
     model: task_request
+    labelKey: task.collection.requests
     label: Task requests
     defaultView: table
     views: [table, kanban]
@@ -223,6 +232,7 @@ pageComponents:
     itemOpen: dialog
     actions:
       - id: approve
+        labelKey: task.action.approve
         label: Approve
         command: decideTask
         args:
@@ -231,6 +241,7 @@ pageComponents:
         domain:
           - [status, "=", pending]
       - id: reject
+        labelKey: task.action.reject
         label: Reject
         command: decideTask
         variant: danger
@@ -253,6 +264,7 @@ pageComponents:
     model: task_request
     actions:
       - id: approve
+        labelKey: task.action.approve
         label: Approve
         command: decideTask
         args:
@@ -261,6 +273,7 @@ pageComponents:
         domain:
           - [status, "=", pending]
       - id: reject
+        labelKey: task.action.reject
         label: Reject
         command: decideTask
         variant: danger
@@ -272,6 +285,7 @@ pageComponents:
     view:
       col:
         - group:
+            labelKey: task.group.request
             label: Task request
             col:
               - { field: kind, widget: status }
@@ -284,12 +298,14 @@ pageComponents:
               - { field: workflowRunId, span: 2 }
               - { field: stepKey }
         - group:
+            labelKey: task.group.decision
             label: Decision
             col:
               - { field: decidedBy }
               - { field: decidedAt }
               - { field: comment, span: 2 }
         - group:
+            labelKey: task.group.escalation
             label: Escalation
             col:
               - { field: escalationCount }
@@ -309,10 +325,20 @@ pages:
 
 menus:
   - id: task_definitions
+    labelKey: task.menu.definitions
     label: Definitions
     view: Definitions
     order: 1
   - id: task_requests
+    labelKey: task.menu.requests
     label: Requests
     view: Requests
     order: 2
+
+locales:
+  - id: en
+    name: English
+    dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

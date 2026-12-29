@@ -964,3 +964,57 @@ msgstr "حذف {name}"
 
 msgid "mines.mineralization.open"
 msgstr "ویرایش سطح کانی‌سازی"
+
+msgid "mines.model.sampling_type"
+msgstr "نوع نمونه‌برداری"
+
+msgid "mines.model.sample_origin"
+msgstr "منشأ نمونه"
+
+msgid "mines.model.rock"
+msgstr "سنگ"
+
+msgid "mines.model.veinlet"
+msgstr "رگه"
+
+msgid "mines.model.alteration"
+msgstr "دگرسانی"
+
+msgid "mines.model.mineral"
+msgstr "کانی"
+
+msgid "mines.model.color"
+msgstr "رنگ"
+
+msgid "mines.model.element"
+msgstr "عنصر"
+
+msgid "mines.model.unit"
+msgstr "واحد"
+
+msgid "mines.model.borehole"
+msgstr "گمانه"
+
+msgid "mines.model.drilling"
+msgstr "حفاری"
+
+msgid "mines.model.drilling_line"
+msgstr "خط حفاری"
+
+msgid "mines.model.stop"
+msgstr "توقف"
+
+msgid "mines.model.log"
+msgstr "لاگ"
+
+msgid "mines.model.log_mineralization"
+msgstr "لاگ کانی‌سازی"
+
+msgid "mines.model.sample"
+msgstr "نمونه"
+
+msgid "mines.model.sample_result"
+msgstr "نتیجه نمونه"
+
+msgid "mines.model.batch"
+msgstr "دسته"

@@ -581,3 +581,102 @@ msgstr "پاسخ یافت نشد"
 
 msgid "forms.response.details"
 msgstr "جزئیات پاسخ"
+
+msgid "forms.title"
+msgstr "فرم‌ها"
+
+msgid "forms.subtitle"
+msgstr "فرم‌های پرسشی تعاملی با پیوندهای پاسخ خصوصی و محاسبات زنده"
+
+msgid "forms.model.question_form"
+msgstr "فرم پرسش"
+
+msgid "forms.model.response"
+msgstr "پاسخ"
+
+msgid "forms.model.form_asset"
+msgstr "پیوست فرم"
+
+msgid "forms.create"
+msgstr "ایجاد"
+
+msgid "forms.created"
+msgstr "ایجاد شد."
+
+msgid "forms.empty"
+msgstr "هنوز موردی نیست."
+
+msgid "forms.enum.question_form.kind.custom"
+msgstr "سفارشی"
+
+msgid "forms.enum.question_form.kind.service"
+msgstr "خدماتی"
+
+msgid "forms.enum.question_form.kind.website"
+msgstr "وب‌سایت"
+
+msgid "forms.enum.response.status.answered"
+msgstr "پاسخ‌داده‌شده"
+
+msgid "forms.enum.response.status.approved"
+msgstr "تأییدشده"
+
+msgid "forms.enum.response.status.draft"
+msgstr "پیش‌نویس"
+
+msgid "forms.enum.response.status.rejected"
+msgstr "ردشده"
+
+msgid "forms.enum.response.status.sent"
+msgstr "ارسال‌شده"
+
+msgid "forms.error.form_asset.internal"
+msgstr "خطای داخلی"
+
+msgid "forms.error.question_form.internal"
+msgstr "خطای داخلی"
+
+msgid "forms.error.response.internal"
+msgstr "خطای داخلی"
+
+msgid "forms.field.calculations"
+msgstr "محاسبات"
+
+msgid "forms.field.companyId"
+msgstr "شرکت"
+
+msgid "forms.field.content"
+msgstr "محتوا"
+
+msgid "forms.field.definition"
+msgstr "تعریف"
+
+msgid "forms.field.fileId"
+msgstr "فایل"
+
+msgid "forms.field.fileName"
+msgstr "نام فایل"
+
+msgid "forms.field.mimeType"
+msgstr "نوع محتوا"
+
+msgid "forms.field.projectId"
+msgstr "پروژه"
+
+msgid "forms.field.siteId"
+msgstr "سایت"
+
+msgid "forms.field.size"
+msgstr "اندازه"
+
+msgid "forms.new_placeholder"
+msgstr "مورد جدید"
+
+msgid "forms.ping"
+msgstr "وضعیت API"
+
+msgid "forms.save"
+msgstr "ذخیره"
+
+msgid "forms.saved"
+msgstr "ذخیره شد."

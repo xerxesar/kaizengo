@@ -164,6 +164,13 @@ export {
   type ThemeMode,
 } from './theme'
 export {
+  getMenuDisplay,
+  setMenuDisplay,
+  toggleMenuDisplay,
+  useMenuDisplay,
+  type MenuDisplay,
+} from './menu-display'
+export {
   KeymapProvider,
   KeymapHints,
   useKeymap,

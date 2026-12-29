@@ -319,25 +319,31 @@ menus:
   - id: overview
     labelKey: identity.tab.overview
     view: Overview
+    order: 1
   - id: structure
     labelKey: identity.tab.structure
     view: Structure
+    order: 2
   - id: users
     labelKey: identity.tab.users
     view: Users
+    order: 3
   - id: permissions
     labelKey: permissions.menu.group
-    order: 35
+    order: 4
     children:
       - id: roles
         labelKey: permissions.menu.roles
         view: Roles
+        order: 1
       - id: access
         labelKey: permissions.menu.access
         view: Access
+        order: 2
   - id: settings
     labelKey: identity.tab.settings
     view: Settings
+    order: 5
 locales:
   - id: en
     name: English

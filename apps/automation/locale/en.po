@@ -632,3 +632,126 @@ msgstr "Task kind"
 
 msgid "workflow.editor.hint_task_kind"
 msgstr "Category such as approval, quality control, review, query, contact, or report."
+
+msgid "automation.create"
+msgstr "Create"
+
+msgid "automation.created"
+msgstr "Created."
+
+msgid "automation.empty"
+msgstr "No data yet."
+
+msgid "automation.enum.job_run.status.dismissed"
+msgstr "Dismissed"
+
+msgid "automation.enum.job_run.status.failed"
+msgstr "Failed"
+
+msgid "automation.enum.job_run.status.running"
+msgstr "Running"
+
+msgid "automation.enum.job_run.status.succeeded"
+msgstr "Succeeded"
+
+msgid "automation.enum.run.status.dismissed"
+msgstr "Dismissed"
+
+msgid "automation.enum.run.status.failed"
+msgstr "Failed"
+
+msgid "automation.enum.run.status.running"
+msgstr "Running"
+
+msgid "automation.enum.run.status.succeeded"
+msgstr "Succeeded"
+
+msgid "automation.enum.run.status.waiting"
+msgstr "Waiting"
+
+msgid "automation.error.job_run.internal"
+msgstr "Internal error"
+
+msgid "automation.error.run.internal"
+msgstr "Internal error"
+
+msgid "automation.field.app"
+msgstr "App"
+
+msgid "automation.field.canApprove"
+msgstr "Can approve"
+
+msgid "automation.field.contextLinks"
+msgstr "Context links"
+
+msgid "automation.field.createdAt"
+msgstr "Created at"
+
+msgid "automation.field.definitionRevision"
+msgstr "Definition revision"
+
+msgid "automation.field.error"
+msgstr "Error"
+
+msgid "automation.field.job"
+msgstr "Job"
+
+msgid "automation.field.manual"
+msgstr "Manual"
+
+msgid "automation.field.notificationsSummary"
+msgstr "Notifications"
+
+msgid "automation.field.scheduledFor"
+msgstr "Scheduled for"
+
+msgid "automation.field.status"
+msgstr "Status"
+
+msgid "automation.field.stepsSummary"
+msgstr "Steps"
+
+msgid "automation.field.waitingSignal"
+msgstr "Waiting signal"
+
+msgid "automation.field.workflow"
+msgstr "Workflow"
+
+msgid "automation.model.job_run"
+msgstr "Job run"
+
+msgid "automation.model.run"
+msgstr "Workflow run"
+
+msgid "automation.new_placeholder"
+msgstr "New item"
+
+msgid "automation.ping"
+msgstr "API status"
+
+msgid "automation.save"
+msgstr "Save"
+
+msgid "automation.saved"
+msgstr "Saved."
+
+msgid "automation.subtitle"
+msgstr "Workflows, background jobs, and scheduled jobs"
+
+msgid "automation.title"
+msgstr "Automation"
+
+msgid "nav.automation"
+msgstr "Automation"
+
+msgid "workflow.menu.definitions"
+msgstr "Definitions"
+
+msgid "workflow.menu.jobs"
+msgstr "Jobs"
+
+msgid "workflow.menu.runs"
+msgstr "Runs"
+
+msgid "workflow.menu.workflows"
+msgstr "Workflows"

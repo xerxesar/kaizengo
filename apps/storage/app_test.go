@@ -51,8 +51,9 @@ func TestStorageSpec(t *testing.T) {
 		views[view.Name] = true
 	}
 	for _, name := range []string{
-		"FileGallery", "FileList", "FileForm", "UploadFile",
-		"BucketList", "BucketForm", "FolderList", "FolderForm",
+		"FileGallery", "FileList", "FileListPage", "FileForm", "UploadFile",
+		"BucketList", "BucketForm", "FolderTree",
+		"StorageSettings",
 	} {
 		if !views[name] {
 			t.Fatalf("view %q missing", name)
@@ -60,6 +61,36 @@ func TestStorageSpec(t *testing.T) {
 	}
 	if len(spec.Commands) != 8 || len(spec.Queries) != 6 {
 		t.Fatalf("queries=%d commands=%d", len(spec.Queries), len(spec.Commands))
+	}
+	for _, name := range []string{"createFolder", "updateFolder"} {
+		var found bool
+		for _, cmd := range spec.Commands {
+			if cmd.Name != name {
+				continue
+			}
+			for _, arg := range cmd.Args {
+				if arg.Name == "bucketId" {
+					found = true
+					if arg.CanonicalType() != appspec.TypeMany2One {
+						t.Fatalf("%s bucketId arg type = %q, want many2one (GraphQL ID)", name, arg.Type)
+					}
+				}
+			}
+		}
+		if !found {
+			t.Fatalf("%s bucketId arg missing", name)
+		}
+	}
+	if len(spec.Exports.Components) != 1 || spec.Exports.Components[0].ID != "storage.StorageSettings" {
+		t.Fatalf("exports.components = %+v", spec.Exports.Components)
+	}
+	if len(spec.Exports.Menus) != 1 {
+		t.Fatalf("exports.menus = %+v", spec.Exports.Menus)
+	}
+	menu := spec.Exports.Menus[0]
+	if menu.App != "settings" || menu.ID != "storage" || menu.View != "StorageSettings" ||
+		menu.Component != "storage.StorageSettings" || menu.LabelKey != "storage.menu.settings" {
+		t.Fatalf("settings menu export = %+v", menu)
 	}
 }
 

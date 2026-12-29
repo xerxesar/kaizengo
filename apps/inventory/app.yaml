@@ -9,6 +9,7 @@ depends:
 autoInstall: true
 
 nav:
+  labelKey: nav.inventory
   label: Inventory
   route: inventory
   order: 56
@@ -56,18 +57,14 @@ commands:
     returns: receipt_draft
 
 menus:
-  - id: catalog
+  - id: catalog_list
     labelKey: inventory.menu.catalog
-    children:
-      - id: catalog_list
-        labelKey: inventory.menu.list
-        view: CatalogList
-  - id: drafts
+    view: CatalogList
+    order: 1
+  - id: draft_list
     labelKey: inventory.menu.drafts
-    children:
-      - id: draft_list
-        labelKey: inventory.menu.draft_list
-        view: DraftList
+    view: DraftList
+    order: 2
 
 locales:
   - id: en

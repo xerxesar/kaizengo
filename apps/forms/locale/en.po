@@ -581,3 +581,18 @@ msgstr "Response not found"
 
 msgid "forms.response.details"
 msgstr "Response details"
+
+msgid "forms.title"
+msgstr "Forms"
+
+msgid "forms.subtitle"
+msgstr "Interactive question forms with private response links and live calculations"
+
+msgid "forms.model.question_form"
+msgstr "Question form"
+
+msgid "forms.model.response"
+msgstr "Response"
+
+msgid "forms.model.form_asset"
+msgstr "Form asset"

@@ -348,7 +348,12 @@ function collectionHeading(
   const app = opts.app?.trim() || ''
   const model = opts.model?.trim() || ''
   const id = opts.viewName?.includes('.') ? opts.viewName.slice(opts.viewName.lastIndexOf('.') + 1) : ''
-  const fallback = humanizeLabel(model) || 'Records'
+  const modelTitle = translateOr(
+    i18n.t,
+    [app && model ? `${app}.model.${model}` : ''],
+    humanizeLabel(model),
+  )
+  const fallback = modelTitle || translateOr(i18n.t, ['k.collection.records'], 'Records')
   return translateOr(
     i18n.t,
     [
@@ -643,11 +648,15 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     const app = kq.app?.trim() ?? ''
     const model = kq.model?.trim() ?? ''
     const labelKey = app && model ? `${app}.menu.${model}_new` : ''
-    return translateOr(
+    const modelTitle = translateOr(
       i18n.t,
-      [labelKey],
-      `New ${humanizeLabel(model)}`,
+      [app && model ? `${app}.model.${model}` : ''],
+      humanizeLabel(model),
     )
+    const newTitle = i18n.t('k.form.new_title', modelTitle)
+    const fallback =
+      newTitle !== 'k.form.new_title' ? newTitle : `New ${modelTitle}`.trim()
+    return translateOr(i18n.t, [labelKey], fallback)
   }, [kq.app, kq.model, i18n])
   const openCreate = useCallback(() => {
     if (!screenRecord) return

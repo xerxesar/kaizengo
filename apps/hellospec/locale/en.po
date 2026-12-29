@@ -101,3 +101,12 @@ msgstr "New topic"
 
 msgid "hellospec.menu.tag_new"
 msgstr "New tag"
+
+msgid "hellospec.model.greeting"
+msgstr "Greeting"
+
+msgid "hellospec.model.topic"
+msgstr "Topic"
+
+msgid "hellospec.model.tag"
+msgstr "Tag"

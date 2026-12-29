@@ -350,3 +350,15 @@ msgstr "ذخیره شد."
 
 msgid "appman.load_error"
 msgstr "بارگذاری برنامه ناموفق بود."
+
+msgid "appman.col.title"
+msgstr "عنوان"
+
+msgid "appman.col.summary"
+msgstr "خلاصه"
+
+msgid "appman.col.version"
+msgstr "نسخه"
+
+msgid "appman.col.status"
+msgstr "وضعیت"

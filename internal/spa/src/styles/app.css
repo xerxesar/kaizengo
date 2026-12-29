@@ -210,6 +210,95 @@ main {
   border-bottom: 1px solid var(--kg-border);
 }
 
+.kg-layout-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  flex-shrink: 0;
+  width: 14.5rem;
+  max-width: 40vw;
+  max-height: calc(100dvh - 2.75rem);
+  overflow-y: auto;
+  background: var(--kg-surface);
+  border-inline-end: 1px solid var(--kg-border);
+}
+
+.kg-sidebar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--kg-space-04) var(--kg-space-02);
+}
+
+.kg-sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kg-sidebar-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kg-sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: var(--kg-space-03);
+  width: 100%;
+  min-height: 2rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid transparent;
+  border-radius: var(--kg-radius-sm);
+  background: transparent;
+  color: var(--kg-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 70ms ease,
+    color 70ms ease,
+    border-color 70ms ease;
+}
+
+.kg-sidebar-item:hover {
+  background: var(--kg-surface-hover);
+  color: var(--kg-text);
+}
+
+.kg-sidebar-item:focus-visible {
+  outline: var(--kg-focus-ring);
+  outline-offset: var(--kg-focus-offset);
+}
+
+.kg-sidebar-item[aria-current='page'],
+.kg-sidebar-item[data-active='true'] {
+  background: var(--kg-primary-subtle);
+  border-color: color-mix(in srgb, var(--kg-primary) 35%, transparent);
+  color: var(--kg-text);
+  font-weight: var(--kg-heading-weight);
+}
+
+.kg-sidebar-item[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.kg-sidebar-group-trigger {
+  justify-content: space-between;
+  color: var(--kg-text);
+  font-weight: 500;
+}
+
+.kg-sidebar-caret {
+  flex-shrink: 0;
+  transition: transform 120ms ease;
+}
+
 /* Runtime CLI — bottom-docked terminal */
 .kg-terminal {
   position: relative;
@@ -853,6 +942,12 @@ main {
 
   .kg-layout-menubar::-webkit-scrollbar {
     display: none;
+  }
+
+  .kg-layout-sidebar {
+    position: static;
+    width: 11.5rem;
+    max-height: none;
   }
 }
 

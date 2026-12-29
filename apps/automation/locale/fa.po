@@ -632,3 +632,126 @@ msgstr "نوع وظیفه"
 
 msgid "workflow.editor.hint_task_kind"
 msgstr "دسته‌بندی مانند تأیید، کنترل کیفیت، بازبینی، پرسش، تماس یا گزارش."
+
+msgid "automation.create"
+msgstr "ایجاد"
+
+msgid "automation.created"
+msgstr "ایجاد شد."
+
+msgid "automation.empty"
+msgstr "هنوز داده‌ای نیست."
+
+msgid "automation.enum.job_run.status.dismissed"
+msgstr "ردشده"
+
+msgid "automation.enum.job_run.status.failed"
+msgstr "ناموفق"
+
+msgid "automation.enum.job_run.status.running"
+msgstr "در حال اجرا"
+
+msgid "automation.enum.job_run.status.succeeded"
+msgstr "موفق"
+
+msgid "automation.enum.run.status.dismissed"
+msgstr "ردشده"
+
+msgid "automation.enum.run.status.failed"
+msgstr "ناموفق"
+
+msgid "automation.enum.run.status.running"
+msgstr "در حال اجرا"
+
+msgid "automation.enum.run.status.succeeded"
+msgstr "موفق"
+
+msgid "automation.enum.run.status.waiting"
+msgstr "در انتظار"
+
+msgid "automation.error.job_run.internal"
+msgstr "خطای داخلی"
+
+msgid "automation.error.run.internal"
+msgstr "خطای داخلی"
+
+msgid "automation.field.app"
+msgstr "برنامه"
+
+msgid "automation.field.canApprove"
+msgstr "قابل تأیید"
+
+msgid "automation.field.contextLinks"
+msgstr "پیوندهای زمینه"
+
+msgid "automation.field.createdAt"
+msgstr "زمان ایجاد"
+
+msgid "automation.field.definitionRevision"
+msgstr "نسخه تعریف"
+
+msgid "automation.field.error"
+msgstr "خطا"
+
+msgid "automation.field.job"
+msgstr "کار"
+
+msgid "automation.field.manual"
+msgstr "دستی"
+
+msgid "automation.field.notificationsSummary"
+msgstr "اعلان‌ها"
+
+msgid "automation.field.scheduledFor"
+msgstr "زمان‌بندی برای"
+
+msgid "automation.field.status"
+msgstr "وضعیت"
+
+msgid "automation.field.stepsSummary"
+msgstr "گام‌ها"
+
+msgid "automation.field.waitingSignal"
+msgstr "سیگنال انتظار"
+
+msgid "automation.field.workflow"
+msgstr "گردش‌کار"
+
+msgid "automation.model.job_run"
+msgstr "اجرای کار"
+
+msgid "automation.model.run"
+msgstr "اجرای گردش‌کار"
+
+msgid "automation.new_placeholder"
+msgstr "مورد جدید"
+
+msgid "automation.ping"
+msgstr "وضعیت API"
+
+msgid "automation.save"
+msgstr "ذخیره"
+
+msgid "automation.saved"
+msgstr "ذخیره شد."
+
+msgid "automation.subtitle"
+msgstr "گردش‌کارها، کارهای پس‌زمینه و کارهای زمان‌بندی‌شده"
+
+msgid "automation.title"
+msgstr "اتوماسیون"
+
+msgid "nav.automation"
+msgstr "اتوماسیون"
+
+msgid "workflow.menu.definitions"
+msgstr "تعریف‌ها"
+
+msgid "workflow.menu.jobs"
+msgstr "کارها"
+
+msgid "workflow.menu.runs"
+msgstr "اجراها"
+
+msgid "workflow.menu.workflows"
+msgstr "گردش‌کارها"

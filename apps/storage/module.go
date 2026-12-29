@@ -21,7 +21,7 @@ func init() {
 		Version:    appVersion,
 		AutoSchema: true,
 		Setup: func(host *module.Host, events *engine.EventsSetup) error {
-			cfg := pstorage.ConfigFromEnv()
+			cfg := pstorage.LoadConfig()
 			var backend pstorage.Backend
 			if cfg.Configured() {
 				client, err := s3.New(cfg)
@@ -30,7 +30,7 @@ func init() {
 				}
 				backend = client
 			} else {
-				host.Log.Warn("storage backend not configured; set KaizenGo_S3_ENDPOINT, KaizenGo_S3_ACCESS_KEY and KaizenGo_S3_SECRET_KEY")
+				host.Log.Warn("storage backend not configured; configure it in Settings → Storage or set KaizenGo_S3_* env vars")
 			}
 			svc = NewService(events.Models, cfg, backend)
 			host.Provide(pstorage.ServiceName, svc)

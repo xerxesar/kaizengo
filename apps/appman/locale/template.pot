@@ -47,6 +47,22 @@ msgid "appman.code_version"
 msgstr ""
 
 #: views/Index.page.tsx
+msgid "appman.col.status"
+msgstr ""
+
+#: views/Index.page.tsx
+msgid "appman.col.summary"
+msgstr ""
+
+#: views/Index.page.tsx
+msgid "appman.col.title"
+msgstr ""
+
+#: views/Index.page.tsx
+msgid "appman.col.version"
+msgstr ""
+
+#: views/Index.page.tsx
 msgid "appman.conflict"
 msgstr ""
 

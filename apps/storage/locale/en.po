@@ -218,3 +218,171 @@ msgstr "Upload failed."
 
 msgid "storage.upload.open_list"
 msgstr "View all files"
+
+msgid "storage.menu.settings"
+msgstr "Storage"
+
+msgid "storage.settings.heading"
+msgstr "Storage backend"
+
+msgid "storage.settings.endpoint"
+msgstr "S3 endpoint"
+
+msgid "storage.settings.endpoint_hint"
+msgstr "SeaweedFS S3 gateway endpoint, for example http://localhost:8333."
+
+msgid "storage.settings.region"
+msgstr "Region"
+
+msgid "storage.settings.bucket"
+msgstr "Default bucket"
+
+msgid "storage.settings.prefix"
+msgstr "Key prefix"
+
+msgid "storage.settings.max_upload"
+msgstr "Max upload (MB)"
+
+msgid "storage.settings.max_upload_error"
+msgstr "Max upload must be between 1 and 10240 MB."
+
+msgid "storage.settings.access_key"
+msgstr "Access key"
+
+msgid "storage.settings.access_key_placeholder"
+msgstr "Enter access key"
+
+msgid "storage.settings.secret_key"
+msgstr "Secret key"
+
+msgid "storage.settings.secret_key_placeholder"
+msgstr "Enter secret key"
+
+msgid "storage.settings.key_keep"
+msgstr "Configured (%s) — leave blank to keep"
+
+msgid "storage.settings.key_set"
+msgstr "A value is configured (%s). Leave blank to keep it."
+
+msgid "storage.settings.key_missing"
+msgstr "Not configured."
+
+msgid "storage.settings.key_will_clear"
+msgstr "The stored value will be removed when you save."
+
+msgid "storage.settings.clear_key"
+msgstr "Clear stored value"
+
+msgid "storage.settings.keep_key"
+msgstr "Keep stored value"
+
+msgid "storage.settings.save"
+msgstr "Save storage settings"
+
+msgid "storage.settings.saved"
+msgstr "Storage settings saved."
+
+msgid "storage.settings.configured"
+msgstr "Storage backend is configured"
+
+msgid "storage.settings.not_configured"
+msgstr "Storage backend is not configured."
+
+msgid "storage.settings.storage_note"
+msgstr "Settings are stored on the server in .kaizengo/storage.json (credentials file permissions 0600). Environment variables are used as fallback, and a running storage app reloads immediately."
+
+msgid "storage.settings.test"
+msgstr "Test connection"
+
+msgid "storage.settings.testing"
+msgstr "Testing…"
+
+msgid "storage.settings.test_ok"
+msgstr "Connection successful; the default bucket is reachable."
+
+msgid "storage.settings.test_ok_missing_bucket"
+msgstr "Connection successful; bucket %s does not exist yet and will be created on first upload."
+
+msgid "storage.settings.test_failed"
+msgstr "Connection failed: %s"
+
+msgid "storage.folders.count"
+msgstr "%s folders"
+
+msgid "storage.folders.new"
+msgstr "New folder"
+
+msgid "storage.folders.new_child"
+msgstr "New subfolder"
+
+msgid "storage.folders.edit"
+msgstr "Edit folder"
+
+msgid "storage.folders.delete"
+msgstr "Delete folder"
+
+msgid "storage.folders.details"
+msgstr "Folder details"
+
+msgid "storage.folders.select_hint"
+msgstr "Select a bucket or folder to view details."
+
+msgid "storage.folders.empty"
+msgstr "No buckets configured."
+
+msgid "storage.folders.virtual"
+msgstr "Virtual prefix — no folder record yet."
+
+msgid "storage.folders.parent"
+msgstr "Parent folder"
+
+msgid "storage.folders.root"
+msgstr "Bucket root"
+
+msgid "storage.folders.bucket_required"
+msgstr "Choose a bucket."
+
+msgid "storage.folders.name_required"
+msgstr "Folder name is required."
+
+msgid "storage.folders.name_placeholder"
+msgstr "e.g. invoices"
+
+msgid "storage.folders.path_preview"
+msgstr "Path"
+
+msgid "storage.folders.create"
+msgstr "Create folder"
+
+msgid "storage.folders.save"
+msgstr "Save"
+
+msgid "storage.folders.cancel"
+msgstr "Cancel"
+
+msgid "storage.folders.created"
+msgstr "Folder created."
+
+msgid "storage.folders.updated"
+msgstr "Folder updated."
+
+msgid "storage.folders.deleted"
+msgstr "Folder deleted."
+
+msgid "storage.folders.delete_title"
+msgstr "Delete folder"
+
+msgid "storage.folders.delete_message"
+msgstr "Delete folder %s?"
+
+msgid "storage.files.filter_title"
+msgstr "Buckets & folders"
+
+msgid "storage.model.bucket"
+msgstr "Bucket"
+
+msgid "storage.model.folder"
+msgstr "Folder"
+
+msgid "storage.model.file"
+msgstr "File"

@@ -707,3 +707,27 @@ msgstr "حذف"
 
 msgid "permissions.role.unassigned"
 msgstr "کاربران بدون نقش"
+
+msgid "identity.model.user"
+msgstr "کاربر"
+
+msgid "identity.model.organization"
+msgstr "سازمان"
+
+msgid "identity.model.company"
+msgstr "شرکت"
+
+msgid "identity.model.site"
+msgstr "سایت"
+
+msgid "identity.model.project"
+msgstr "پروژه"
+
+msgid "identity.model.org_unit"
+msgstr "واحد سازمانی"
+
+msgid "identity.model.membership"
+msgstr "عضویت"
+
+msgid "identity.field.color"
+msgstr "رنگ"

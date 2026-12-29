@@ -218,3 +218,177 @@ msgstr "بارگذاری ناموفق بود."
 
 msgid "storage.upload.open_list"
 msgstr "مشاهده همه فایل‌ها"
+
+msgid "storage.menu.settings"
+msgstr "ذخیره‌سازی"
+
+msgid "storage.settings.heading"
+msgstr "بک‌اند ذخیره‌سازی"
+
+msgid "storage.settings.endpoint"
+msgstr "نشانی S3"
+
+msgid "storage.settings.endpoint_hint"
+msgstr "نشانی درگاه S3 سرویس SeaweedFS، مثلاً http://localhost:8333."
+
+msgid "storage.settings.region"
+msgstr "منطقه"
+
+msgid "storage.settings.bucket"
+msgstr "سبد پیش‌فرض"
+
+msgid "storage.settings.prefix"
+msgstr "پیشوند کلید"
+
+msgid "storage.settings.max_upload"
+msgstr "حداکثر بارگذاری (مگابایت)"
+
+msgid "storage.settings.max_upload_error"
+msgstr "حداکثر بارگذاری باید بین ۱ تا ۱۰۲۴۰ مگابایت باشد."
+
+msgid "storage.settings.access_key"
+msgstr "کلید دسترسی"
+
+msgid "storage.settings.access_key_placeholder"
+msgstr "کلید دسترسی را وارد کنید"
+
+msgid "storage.settings.secret_key"
+msgstr "کلید مخفی"
+
+msgid "storage.settings.secret_key_placeholder"
+msgstr "کلید مخفی را وارد کنید"
+
+msgid "storage.settings.key_keep"
+msgstr "پیکربندی‌شده (%s) — برای حفظ، خالی بگذارید"
+
+msgid "storage.settings.key_set"
+msgstr "مقداری پیکربندی شده است (%s). برای حفظ آن خالی بگذارید."
+
+msgid "storage.settings.key_missing"
+msgstr "پیکربندی نشده است."
+
+msgid "storage.settings.key_will_clear"
+msgstr "با ذخیره، مقدار ذخیره‌شده حذف می‌شود."
+
+msgid "storage.settings.clear_key"
+msgstr "حذف مقدار ذخیره‌شده"
+
+msgid "storage.settings.keep_key"
+msgstr "نگه داشتن مقدار ذخیره‌شده"
+
+msgid "storage.settings.save"
+msgstr "ذخیره تنظیمات ذخیره‌سازی"
+
+msgid "storage.settings.saved"
+msgstr "تنظیمات ذخیره‌سازی ذخیره شد."
+
+msgid "storage.settings.configured"
+msgstr "بک‌اند ذخیره‌سازی پیکربندی شده است"
+
+msgid "storage.settings.not_configured"
+msgstr "بک‌اند ذخیره‌سازی پیکربندی نشده است."
+
+msgid "storage.settings.storage_note"
+msgstr "تنظیمات در سرور در .kaizengo/storage.json ذخیره می‌شود (مجوز فایل اعتبارنامه‌ها: 0600). متغیرهای محیطی جایگزین هستند و برنامه ذخیره‌سازی در حال اجرا بلافاصله بازخوانی می‌کند."
+
+msgid "storage.settings.test"
+msgstr "آزمایش اتصال"
+
+msgid "storage.settings.testing"
+msgstr "در حال آزمایش…"
+
+msgid "storage.settings.test_ok"
+msgstr "اتصال موفق بود؛ سبد پیش‌فرض در دسترس است."
+
+msgid "storage.settings.test_ok_missing_bucket"
+msgstr "اتصال موفق بود؛ سبد %s هنوز وجود ندارد و در اولین بارگذاری ساخته می‌شود."
+
+msgid "storage.settings.test_failed"
+msgstr "اتصال ناموفق بود: %s"
+
+msgid "storage.folders.count"
+msgstr "%s پوشه"
+
+msgid "storage.folders.new"
+msgstr "پوشه جدید"
+
+msgid "storage.folders.new_child"
+msgstr "زیرپوشه جدید"
+
+msgid "storage.folders.edit"
+msgstr "ویرایش پوشه"
+
+msgid "storage.folders.delete"
+msgstr "حذف پوشه"
+
+msgid "storage.folders.details"
+msgstr "جزئیات پوشه"
+
+msgid "storage.folders.select_hint"
+msgstr "برای مشاهده جزئیات یک سبد یا پوشه انتخاب کنید."
+
+msgid "storage.folders.empty"
+msgstr "سبدی پیکربندی نشده است."
+
+msgid "storage.folders.virtual"
+msgstr "پیشوند مجازی — هنوز رکورد پوشه ندارد."
+
+msgid "storage.folders.parent"
+msgstr "پوشه والد"
+
+msgid "storage.folders.root"
+msgstr "ریشه سبد"
+
+msgid "storage.folders.bucket_required"
+msgstr "یک سبد انتخاب کنید."
+
+msgid "storage.folders.name_required"
+msgstr "نام پوشه الزامی است."
+
+msgid "storage.folders.name_placeholder"
+msgstr "مثلاً invoices"
+
+msgid "storage.folders.path_preview"
+msgstr "مسیر"
+
+msgid "storage.folders.create"
+msgstr "ایجاد پوشه"
+
+msgid "storage.folders.save"
+msgstr "ذخیره"
+
+msgid "storage.folders.cancel"
+msgstr "انصراف"
+
+msgid "storage.folders.created"
+msgstr "پوشه ایجاد شد."
+
+msgid "storage.folders.updated"
+msgstr "پوشه به‌روزرسانی شد."
+
+msgid "storage.folders.deleted"
+msgstr "پوشه حذف شد."
+
+msgid "storage.folders.delete_title"
+msgstr "حذف پوشه"
+
+msgid "storage.folders.delete_message"
+msgstr "پوشه %s حذف شود؟"
+
+msgid "storage.files.filter_title"
+msgstr "سبدها و پوشه‌ها"
+
+msgid "storage.model.bucket"
+msgstr "سبد"
+
+msgid "storage.model.folder"
+msgstr "پوشه"
+
+msgid "storage.model.file"
+msgstr "فایل"
+
+msgid "storage.error.bucket.internal"
+msgstr "خطای داخلی"
+
+msgid "storage.error.folder.internal"
+msgstr "خطای داخلی"

@@ -7,7 +7,7 @@ msgid "status.title"
 msgstr "وضعیت"
 
 msgid "status.subtitle"
-msgstr "ماژول نمونه Svelte در پوسته اصلی"
+msgstr "برنامه نمونه SPA در پوسته اصلی"
 
 msgid "status.health"
 msgstr "سلامت ماژول"

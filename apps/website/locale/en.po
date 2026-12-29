@@ -399,3 +399,33 @@ msgstr "Uploading…"
 
 msgid "website.ui.upload_failed"
 msgstr "Upload failed."
+
+msgid "website.title"
+msgstr "Website"
+
+msgid "website.subtitle"
+msgstr "CMS — content types, pages, posts, categories, tags, sites, publishing, and public front-end API"
+
+msgid "website.model.site"
+msgstr "Site"
+
+msgid "website.model.category"
+msgstr "Category"
+
+msgid "website.model.tag"
+msgstr "Tag"
+
+msgid "website.model.content_type"
+msgstr "Content type"
+
+msgid "website.model.content_entry"
+msgstr "Content entry"
+
+msgid "website.model.page"
+msgstr "Page"
+
+msgid "website.model.published_content"
+msgstr "Published content"
+
+msgid "website.model.redirect"
+msgstr "Redirect"

@@ -61,48 +61,50 @@ function laneBadgeVariant(lane: string): keyof typeof badgeVariants {
   }
 }
 
-const tableColumns: Column<ModelRecord>[] = [
-  {
-    key: 'title',
-    label: 'Title',
-    cell: (app) => (
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-medium text-[var(--kg-text)]">{String(app.title ?? '')}</span>
-        <span className="font-mono text-xs text-[var(--kg-text-muted)]">{String(app.name ?? '')}</span>
-      </div>
-    ),
-  },
-  {
-    key: 'summary',
-    label: 'Summary',
-    cell: (app) => (
-      <span className="text-[var(--kg-text-secondary)]">{String(app.summary ?? '')}</span>
-    ),
-  },
-  {
-    key: 'version',
-    label: 'Version',
-    mono: true,
-    cell: (app) => {
-      const version = String(app.version ?? '')
-      const installed = app.installedVersion != null ? String(app.installedVersion) : ''
-      return (
-        <span>
-          {version}
-          {installed && installed !== version ? ` · ${installed}` : ''}
-        </span>
-      )
+function tableColumns(): Column<ModelRecord>[] {
+  return [
+    {
+      key: 'title',
+      label: t('appman.col.title'),
+      cell: (app) => (
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="font-medium text-[var(--kg-text)]">{String(app.title ?? '')}</span>
+          <span className="font-mono text-xs text-[var(--kg-text-muted)]">{String(app.name ?? '')}</span>
+        </div>
+      ),
     },
-  },
-  {
-    key: 'status',
-    label: 'Status',
-    cell: (app) => {
-      const lane = laneOf(app)
-      return <Badge variant={laneBadgeVariant(lane)}>{laneLabel(lane)}</Badge>
+    {
+      key: 'summary',
+      label: t('appman.col.summary'),
+      cell: (app) => (
+        <span className="text-[var(--kg-text-secondary)]">{String(app.summary ?? '')}</span>
+      ),
     },
-  },
-]
+    {
+      key: 'version',
+      label: t('appman.col.version'),
+      mono: true,
+      cell: (app) => {
+        const version = String(app.version ?? '')
+        const installed = app.installedVersion != null ? String(app.installedVersion) : ''
+        return (
+          <span>
+            {version}
+            {installed && installed !== version ? ` · ${installed}` : ''}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'status',
+      label: t('appman.col.status'),
+      cell: (app) => {
+        const lane = laneOf(app)
+        return <Badge variant={laneBadgeVariant(lane)}>{laneLabel(lane)}</Badge>
+      },
+    },
+  ]
+}
 
 function openApp(name: string, focus = '', event?: NavClick) {
   if (!name) return
@@ -214,7 +216,7 @@ export default function Index() {
     return null
   }
 
-  const tableColumnsWithOpen: Column<ModelRecord>[] = tableColumns
+  const tableColumnsWithOpen: Column<ModelRecord>[] = tableColumns()
 
   return (
     <>

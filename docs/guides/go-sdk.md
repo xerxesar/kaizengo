@@ -424,7 +424,13 @@ Rules:
 - `id` must be unique across the tree
 - a leaf sets only one of `view` or `model` (folders use `children`)
 - `view` must name a `views:` entry (path or dynamic)
+- folders group **multiple** views; do not wrap a single leaf in a folder (it adds a redundant menu level)
+- items sort by `order`, then `id`; set `order` when the visual sequence differs from alphabetical
 - if `menus` is omitted, apps without menus fall back to `views/Index.page.tsx`
+
+The core shell renders the app menu in the top bar by default; users can toggle it to a
+collapsible sidebar from the shell top bar or **Settings → General** (preference stored under
+`kaizengo:menu-display` in `localStorage`).
 
 GraphQL: `helloMenus { id label view model route children { … } }`
 

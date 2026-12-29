@@ -774,7 +774,15 @@ export function KForm(props: Props) {
         <DropdownInput
           options={(fieldDef.values ?? []).map((option) => ({
             value: option,
-            label: titleCase(option),
+            label: translateOr(
+              i18n.t,
+              [
+                boundApp && boundModel && fieldDef.key
+                  ? `${boundApp}.enum.${boundModel}.${fieldDef.key}.${option}`
+                  : '',
+              ],
+              titleCase(option),
+            ),
           }))}
           value={String(value ?? '')}
           onChange={(next) =>
@@ -976,10 +984,24 @@ export function KForm(props: Props) {
     )
   }
 
-  const modelTitle = humanizeLabel(boundModel)
+  const modelTitle = translateOr(
+    i18n.t,
+    [boundApp && boundModel ? `${boundApp}.model.${boundModel}` : ''],
+    humanizeLabel(boundModel) || boundModel,
+  )
+  const editTitle = i18n.t('k.form.edit_title', modelTitle)
+  const newTitle = i18n.t('k.form.new_title', modelTitle)
   const headerTitle = editing
-    ? translateOr(i18n.t, [`${boundApp}.edit`], modelTitle ? `Edit ${modelTitle}` : 'Edit')
-    : translateOr(i18n.t, [`${boundApp}.create`], modelTitle ? `New ${modelTitle}` : 'Create')
+    ? editTitle !== 'k.form.edit_title'
+      ? editTitle
+      : modelTitle
+        ? `Edit ${modelTitle}`
+        : 'Edit'
+    : newTitle !== 'k.form.new_title'
+      ? newTitle
+      : modelTitle
+        ? `New ${modelTitle}`
+        : 'New'
   const newLabel = translateOr(i18n.t, [`${boundApp}.create`, 'k.form.new'], 'New')
   const cancelLabel = translateOr(i18n.t, ['k.form.cancel'], 'Cancel')
   const embedded = props.chrome === 'plain'

@@ -118,7 +118,7 @@ commands:
   - name: createFolder
     create: folder
     args:
-      - { name: bucketId, type: string, required: true }
+      - { name: bucketId, type: many2one, relation: bucket, required: true }
       - { name: name, type: string, required: true }
       - { name: path, type: string }
       - { name: description, type: string }
@@ -127,7 +127,7 @@ commands:
     update: folder
     args:
       - { name: id, type: string, required: true }
-      - { name: bucketId, type: string }
+      - { name: bucketId, type: many2one, relation: bucket }
       - { name: name, type: string }
       - { name: description, type: string }
     returns: folder
@@ -206,6 +206,8 @@ views:
           - { field: size, order: 7 }
           - { field: visibility, order: 8 }
           - { field: createdAt, order: 9 }
+  - name: FileListPage
+    path: views/FileListPage.page.tsx
   - name: FileForm
     labelKey: storage.form.file
     view: column
@@ -294,64 +296,35 @@ views:
                   - { field: displayName, span: 2 }
                   - { field: description, span: 2 }
                   - { field: isDefault }
-  - name: FolderList
-    labelKey: storage.menu.folders
-    view: column
-    components:
-      - id: list
-        kind: collection
-        model: folder
-        labelKey: storage.menu.folders
-        defaultView: table
-        views: [table]
-        itemForm: FolderForm
-        itemOpen: dialog
-        actions:
-          - id: delete
-            labelKey: storage.action.delete
-            command: deleteFolder
-            args: { id: $.record.id }
-            variant: danger
-        columns:
-          - { field: bucketId, width: 12rem, order: 1 }
-          - { field: name, width: 2fr, order: 2 }
-          - { field: path, width: 2fr, order: 3 }
-          - { field: description, width: 2fr, order: 4 }
-          - { field: createdAt, order: 5 }
-  - name: FolderForm
-    labelKey: storage.form.folder
-    view: column
-    components:
-      - id: form
-        kind: form
-        model: folder
-        labelKey: storage.form.folder
-        view:
-          col:
-            - group:
-                labelKey: storage.form.folder
-                col:
-                  - { field: bucketId, widget: relation }
-                  - { field: name, span: 2 }
-                  - { field: description, span: 2 }
+  - name: FolderTree
+    path: views/FolderTree.page.tsx
   - name: UploadFile
     path: views/UploadFile.page.tsx
+  - name: StorageSettings
+    path: views/StorageSettings.page.tsx
 
 menus:
   - id: files
     labelKey: storage.menu.files
+    order: 1
     children:
-      - { id: gallery, labelKey: storage.menu.gallery, view: FileGallery }
-      - { id: all_files, labelKey: storage.menu.all_files, view: FileList, route: files }
-      - { id: upload, labelKey: storage.menu.upload, view: UploadFile }
-  - id: buckets
-    labelKey: storage.menu.buckets
-    children:
-      - { id: bucket_list, labelKey: storage.menu.buckets, view: BucketList, route: buckets }
-  - id: folders
-    labelKey: storage.menu.folders
-    children:
-      - { id: folder_list, labelKey: storage.menu.folders, view: FolderList, route: folders }
+      - { id: gallery, labelKey: storage.menu.gallery, view: FileGallery, order: 1 }
+      - { id: all_files, labelKey: storage.menu.all_files, view: FileListPage, route: files, order: 2 }
+      - { id: upload, labelKey: storage.menu.upload, view: UploadFile, order: 3 }
+  - { id: bucket_list, labelKey: storage.menu.buckets, view: BucketList, route: buckets, order: 2 }
+  - { id: folder_tree, labelKey: storage.menu.folders, view: FolderTree, route: folders, order: 3 }
+
+exports:
+  components:
+    - id: storage.StorageSettings
+      module: "@apps/storage/views/StorageSettings.page.tsx"
+  menus:
+    - app: settings
+      id: storage
+      labelKey: storage.menu.settings
+      view: StorageSettings
+      component: storage.StorageSettings
+      order: 60
 
 locales:
   - id: en

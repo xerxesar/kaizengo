@@ -299,25 +299,24 @@ views:
 menus:
   - id: greetings
     labelKey: hellospec.menu.greetings
+    order: 1
     children:
       - id: greeting_list
         labelKey: hellospec.menu.list
         view: GreetingList
+        order: 1
       - id: greeting_board
         labelKey: hellospec.menu.board
         view: GreetingBoard
-  - id: topics
+        order: 2
+  - id: topic_list
     labelKey: hellospec.menu.topics
-    children:
-      - id: topic_list
-        labelKey: hellospec.menu.list
-        view: TopicList
-  - id: tags
+    view: TopicList
+    order: 2
+  - id: tag_list
     labelKey: hellospec.menu.tags
-    children:
-      - id: tag_list
-        labelKey: hellospec.menu.list
-        view: TagList
+    view: TagList
+    order: 3
 
 locales:
   - id: en

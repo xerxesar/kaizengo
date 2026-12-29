@@ -129,6 +129,24 @@ msgstr "Open the Apps menu to launch a module."
 msgid "shell.close_menu"
 msgstr "Close menu"
 
+msgid "shell.menu.display"
+msgstr "App menu placement"
+
+msgid "shell.menu.display_desc"
+msgstr "Choose whether app navigation appears in the top bar or in a sidebar."
+
+msgid "shell.menu.display_top"
+msgstr "Top bar"
+
+msgid "shell.menu.display_sidebar"
+msgstr "Sidebar"
+
+msgid "shell.menu.toggle_sidebar"
+msgstr "Move app menu to sidebar"
+
+msgid "shell.menu.toggle_top"
+msgstr "Move app menu to top bar"
+
 msgid "keymap.group.navigation"
 msgstr "Navigation"
 
@@ -1241,3 +1259,18 @@ msgstr "Task approved"
 
 msgid "k.tasks.rejected"
 msgstr "Task rejected"
+
+msgid "home.title"
+msgstr "Home"
+
+msgid "home.subtitle"
+msgstr "Home screen, notifications, and mail inbox"
+
+msgid "k.form.edit_title"
+msgstr "Edit %s"
+
+msgid "k.form.new_title"
+msgstr "New %s"
+
+msgid "k.collection.records"
+msgstr "Records"
