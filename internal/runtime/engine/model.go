@@ -46,10 +46,33 @@ func newModelService(pool *pgxpool.Pool, spec appspec.AppSpec, model appspec.Mod
 }
 
 func (s *modelService) List(ctx context.Context, orgID string) ([]Record, error) {
+	var (
+		recs []Record
+		err  error
+	)
 	if s.skipACL(ctx) {
-		return s.listRaw(ctx, orgID)
+		recs, err = s.listRaw(ctx, orgID)
+	} else {
+		recs, err = s.listWithACL(ctx, orgID)
 	}
-	return s.listWithACL(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+	return s.applyListFilter(ctx, recs)
+}
+
+func (s *modelService) applyListFilter(ctx context.Context, recs []Record) ([]Record, error) {
+	if s.hooks.ListFilter == nil || IsInternal(ctx) || len(recs) == 0 {
+		return recs, nil
+	}
+	filtered, err := s.hooks.ListFilter(ctx, s.host, recs)
+	if err != nil {
+		return nil, err
+	}
+	if filtered == nil {
+		return []Record{}, nil
+	}
+	return filtered, nil
 }
 
 func (s *modelService) listAll(ctx context.Context) ([]Record, error) {

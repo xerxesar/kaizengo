@@ -42,6 +42,7 @@ var (
 	ErrNotConfigured = errors.New("storage backend is not configured")
 	ErrNotFound      = errors.New("storage file not found")
 	ErrTooLarge      = errors.New("file is too large")
+	ErrAlreadyExists = errors.New("storage resource already exists")
 )
 
 // Config is the runtime S3/SeaweedFS configuration. Secrets stay server-side;
@@ -122,6 +123,15 @@ type Backend interface {
 	Healthy(ctx context.Context) error
 }
 
+// BucketBackend is implemented by object-store backends that can manage
+// multiple buckets and scope object operations to a chosen bucket.
+type BucketBackend interface {
+	ListBuckets(ctx context.Context) ([]string, error)
+	CreateBucket(ctx context.Context, bucket string) error
+	DeleteBucket(ctx context.Context, bucket string) error
+	ForBucket(bucket string) Backend
+}
+
 // OwnerRef ties a stored file to an app record. When set, the central HTTP
 // routes and GraphQL surface require the caller to be allowed to read the
 // owning record (or update it for metadata changes and deletes).
@@ -141,6 +151,8 @@ type PutOptions struct {
 	OrgID       string
 	AuthorID    string
 	App         string
+	Bucket      string // optional bucket name; empty uses the configured default
+	FolderID    string // optional storage.folder record id
 	Name        string
 	ContentType string
 	Visibility  string
@@ -156,6 +168,8 @@ type File struct {
 	App           string         `json:"app"`
 	Key           string         `json:"key"`
 	Bucket        string         `json:"bucket"`
+	FolderID      string         `json:"folderId,omitempty"`
+	FolderPath    string         `json:"folderPath,omitempty"`
 	Name          string         `json:"name"`
 	MimeType      string         `json:"mimeType"`
 	Size          int64          `json:"size"`

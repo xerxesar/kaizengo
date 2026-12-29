@@ -27,12 +27,12 @@ type Service struct {
 	cfg     pstorage.Config
 	backend pstorage.Backend
 
-	bucketMu    sync.Mutex
-	bucketReady bool
+	bucketMu sync.Mutex
+	buckets  map[string]bool
 }
 
 func NewService(models *engine.ModelRegistry, cfg pstorage.Config, backend pstorage.Backend) *Service {
-	return &Service{models: models, cfg: cfg, backend: backend}
+	return &Service{models: models, cfg: cfg, backend: backend, buckets: map[string]bool{}}
 }
 
 func (s *Service) Config() pstorage.Config { return s.cfg }
@@ -44,20 +44,85 @@ func (s *Service) maxUploadBytes() int64 {
 	return pstorage.DefaultMaxUploadBytes
 }
 
-func (s *Service) ensureBucket(ctx context.Context) error {
+func (s *Service) backendForBucket(bucket string) (pstorage.Backend, error) {
+	if s.backend == nil {
+		return nil, pstorage.ErrNotConfigured
+	}
+	bucket = strings.TrimSpace(bucket)
+	if bucket == "" || bucket == s.cfg.Bucket || bucket == s.backend.Bucket() {
+		return s.backend, nil
+	}
+	mb, ok := s.backend.(pstorage.BucketBackend)
+	if !ok {
+		return nil, fmt.Errorf("storage: backend does not support multiple buckets")
+	}
+	return mb.ForBucket(bucket), nil
+}
+
+func (s *Service) ensureBucketFor(ctx context.Context, bucket string) error {
 	if s.backend == nil {
 		return pstorage.ErrNotConfigured
 	}
-	s.bucketMu.Lock()
-	defer s.bucketMu.Unlock()
-	if s.bucketReady {
-		return nil
+	bucket = strings.TrimSpace(bucket)
+	if bucket == "" {
+		bucket = s.cfg.Bucket
 	}
-	if err := s.backend.EnsureBucket(ctx); err != nil {
+	backend, err := s.backendForBucket(bucket)
+	if err != nil {
 		return err
 	}
-	s.bucketReady = true
+	s.bucketMu.Lock()
+	defer s.bucketMu.Unlock()
+	if s.buckets == nil {
+		s.buckets = map[string]bool{}
+	}
+	if s.buckets[bucket] {
+		return nil
+	}
+	if err := backend.EnsureBucket(ctx); err != nil {
+		return err
+	}
+	s.buckets[bucket] = true
 	return nil
+}
+
+func (s *Service) ensureBucket(ctx context.Context) error {
+	return s.ensureBucketFor(ctx, s.cfg.Bucket)
+}
+
+func (s *Service) bucketAPI() (pstorage.BucketBackend, error) {
+	if s.backend == nil {
+		return nil, pstorage.ErrNotConfigured
+	}
+	api, ok := s.backend.(pstorage.BucketBackend)
+	if !ok {
+		return nil, fmt.Errorf("storage: backend does not support bucket management")
+	}
+	return api, nil
+}
+
+func (s *Service) ListBuckets(ctx context.Context) ([]string, error) {
+	api, err := s.bucketAPI()
+	if err != nil {
+		return nil, err
+	}
+	return api.ListBuckets(ctx)
+}
+
+func (s *Service) CreateBucket(ctx context.Context, name string) error {
+	api, err := s.bucketAPI()
+	if err != nil {
+		return err
+	}
+	return api.CreateBucket(ctx, name)
+}
+
+func (s *Service) DeleteBucket(ctx context.Context, name string) error {
+	api, err := s.bucketAPI()
+	if err != nil {
+		return err
+	}
+	return api.DeleteBucket(ctx, name)
 }
 
 func (s *Service) Healthy(ctx context.Context) error {
@@ -113,17 +178,46 @@ func (s *Service) Put(ctx context.Context, opts pstorage.PutOptions, body io.Rea
 			owner = &clean
 		}
 	}
-	if err := s.ensureBucket(ctx); err != nil {
+	bucket := strings.TrimSpace(opts.Bucket)
+	if bucket == "" {
+		bucket = s.cfg.Bucket
+	}
+	if bucket != s.cfg.Bucket {
+		existing, err := s.models.ListBy(engine.WithInternal(ctx), orgID, "bucket", "name", bucket)
+		if err != nil {
+			return nil, err
+		}
+		if len(existing) == 0 {
+			return nil, fmt.Errorf("storage: bucket %q not found", bucket)
+		}
+	}
+	var folderID, folderPath string
+	if fid := strings.TrimSpace(opts.FolderID); fid != "" {
+		folder, err := s.models.Get(engine.WithInternal(ctx), orgID, "folder", fid)
+		if err != nil {
+			return nil, fmt.Errorf("storage: folder not found: %w", wrapModelError(err))
+		}
+		if bn := recString(folder, "bucketName"); bn != "" && bn != bucket {
+			return nil, fmt.Errorf("storage: folder belongs to bucket %q, not %q", bn, bucket)
+		}
+		folderID = fid
+		folderPath = recString(folder, "path")
+	}
+	if err := s.ensureBucketFor(ctx, bucket); err != nil {
 		return nil, err
 	}
-	key := objectKey(s.cfg.KeyPrefix, orgID, app, name)
-	obj, err := s.backend.Put(ctx, key, body, contentType, s.maxUploadBytes())
+	backend, err := s.backendForBucket(bucket)
+	if err != nil {
+		return nil, err
+	}
+	key := objectKey(s.cfg.KeyPrefix, orgID, app, folderPath, name)
+	obj, err := backend.Put(ctx, key, body, contentType, s.maxUploadBytes())
 	if err != nil {
 		return nil, err
 	}
 	fields := map[string]any{
 		"key":        key,
-		"bucket":     s.backend.Bucket(),
+		"bucket":     bucket,
 		"app":        app,
 		"name":       name,
 		"mimeType":   contentType,
@@ -139,10 +233,14 @@ func (s *Service) Put(ctx context.Context, opts pstorage.PutOptions, body io.Rea
 		fields["ownerModel"] = owner.Model
 		fields["ownerRecordId"] = owner.RecordID
 	}
+	if folderID != "" {
+		fields["folderId"] = folderID
+		fields["folderPath"] = folderPath
+	}
 	authorID := strings.TrimSpace(opts.AuthorID)
 	rec, err := s.models.Create(engine.WithInternal(ctx), orgID, authorID, "file", fields)
 	if err != nil {
-		_ = s.backend.Delete(ctx, key)
+		_ = backend.Delete(ctx, key)
 		return nil, err
 	}
 	return fileFromRecord(rec), nil
@@ -161,10 +259,11 @@ func (s *Service) Open(ctx context.Context, orgID, id string) (*pstorage.File, i
 	if err != nil {
 		return nil, nil, err
 	}
-	if s.backend == nil {
-		return nil, nil, pstorage.ErrNotConfigured
+	backend, err := s.backendForBucket(f.Bucket)
+	if err != nil {
+		return nil, nil, err
 	}
-	body, _, err := s.backend.Get(ctx, f.Key)
+	body, _, err := backend.Get(ctx, f.Key)
 	if err != nil {
 		return nil, nil, wrapModelError(err)
 	}
@@ -180,10 +279,11 @@ func (s *Service) OpenPublic(ctx context.Context, id string) (*pstorage.File, io
 	if f.Visibility != pstorage.VisibilityPublic {
 		return nil, nil, pstorage.ErrNotFound
 	}
-	if s.backend == nil {
-		return nil, nil, pstorage.ErrNotConfigured
+	backend, err := s.backendForBucket(f.Bucket)
+	if err != nil {
+		return nil, nil, err
 	}
-	body, _, err := s.backend.Get(ctx, f.Key)
+	body, _, err := backend.Get(ctx, f.Key)
 	if err != nil {
 		return nil, nil, wrapModelError(err)
 	}
@@ -195,10 +295,11 @@ func (s *Service) Delete(ctx context.Context, orgID, id string) error {
 	if err != nil {
 		return err
 	}
-	if s.backend == nil {
-		return pstorage.ErrNotConfigured
+	backend, err := s.backendForBucket(f.Bucket)
+	if err != nil {
+		return err
 	}
-	if err := s.backend.Delete(ctx, f.Key); err != nil && !errors.Is(err, pstorage.ErrNotFound) {
+	if err := backend.Delete(ctx, f.Key); err != nil && !errors.Is(err, pstorage.ErrNotFound) {
 		return err
 	}
 	if err := s.models.Delete(engine.WithInternal(ctx), orgID, "file", id); err != nil {
@@ -229,10 +330,11 @@ func (s *Service) PresignGet(ctx context.Context, orgID, id string, ttl time.Dur
 	if err != nil {
 		return "", time.Time{}, err
 	}
-	if s.backend == nil {
-		return "", time.Time{}, pstorage.ErrNotConfigured
+	backend, err := s.backendForBucket(f.Bucket)
+	if err != nil {
+		return "", time.Time{}, err
 	}
-	return s.backend.PresignGet(ctx, f.Key, ttl)
+	return backend.PresignGet(ctx, f.Key, ttl)
 }
 
 func fileFromRecord(rec engine.Record) *pstorage.File {
@@ -243,6 +345,8 @@ func fileFromRecord(rec engine.Record) *pstorage.File {
 		App:           recString(rec, "app"),
 		Key:           recString(rec, "key"),
 		Bucket:        recString(rec, "bucket"),
+		FolderID:      recString(rec, "folderId"),
+		FolderPath:    recString(rec, "folderPath"),
 		Name:          recString(rec, "name"),
 		MimeType:      recString(rec, "mimeType"),
 		Size:          recInt64(rec, "size"),
@@ -340,7 +444,7 @@ func wrapModelError(err error) error {
 	return err
 }
 
-func objectKey(prefix, orgID, app, name string) string {
+func objectKey(prefix, orgID, app, folderPath, name string) string {
 	ext := strings.ToLower(path.Ext(name))
 	if len([]rune(ext)) > 12 || strings.ContainsAny(ext, `/\`) {
 		ext = ""
@@ -354,7 +458,11 @@ func objectKey(prefix, orgID, app, name string) string {
 	if len(runes) > 60 {
 		base = string(runes[:60])
 	}
-	key := fmt.Sprintf("orgs/%s/%s/%s-%s%s", sanitizeSegment(orgID), app, uuid.NewString(), base, ext)
+	group := folderPath
+	if group == "" {
+		group = app
+	}
+	key := fmt.Sprintf("orgs/%s/%s/%s-%s%s", sanitizeSegment(orgID), strings.Trim(group, "/"), uuid.NewString(), base, ext)
 	if p := strings.Trim(strings.TrimSpace(prefix), "/"); p != "" {
 		key = p + "/" + key
 	}

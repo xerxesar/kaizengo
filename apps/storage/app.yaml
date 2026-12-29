@@ -21,7 +21,37 @@ nav:
   order: 56
 
 models:
-  # File metadata for objects stored in the central S3/SeaweedFS bucket.
+  # S3 buckets managed through the storage app. The configured default bucket
+  # (KaizenGo_S3_BUCKET) gets one org-scoped record lazily; additional buckets
+  # are created both in S3 and here.
+  - name: bucket
+    internal: true
+    context:
+      disable: [company, project, site]
+    fields:
+      - { name: name, type: string, required: true, unique: true }
+      - { name: displayName, type: string }
+      - { name: description, type: text }
+      - { name: isDefault, type: bool, readonly: true, default: false }
+
+  # Virtual folders (prefixes) inside a bucket. Empty folders exist only as
+  # metadata; files uploaded into a folder get its path in their object key.
+  - name: folder
+    internal: true
+    context:
+      disable: [company, project, site]
+    fields:
+      - { name: bucketId, type: many2one, relation: bucket, required: true, onDelete: restrict }
+      - { name: bucketName, type: string, readonly: true, indexed: true }
+      - { name: name, type: string, required: true }
+      - { name: path, type: string, readonly: true, indexed: true }
+      - { name: description, type: text }
+    indexes:
+      - name: folder_bucket_path_unique
+        fields: [bucketId, path]
+        unique: true
+
+  # File metadata for objects stored in the central S3/SeaweedFS buckets.
   # Content lives in object storage; this row is the org-scoped catalog entry
   # used by access checks, listings, the HTTP file routes, and other apps.
   - name: file
@@ -30,7 +60,9 @@ models:
       disable: [company, project, site]
     fields:
       - { name: key, type: string, readonly: true, unique: true }
-      - { name: bucket, type: string, readonly: true }
+      - { name: bucket, type: string, readonly: true, indexed: true }
+      - { name: folderId, type: many2one, relation: folder, readonly: true, onDelete: set null }
+      - { name: folderPath, type: string, readonly: true, indexed: true }
       - { name: app, type: string, readonly: true, indexed: true, required: true, default: storage }
       - { name: name, type: string, required: true }
       - { name: mimeType, type: string, readonly: true }
@@ -52,6 +84,10 @@ models:
       - { name: publicUrl, type: string, readonly: true, compute: hook, store: false }
 
 queries:
+  - { name: buckets, list: bucket }
+  - { name: bucket, get: bucket }
+  - { name: folders, list: folder }
+  - { name: folder, get: folder }
   - { name: files, list: file }
   - name: file
     args:
@@ -59,6 +95,47 @@ queries:
     returns: file
 
 commands:
+  - name: createBucket
+    create: bucket
+    args:
+      - { name: name, type: string, required: true }
+      - { name: displayName, type: string }
+      - { name: description, type: string }
+    returns: bucket
+  - name: updateBucket
+    update: bucket
+    args:
+      - { name: id, type: string, required: true }
+      - { name: name, type: string }
+      - { name: displayName, type: string }
+      - { name: description, type: string }
+    returns: bucket
+  - name: deleteBucket
+    delete: bucket
+    args:
+      - { name: id, type: string, required: true }
+    returns: bool
+  - name: createFolder
+    create: folder
+    args:
+      - { name: bucketId, type: string, required: true }
+      - { name: name, type: string, required: true }
+      - { name: path, type: string }
+      - { name: description, type: string }
+    returns: folder
+  - name: updateFolder
+    update: folder
+    args:
+      - { name: id, type: string, required: true }
+      - { name: bucketId, type: string }
+      - { name: name, type: string }
+      - { name: description, type: string }
+    returns: folder
+  - name: deleteFolder
+    delete: folder
+    args:
+      - { name: id, type: string, required: true }
+    returns: bool
   - name: updateFile
     args:
       - { name: id, type: string, required: true }
@@ -94,10 +171,12 @@ views:
           - { field: url, widget: image, order: 0 }
           - { field: name, width: 2fr, order: 1 }
           - { field: app, order: 2 }
-          - { field: mimeType, order: 3 }
-          - { field: size, order: 4 }
-          - { field: visibility, order: 5 }
-          - { field: createdAt, order: 6 }
+          - { field: bucket, order: 3 }
+          - { field: folderPath, order: 4 }
+          - { field: mimeType, order: 5 }
+          - { field: size, order: 6 }
+          - { field: visibility, order: 7 }
+          - { field: createdAt, order: 8 }
   - name: FileList
     labelKey: storage.menu.all_files
     view: column
@@ -120,11 +199,13 @@ views:
           - { field: url, widget: imageThumb, width: 4rem, order: 0 }
           - { field: name, width: 2fr, order: 1 }
           - { field: app, order: 2 }
-          - { field: ownerModel, order: 3 }
-          - { field: mimeType, order: 4 }
-          - { field: size, order: 5 }
-          - { field: visibility, order: 6 }
-          - { field: createdAt, order: 7 }
+          - { field: bucket, order: 3 }
+          - { field: folderPath, order: 4 }
+          - { field: ownerModel, order: 5 }
+          - { field: mimeType, order: 6 }
+          - { field: size, order: 7 }
+          - { field: visibility, order: 8 }
+          - { field: createdAt, order: 9 }
   - name: FileForm
     labelKey: storage.form.file
     view: column
@@ -152,6 +233,8 @@ views:
                         - { field: name, span: 2 }
                         - { field: visibility }
                         - { field: app }
+                        - { field: bucket }
+                        - { field: folderPath }
                         - { field: mimeType }
                         - { field: size }
                         - { field: ownerModel }
@@ -164,11 +247,93 @@ views:
                       columns: 2
                       children:
                         - { field: key, span: 2 }
-                        - { field: bucket }
                         - { field: etag }
                         - { field: createdAt }
                         - { field: updatedAt }
                         - { field: metadata, span: 2 }
+  - name: BucketList
+    labelKey: storage.menu.buckets
+    view: column
+    components:
+      - id: list
+        kind: collection
+        model: bucket
+        labelKey: storage.menu.buckets
+        defaultView: table
+        views: [table]
+        itemForm: BucketForm
+        itemOpen: dialog
+        actions:
+          - id: delete
+            labelKey: storage.action.delete
+            command: deleteBucket
+            args: { id: $.record.id }
+            variant: danger
+            domain:
+              - [isDefault, "=", false]
+        columns:
+          - { field: name, width: 2fr, order: 1 }
+          - { field: displayName, order: 2 }
+          - { field: description, width: 2fr, order: 3 }
+          - { field: isDefault, order: 4 }
+          - { field: createdAt, order: 5 }
+  - name: BucketForm
+    labelKey: storage.form.bucket
+    view: column
+    components:
+      - id: form
+        kind: form
+        model: bucket
+        labelKey: storage.form.bucket
+        view:
+          col:
+            - group:
+                labelKey: storage.form.bucket
+                col:
+                  - { field: name, span: 2 }
+                  - { field: displayName, span: 2 }
+                  - { field: description, span: 2 }
+                  - { field: isDefault }
+  - name: FolderList
+    labelKey: storage.menu.folders
+    view: column
+    components:
+      - id: list
+        kind: collection
+        model: folder
+        labelKey: storage.menu.folders
+        defaultView: table
+        views: [table]
+        itemForm: FolderForm
+        itemOpen: dialog
+        actions:
+          - id: delete
+            labelKey: storage.action.delete
+            command: deleteFolder
+            args: { id: $.record.id }
+            variant: danger
+        columns:
+          - { field: bucketId, width: 12rem, order: 1 }
+          - { field: name, width: 2fr, order: 2 }
+          - { field: path, width: 2fr, order: 3 }
+          - { field: description, width: 2fr, order: 4 }
+          - { field: createdAt, order: 5 }
+  - name: FolderForm
+    labelKey: storage.form.folder
+    view: column
+    components:
+      - id: form
+        kind: form
+        model: folder
+        labelKey: storage.form.folder
+        view:
+          col:
+            - group:
+                labelKey: storage.form.folder
+                col:
+                  - { field: bucketId, widget: relation }
+                  - { field: name, span: 2 }
+                  - { field: description, span: 2 }
   - name: UploadFile
     path: views/UploadFile.page.tsx
 
@@ -179,6 +344,14 @@ menus:
       - { id: gallery, labelKey: storage.menu.gallery, view: FileGallery }
       - { id: all_files, labelKey: storage.menu.all_files, view: FileList, route: files }
       - { id: upload, labelKey: storage.menu.upload, view: UploadFile }
+  - id: buckets
+    labelKey: storage.menu.buckets
+    children:
+      - { id: bucket_list, labelKey: storage.menu.buckets, view: BucketList, route: buckets }
+  - id: folders
+    labelKey: storage.menu.folders
+    children:
+      - { id: folder_list, labelKey: storage.menu.folders, view: FolderList, route: folders }
 
 locales:
   - id: en

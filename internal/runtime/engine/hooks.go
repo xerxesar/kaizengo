@@ -55,6 +55,11 @@ func (hc HookContext) Tf(key string, args ...any) string {
 	return i18n.Tf(key, args...)
 }
 
+// ListFilterFunc filters list/count/group results for the current caller.
+// It runs after model ACL masking and before search/domain filtering, sorting
+// and pagination. Trusted in-process calls (engine.WithInternal) skip it.
+type ListFilterFunc func(ctx context.Context, host *module.Host, records []Record) ([]Record, error)
+
 // Hooks are optional Go callbacks for custom controller logic.
 // Compute fills fields whose spec says `compute: hook`, keyed by field name.
 type Hooks struct {
@@ -65,6 +70,7 @@ type Hooks struct {
 	BeforeDelete func(HookContext) error
 	AfterDelete  func(HookContext) error
 	Compute      map[string]func(HookContext) (any, error)
+	ListFilter   ListFilterFunc
 }
 
 // HookRegistry maps model name → hooks.

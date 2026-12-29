@@ -35,7 +35,15 @@ msgid "storage.enum.file.visibility.public"
 msgstr ""
 
 #: app.yaml
+msgid "storage.error.bucket.internal"
+msgstr ""
+
+#: app.yaml
 msgid "storage.error.file.internal"
+msgstr ""
+
+#: app.yaml
+msgid "storage.error.folder.internal"
 msgstr ""
 
 #: app.yaml
@@ -47,7 +55,35 @@ msgid "storage.field.bucket"
 msgstr ""
 
 #: app.yaml
+msgid "storage.field.bucketId"
+msgstr ""
+
+#: app.yaml
+msgid "storage.field.bucketName"
+msgstr ""
+
+#: app.yaml
+msgid "storage.field.description"
+msgstr ""
+
+#: app.yaml
+msgid "storage.field.displayName"
+msgstr ""
+
+#: app.yaml
 msgid "storage.field.etag"
+msgstr ""
+
+#: app.yaml
+msgid "storage.field.folderId"
+msgstr ""
+
+#: app.yaml
+msgid "storage.field.folderPath"
+msgstr ""
+
+#: app.yaml
+msgid "storage.field.isDefault"
 msgstr ""
 
 #: app.yaml
@@ -79,6 +115,10 @@ msgid "storage.field.ownerRecordId"
 msgstr ""
 
 #: app.yaml
+msgid "storage.field.path"
+msgstr ""
+
+#: app.yaml
 msgid "storage.field.publicUrl"
 msgstr ""
 
@@ -95,11 +135,19 @@ msgid "storage.field.visibility"
 msgstr ""
 
 #: app.yaml
+msgid "storage.form.bucket"
+msgstr ""
+
+#: app.yaml
 msgid "storage.form.details"
 msgstr ""
 
 #: app.yaml
 msgid "storage.form.file"
+msgstr ""
+
+#: app.yaml
+msgid "storage.form.folder"
 msgstr ""
 
 #: app.yaml
@@ -111,7 +159,15 @@ msgid "storage.menu.all_files"
 msgstr ""
 
 #: app.yaml
+msgid "storage.menu.buckets"
+msgstr ""
+
+#: app.yaml
 msgid "storage.menu.files"
+msgstr ""
+
+#: app.yaml
+msgid "storage.menu.folders"
 msgstr ""
 
 #: app.yaml
@@ -151,6 +207,10 @@ msgid "storage.upload.app"
 msgstr ""
 
 #: views/UploadFile.page.tsx
+msgid "storage.upload.bucket"
+msgstr ""
+
+#: views/UploadFile.page.tsx
 msgid "storage.upload.choose"
 msgstr ""
 
@@ -163,11 +223,23 @@ msgid "storage.upload.file_required"
 msgstr ""
 
 #: views/UploadFile.page.tsx
+msgid "storage.upload.folder"
+msgstr ""
+
+#: views/UploadFile.page.tsx
 msgid "storage.upload.invalid_metadata"
 msgstr ""
 
 #: views/UploadFile.page.tsx
 msgid "storage.upload.metadata"
+msgstr ""
+
+#: views/UploadFile.page.tsx
+msgid "storage.upload.no_buckets"
+msgstr ""
+
+#: views/UploadFile.page.tsx
+msgid "storage.upload.no_folder"
 msgstr ""
 
 #: views/UploadFile.page.tsx

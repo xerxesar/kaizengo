@@ -49,8 +49,12 @@ export {
 export type * from './types'
 export {
   deleteStorageFile,
+  listStorageBuckets,
+  listStorageFolders,
   uploadStorageFile,
+  type StorageBucket,
   type StorageFile,
+  type StorageFolder,
   type StorageUploadOptions,
   type StorageVisibility,
 } from './storage'

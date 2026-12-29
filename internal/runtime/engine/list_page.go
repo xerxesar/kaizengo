@@ -303,6 +303,9 @@ func (s *modelService) Groups(ctx context.Context, orgID string, opts ListPageOp
 }
 
 func canSQLPage(ctx context.Context, s *modelService, orgID string) bool {
+	if s.hooks.ListFilter != nil && !IsInternal(ctx) {
+		return false
+	}
 	if s.skipACL(ctx) {
 		return true
 	}

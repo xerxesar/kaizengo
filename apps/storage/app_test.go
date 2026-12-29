@@ -19,15 +19,24 @@ func TestStorageSpec(t *testing.T) {
 	if !spec.AutoInstall {
 		t.Fatal("storage app should auto-install")
 	}
-	if len(spec.Models) != 1 || spec.Models[0].Name != "file" || !spec.Models[0].Internal {
-		t.Fatalf("models = %+v", spec.Models)
+	models := map[string]appspec.ModelSpec{}
+	for _, m := range spec.Models {
+		if !m.Internal {
+			t.Fatalf("model %q should be internal", m.Name)
+		}
+		models[m.Name] = m
+	}
+	for _, name := range []string{"bucket", "folder", "file"} {
+		if _, ok := models[name]; !ok {
+			t.Fatalf("model %q missing", name)
+		}
 	}
 	fields := map[string]appspec.FieldSpec{}
-	for _, f := range spec.Models[0].Fields {
+	for _, f := range models["file"].Fields {
 		fields[f.Name] = f
 	}
 	for _, name := range []string{
-		"key", "bucket", "app", "name", "mimeType", "size", "etag", "visibility", "metadata",
+		"key", "bucket", "folderId", "folderPath", "app", "name", "mimeType", "size", "etag", "visibility", "metadata",
 		"ownerApp", "ownerModel", "ownerRecordId", "url", "publicUrl",
 	} {
 		if _, ok := fields[name]; !ok {
@@ -41,13 +50,48 @@ func TestStorageSpec(t *testing.T) {
 	for _, view := range spec.Views {
 		views[view.Name] = true
 	}
-	for _, name := range []string{"FileGallery", "FileList", "FileForm", "UploadFile"} {
+	for _, name := range []string{
+		"FileGallery", "FileList", "FileForm", "UploadFile",
+		"BucketList", "BucketForm", "FolderList", "FolderForm",
+	} {
 		if !views[name] {
 			t.Fatalf("view %q missing", name)
 		}
 	}
-	if len(spec.Commands) != 2 || len(spec.Queries) != 2 {
-		t.Fatalf("queries=%+v commands=%+v", spec.Queries, spec.Commands)
+	if len(spec.Commands) != 8 || len(spec.Queries) != 6 {
+		t.Fatalf("queries=%d commands=%d", len(spec.Queries), len(spec.Commands))
+	}
+}
+
+func TestBucketFolderValidation(t *testing.T) {
+	for _, tc := range []struct {
+		in, want string
+		ok       bool
+	}{
+		{"My-Bucket", "my-bucket", true},
+		{"ab", "", false},
+		{"bad_name", "", false},
+		{"-bad", "", false},
+		{"a..b", "", false},
+	} {
+		got, err := normalizeBucketName(tc.in)
+		if (err == nil) != tc.ok || got != tc.want {
+			t.Fatalf("normalizeBucketName(%q) = %q, %v; want %q ok=%v", tc.in, got, err, tc.want, tc.ok)
+		}
+	}
+	for _, tc := range []struct {
+		in, want string
+		ok       bool
+	}{
+		{"reports/2026", "reports/2026", true},
+		{"/team docs/Q1/", "team-docs/Q1", true},
+		{"../escape", "", false},
+		{"", "", false},
+	} {
+		got, err := normalizeFolderPath(tc.in)
+		if (err == nil) != tc.ok || got != tc.want {
+			t.Fatalf("normalizeFolderPath(%q) = %q, %v; want %q ok=%v", tc.in, got, err, tc.want, tc.ok)
+		}
 	}
 }
 
@@ -71,12 +115,16 @@ func TestStorageHelperFunctions(t *testing.T) {
 	if got := sanitizeFileName(`..\secret/my report.pdf`); got != "my-report.pdf" {
 		t.Fatalf("sanitizeFileName = %q", got)
 	}
-	key := objectKey("kaizen", "org-1", "forms", "My Report.PDF")
+	key := objectKey("kaizen", "org-1", "forms", "", "My Report.PDF")
 	if !strings.HasPrefix(key, "kaizen/orgs/org-1/forms/") || !strings.HasSuffix(key, "-My-Report.pdf") {
 		t.Fatalf("key = %q", key)
 	}
 	if strings.Contains(key, "..") {
 		t.Fatalf("key contains traversal: %q", key)
+	}
+	folderKey := objectKey("kaizen", "org-1", "forms", "reports/2026", "q1.pdf")
+	if !strings.HasPrefix(folderKey, "kaizen/orgs/org-1/reports/2026/") {
+		t.Fatalf("folder key = %q", folderKey)
 	}
 	meta := decodeMetadata(`{"source":"test"}`)
 	if meta["source"] != "test" {

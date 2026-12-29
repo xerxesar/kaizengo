@@ -88,6 +88,12 @@ func (h *handlers) upload(w http.ResponseWriter, r *http.Request) {
 		if v := strings.TrimSpace(r.FormValue("name")); v != "" {
 			opts.Name = v
 		}
+		if v := strings.TrimSpace(r.FormValue("bucket")); v != "" {
+			opts.Bucket = v
+		}
+		if v := strings.TrimSpace(r.FormValue("folderId")); v != "" {
+			opts.FolderID = v
+		}
 		if raw := strings.TrimSpace(r.FormValue("metadata")); raw != "" {
 			meta, err := parseMetadata(raw)
 			if err != nil {
@@ -111,6 +117,8 @@ func (h *handlers) upload(w http.ResponseWriter, r *http.Request) {
 	} else {
 		opts.Name = firstNonEmpty(r.URL.Query().Get("name"), r.Header.Get("X-File-Name"), "upload")
 		opts.App = firstNonEmpty(r.URL.Query().Get("app"), r.Header.Get("X-Storage-App"), appName)
+		opts.Bucket = firstNonEmpty(r.URL.Query().Get("bucket"), r.Header.Get("X-Storage-Bucket"))
+		opts.FolderID = firstNonEmpty(r.URL.Query().Get("folderId"), r.Header.Get("X-Storage-Folder-Id"))
 		opts.Visibility = firstNonEmpty(r.URL.Query().Get("visibility"), r.Header.Get("X-Storage-Visibility"), pstorage.VisibilityPrivate)
 		opts.ContentType = r.Header.Get("Content-Type")
 		if raw := strings.TrimSpace(r.URL.Query().Get("metadata")); raw != "" {
@@ -317,6 +325,8 @@ func writeStorageError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusNotFound, "file not found")
 	case errors.Is(err, pstorage.ErrTooLarge) || isMaxBytesError(err):
 		writeError(w, http.StatusRequestEntityTooLarge, "file is too large")
+	case errors.Is(err, pstorage.ErrAlreadyExists):
+		writeError(w, http.StatusConflict, err.Error())
 	default:
 		writeError(w, http.StatusInternalServerError, err.Error())
 	}

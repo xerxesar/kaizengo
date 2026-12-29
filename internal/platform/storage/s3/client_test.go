@@ -138,6 +138,80 @@ func TestEnsureBucketCreatesMissingBucket(t *testing.T) {
 	}
 }
 
+func TestBucketOperations(t *testing.T) {
+	var mu sync.Mutex
+	buckets := map[string]bool{"alpha": true}
+	requests := []string{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		requests = append(requests, r.Method+" "+r.URL.Path)
+		if r.URL.Path == "/" || r.URL.Path == "" {
+			if r.Method != http.MethodGet {
+				http.Error(w, "method", http.StatusMethodNotAllowed)
+				return
+			}
+			fmt.Fprint(w, `<ListAllMyBucketsResult><Buckets><Bucket><Name>alpha</Name></Bucket><Bucket><Name>beta</Name></Bucket></Buckets></ListAllMyBucketsResult>`)
+			return
+		}
+		name := strings.TrimPrefix(r.URL.Path, "/")
+		switch r.Method {
+		case http.MethodHead:
+			if buckets[name] {
+				w.WriteHeader(http.StatusOK)
+			} else {
+				w.WriteHeader(http.StatusNotFound)
+			}
+		case http.MethodPut:
+			if buckets[name] {
+				w.WriteHeader(http.StatusConflict)
+				return
+			}
+			buckets[name] = true
+			w.WriteHeader(http.StatusOK)
+		case http.MethodDelete:
+			if !buckets[name] {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			delete(buckets, name)
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			http.Error(w, "method", http.StatusMethodNotAllowed)
+		}
+	}))
+	defer srv.Close()
+	c, err := New(pstorage.Config{
+		Endpoint: srv.URL, Region: "us-east-1", Bucket: "test-bucket",
+		AccessKey: "test-access", SecretKey: "test-secret",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, err := c.ListBuckets(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) != 2 || names[0] != "alpha" || names[1] != "beta" {
+		t.Fatalf("buckets = %v", names)
+	}
+	if err := c.CreateBucket(context.Background(), "new-bucket"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.CreateBucket(context.Background(), "new-bucket"); !errors.Is(err, pstorage.ErrAlreadyExists) {
+		t.Fatalf("duplicate create err = %v", err)
+	}
+	if err := c.DeleteBucket(context.Background(), "alpha"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.DeleteBucket(context.Background(), "alpha"); !errors.Is(err, pstorage.ErrNotFound) {
+		t.Fatalf("missing delete err = %v", err)
+	}
+	if got := c.ForBucket("other").Bucket(); got != "other" {
+		t.Fatalf("ForBucket Bucket() = %q", got)
+	}
+}
+
 func TestPutGetHeadDelete(t *testing.T) {
 	c, _ := newTestClient(t, func(base string) string { return base })
 	ctx := context.Background()

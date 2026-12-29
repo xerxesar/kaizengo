@@ -1,11 +1,21 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel'
 import { Textarea } from '@/components/ui/textarea'
-import { navigateApp, t, uploadStorageFile, type StorageFile, type StorageVisibility } from '@/lib'
+import {
+  listStorageBuckets,
+  listStorageFolders,
+  navigateApp,
+  t,
+  uploadStorageFile,
+  type StorageBucket,
+  type StorageFile,
+  type StorageFolder,
+  type StorageVisibility,
+} from '@/lib'
 import '../ui/widgets'
 
 function parseMetadata(raw: string): Record<string, unknown> | undefined {
@@ -23,10 +33,41 @@ export default function UploadFilePage() {
   const [file, setFile] = useState<File | null>(null)
   const [app, setApp] = useState('storage')
   const [visibility, setVisibility] = useState<StorageVisibility>('private')
+  const [buckets, setBuckets] = useState<StorageBucket[]>([])
+  const [folders, setFolders] = useState<StorageFolder[]>([])
+  const [bucketId, setBucketId] = useState('')
+  const [folderId, setFolderId] = useState('')
   const [metadataText, setMetadataText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [uploaded, setUploaded] = useState<StorageFile | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void Promise.all([listStorageBuckets(), listStorageFolders()])
+      .then(([nextBuckets, nextFolders]) => {
+        if (cancelled) return
+        setBuckets(nextBuckets)
+        setFolders(nextFolders)
+        const preferred = nextBuckets.find((bucket) => bucket.isDefault) ?? nextBuckets[0]
+        if (preferred) setBucketId((current) => current || preferred.id)
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const selectedBucket = useMemo(
+    () => buckets.find((bucket) => bucket.id === bucketId) ?? null,
+    [buckets, bucketId],
+  )
+  const bucketFolders = useMemo(
+    () => folders.filter((folder) => folder.bucketId === bucketId),
+    [folders, bucketId],
+  )
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -47,6 +88,8 @@ export default function UploadFilePage() {
     try {
       const result = await uploadStorageFile(file, {
         app: app.trim() || 'storage',
+        bucket: selectedBucket?.name,
+        folderId: folderId || undefined,
         visibility,
         metadata,
       })
@@ -117,6 +160,47 @@ export default function UploadFilePage() {
               </div>
             </div>
 
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="storage-upload-bucket">{t('storage.upload.bucket')}</Label>
+                <select
+                  id="storage-upload-bucket"
+                  className="kg-control h-10 w-full px-3 text-sm"
+                  value={bucketId}
+                  onChange={(event) => {
+                    setBucketId(event.target.value)
+                    setFolderId('')
+                  }}
+                >
+                  {buckets.length === 0 ? (
+                    <option value="">{t('storage.upload.no_buckets')}</option>
+                  ) : null}
+                  {buckets.map((bucket) => (
+                    <option key={bucket.id} value={bucket.id}>
+                      {bucket.displayName || bucket.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="storage-upload-folder">{t('storage.upload.folder')}</Label>
+                <select
+                  id="storage-upload-folder"
+                  className="kg-control h-10 w-full px-3 text-sm"
+                  value={folderId}
+                  onChange={(event) => setFolderId(event.target.value)}
+                  disabled={bucketFolders.length === 0}
+                >
+                  <option value="">{t('storage.upload.no_folder')}</option>
+                  {bucketFolders.map((folder) => (
+                    <option key={folder.id} value={folder.id}>
+                      {folder.path}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="storage-upload-metadata">{t('storage.upload.metadata')}</Label>
               <Textarea
@@ -166,7 +250,9 @@ export default function UploadFilePage() {
               <div className="min-w-0 flex-1 text-sm">
                 <p className="truncate font-medium text-[var(--kg-text)]">{uploaded.name}</p>
                 <p className="text-xs text-[var(--kg-text-muted)]">
-                  {uploaded.app} · {uploaded.mimeType} · {uploaded.visibility}
+                  {uploaded.app} · {uploaded.bucket || 'default'}
+                  {uploaded.folderPath ? `/${uploaded.folderPath}` : ''} · {uploaded.mimeType} ·{' '}
+                  {uploaded.visibility}
                 </p>
                 <p className="mt-1 break-all text-xs text-[var(--kg-text-muted)]">{uploaded.url}</p>
                 {uploaded.publicUrl ? (

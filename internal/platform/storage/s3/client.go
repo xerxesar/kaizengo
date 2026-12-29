@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
@@ -112,8 +113,27 @@ func (c *Client) Bucket() string   { return c.bucket }
 func (c *Client) Endpoint() string { return c.endpoint }
 func (c *Client) Region() string   { return c.region }
 
+// ForBucket returns a backend scoped to another bucket on the same endpoint.
+func (c *Client) ForBucket(bucket string) pstorage.Backend {
+	copy := *c
+	copy.bucket = strings.TrimSpace(bucket)
+	return &copy
+}
+
 func (c *Client) canonicalPath(key string) string {
-	path := c.basePath + "/" + uriEncode(c.bucket, true)
+	return c.canonicalPathForBucket(c.bucket, key)
+}
+
+func (c *Client) canonicalPathForBucket(bucket, key string) string {
+	path := c.basePath
+	bucket = strings.TrimSpace(bucket)
+	if bucket == "" {
+		if path == "" {
+			return "/"
+		}
+		return path + "/"
+	}
+	path += "/" + uriEncode(bucket, true)
 	key = strings.TrimPrefix(strings.TrimSpace(key), "/")
 	if key != "" {
 		path += "/" + uriEncode(key, false)
@@ -130,7 +150,19 @@ func (c *Client) send(
 	payloadHash string,
 	headers map[string]string,
 ) (*http.Response, error) {
-	canonicalURI := c.canonicalPath(key)
+	return c.sendToBucket(ctx, c.bucket, method, key, query, body, contentLength, payloadHash, headers)
+}
+
+func (c *Client) sendToBucket(
+	ctx context.Context,
+	bucket, method, key string,
+	query url.Values,
+	body io.Reader,
+	contentLength int64,
+	payloadHash string,
+	headers map[string]string,
+) (*http.Response, error) {
+	canonicalURI := c.canonicalPathForBucket(bucket, key)
 	canonicalQueryStr := canonicalQuery(query)
 
 	now := c.now().UTC()
@@ -193,7 +225,15 @@ func (c *Client) send(
 }
 
 func (c *Client) EnsureBucket(ctx context.Context) error {
-	res, err := c.send(ctx, http.MethodHead, "", nil, nil, 0, emptySHA256, nil)
+	return c.ensureBucketNamed(ctx, c.bucket)
+}
+
+func (c *Client) ensureBucketNamed(ctx context.Context, bucket string) error {
+	bucket = strings.TrimSpace(bucket)
+	if bucket == "" {
+		return fmt.Errorf("s3: bucket is required")
+	}
+	res, err := c.sendToBucket(ctx, bucket, http.MethodHead, "", nil, nil, 0, emptySHA256, nil)
 	if err == nil {
 		_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 1024))
 		_ = res.Body.Close()
@@ -202,16 +242,84 @@ func (c *Client) EnsureBucket(ctx context.Context) error {
 	if statusCode(err) != http.StatusNotFound {
 		return fmt.Errorf("s3 head bucket: %w", err)
 	}
-	res, err = c.send(ctx, http.MethodPut, "", nil, nil, 0, emptySHA256, nil)
+	if err := c.putBucket(ctx, bucket); err != nil && !errors.Is(err, pstorage.ErrAlreadyExists) {
+		return err
+	}
+	return nil
+}
+
+func (c *Client) CreateBucket(ctx context.Context, bucket string) error {
+	bucket = strings.TrimSpace(bucket)
+	if bucket == "" {
+		return fmt.Errorf("s3: bucket is required")
+	}
+	res, err := c.sendToBucket(ctx, bucket, http.MethodHead, "", nil, nil, 0, emptySHA256, nil)
+	if err == nil {
+		_ = res.Body.Close()
+		return fmt.Errorf("%w: bucket %q", pstorage.ErrAlreadyExists, bucket)
+	}
+	if statusCode(err) != http.StatusNotFound {
+		return fmt.Errorf("s3 head bucket: %w", err)
+	}
+	if err := c.putBucket(ctx, bucket); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *Client) putBucket(ctx context.Context, bucket string) error {
+	res, err := c.sendToBucket(ctx, bucket, http.MethodPut, "", nil, nil, 0, emptySHA256, nil)
 	if err != nil {
 		if statusCode(err) == http.StatusConflict {
-			return nil
+			return fmt.Errorf("%w: bucket %q", pstorage.ErrAlreadyExists, bucket)
 		}
 		return fmt.Errorf("s3 create bucket: %w", err)
 	}
 	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 1024))
 	_ = res.Body.Close()
 	return nil
+}
+
+func (c *Client) DeleteBucket(ctx context.Context, bucket string) error {
+	bucket = strings.TrimSpace(bucket)
+	if bucket == "" {
+		return fmt.Errorf("s3: bucket is required")
+	}
+	res, err := c.sendToBucket(ctx, bucket, http.MethodDelete, "", nil, nil, 0, emptySHA256, nil)
+	if err != nil {
+		if statusCode(err) == http.StatusNotFound {
+			return pstorage.ErrNotFound
+		}
+		return fmt.Errorf("s3 delete bucket: %w", err)
+	}
+	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 1024))
+	_ = res.Body.Close()
+	return nil
+}
+
+func (c *Client) ListBuckets(ctx context.Context) ([]string, error) {
+	res, err := c.sendToBucket(ctx, "", http.MethodGet, "", nil, nil, 0, emptySHA256, nil)
+	if err != nil {
+		return nil, fmt.Errorf("s3 list buckets: %w", err)
+	}
+	defer res.Body.Close()
+	var payload struct {
+		Buckets struct {
+			Bucket []struct {
+				Name string `xml:"Name"`
+			} `xml:"Bucket"`
+		} `xml:"Buckets"`
+	}
+	if err := xml.NewDecoder(res.Body).Decode(&payload); err != nil {
+		return nil, fmt.Errorf("s3 list buckets: decode response: %w", err)
+	}
+	names := make([]string, 0, len(payload.Buckets.Bucket))
+	for _, item := range payload.Buckets.Bucket {
+		if name := strings.TrimSpace(item.Name); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names, nil
 }
 
 func (c *Client) Healthy(ctx context.Context) error {

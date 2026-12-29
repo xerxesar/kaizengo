@@ -1,17 +1,29 @@
-# Central storage files are org-scoped. Members can list and manage their
-# organization's files; apps writing internal attachments use the in-process
-# storage service with their own domain checks. Attached files additionally
-# enforce the owner record ACL in the storage handlers/commands. Admins hold
-# the wildcard grant.
+# Central storage files/buckets/folders are org-scoped. Members can list and
+# manage them; apps writing internal attachments use the in-process storage
+# service with their own domain checks. Attached files additionally enforce
+# the owner record ACL in the storage handlers/commands. Admins hold the
+# wildcard grant.
 roles:
   - name: member
     label: Member
 
 entries:
+  - { name: storage-member-q-buckets, role: member, effect: allow, kind: query, resource: storage.query.storageBuckets }
+  - { name: storage-member-q-bucket, role: member, effect: allow, kind: query, resource: storage.query.storageBucket }
+  - { name: storage-member-q-folders, role: member, effect: allow, kind: query, resource: storage.query.storageFolders }
+  - { name: storage-member-q-folder, role: member, effect: allow, kind: query, resource: storage.query.storageFolder }
   - { name: storage-member-q-files, role: member, effect: allow, kind: query, resource: storage.query.storageFiles }
   - { name: storage-member-q-file, role: member, effect: allow, kind: query, resource: storage.query.storageFile }
+  - { name: storage-member-c-create-bucket, role: member, effect: allow, kind: command, resource: storage.command.storageCreateBucket }
+  - { name: storage-member-c-update-bucket, role: member, effect: allow, kind: command, resource: storage.command.storageUpdateBucket }
+  - { name: storage-member-c-delete-bucket, role: member, effect: allow, kind: command, resource: storage.command.storageDeleteBucket }
+  - { name: storage-member-c-create-folder, role: member, effect: allow, kind: command, resource: storage.command.storageCreateFolder }
+  - { name: storage-member-c-update-folder, role: member, effect: allow, kind: command, resource: storage.command.storageUpdateFolder }
+  - { name: storage-member-c-delete-folder, role: member, effect: allow, kind: command, resource: storage.command.storageDeleteFolder }
   - { name: storage-member-c-update-file, role: member, effect: allow, kind: command, resource: storage.command.storageUpdateFile }
   - { name: storage-member-c-delete-file, role: member, effect: allow, kind: command, resource: storage.command.storageDeleteFile }
+  - { name: storage-member-m-bucket, role: member, effect: allow, kind: model, resource: storage.bucket, actions: [read, create, update, delete], fields: "*" }
+  - { name: storage-member-m-folder, role: member, effect: allow, kind: model, resource: storage.folder, actions: [read, create, update, delete], fields: "*" }
   - name: storage-member-file
     role: member
     effect: allow

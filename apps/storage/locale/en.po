@@ -72,6 +72,54 @@ msgstr "All files"
 msgid "storage.menu.upload"
 msgstr "Upload file"
 
+msgid "storage.menu.buckets"
+msgstr "Buckets"
+
+msgid "storage.menu.folders"
+msgstr "Folders"
+
+msgid "storage.form.bucket"
+msgstr "Bucket"
+
+msgid "storage.form.folder"
+msgstr "Folder"
+
+msgid "storage.upload.bucket"
+msgstr "Bucket"
+
+msgid "storage.upload.folder"
+msgstr "Folder"
+
+msgid "storage.upload.no_folder"
+msgstr "No folder (bucket root)"
+
+msgid "storage.upload.no_buckets"
+msgstr "No buckets available"
+
+msgid "storage.field.bucketId"
+msgstr "Bucket"
+
+msgid "storage.field.bucketName"
+msgstr "Bucket"
+
+msgid "storage.field.displayName"
+msgstr "Display name"
+
+msgid "storage.field.description"
+msgstr "Description"
+
+msgid "storage.field.folderPath"
+msgstr "Folder"
+
+msgid "storage.field.folderId"
+msgstr "Folder"
+
+msgid "storage.field.path"
+msgstr "Path"
+
+msgid "storage.field.isDefault"
+msgstr "Default bucket"
+
 msgid "storage.action.delete"
 msgstr "Delete"
 

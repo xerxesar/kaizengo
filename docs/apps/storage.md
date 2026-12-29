@@ -1,12 +1,13 @@
 # Storage app
 
-`apps/storage` is KaizenGo's central S3-compatible object storage app (`autoInstall: true`, `spa: false`). It provides `storage.files` to other apps and stores objects in [SeaweedFS](https://github.com/seaweedfs/seaweedfs) (or any S3-compatible endpoint). Apps use the platform service contract instead of holding S3 credentials or talking to the bucket directly.
+`apps/storage` is KaizenGo's central S3-compatible object storage app (`autoInstall: true`). It provides `storage.files` to other apps and stores objects in [SeaweedFS](https://github.com/seaweedfs/seaweedfs) (or any S3-compatible endpoint). Apps use the platform service contract instead of holding S3 credentials or talking to buckets directly.
 
 ## What it owns
 
 - **S3 backend** — SigV4 client in `internal/platform/storage/s3` (path-style requests, bucket bootstrap, put/get/head/delete, presigned GET).
-- **File metadata** — `storage.file` rows in the `storage` Postgres schema, scoped by organization, app namespace and optional owner app record.
-- **Platform contract** — `internal/platform/storage` (`storage.Service`, `FromHost`, `PutOptions`, `OwnerRef`, `File`).
+- **Buckets and folders** — `storage.bucket` records for S3 buckets (the configured default bucket is exposed automatically) and `storage.folder` records for logical folder prefixes inside a bucket.
+- **File metadata** — `storage.file` rows in the `storage` Postgres schema, scoped by organization, bucket, folder, app namespace and optional owner app record.
+- **Platform contract** — `internal/platform/storage` (`storage.Service`, `FromHost`, `PutOptions`, `OwnerRef`, `File`, `BucketBackend`).
 - **HTTP API** — session/ACL upload, download and delete routes, plus public reads for `visibility: public` files.
 - **GraphQL** — `storageConfig`, `storagePresignFile`, `storageUpdateFile`, `storageDeleteFile`, and the `storageFiles` / `storageFile` catalog records.
 - **UI** — Apps → Storage with **Gallery** (kanban cards grouped by app with image previews), **All files** (searchable table), **Upload file**, and the file detail/edit form.
@@ -17,8 +18,14 @@
 |---|---|---|
 | Files → Gallery | `FileGallery` | Kanban/gallery grouped by `app`; cards show the image/file preview, name and app |
 | Files → All files | `FileList` | Searchable, paginated table with thumbnail preview, metadata and delete action |
-| Files → Upload file | `UploadFile` | Pick a file, choose app namespace/visibility and optional JSON metadata |
+| Files → Upload file | `UploadFile` | Pick a file, choose bucket/folder, app namespace, visibility and optional JSON metadata |
+| Buckets | `BucketList` / `BucketForm` | List/create/edit buckets (default bucket cannot be deleted; custom bucket creates/deletes the S3 bucket) |
+| Folders | `FolderList` / `FolderForm` | List/create/edit virtual folders inside a bucket (empty folders only can be deleted) |
 | (dialog/form) | `FileForm` | File detail form: preview, rename, visibility change, metadata/owner fields and delete |
+
+### App namespace
+
+The `app` field (shown as **App namespace** in Upload) is a logical ownership/grouping label supplied by the caller — `forms`, `maps`, `website`, `storage`, etc. It is stored on `storage.file.app`, used by the Gallery kanban grouping and displayed in lists, and used in the default object key prefix (`orgs/<org>/<app>/…`). It is **not** an ACL namespace: access is controlled by `storage.file` ACL plus the optional owner record ACL. Buckets and folders are separate container fields; when a folder is selected its path replaces the `<app>` segment in the key (`orgs/<org>/<folder path>/…`).
 
 ## Running SeaweedFS
 
@@ -35,10 +42,17 @@ Configure the app through the `KaizenGo_S3_*` environment variables — see [Env
 
 `storage.file` is `internal: true` and disables company/project/site placement context (files belong to the organization):
 
+| Model | Fields |
+|---|---|
+| `storage.bucket` | `name` (S3 bucket name, immutable), `displayName`, `description`, `isDefault` (configured default bucket record, protected from deletion) |
+| `storage.folder` | `bucketId` / `bucketName`, `name`, immutable `path` (prefix inside bucket), `description`; unique per bucket path |
+| `storage.file` | See below |
+
 | Field | Purpose |
 |---|---|
-| `key` | Object key inside the bucket (`orgs/<org>/<app>/<uuid>-<name>` by default, plus optional `KaizenGo_S3_PREFIX`) |
+| `key` | Object key inside the bucket (`orgs/<org>/<app>/<uuid>-<name>` by default, or `orgs/<org>/<folder path>/<uuid>-<name>`; plus optional `KaizenGo_S3_PREFIX`) |
 | `bucket` | Bucket the object was written to |
+| `folderId` / `folderPath` | Optional owning folder and its prefix path |
 | `app` | Owner namespace supplied by the calling app |
 | `name` | Sanitized original filename |
 | `mimeType` | Content type stored with the object |
@@ -61,7 +75,7 @@ Internal models have no generic create/update/delete mutations; writes go throug
 | `DELETE` | `/api/storage/files/{id}` | session + `storage.file` delete | Remove the object and metadata row |
 | `GET` / `HEAD` | `/api/storage/public/{id}` | public | Stream a file whose `visibility` is `public` |
 
-Multipart upload accepts optional fields `app`, `visibility`, `name`, `metadata` (JSON object), and owner fields `ownerApp`, `ownerModel`, `ownerRecordId` (ownerApp defaults to `app`). Raw uploads accept the same values through query parameters or headers (`X-File-Name`, `X-Storage-App`, `X-Storage-Visibility`, `X-Storage-Owner-App`, `X-Storage-Owner-Model`, `X-Storage-Owner-Record-Id`). Owner references are validated against the owning record's ACL at upload time. The request body is limited by `KaizenGo_S3_MAX_UPLOAD_MB` (default 100 MiB).
+Multipart upload accepts optional fields `app`, `bucket`, `folderId`, `visibility`, `name`, `metadata` (JSON object), and owner fields `ownerApp`, `ownerModel`, `ownerRecordId` (ownerApp defaults to `app`). Raw uploads accept the same values through query parameters or headers (`X-File-Name`, `X-Storage-App`, `X-Storage-Bucket`, `X-Storage-Folder-Id`, `X-Storage-Visibility`, `X-Storage-Owner-App`, `X-Storage-Owner-Model`, `X-Storage-Owner-Record-Id`). Owner references are validated against the owning record's ACL at upload time; bucket/folder references are validated against the organization's catalog. The request body is limited by `KaizenGo_S3_MAX_UPLOAD_MB` (default 100 MiB).
 
 ```bash
 # Upload a file for an app (session cookie from /auth/login).
@@ -77,19 +91,26 @@ curl -b cookies.txt -o report.pdf http://localhost:8080/api/storage/files/<id>
 ```graphql
 query {
   storageConfig { configured healthy endpoint bucket region maxUploadMb }
-  storageFiles { id name app mimeType size visibility url publicUrl ownerModel ownerRecordId createdAt }
+  storageBuckets { id name displayName description isDefault }
+  storageFolders { id bucketId bucketName name path description }
+  storageFiles { id name app bucket folderPath mimeType size visibility url publicUrl ownerModel ownerRecordId createdAt }
   storageFile(id: "…") { id url publicUrl etag metadata ownerApp ownerModel ownerRecordId }
   storagePresignFile(id: "…", expiresSeconds: 300) { url expiresAt }
 }
 
 mutation {
+  storageCreateBucket(name: "media", displayName: "Media", description: "Shared media") { id name }
+  storageCreateFolder(bucketId: "…", name: "reports/2026", description: "Annual reports") { id path }
   storageUpdateFile(id: "…", name: "renamed.pdf", visibility: "public") { id name visibility url }
   storageDeleteFile(id: "…")
+  storageDeleteFolder(id: "…")
+  storageDeleteBucket(id: "…")
 }
 ```
 
-- `storageConfig` reports safe backend settings (never secrets) and whether the bucket is reachable.
-- `storageFiles` lists files for the organization (supports search/filter/group/pagination); `storageFile` loads one and enforces its owner record ACL.
+- `storageConfig` reports safe backend settings (never secrets) and whether the default bucket is reachable.
+- `storageBuckets` / `storageFolders` manage S3 buckets and virtual folder prefixes; `storageFolders` paths and bucket names are immutable after creation. The configured default bucket is created lazily in the catalog and cannot be deleted.
+- `storageFiles` lists files for the organization (supports search/filter/group/pagination) and hides owned files whose owner record the caller cannot read; `storageFilesCount` and `storageFilesGroups` use the same filtered set. `storageFile` loads one and enforces its owner record ACL.
 - `storageUpdateFile` updates the editable `name`/`visibility` fields.
 - `storagePresignFile` returns a time-limited presigned S3 GET URL (maximum 24 hours) after enforcing the file and owner ACL.
 - `storageDeleteFile` removes both the object and its metadata row after enforcing ACLs.
@@ -136,7 +157,7 @@ func saveAttachment(ctx context.Context, host *module.Host, orgID, userID string
 }
 ```
 
-Read it back with `svc.Open(ctx, orgID, file.ID)` (or `Stat`, `Delete`, `List`, `PresignGet`). The service is trusted in-process: callers enforce their own record/domain ACL, and the stored `orgId`/`app` scope keeps files separated. Public consumers use `svc.OpenPublic(ctx, id)` or the public HTTP route. Set `Owner` when an app record owns the file if the browser will request `/api/storage/files/{id}` directly — the central routes then enforce the owner record ACL in addition to `storage.file`.
+Read it back with `svc.Open(ctx, orgID, file.ID)` (or `Stat`, `Delete`, `List`, `PresignGet`). The service is trusted in-process: callers enforce their own record/domain ACL, and the stored `orgId`/`app` scope keeps files separated. Public consumers use `svc.OpenPublic(ctx, id)` or the public HTTP route. Set `Owner` when an app record owns the file if the browser will request `/api/storage/files/{id}` directly — the central routes then enforce the owner record ACL in addition to `storage.file`. Optional `Bucket` and `FolderID` fields in `PutOptions` target a managed bucket/folder (default bucket otherwise).
 
 | Service method | Purpose |
 |---|---|
@@ -153,9 +174,11 @@ From browser code, use the GraphQL fields and the `/api/storage/*` routes with t
 
 ## Permissions and security
 
-- `apps/storage/security.yaml` grants the `member` role the storage queries/commands and `read`/`create`/`update`/`delete` on `storage.file`; admins hold the wildcard grant.
+- `apps/storage/security.yaml` grants the `member` role the storage queries/commands and `read`/`create`/`update`/`delete` on `storage.file`, `storage.bucket` and `storage.folder`; admins hold the wildcard grant.
 - The HTTP upload/download/delete routes check `storage.file` ACL actions and organization ownership.
+- Buckets/folders are org-scoped models. Custom bucket creation validates the S3 bucket name, checks cross-organization name uniqueness, creates the S3 bucket, then the catalog row; bucket deletion requires an empty bucket (no file/folder rows) and refuses the configured default bucket. Folder deletion refuses non-empty folders; folder paths and bucket names are immutable.
 - **Owned files enforce two ACLs:** `storage.file` plus the owning record's model resource. For a file with `ownerApp: mines`, `ownerModel: sample`, `ownerRecordId: <id>`, opening `/api/storage/files/{fileId}` requires permission to read `mines.sample` on that record; changing/deleting it requires update access on that record. This is how a mining record image stays readable only to users authorized to read that record.
+- **List/count/group filtering:** GraphQL list queries (`storageFiles`, `storageFilesCount`, `storageFilesGroups`), and therefore the Storage Gallery/All files screens, drop owned files whose owner record the caller cannot read. Trusted in-process `storage.Service` calls skip this UI filter.
 - Apps that embed the file URL in a record should set `ownerApp`/`ownerModel`/`ownerRecordId` (and/or pass `Owner` to the Go service). Apps that serve content through their own token-scoped route (for example public Forms links) can use the trusted Go service directly and apply their own token/record checks.
 - Object keys are prefixed with the org id; callers cannot choose arbitrary keys, so path traversal and cross-org overwrites are avoided.
 - Credentials stay in server environment variables. `storageConfig` exposes only endpoint/bucket/region and the upload limit.

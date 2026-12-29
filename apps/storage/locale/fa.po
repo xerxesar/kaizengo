@@ -72,6 +72,54 @@ msgstr "همه فایل‌ها"
 msgid "storage.menu.upload"
 msgstr "بارگذاری فایل"
 
+msgid "storage.menu.buckets"
+msgstr "سبدها"
+
+msgid "storage.menu.folders"
+msgstr "پوشه‌ها"
+
+msgid "storage.form.bucket"
+msgstr "سبد"
+
+msgid "storage.form.folder"
+msgstr "پوشه"
+
+msgid "storage.upload.bucket"
+msgstr "سبد"
+
+msgid "storage.upload.folder"
+msgstr "پوشه"
+
+msgid "storage.upload.no_folder"
+msgstr "بدون پوشه (ریشه سبد)"
+
+msgid "storage.upload.no_buckets"
+msgstr "سبدی موجود نیست"
+
+msgid "storage.field.bucketId"
+msgstr "سبد"
+
+msgid "storage.field.bucketName"
+msgstr "سبد"
+
+msgid "storage.field.displayName"
+msgstr "نام نمایشی"
+
+msgid "storage.field.description"
+msgstr "توضیحات"
+
+msgid "storage.field.folderPath"
+msgstr "پوشه"
+
+msgid "storage.field.folderId"
+msgstr "پوشه"
+
+msgid "storage.field.path"
+msgstr "مسیر"
+
+msgid "storage.field.isDefault"
+msgstr "سبد پیش‌فرض"
+
 msgid "storage.action.delete"
 msgstr "حذف"
 
