@@ -20,6 +20,15 @@ export type CalendarAdapter = {
   weekdaysForWeekStart(locale: string, short?: boolean): string[]
   formatInput(parts: CalendarParts): string
   parseInput(input: string): CalendarParts | null
+  /** 6x7 month grid including leading/trailing days, starting at the adapter week start. */
+  monthGrid(year: number, month: number): CalendarGridCell[]
+}
+
+export type CalendarGridCell = {
+  parts: CalendarParts
+  /** Gregorian civil date of this cell (local midnight). */
+  date: Date
+  inMonth: boolean
 }
 
 const GREGORIAN_MONTHS_EN = [
@@ -185,6 +194,22 @@ function makeAdapter(
       if (parts.month < 1 || parts.month > 12) return null
       if (parts.day < 1 || parts.day > daysInMonth(parts.year, parts.month)) return null
       return parts
+    },
+    monthGrid(year, month) {
+      const first = convertTo({ year, month, day: 1 })
+      const firstDate = new Date(first.year, first.month - 1, first.day)
+      const offset = (firstDate.getDay() - weekStart + 7) % 7
+      const cells: CalendarGridCell[] = []
+      for (let i = 0; i < 42; i++) {
+        const cellDate = new Date(firstDate.getFullYear(), firstDate.getMonth(), firstDate.getDate() + (i - offset))
+        const p = convertFrom({
+          year: cellDate.getFullYear(),
+          month: cellDate.getMonth() + 1,
+          day: cellDate.getDate(),
+        })
+        cells.push({ parts: p, date: cellDate, inMonth: p.year === year && p.month === month })
+      }
+      return cells
     },
   }
 }

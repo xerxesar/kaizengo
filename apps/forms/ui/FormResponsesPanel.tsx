@@ -3,6 +3,7 @@ import { AlertCircle, ExternalLink, Inbox, Loader2, RefreshCw } from 'lucide-rea
 import { Badge } from '@/components/ui/badge'
 import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel'
 import { listModelRecordsPage, useI18n } from '@/lib'
+import { formatCalendarValue } from '@/lib/calendar-runtime'
 import { enumBadgeVariant } from '@/lib/labels'
 import { openModelCollection, openModelRecordForm } from '@/lib/open-model-view'
 import { formatCalcNumber } from './calculator'
@@ -30,7 +31,7 @@ function formatDate(raw: unknown, locale: string) {
   if (!raw) return ''
   const date = new Date(String(raw))
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString(locale === 'fa' ? 'fa-IR' : 'en-US')
+  return formatCalendarValue(String(raw), { dateStyle: 'medium', locale })
 }
 
 /** Related pane for the form designer: responses submitted for the current form. */

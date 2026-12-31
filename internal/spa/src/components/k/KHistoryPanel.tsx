@@ -19,6 +19,7 @@ import { showToast } from '@/components/ui/toast'
 import { AuthContext } from '@/lib/auth-context'
 import { getI18n, type I18nScope } from '@/lib/i18n-context'
 import { humanizeLabel, translateOr } from '@/lib/labels'
+import { formatCalendarValue } from '@/lib/calendar-runtime'
 import {
   fetchModelViews,
   fetchRecordHistory,
@@ -172,16 +173,10 @@ function formatHistoryValue(
 }
 
 function formatHistoryTime(raw: string, locale?: string): string {
+  if (!raw) return raw
   const date = new Date(raw)
   if (Number.isNaN(date.getTime())) return raw
-  try {
-    return date.toLocaleString(locale || undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    })
-  } catch {
-    return date.toLocaleString()
-  }
+  return formatCalendarValue(raw, { dateStyle: 'medium', timeStyle: 'short', locale })
 }
 
 function fieldLabel(

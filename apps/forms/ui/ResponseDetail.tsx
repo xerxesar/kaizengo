@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { gqlFetch } from '@/lib/auth'
 import { useI18n } from '@/lib'
+import { formatCalendarValue } from '@/lib/calendar-runtime'
 import { enumBadgeVariant } from '@/lib/labels'
 import { readRecordFromUrl } from '@/lib/open-record'
 import { LOAD_FORM, LOAD_RESPONSE, type FormRecord, type ResponseRecord } from './form-api'
@@ -39,7 +40,7 @@ function formatDate(raw: unknown, locale: string) {
   if (!raw) return ''
   const date = new Date(String(raw))
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString(locale === 'fa' ? 'fa-IR' : 'en-US')
+  return formatCalendarValue(String(raw), { dateStyle: 'medium', timeStyle: 'short', locale })
 }
 
 export default function ResponseDetail() {

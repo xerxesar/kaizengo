@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/select'
 import { KAppStatus, KTreeView, useUrlStringParam } from '@/k'
 import { t, type TreeNode, Card, Toolbar, FormActions } from '@/lib'
+import { formatCalendarValue } from '@/lib/calendar-runtime'
 import { usePlacement } from '@/lib/placement'
 import { IdentityToolbar } from '../lib/IdentityToolbar'
 import { PlacementSection } from '../lib/PlacementSection'
@@ -225,7 +226,7 @@ export default function Structure() {
                       <dt>{t('identity.structure.field.created')}</dt>
                       <dd>
                         {selectedNode.createdAt
-                          ? new Date(selectedNode.createdAt).toLocaleDateString()
+                          ? formatCalendarValue(selectedNode.createdAt, { dateStyle: 'medium' })
                           : '—'}
                       </dd>
                     </div>

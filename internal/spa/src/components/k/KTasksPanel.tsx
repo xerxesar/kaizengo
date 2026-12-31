@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { getI18n } from '@/lib/i18n-context'
 import { translateOr } from '@/lib/labels'
+import { formatCalendarValue } from '@/lib/calendar-runtime'
 import { listModelRecordsPage, type ModelRecord, type ModelView } from '@/lib/model-client'
 import { cn } from '@/lib/utils'
 import { useScreenRecordOptional } from './k-screen-record'
@@ -71,40 +72,27 @@ function toTask(rec: ModelRecord): TaskRecord {
   }
 }
 
-function intlLocale(locale: string): string | undefined {
-  if (!locale) return undefined
-  if (locale === 'fa') return 'fa-IR'
-  return locale
-}
-
 function formatTask(task: TaskRecord, locale: string): string {
   const start = new Date(task.startAt)
   if (Number.isNaN(start.getTime())) return task.startAt
   const end = task.endAt ? new Date(task.endAt) : null
   const validEnd = end && !Number.isNaN(end.getTime()) && end.getTime() > start.getTime() ? end : null
-  const loc = intlLocale(locale)
+  const fmtDate = (value: string | Date) => formatCalendarValue(value, { dateStyle: 'medium', locale })
+  const fmtTime = (value: string | Date) => formatCalendarValue(value, { timeStyle: 'short', locale })
   if (task.allDay) {
     const lastDay = validEnd ? new Date(validEnd.getTime() - 1) : start
-    const same =
-      start.getFullYear() === lastDay.getFullYear() &&
-      start.getMonth() === lastDay.getMonth() &&
-      start.getDate() === lastDay.getDate()
-    if (same) return new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(start)
-    return `${new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(start)} – ${new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(lastDay)}`
+    const startLabel = fmtDate(start)
+    const endLabel = fmtDate(lastDay)
+    if (startLabel === endLabel) return startLabel
+    return `${startLabel} – ${endLabel}`
   }
-  const startDate = new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(start)
-  const startTime = new Intl.DateTimeFormat(loc, { timeStyle: 'short' }).format(start)
+  const startDate = fmtDate(start)
+  const startTime = fmtTime(start)
   if (!validEnd) return `${startDate} ${startTime}`
-  const sameDay =
-    start.getFullYear() === validEnd.getFullYear() &&
-    start.getMonth() === validEnd.getMonth() &&
-    start.getDate() === validEnd.getDate()
-  if (sameDay) {
-    return `${startDate} ${startTime} – ${new Intl.DateTimeFormat(loc, { timeStyle: 'short' }).format(validEnd)}`
+  if (fmtDate(start) === fmtDate(validEnd)) {
+    return `${startDate} ${startTime} – ${fmtTime(validEnd)}`
   }
-  const endDate = new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(validEnd)
-  const endTime = new Intl.DateTimeFormat(loc, { timeStyle: 'short' }).format(validEnd)
-  return `${startDate} ${startTime} – ${endDate} ${endTime}`
+  return `${startDate} ${startTime} – ${fmtDate(validEnd)} ${fmtTime(validEnd)}`
 }
 
 /** Tasks pane: calendar tasks related to the open record. Self-hides without the calendar app. */

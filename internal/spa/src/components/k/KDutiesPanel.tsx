@@ -7,6 +7,7 @@ import { showToast } from '@/components/ui/toast'
 import { gqlFetch } from '@/lib/auth'
 import { getI18n } from '@/lib/i18n-context'
 import { enumBadgeVariant, titleCase, translateOr } from '@/lib/labels'
+import { formatCalendarValue } from '@/lib/calendar-runtime'
 import { cn } from '@/lib/utils'
 import { listModelRecords, listModelRecordsPage, type ModelRecord, type ModelView } from '@/lib/model-client'
 import { useScreenRecordOptional } from './k-screen-record'
@@ -113,11 +114,7 @@ function fmtDate(value: string): string {
   if (!value) return ''
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return value
-  try {
-    return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-  } catch {
-    return d.toLocaleString()
-  }
+  return formatCalendarValue(value, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 let userLabelsPromise: Promise<Map<string, string>> | null = null

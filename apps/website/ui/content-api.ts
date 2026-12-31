@@ -1,4 +1,5 @@
 /** Shared types, GraphQL documents and helpers for the website CMS admin UI. */
+import { formatCalendarValue } from '@/lib/calendar-runtime'
 
 export type SiteRecord = {
   id: string
@@ -308,12 +309,13 @@ export function formatDate(raw: unknown, locale = 'en'): string {
   if (!raw) return ''
   const date = new Date(String(raw))
   if (Number.isNaN(date.getTime())) return String(raw)
-  return date.toLocaleString(locale === 'fa' ? 'fa-IR' : 'en-US', {
+  return formatCalendarValue(String(raw), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    locale,
   })
 }
 

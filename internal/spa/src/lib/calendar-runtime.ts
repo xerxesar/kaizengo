@@ -117,8 +117,8 @@ export function formatCalendarValue(
     calendar: intlCalendar(adapter),
     timeZone,
   }
-  if (opts.dateStyle) {
-    options.dateStyle = opts.dateStyle
+  if (opts.dateStyle || opts.timeStyle) {
+    if (opts.dateStyle) options.dateStyle = opts.dateStyle
     if (opts.timeStyle) options.timeStyle = opts.timeStyle
   } else {
     options.year = opts.year ?? 'numeric'
