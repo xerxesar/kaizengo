@@ -98,7 +98,22 @@ import {
   PlatformShellToolUI,
   ToolFallbackCard,
 } from './AiPlatformToolUI'
-import { AiVoiceInput, type AiVoiceUiState } from './AiVoiceInput'
+import {
+  AiVoiceInput,
+  commandHotwordDetails,
+  matchVoiceCommand,
+  navigationHotwordDetails,
+  type AiVoiceUiState,
+  type VoiceCommand,
+} from './AiVoiceInput'
+import {
+  hotwordDetailsOf,
+  hotwordMessageInput,
+  isHotwordMessage,
+  loadAiVoiceLanguage,
+  saveAiVoiceLanguage,
+  type HotwordDetails,
+} from '@/lib/ai-voice'
 
 const AI_ACTIVE_THREAD_KEY = 'kaizengo:ai.activeThread'
 const AI_DRAFT_KEY_PREFIX = 'kaizengo:ai.draft:'
@@ -201,6 +216,40 @@ function providerLabel(id: string | undefined): string {
 const UserText: TextMessagePartComponent = ({ text }) => (
   <div className="kg-ai-user-text">{text}</div>
 )
+
+function HotwordMessageCard({ details }: { details: HotwordDetails }) {
+  return (
+    <div className="kg-ai-hotword-card" dir="auto">
+      <div className="kg-ai-hotword-head">
+        <span className="kg-ai-hotword-title">
+          <Zap size={12} aria-hidden />
+          {t('shell.ai.hotword_title')}
+        </span>
+        <span className="kg-ai-hotword-source">
+          {details.source === 'voice'
+            ? t('shell.ai.hotword_source_voice')
+            : t('shell.ai.hotword_source_text')}
+        </span>
+      </div>
+      <dl className="kg-ai-hotword-rows">
+        <div className="kg-ai-hotword-row">
+          <dt>{t('shell.ai.hotword_intent_label')}</dt>
+          <dd>{details.intent}</dd>
+        </div>
+        <div className="kg-ai-hotword-row">
+          <dt>{t('shell.ai.hotword_input_label')}</dt>
+          <dd className="kg-ai-hotword-exact" dir="auto">
+            {details.input}
+          </dd>
+        </div>
+        <div className="kg-ai-hotword-row">
+          <dt>{t('shell.ai.hotword_action_label')}</dt>
+          <dd>{details.action}</dd>
+        </div>
+      </dl>
+    </div>
+  )
+}
 
 function aiText(key: string, fallback: string, ...args: Array<string | number>): string {
   const value = t(key, ...args)
@@ -570,21 +619,84 @@ function AiThread({
     showToast(message, 'danger')
   })
 
+  function appendHotwordMessage(details: HotwordDetails) {
+    if (details.input.trim()) aui.thread.append(hotwordMessageInput(details))
+  }
+
   async function runFastOpen(text: string): Promise<boolean> {
     const intent = parseOpenIntent(text)
     if (!intent) return false
     const nav = await resolveVoiceNavigation(intent.target, { currentApp: contextApp })
     if (!nav.ok) return false
+    appendHotwordMessage(navigationHotwordDetails(text, intent.target, nav.path, 'text'))
     aui.composer.setText('', { origin: 'user' })
     navigate(nav.path)
     return true
   }
 
+  function executeTypedCommand(command: VoiceCommand, text: string) {
+    appendHotwordMessage(
+      commandHotwordDetails(command, text, 'text', {
+        action:
+          command.type === 'send' ? t('shell.ai.hotword_action_remove_all') : undefined,
+      }),
+    )
+    if (command.type === 'openApp') {
+      aui.composer.setText('', { origin: 'user' })
+      navigate(`/${command.route}`)
+      return
+    }
+    if (command.type === 'remove') {
+      const words = aui.composer
+        .getState()
+        .text.trim()
+        .split(/\s+/)
+        .filter(Boolean)
+      words.pop()
+      aui.composer.setText(words.join(' '), { origin: 'user' })
+      return
+    }
+    if (command.type === 'removeAll' || command.type === 'send') {
+      aui.composer.setText('', { origin: 'user' })
+      return
+    }
+    const language =
+      command.type === 'toggleLanguage'
+        ? loadAiVoiceLanguage() === 'fa'
+          ? 'en'
+          : 'fa'
+        : command.language
+    saveAiVoiceLanguage(language)
+    aui.composer.setText('', { origin: 'user' })
+    showToast(
+      t(
+        'shell.ai.voice_language_set',
+        t(language === 'fa' ? 'shell.ai.voice_language_fa' : 'shell.ai.voice_language_en'),
+      ),
+      'info',
+    )
+  }
+
+  function tryHandleTypedCommand(text: string): boolean {
+    const command = matchVoiceCommand(text)
+    if (!command) return false
+    executeTypedCommand(command, text)
+    return true
+  }
+
   function onComposerSubmit(event: FormEvent<HTMLFormElement>) {
-    if (fastOpenBusyRef.current) return
+    if (fastOpenBusyRef.current) {
+      event.preventDefault()
+      return
+    }
     const state = aui.composer.getState()
     const text = state.text.trim()
-    if (!text || state.attachments.length > 0 || !parseOpenIntent(text)) return
+    if (!text) return
+    if (state.attachments.length === 0 && tryHandleTypedCommand(text)) {
+      event.preventDefault()
+      return
+    }
+    if (state.attachments.length > 0 || !parseOpenIntent(text)) return
     event.preventDefault()
     fastOpenBusyRef.current = true
     void runFastOpen(text)
@@ -600,6 +712,7 @@ function AiThread({
     if (fastOpenBusyRef.current) return
     const state = aui.composer.getState()
     const text = state.text.trim()
+    if (state.attachments.length === 0 && text && tryHandleTypedCommand(text)) return
     if (state.attachments.length === 0 && text && parseOpenIntent(text)) {
       fastOpenBusyRef.current = true
       void runFastOpen(text)
@@ -660,14 +773,20 @@ function AiThread({
               {({ message }) =>
                 message.role === 'user' ? (
                   <MessagePrimitive.Root className="kg-ai-msg kg-ai-msg-user">
-                    <div className="kg-ai-user-bubble">
-                      <MessagePrimitive.Parts components={{ Text: UserText }} />
-                      <div className="kg-ai-msg-attachments">
-                        <MessagePrimitive.Attachments>
-                          {({ attachment }) => <UserAttachment attachment={attachment} />}
-                        </MessagePrimitive.Attachments>
-                      </div>
-                    </div>
+                    {(() => {
+                      const hotword = isHotwordMessage(message) ? hotwordDetailsOf(message) : null
+                      if (hotword) return <HotwordMessageCard details={hotword} />
+                      return (
+                        <div className="kg-ai-user-bubble">
+                          <MessagePrimitive.Parts components={{ Text: UserText }} />
+                          <div className="kg-ai-msg-attachments">
+                            <MessagePrimitive.Attachments>
+                              {({ attachment }) => <UserAttachment attachment={attachment} />}
+                            </MessagePrimitive.Attachments>
+                          </div>
+                        </div>
+                      )
+                    })()}
                   </MessagePrimitive.Root>
                 ) : (
                   <MessagePrimitive.Root className="kg-ai-msg kg-ai-msg-assistant">
@@ -720,6 +839,7 @@ function AiThread({
         className={`kg-ai-composer${voiceUi.active ? ' is-voice-active' : ''}${
           voiceUi.listening ? ' is-voice-listening' : ''
         }${voiceUi.busy ? ' is-voice-busy' : ''}`}
+        onSubmit={onComposerSubmit}
       >
         <div className="kg-ai-composer-attachments">
           <ComposerPrimitive.Attachments>
@@ -1017,7 +1137,9 @@ export function AiChatDock({
           body: {
             ...(options.body ?? {}),
             id: options.id,
-            messages: compactSessionMessages(options.messages),
+            messages: compactSessionMessages(
+              options.messages.filter((message) => !isHotwordMessage(message)),
+            ),
             trigger: options.trigger,
             messageId: options.messageId,
             mode: aiModeRef.current,

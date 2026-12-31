@@ -13,7 +13,18 @@ import {
 import { showToast } from '@/components/ui/toast'
 import { requestConfirm } from '@/lib/confirm'
 import { t } from '@/lib/i18n-context'
-import { AI_VOICE_DOWNLOAD_BYTES, AI_VOICE_MODEL_ID, areVoiceAssetsCached } from '@/lib/ai-voice'
+import {
+  AI_VOICE_DOWNLOAD_BYTES,
+  AI_VOICE_MODEL_ID,
+  areVoiceAssetsCached,
+  hotwordMessageInput,
+  loadAiVoiceLanguage,
+  saveAiVoiceLanguage,
+  type AiVoiceLanguage,
+  type HotwordDetails,
+  type HotwordSource,
+} from '@/lib/ai-voice'
+import { currentAppRoute } from '@/lib/menu-route'
 import {
   APP_SHORTCUTS,
   normalizeCommandText,
@@ -51,7 +62,7 @@ type AudioCollect = {
   busy: boolean
 }
 
-type VoiceCommand =
+export type VoiceCommand =
   | { type: 'send' }
   | { type: 'remove' }
   | { type: 'removeAll' }
@@ -225,11 +236,93 @@ function buildCommandMap(): Map<string, VoiceCommand> {
 const VOICE_COMMANDS = buildCommandMap()
 const VOICE_COMMAND_KEYS = Array.from(VOICE_COMMANDS.keys())
 
-function matchVoiceCommand(text: string): VoiceCommand | null {
+export function matchVoiceCommand(text: string): VoiceCommand | null {
   const normalized = normalizeCommandText(text)
   if (!normalized) return null
   const command = VOICE_COMMANDS.get(normalized)
   return command ? { ...command } : null
+}
+
+function voiceLanguageName(language: AiVoiceLanguage): string {
+  return t(language === 'fa' ? 'shell.ai.voice_language_fa' : 'shell.ai.voice_language_en')
+}
+
+export function commandHotwordDetails(
+  command: VoiceCommand,
+  rawText: string,
+  source: HotwordSource,
+  options?: {
+    currentLanguage?: AiVoiceLanguage
+    intent?: string
+    action?: string
+  },
+): HotwordDetails {
+  const input = rawText.trim()
+  if (command.type === 'openApp') {
+    const path = `/${command.route}`
+    return {
+      source,
+      input,
+      intent:
+        options?.intent ?? t('shell.ai.hotword_intent_open_app', command.route),
+      action:
+        options?.action ?? t('shell.ai.hotword_action_navigate', path),
+    }
+  }
+  if (command.type === 'send') {
+    return {
+      source,
+      input,
+      intent: options?.intent ?? t('shell.ai.hotword_intent_send'),
+      action: options?.action ?? t('shell.ai.hotword_action_send'),
+    }
+  }
+  if (command.type === 'remove') {
+    return {
+      source,
+      input,
+      intent: options?.intent ?? t('shell.ai.hotword_intent_remove'),
+      action: options?.action ?? t('shell.ai.hotword_action_remove'),
+    }
+  }
+  if (command.type === 'removeAll') {
+    return {
+      source,
+      input,
+      intent: options?.intent ?? t('shell.ai.hotword_intent_remove_all'),
+      action: options?.action ?? t('shell.ai.hotword_action_remove_all'),
+    }
+  }
+  const current = options?.currentLanguage ?? loadAiVoiceLanguage()
+  const target: AiVoiceLanguage =
+    command.type === 'language'
+      ? command.language
+      : current === 'fa'
+        ? 'en'
+        : 'fa'
+  const languageName = voiceLanguageName(target)
+  return {
+    source,
+    input,
+    intent:
+      options?.intent ?? t('shell.ai.hotword_intent_language', languageName),
+    action:
+      options?.action ?? t('shell.ai.hotword_action_language', languageName),
+  }
+}
+
+export function navigationHotwordDetails(
+  rawText: string,
+  target: string,
+  path: string,
+  source: HotwordSource,
+): HotwordDetails {
+  return {
+    source,
+    input: rawText.trim(),
+    intent: t('shell.ai.hotword_intent_open_page', target || rawText.trim()),
+    action: t('shell.ai.hotword_action_navigate', path),
+  }
 }
 
 function hasLongerCommand(prefix: string): boolean {
@@ -341,6 +434,10 @@ export function AiVoiceInput({ onStateChange }: Props) {
   function applyComposer() {
     const speech = joinSpeech(baseTextRef.current, liveFinalRef.current)
     aui.composer.setText(joinSpeech(prefixRef.current, speech), { origin: 'user' })
+  }
+
+  function appendHotwordMessage(details: HotwordDetails) {
+    if (details.input.trim()) aui.thread.append(hotwordMessageInput(details))
   }
 
   function resetSpeechRefs() {
@@ -481,6 +578,7 @@ export function AiVoiceInput({ onStateChange }: Props) {
 
   async function switchLanguageManual(language: VoiceLanguage, run: number) {
     if (run !== runIdRef.current) return
+    saveAiVoiceLanguage(language as AiVoiceLanguage)
     updatePhase('switching')
     setProgress(undefined)
     resetCollect()
@@ -499,8 +597,18 @@ export function AiVoiceInput({ onStateChange }: Props) {
     }
   }
 
-  async function executeLiveCommand(command: VoiceCommand, run: number, token: number) {
+  async function executeLiveCommand(
+    command: VoiceCommand,
+    run: number,
+    token: number,
+    rawText: string,
+  ) {
     if (run !== runIdRef.current || token !== sessionSeqRef.current) return
+    appendHotwordMessage(
+      commandHotwordDetails(command, rawText, 'voice', {
+        currentLanguage: engineLanguageRef.current,
+      }),
+    )
     commandSeenRef.current = true
     setDraft('')
     applyComposer()
@@ -540,7 +648,7 @@ export function AiVoiceInput({ onStateChange }: Props) {
     if (!pending) {
       const intent = parseOpenIntent(rawText)
       pending = intent
-        ? resolveVoiceNavigation(intent.target)
+        ? resolveVoiceNavigation(intent.target, { currentApp: currentAppRoute() })
         : Promise.resolve<VoiceNavigationResult>({ ok: false })
       navResultsRef.current.set(key, pending)
     }
@@ -572,6 +680,14 @@ export function AiVoiceInput({ onStateChange }: Props) {
       if (token !== sessionSeqRef.current || currentPartialKeyRef.current !== key) return
       if (result.ok) {
         setDraft('')
+        appendHotwordMessage(
+          navigationHotwordDetails(
+            rawText,
+            parseOpenIntent(rawText)?.target ?? rawText,
+            result.path,
+            'voice',
+          ),
+        )
         endVoiceSilently(run)
         navigate(result.path)
       }
@@ -580,6 +696,14 @@ export function AiVoiceInput({ onStateChange }: Props) {
     if (token !== sessionSeqRef.current) return
     setDraft('')
     if (result.ok) {
+      appendHotwordMessage(
+        navigationHotwordDetails(
+          rawText,
+          parseOpenIntent(rawText)?.target ?? rawText,
+          result.path,
+          'voice',
+        ),
+      )
       endVoiceSilently(run)
       navigate(result.path)
     } else {
@@ -615,7 +739,7 @@ export function AiVoiceInput({ onStateChange }: Props) {
               suppressFinalRef.current = true
               handledPartialKeyRef.current = key
               setDraft('')
-              void executeLiveCommand(command, run, token)
+              void executeLiveCommand(command, run, token, text)
             }
             const delay =
               command.type === 'openApp' ? 220 : hasLongerCommand(key) ? 180 : 0
@@ -656,7 +780,7 @@ export function AiVoiceInput({ onStateChange }: Props) {
           if (command) {
             setDraft('')
             currentPartialKeyRef.current = ''
-            void executeLiveCommand(command, run, token)
+            void executeLiveCommand(command, run, token, segment.text)
             return
           }
           if (parseOpenIntent(segment.text)) {
@@ -801,7 +925,7 @@ export function AiVoiceInput({ onStateChange }: Props) {
         ) {
           dropWrongTranscript()
           const activeToken = sessionSeqRef.current
-          await executeLiveCommand(command, run, activeToken)
+          await executeLiveCommand(command, run, activeToken, replayText)
           if (
             (command.type === 'remove' || command.type === 'removeAll') &&
             run === runIdRef.current
@@ -812,14 +936,29 @@ export function AiVoiceInput({ onStateChange }: Props) {
         }
         dropWrongTranscript()
         if (command.type === 'language' && command.language !== engineLanguageRef.current) {
+          appendHotwordMessage(
+            commandHotwordDetails(command, replayText, 'voice', {
+              currentLanguage: engineLanguageRef.current,
+            }),
+          )
           await switchLanguageManual(command.language, run)
           return
         }
         if (command.type === 'toggleLanguage') {
+          appendHotwordMessage(
+            commandHotwordDetails(command, replayText, 'voice', {
+              currentLanguage: engineLanguageRef.current,
+            }),
+          )
           const next = engineLanguageRef.current === 'fa' ? 'en' : 'fa'
           await switchLanguageManual(next, run)
           return
         }
+        appendHotwordMessage(
+          commandHotwordDetails(command, replayText, 'voice', {
+            currentLanguage: engineLanguageRef.current,
+          }),
+        )
         setProgress(undefined)
         await startLiveSession(run, engine)
         return
@@ -866,6 +1005,11 @@ export function AiVoiceInput({ onStateChange }: Props) {
         if (consumeSuppressedFinal(segment.text)) continue
         const command = matchVoiceCommand(segment.text)
         if (command) {
+          appendHotwordMessage(
+            commandHotwordDetails(command, segment.text, 'voice', {
+              currentLanguage: engineLanguageRef.current,
+            }),
+          )
           commandSeenRef.current = true
           if (command.type === 'remove') removeLastDictatedWord()
           else if (command.type === 'removeAll') removeAllDictatedText()
@@ -877,8 +1021,19 @@ export function AiVoiceInput({ onStateChange }: Props) {
           commandSeenRef.current = true
           const result = await resolveNavigationCached(segment.text)
           if (run !== runIdRef.current) return
-          if (result.ok) pendingPath = result.path
-          else pendingAiText = joinSpeech(pendingAiText, segment.text)
+          if (result.ok) {
+            appendHotwordMessage(
+              navigationHotwordDetails(
+                segment.text,
+                parseOpenIntent(segment.text)?.target ?? segment.text,
+                result.path,
+                'voice',
+              ),
+            )
+            pendingPath = result.path
+          } else {
+            pendingAiText = joinSpeech(pendingAiText, segment.text)
+          }
           continue
         }
         liveFinalRef.current = joinSpeech(liveFinalRef.current, segment.text)
@@ -943,7 +1098,7 @@ export function AiVoiceInput({ onStateChange }: Props) {
     }
     updatePhase('loading')
     try {
-      const engine = await getEngine(DEFAULT_LANGUAGE, run)
+      const engine = await getEngine(loadAiVoiceLanguage(), run)
       if (run !== runIdRef.current || !engine) return
       const collect = collectRef.current
       collect.active = true

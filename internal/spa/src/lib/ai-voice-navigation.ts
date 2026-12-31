@@ -116,7 +116,11 @@ function stemToken(token: string): string {
 function menuTokens(text: string): string[] {
   const normalized = normalizeMenuTerm(text)
   if (!normalized) return []
-  return normalized.split(' ').filter(Boolean).map(stemToken)
+  return normalized
+    .split(' ')
+    .filter(Boolean)
+    .filter((token) => !FILLER_MENU_WORDS.has(token))
+    .map(stemToken)
 }
 
 type OpenPhraseMatch = { target: string }
@@ -144,6 +148,8 @@ const OPEN_PREFIXES = [
 const OPEN_SUFFIXES = [
   ' رو باز کن',
   ' را باز کن',
+  ' رو بازکن',
+  ' را بازکن',
   ' رو باز کنید',
   ' را باز کنید',
   ' رو باز نما',
@@ -153,6 +159,52 @@ const OPEN_SUFFIXES = [
   ' رو نشون بده',
   ' را نشون بده',
 ]
+
+const FILLER_MENU_WORDS = new Set([
+  'page',
+  'screen',
+  'view',
+  'section',
+  'tab',
+  'list',
+  'menu',
+  'app',
+  'application',
+  'program',
+  'صفحه',
+  'بخش',
+  'تب',
+  'لیست',
+  'منو',
+  'برنامه',
+])
+
+function editDistance(a: string, b: string): number {
+  if (a === b) return 0
+  if (!a.length) return b.length
+  if (!b.length) return a.length
+  const previous = Array.from({ length: b.length + 1 }, (_, index) => index)
+  const current = new Array<number>(b.length + 1)
+  for (let i = 1; i <= a.length; i++) {
+    current[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      current[j] = Math.min(
+        previous[j] + 1,
+        current[j - 1] + 1,
+        previous[j - 1] + cost,
+      )
+    }
+    for (let j = 0; j <= b.length; j++) previous[j] = current[j]
+  }
+  return previous[b.length]
+}
+
+function tokensClose(a: string, b: string): boolean {
+  if (a === b) return true
+  if (Math.min(a.length, b.length) < 4) return false
+  return editDistance(a, b) <= 1
+}
 
 const OPEN_TAILS = [
   ' بفرست',
@@ -189,6 +241,14 @@ export function parseOpenIntent(text: string): OpenPhraseMatch | null {
       normalized = normalized.slice(prefix.length).trim()
       matched = true
       break
+    }
+  }
+  if (!matched && normalized.startsWith('open') && normalized.length > 4) {
+    const rest = normalized.slice(4).trim()
+    const firstToken = rest.split(' ')[0] ?? ''
+    if (STATIC_APP_ALIASES.some((alias) => tokensClose(firstToken, alias.tokens[0] ?? ''))) {
+      normalized = rest
+      matched = true
     }
   }
   if (!matched) return null
@@ -235,7 +295,36 @@ function matchAliasPrefix(targetTokens: string[], aliases: AppAlias[]): { route:
       }
     }
   }
-  return null
+  let best: { route: string; query: string; edits: number } | null = null
+  for (const alias of aliases) {
+    if (alias.tokens.length > targetTokens.length) continue
+    let edits = 0
+    let matched = true
+    for (let index = 0; index < alias.tokens.length; index++) {
+      const targetToken = targetTokens[index]
+      const aliasToken = alias.tokens[index]
+      if (targetToken === aliasToken) continue
+      if (!tokensClose(targetToken, aliasToken)) {
+        matched = false
+        break
+      }
+      edits++
+      if (edits > 1) {
+        matched = false
+        break
+      }
+    }
+    if (!matched) continue
+    if (!best || edits < best.edits) {
+      best = {
+        route: alias.route,
+        query: targetTokens.slice(alias.tokens.length).join(' ').trim(),
+        edits,
+      }
+    }
+  }
+  if (!best) return null
+  return { route: best.route, query: best.query }
 }
 
 let navAppsPromise: Promise<Awaited<ReturnType<typeof fetchNavApps>>> | null = null
@@ -335,20 +424,33 @@ function scoreMenuLeaf(queryTokens: string[], terms: MenuTerm[]): number {
   let best = 0
   for (const term of terms) {
     if (term.tokens.length === 0) continue
-    const tokenSet = new Set(term.tokens)
-    if (!queryTokens.every((token) => tokenSet.has(token))) continue
+    let fuzzy = 0
+    let matched = true
+    for (const queryToken of queryTokens) {
+      if (term.tokens.includes(queryToken)) continue
+      if (term.tokens.some((token) => tokensClose(queryToken, token))) {
+        fuzzy++
+        continue
+      }
+      matched = false
+      break
+    }
+    if (!matched) continue
     const exact =
+      fuzzy === 0 &&
       queryTokens.length === term.tokens.length &&
       queryTokens.every((token, index) => token === term.tokens[index])
     const score =
-      term.weight +
+      Math.max(0, term.weight - fuzzy * 18) +
       (exact ? 50 : 25 * (queryTokens.length / term.tokens.length))
     if (score > best) best = score
   }
   return best
 }
 
-async function resolveMenuTarget(app: string, query: string): Promise<MenuItem | null> {
+type MenuMatch = { item: MenuItem; score: number }
+
+async function findMenuMatch(app: string, query: string): Promise<MenuMatch | null> {
   const queryTokens = menuTokens(query)
   if (!queryTokens.length) return null
   let menus: MenuItem[]
@@ -367,7 +469,39 @@ async function resolveMenuTarget(app: string, query: string): Promise<MenuItem |
       bestScore = score
     }
   }
-  return best && bestScore >= 20 ? best.item : null
+  return best && bestScore >= 20 ? { item: best.item, score: bestScore } : null
+}
+
+async function resolveMenuTarget(app: string, query: string): Promise<MenuItem | null> {
+  const match = await findMenuMatch(app, query)
+  return match?.item ?? null
+}
+
+async function searchMenuAcrossApps(
+  query: string,
+): Promise<{ app: string; item: MenuItem } | null> {
+  const queryTokens = menuTokens(query)
+  if (!queryTokens.length) return null
+  let apps: Awaited<ReturnType<typeof loadNavApps>>
+  try {
+    apps = await loadNavApps()
+  } catch {
+    return null
+  }
+  const settled = await Promise.allSettled(
+    apps.map(async (app) => {
+      const match = await findMenuMatch(app.route, query)
+      return match ? { app: app.route, item: match.item, score: match.score } : null
+    }),
+  )
+  const matches = settled
+    .flatMap((result) => (result.status === 'fulfilled' && result.value ? [result.value] : []))
+    .sort((a, b) => b.score - a.score)
+  if (!matches.length) return null
+  const top = matches[0]
+  const runnerUp = matches[1]
+  if (runnerUp && runnerUp.app !== top.app && runnerUp.score === top.score) return null
+  return { app: top.app, item: top.item }
 }
 
 export type VoiceNavigationResult =
@@ -390,6 +524,14 @@ export async function resolveVoiceNavigation(
           app: currentApp,
           path: `/${currentApp}/${menuRouteOf(menu)}`,
         }
+      }
+    }
+    const global = await searchMenuAcrossApps(target)
+    if (global) {
+      return {
+        ok: true,
+        app: global.app,
+        path: `/${global.app}/${menuRouteOf(global.item)}`,
       }
     }
     return { ok: false }

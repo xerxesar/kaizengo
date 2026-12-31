@@ -1519,6 +1519,9 @@ msgstr "English"
 msgid "shell.ai.voice_language_fa"
 msgstr "Persian"
 
+msgid "shell.ai.voice_language_set"
+msgstr "Voice input language: %s"
+
 msgid "shell.ai.voice_hint"
 msgstr "Speak naturally · say “send” to send, “remove” to undo"
 
@@ -1716,3 +1719,54 @@ msgstr "Show tasks panel"
 
 msgid "k.tasks.hide"
 msgstr "Hide tasks panel"
+
+msgid "shell.ai.hotword_title"
+msgstr "Hotword command"
+
+msgid "shell.ai.hotword_source_voice"
+msgstr "Voice"
+
+msgid "shell.ai.hotword_source_text"
+msgstr "Typed"
+
+msgid "shell.ai.hotword_intent_label"
+msgstr "Implied command"
+
+msgid "shell.ai.hotword_input_label"
+msgstr "Exact input"
+
+msgid "shell.ai.hotword_action_label"
+msgstr "Action performed"
+
+msgid "shell.ai.hotword_intent_open_app"
+msgstr "Open app: %s"
+
+msgid "shell.ai.hotword_intent_open_page"
+msgstr "Open page: %s"
+
+msgid "shell.ai.hotword_intent_send"
+msgstr "Send message"
+
+msgid "shell.ai.hotword_intent_remove"
+msgstr "Remove last word"
+
+msgid "shell.ai.hotword_intent_remove_all"
+msgstr "Clear composer"
+
+msgid "shell.ai.hotword_intent_language"
+msgstr "Switch voice input to %s"
+
+msgid "shell.ai.hotword_action_navigate"
+msgstr "Navigated to %s"
+
+msgid "shell.ai.hotword_action_send"
+msgstr "Sent the composed message"
+
+msgid "shell.ai.hotword_action_remove"
+msgstr "Removed the last word"
+
+msgid "shell.ai.hotword_action_remove_all"
+msgstr "Cleared the composer"
+
+msgid "shell.ai.hotword_action_language"
+msgstr "Voice input language set to %s"

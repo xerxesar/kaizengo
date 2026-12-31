@@ -22,6 +22,7 @@ import {
   updateAiSession,
   type AiSession,
 } from './ai-sessions'
+import { isHotwordMessage } from './ai-voice'
 
 type AiThreadListAdapter = RemoteThreadListAdapter & {
   unstable_useAdapters: () => RuntimeAdapters
@@ -42,7 +43,7 @@ function textOfMessage(message: ThreadMessage): string {
 
 function deriveTitleFromThreadMessages(messages: readonly ThreadMessage[]): string {
   for (const message of messages) {
-    if (message.role !== 'user') continue
+    if (message.role !== 'user' || isHotwordMessage(message)) continue
     const title = deriveSessionTitle(textOfMessage(message))
     if (title) return title
   }

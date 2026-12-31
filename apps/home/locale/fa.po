@@ -1606,6 +1606,9 @@ msgstr "انگلیسی"
 msgid "shell.ai.voice_language_fa"
 msgstr "فارسی"
 
+msgid "shell.ai.voice_language_set"
+msgstr "زبان ورودی صوتی: %s"
+
 msgid "shell.ai.voice_hint"
 msgstr "طبیعی صحبت کن · برای ارسال بگو «ارسال»، برای حذف بگو «حذف»"
 
@@ -1803,3 +1806,54 @@ msgstr "نمایش پنل زمان‌بندی‌ها"
 
 msgid "k.tasks.hide"
 msgstr "پنهان کردن پنل زمان‌بندی‌ها"
+
+msgid "shell.ai.hotword_title"
+msgstr "فرمان کلیدی"
+
+msgid "shell.ai.hotword_source_voice"
+msgstr "صوتی"
+
+msgid "shell.ai.hotword_source_text"
+msgstr "نوشته‌شده"
+
+msgid "shell.ai.hotword_intent_label"
+msgstr "مفهوم دستور"
+
+msgid "shell.ai.hotword_input_label"
+msgstr "متن دقیق"
+
+msgid "shell.ai.hotword_action_label"
+msgstr "اقدام انجام‌شده"
+
+msgid "shell.ai.hotword_intent_open_app"
+msgstr "باز کردن برنامه: %s"
+
+msgid "shell.ai.hotword_intent_open_page"
+msgstr "باز کردن صفحه: %s"
+
+msgid "shell.ai.hotword_intent_send"
+msgstr "ارسال پیام"
+
+msgid "shell.ai.hotword_intent_remove"
+msgstr "حذف آخرین کلمه"
+
+msgid "shell.ai.hotword_intent_remove_all"
+msgstr "پاک کردن ورودی"
+
+msgid "shell.ai.hotword_intent_language"
+msgstr "تغییر زبان ورودی صوتی به %s"
+
+msgid "shell.ai.hotword_action_navigate"
+msgstr "رفتن به %s"
+
+msgid "shell.ai.hotword_action_send"
+msgstr "پیام نوشته‌شده ارسال شد"
+
+msgid "shell.ai.hotword_action_remove"
+msgstr "آخرین کلمه حذف شد"
+
+msgid "shell.ai.hotword_action_remove_all"
+msgstr "ورودی پاک شد"
+
+msgid "shell.ai.hotword_action_language"
+msgstr "زبان ورودی صوتی روی %s تنظیم شد"

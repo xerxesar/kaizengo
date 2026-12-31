@@ -185,10 +185,13 @@ Spoken hotwords control the composer in both English and Persian:
 - **Open an app menu** — `open mines.boreholes` (also `open mines boreholes` or
   Persian equivalents such as `اپ معادن boreholes رو باز کن`). The resolver
   fetches the app's menu tree and matches IDs, labels, translated label keys,
-  views and models with singular/plural tolerance, e.g. `boreholes` resolves to
-  the Boreholes menu item. If the app or menu cannot be resolved, the spoken
-  text is sent to the AI assistant as a message instead of being typed into the
-  composer.
+  views and models with singular/plural tolerance, edit-distance tolerance and
+  filler-word stripping (e.g. `open boreholds page` resolves to Boreholes, and
+  `openminds app` resolves to Mines). Glued `open…` compounds and common ASR
+  near-misses are accepted. If the app is omitted, the active app is searched
+  first and then all accessible app menus are searched by label. If the app or
+  menu still cannot be resolved, the spoken text is sent to the AI assistant as
+  a message instead of being typed into the composer.
 
 All hotwords except **send** run optimistically as soon as the live partial
 transcript matches them, without waiting for the utterance to finalize. `send`
@@ -196,6 +199,18 @@ waits for the finalized segment so a longer sentence beginning with “send” d
 not send prematurely. In-progress partial words are shown as pale-blue drafts in
 the composer status strip and are committed to the composer only after they are
 confirmed not to be commands.
+
+The same hotwords also work when **typed** into the composer and submitted with
+Enter or the Send button: app/menu commands navigate, `remove` deletes the last
+word, `remove all` clears the draft, and language commands update the preferred
+voice-input language for subsequent voice sessions. Typed navigation that cannot
+be resolved is sent to the assistant normally. Executed hotword commands (voice
+or typed) are recorded in the chat session as local user messages marked with
+`metadata.custom.hotword` and a `hotwordDetails` payload. The transcript shows a
+dedicated hotword card with the implied command, the exact typed/transcribed
+input and source (voice/typed), and the exact action performed (for example the
+resolved navigation path). They remain visible in session history but are
+filtered out before messages are sent to the model.
 
 The hotword table is matched on normalized Unicode text (lowercased, punctuation
 and Persian/Arabic character variants normalized), so additional languages can
