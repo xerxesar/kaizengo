@@ -26,6 +26,7 @@ export { KRelationsPanel } from './KRelationsPanel'
 export { KHistoryPanel } from './KHistoryPanel'
 export { KDutiesPanel } from './KDutiesPanel'
 export { KCalendar, calendarViewRange } from './KCalendar'
+export { KCalendarDateInput } from './KCalendarDateInput'
 export type {
   KCalendarEvent,
   KCalendarProps,

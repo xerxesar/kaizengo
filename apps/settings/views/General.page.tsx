@@ -195,13 +195,16 @@ export default function General() {
                     type="checkbox"
                     checked={enabledCalendars.includes(calendar.id)}
                     disabled={calendar.id === 'gregorian'}
-                    onChange={(e) =>
+                    onChange={(e) => {
                       setEnabledCalendars((prev) =>
                         e.target.checked
                           ? [...prev, calendar.id]
                           : prev.filter((id) => id !== calendar.id),
                       )
-                    }
+                      if (!e.target.checked && defaultCalendar === calendar.id) {
+                        setDefaultCalendar('gregorian')
+                      }
+                    }}
                   />
                   {calendar.name}
                 </label>

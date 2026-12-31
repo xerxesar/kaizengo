@@ -258,6 +258,10 @@ msgstr ""
 msgid "settings.defaults.theme_hint"
 msgstr ""
 
+#: views/General.page.tsx
+msgid "settings.enabled_calendars"
+msgstr ""
+
 #: module.go views/General.page.tsx
 msgid "settings.locale"
 msgstr ""
@@ -296,6 +300,10 @@ msgstr ""
 
 #: app.yaml module.go
 msgid "settings.subtitle"
+msgstr ""
+
+#: views/General.page.tsx
+msgid "settings.timezone"
 msgstr ""
 
 #: app.yaml module.go

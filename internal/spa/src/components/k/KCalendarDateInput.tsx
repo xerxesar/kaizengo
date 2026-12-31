@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
-import { useCalendarRuntime } from '@/lib/calendar-runtime'
 import {
+  formatCalendarInputValue,
   formatCalendarValue,
-  isCivilDateString,
+  isBrowserTimezone,
+  parseCalendarInputValue,
+  useCalendarRuntime,
 } from '@/lib/calendar-runtime'
-import { partsOfLocalDate } from '@/lib/calendar-adapter'
 
 type Props = {
-  /** Canonical value: YYYY-MM-DD for date, datetime-local/ISO for datetime. */
+  /** Canonical value: YYYY-MM-DD for date, ISO/datetime-local for datetime. */
   value: string
   type: 'date' | 'datetime'
   onChange: (next: string) => void
@@ -16,104 +17,85 @@ type Props = {
   readOnly?: boolean
   invalid?: boolean
   ariaDescribedBy?: string
-}
-
-function pad2(n: number): string {
-  return String(n).padStart(2, '0')
+  ariaLabel?: string
 }
 
 /**
- * Calendar-aware date/datetime input. Gregorian keeps the native picker;
- * other enabled calendars edit the civil date in that calendar and convert
- * back to canonical Gregorian ISO before updating the form draft.
+ * Calendar- and timezone-aware date/datetime input. Native pickers are used
+ * only when they match the active calendar and timezone; otherwise the user
+ * types the civil date in the selected calendar and it is converted back to
+ * canonical ISO on commit.
  */
 export function KCalendarDateInput(props: Props) {
   const rt = useCalendarRuntime()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
-  const gregorian = rt.adapter.id === 'gregorian'
   const raw = props.value ?? ''
+  const nativeDate = props.type === 'date' && rt.adapter.id === 'gregorian'
+  const nativeDateTime =
+    props.type === 'datetime' && rt.adapter.id === 'gregorian' && isBrowserTimezone(rt.timezone)
 
-  if (gregorian) {
+  if (nativeDate || nativeDateTime) {
     return (
       <Input
-        type={props.type === 'date' ? 'date' : 'datetime-local'}
+        type={nativeDate ? 'date' : 'datetime-local'}
         readOnly={props.readOnly}
         placeholder={props.placeholder}
         aria-invalid={props.invalid || undefined}
         aria-describedby={props.ariaDescribedBy}
-        value={raw}
+        aria-label={props.ariaLabel}
+        value={props.type === 'datetime' ? raw.slice(0, 16) : raw}
         onChange={(e) => props.onChange(e.target.value)}
       />
     )
   }
 
-  function toDisplay(): string {
-    if (!raw) return ''
-    try {
-      let date: Date
-      if (props.type === 'date' || isCivilDateString(raw)) {
-        const [y, m, d] = raw.slice(0, 10).split('-').map(Number)
-        date = new Date(y, m - 1, d)
-      } else {
-        date = new Date(raw)
-      }
-      if (Number.isNaN(date.getTime())) return raw
-      const parts = rt.adapter.fromGregorian(partsOfLocalDate(date))
-      let out = rt.adapter.formatInput(parts)
-      if (props.type === 'datetime') {
-        out += ` ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
-      }
-      return out
-    } catch {
-      return raw
-    }
-  }
+  const shown = formatCalendarInputValue(raw, props.type)
+  const placeholder =
+    props.placeholder ||
+    (props.type === 'date'
+      ? rt.adapter.formatInput({ year: 1405, month: 10, day: 10 })
+      : `${rt.adapter.formatInput({ year: 1405, month: 10, day: 10 })} 14:30`)
 
   function commit(text: string) {
-    const trimmed = text.trim()
-    if (!trimmed) {
-      props.onChange('')
+    const next = parseCalendarInputValue(text, props.type)
+    if (next === null) {
+      setEditing(false)
       return
     }
-    const [datePart, timePart] = trimmed.split(/[ T]/)
-    const parsed = rt.adapter.parseInput(datePart)
-    if (!parsed) return
-    const g = rt.adapter.toGregorian(parsed)
-    const dateOnly = `${g.year}-${pad2(g.month)}-${pad2(g.day)}`
-    if (props.type === 'date') {
-      props.onChange(dateOnly)
-      return
-    }
-    const time = (timePart || '00:00').match(/^(\d{1,2}):(\d{2})/)
-    if (!time) return
-    props.onChange(`${dateOnly}T${pad2(Number(time[1]))}:${time[2]}`)
+    props.onChange(next)
+    setEditing(false)
   }
 
   return (
     <Input
       type="text"
       readOnly={props.readOnly}
-      placeholder={props.placeholder || (props.type === 'date' ? '1405/10/10' : '1405/10/10 14:30')}
+      placeholder={placeholder}
       dir="ltr"
       aria-invalid={props.invalid || undefined}
       aria-describedby={props.ariaDescribedBy}
-      value={editing ? draft : toDisplay()}
-      title={raw ? formatCalendarValue(raw, props.type === 'date' ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short' }) : undefined}
+      aria-label={props.ariaLabel}
+      value={editing ? draft : shown}
+      title={
+        raw
+          ? formatCalendarValue(
+              raw,
+              props.type === 'date'
+                ? { dateStyle: 'medium' }
+                : { dateStyle: 'medium', timeStyle: 'short' },
+            )
+          : undefined
+      }
       onFocus={() => {
-        setDraft(toDisplay())
+        setDraft(shown)
         setEditing(true)
       }}
-      onBlur={() => {
-        commit(draft)
-        setEditing(false)
-      }}
+      onBlur={() => commit(draft)}
       onChange={(e) => setDraft(e.target.value)}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          commit(draft)
-          setEditing(false)
-        }
+        if (e.key === 'Enter') commit(draft)
+        if (e.key === 'Escape') setEditing(false)
       }}
     />
   )

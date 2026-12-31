@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { getI18n } from '@/lib/i18n-context'
 import { translateOr } from '@/lib/labels'
 import { cn } from '@/lib/utils'
-import { formatCalendarValue, useCalendarRuntime, type CalendarRuntimeState } from '@/lib/calendar-runtime'
+import { formatCalendarValue, useCalendarRuntime, zonedParts } from '@/lib/calendar-runtime'
 import {
   addAdapterMonths,
   getCalendarAdapter,
@@ -123,17 +123,28 @@ function eventEnd(event: KCalendarEvent): Date {
   return end
 }
 
-function eventOverlapsDay(event: KCalendarEvent, day: Date): boolean {
-  const dayStart = startOfDay(day)
-  const dayEnd = addDays(dayStart, 1)
+function civilOrdinal(parts: { year: number; month: number; day: number }): number {
+  return Date.UTC(parts.year, parts.month - 1, parts.day) / DAY_MS
+}
+
+function eventOverlapsDay(event: KCalendarEvent, day: Date, timezone: string): boolean {
+  const target = civilOrdinal({ year: day.getFullYear(), month: day.getMonth() + 1, day: day.getDate() })
   const start = asDate(event.start)
   const end = eventEnd(event)
-  if (event.allDay) {
-    const startDay = startOfDay(start)
-    const endDay = startOfDay(new Date(Math.max(start.getTime(), end.getTime() - 1)))
-    return startDay <= dayStart && endDay >= dayStart
-  }
-  return start < dayEnd && end > dayStart
+  const startOrder = event.allDay
+    ? civilOrdinal({ year: start.getFullYear(), month: start.getMonth() + 1, day: start.getDate() })
+    : civilOrdinal(zonedParts(start, timezone))
+  const endInstant = event.allDay ? end : new Date(Math.max(start.getTime(), end.getTime() - 1))
+  const endParts = event.allDay
+    ? { year: endInstant.getFullYear(), month: endInstant.getMonth() + 1, day: endInstant.getDate() }
+    : zonedParts(endInstant, timezone)
+  const endOrder = civilOrdinal(endParts)
+  return target >= startOrder && target <= Math.max(startOrder, endOrder)
+}
+
+function todayInTimezone(timezone: string): Date {
+  const parts = zonedParts(new Date(), timezone)
+  return new Date(parts.year, parts.month - 1, parts.day)
 }
 
 export function calendarViewRange(
@@ -526,7 +537,8 @@ function MonthView({
   onOpenDay: (day: Date) => void
 }) {
   const days = useMemo(() => daysInRange(range), [range])
-  const today = startOfDay(new Date())
+  const today = todayInTimezone(useCalendarRuntime().timezone)
+  const timezone = useCalendarRuntime().timezone
   const weeks: Date[][] = []
   for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7))
 
@@ -547,7 +559,7 @@ function MonthView({
           <div key={weekIndex} className="grid min-h-[6.5rem] flex-1 grid-cols-7 border-b border-[var(--kg-border)] last:border-b-0">
             {week.map((day) => {
               const dayEvents = events
-                .filter((event) => eventOverlapsDay(event, day))
+                .filter((event) => eventOverlapsDay(event, day, timezone))
                 .sort((a, b) => {
                   if (Boolean(a.allDay) !== Boolean(b.allDay)) return a.allDay ? -1 : 1
                   return asDate(a.start).getTime() - asDate(b.start).getTime()
@@ -652,7 +664,8 @@ function TimeGridView({
   onSlotClick?: (slot: KCalendarSlot) => void
 }) {
   const days = useMemo(() => daysInRange(range), [range])
-  const today = startOfDay(new Date())
+  const timezone = useCalendarRuntime().timezone
+  const today = todayInTimezone(timezone)
   const hours = Array.from({ length: HOURS }, (_, index) => index)
   const weekStart = range.start.getDay()
 
@@ -675,7 +688,7 @@ function TimeGridView({
         </div>
         <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
           {days.map((day, index) => {
-            const allDayEvents = events.filter((event) => event.allDay && eventOverlapsDay(event, day))
+            const allDayEvents = events.filter((event) => event.allDay && eventOverlapsDay(event, day, timezone))
             const dayIndex = (day.getDay() - adapter.weekStart + 7) % 7
             return (
               <div key={dateKey(day)} className="min-w-0 border-r border-[var(--kg-border)] last:border-r-0">
@@ -746,7 +759,7 @@ function TimeGridView({
             style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
           >
             {days.map((day) => {
-              const timed = events.filter((event) => !event.allDay && eventOverlapsDay(event, day))
+              const timed = events.filter((event) => !event.allDay && eventOverlapsDay(event, day, timezone))
               const segments = layoutTimedEvents(timed, day)
               return (
                 <div

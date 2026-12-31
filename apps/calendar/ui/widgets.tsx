@@ -2,24 +2,26 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   TargetRecordPicker,
   fetchTaskTargetCatalog,
-  toLocalDateTimeInput,
+  KCalendarDateInput,
   type TaskTargetCatalog,
 } from '@/k'
-import { getI18n, registerFieldWidget, translateOr, type FieldWidgetProps } from '@/lib'
+import {
+  getI18n,
+  registerFieldWidget,
+  translateOr,
+  useCalendarRuntime,
+  type FieldWidgetProps,
+} from '@/lib'
 
 function DateTimeWidget({ value, onChange, readOnly }: FieldWidgetProps) {
+  useCalendarRuntime()
   const iso = typeof value === 'string' ? value : ''
   return (
-    <input
-      type="datetime-local"
-      className="kg-control h-[var(--kg-control-height)] w-full px-3 text-sm"
-      value={toLocalDateTimeInput(iso)}
+    <KCalendarDateInput
+      type="datetime"
+      value={iso}
       readOnly={readOnly}
-      disabled={readOnly}
-      onChange={(event) => {
-        const next = event.target.value
-        onChange?.(next ? new Date(next).toISOString() : '')
-      }}
+      onChange={(next) => onChange?.(next)}
     />
   )
 }

@@ -75,8 +75,10 @@ func buildSnapshot(stored *StoredPreference) preferenceSnapshot {
 	if i18n.Has(strings.TrimSpace(stored.Locale)) {
 		snap.Locale = strings.TrimSpace(stored.Locale)
 	}
-	if c, ok := ptime.Get(stored.Calendar); ok && ptime.Enabled(c.ID()) {
-		snap.Calendar = c.ID()
+	if raw := strings.TrimSpace(stored.Calendar); raw != "" {
+		if c, ok := ptime.Get(raw); ok && ptime.Enabled(c.ID()) {
+			snap.Calendar = c.ID()
+		}
 	}
 	if tz := strings.TrimSpace(stored.Timezone); tz != "" {
 		if _, err := ptime.Location(tz); err == nil {

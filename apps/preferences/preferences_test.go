@@ -5,6 +5,7 @@ import (
 
 	"kaizengo/internal/platform/config"
 	"kaizengo/internal/platform/i18n"
+	_ "kaizengo/internal/platform/time/persian"
 )
 
 func resetDefaults(t *testing.T) {
@@ -34,6 +35,17 @@ func TestBuildSnapshotFallsBackToSettingsDefaults(t *testing.T) {
 	}
 	if snap.Defaults.Locale != "fa" || snap.Defaults.MenuDisplay != "sidebar" || snap.Defaults.Theme != "kaizen" {
 		t.Fatalf("defaults = %#v", snap.Defaults)
+	}
+}
+
+func TestBuildSnapshotLegacyEmptyCalendarUsesDefault(t *testing.T) {
+	resetDefaults(t)
+	prevCalendar := config.DefaultCalendar()
+	t.Cleanup(func() { config.SetDefaultCalendar(prevCalendar) })
+	config.SetDefaultCalendar("persian")
+	snap := buildSnapshot(&StoredPreference{Locale: "en", MenuDisplay: "top", Theme: "carbon"})
+	if snap.Calendar != "persian" {
+		t.Fatalf("calendar = %q, want platform default persian for legacy empty row", snap.Calendar)
 	}
 }
 
