@@ -71,11 +71,75 @@ msgid "maintenance.enum.asset.status.standby"
 msgstr ""
 
 #: app.yaml
-msgid "maintenance.enum.maintenance_plan.triggerType.meter"
+msgid "maintenance.enum.maintenance_cycle.maintenanceType.EM"
 msgstr ""
 
 #: app.yaml
-msgid "maintenance.enum.maintenance_plan.triggerType.time"
+msgid "maintenance.enum.maintenance_cycle.maintenanceType.PM"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_cycle.maintenanceType.inspection"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_cycle.maintenanceType.overhaul"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_cycle.maintenanceType.predictive"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_cycle.priority.high"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_cycle.priority.low"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_cycle.priority.medium"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_cycle.priority.urgent"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_cycle.triggerType.meter"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_cycle.triggerType.time"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_record.maintenanceType.EM"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_record.maintenanceType.PM"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_record.maintenanceType.inspection"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_record.maintenanceType.overhaul"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_record.maintenanceType.predictive"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_record.status.draft"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.maintenance_record.status.final"
 msgstr ""
 
 #: app.yaml
@@ -135,7 +199,11 @@ msgid "maintenance.enum.work_order.status.scheduled"
 msgstr ""
 
 #: app.yaml
-msgid "maintenance.enum.work_order.type.corrective"
+msgid "maintenance.enum.work_order.type.EM"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.enum.work_order.type.PM"
 msgstr ""
 
 #: app.yaml
@@ -147,11 +215,7 @@ msgid "maintenance.enum.work_order.type.overhaul"
 msgstr ""
 
 #: app.yaml
-msgid "maintenance.enum.work_order.type.preventive"
-msgstr ""
-
-#: app.yaml
-msgid "maintenance.enum.work_order.type.safety"
+msgid "maintenance.enum.work_order.type.predictive"
 msgstr ""
 
 #: app.yaml
@@ -159,7 +223,19 @@ msgid "maintenance.error.asset.internal"
 msgstr ""
 
 #: app.yaml
-msgid "maintenance.error.maintenance_plan.internal"
+msgid "maintenance.error.fleet.internal"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.error.maintenance_cycle.internal"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.error.maintenance_cycle_task.internal"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.error.maintenance_record.internal"
 msgstr ""
 
 #: app.yaml
@@ -183,7 +259,19 @@ msgid "maintenance.error.work_order_task.internal"
 msgstr ""
 
 #: app.yaml
+msgid "maintenance.field.acquisitionDate"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.actionsTaken"
+msgstr ""
+
+#: app.yaml
 msgid "maintenance.field.active"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.assetClass"
 msgstr ""
 
 #: app.yaml
@@ -196,6 +284,10 @@ msgstr ""
 
 #: app.yaml
 msgid "maintenance.field.assignedTo"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.chassisNo"
 msgstr ""
 
 #: app.yaml
@@ -215,7 +307,19 @@ msgid "maintenance.field.cost"
 msgstr ""
 
 #: app.yaml
+msgid "maintenance.field.costCentre"
+msgstr ""
+
+#: app.yaml
 msgid "maintenance.field.criticality"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.cycleId"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.cycles"
 msgstr ""
 
 #: app.yaml
@@ -243,11 +347,27 @@ msgid "maintenance.field.employeeId"
 msgstr ""
 
 #: app.yaml
+msgid "maintenance.field.engineNo"
+msgstr ""
+
+#: app.yaml
 msgid "maintenance.field.estimatedHours"
 msgstr ""
 
 #: app.yaml
+msgid "maintenance.field.failureCode"
+msgstr ""
+
+#: app.yaml
 msgid "maintenance.field.failureNotes"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.findings"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.fleetId"
 msgstr ""
 
 #: app.yaml
@@ -295,6 +415,10 @@ msgid "maintenance.field.location"
 msgstr ""
 
 #: app.yaml
+msgid "maintenance.field.maintenanceType"
+msgstr ""
+
+#: app.yaml
 msgid "maintenance.field.manufacturer"
 msgstr ""
 
@@ -335,6 +459,10 @@ msgid "maintenance.field.notes"
 msgstr ""
 
 #: app.yaml
+msgid "maintenance.field.operatorId"
+msgstr ""
+
+#: app.yaml
 msgid "maintenance.field.parentId"
 msgstr ""
 
@@ -344,10 +472,6 @@ msgstr ""
 
 #: app.yaml
 msgid "maintenance.field.partsCost"
-msgstr ""
-
-#: app.yaml
-msgid "maintenance.field.planId"
 msgstr ""
 
 #: app.yaml
@@ -371,7 +495,23 @@ msgid "maintenance.field.readingAt"
 msgstr ""
 
 #: app.yaml
+msgid "maintenance.field.recordedAt"
+msgstr ""
+
+#: app.yaml
 msgid "maintenance.field.recordedBy"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.records"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.registrationNo"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.reportedBy"
 msgstr ""
 
 #: app.yaml
@@ -379,7 +519,15 @@ msgid "maintenance.field.requestedBy"
 msgstr ""
 
 #: app.yaml
+msgid "maintenance.field.rootCause"
+msgstr ""
+
+#: app.yaml
 msgid "maintenance.field.scheduledDate"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.sequence"
 msgstr ""
 
 #: app.yaml
@@ -403,7 +551,15 @@ msgid "maintenance.field.status"
 msgstr ""
 
 #: app.yaml
+msgid "maintenance.field.supervisor"
+msgstr ""
+
+#: app.yaml
 msgid "maintenance.field.tasks"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.technician"
 msgstr ""
 
 #: app.yaml
@@ -412,6 +568,10 @@ msgstr ""
 
 #: app.yaml
 msgid "maintenance.field.totalCost"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.trade"
 msgstr ""
 
 #: app.yaml
@@ -427,11 +587,27 @@ msgid "maintenance.field.unitCost"
 msgstr ""
 
 #: app.yaml
+msgid "maintenance.field.units"
+msgstr ""
+
+#: app.yaml
 msgid "maintenance.field.value"
 msgstr ""
 
 #: app.yaml
+msgid "maintenance.field.warningDays"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.warrantyExpiry"
+msgstr ""
+
+#: app.yaml
 msgid "maintenance.field.workOrderId"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.field.workOrders"
 msgstr ""
 
 #: app.yaml
@@ -447,7 +623,19 @@ msgid "maintenance.menu.assets_group"
 msgstr ""
 
 #: app.yaml
+msgid "maintenance.menu.cycle_tasks"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.menu.cycles"
+msgstr ""
+
+#: app.yaml
 msgid "maintenance.menu.details"
+msgstr ""
+
+#: app.yaml
+msgid "maintenance.menu.fleets"
 msgstr ""
 
 #: app.yaml
@@ -463,7 +651,7 @@ msgid "maintenance.menu.parts"
 msgstr ""
 
 #: app.yaml
-msgid "maintenance.menu.plans"
+msgid "maintenance.menu.records"
 msgstr ""
 
 #: app.yaml

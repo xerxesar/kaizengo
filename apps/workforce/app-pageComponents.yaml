@@ -1,0 +1,340 @@
+pageComponents:
+  - id: employees
+    kind: collection
+    model: employee
+    label: Employees
+    defaultView: table
+    views: [table]
+    itemForm: EmployeeForm
+    itemOpen: navigate
+    actions: &employee_actions
+      - id: start_onboarding
+        label: Start onboarding
+        command: createEmployeeOnboarding
+        args:
+          employeeId: $.record.id
+      - id: place_on_leave
+        label: Place on leave
+        command: placeOnLeave
+        args:
+          id: $.record.id
+      - id: return_from_leave
+        label: Return from leave
+        command: returnFromLeave
+        args:
+          id: $.record.id
+      - id: terminate_employee
+        label: Terminate
+        command: terminateEmployee
+        args:
+          id: $.record.id
+        variant: danger
+      - id: reactivate_employee
+        label: Reactivate
+        command: reactivateEmployee
+        args:
+          id: $.record.id
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: name, width: 2fr }
+        - { field: employmentType, width: 8rem }
+        - { field: position, width: 1.5fr }
+        - { field: site, width: 1fr }
+        - { field: status, width: 7rem, widget: status }
+
+  - id: employee_form
+    kind: form
+    model: employee
+    actions: *employee_actions
+    view:
+      col:
+        - { field: status, widget: status, span: 100% }
+        - group:
+            label: Employment
+            col:
+              - { field: code, span: 1/4 }
+              - { field: firstName, span: 1/4 }
+              - { field: lastName, span: 1/4 }
+              - { field: employmentType, span: 1/4 }
+              - { field: position, span: 1/4 }
+              - { field: trade, span: 1/4 }
+              - { field: userId, span: 1/4 }
+              - { field: department, span: 1/4 }
+              - { field: site, span: 1/4 }
+              - { field: rosterPattern, span: 1/4 }
+              - { field: camp, span: 1/4 }
+              - { field: supervisorId, span: 1/4 }
+              - { field: hireDate, span: 1/4 }
+              - { field: endDate, span: 1/4 }
+              - { field: phone, span: 1/2 }
+              - { field: email, span: 1/2 }
+        - group:
+            label: Personal and emergency
+            col:
+              - { field: birthDate, span: 1/4 }
+              - { field: address, span: 1/2 }
+              - { field: city, span: 1/4 }
+              - { field: state, span: 1/4 }
+              - { field: postalCode, span: 1/4 }
+              - { field: country, span: 1/4 }
+              - { field: emergencyContactName, span: 1/3 }
+              - { field: emergencyContactPhone, span: 1/3 }
+              - { field: emergencyContactRelation, span: 1/3 }
+              - { field: licenseNumber, span: 1/4 }
+              - { field: licenseClass, span: 1/4 }
+              - { field: licenseExpiry, span: 1/4 }
+        - group:
+            label: Notes
+            col:
+              - { field: notes, span: 100%, widget: textarea }
+        - notebook:
+            tabs:
+              - label: Certifications
+                component: employee_certifications
+              - label: Documents
+                component: employee_documents
+              - label: Onboarding
+                component: employee_onboardings
+              - label: Leave
+                component: employee_leaves
+
+  - id: employee_certifications
+    kind: collection
+    model: certification
+    label: Certifications
+    defaultView: table
+    views: [table]
+    parentLink: employeeId
+    linesAddRow: end
+    view:
+      col:
+        - { field: name, width: 2fr }
+        - { field: type, width: 8rem }
+        - { field: issuedDate, width: 8rem }
+        - { field: expiryDate, width: 8rem }
+        - { field: status, width: 7rem, widget: status }
+
+  - id: employee_documents
+    kind: collection
+    model: employee_document
+    label: Documents
+    defaultView: table
+    views: [table]
+    parentLink: employeeId
+    linesAddRow: end
+    view:
+      col:
+        - { field: name, width: 2fr }
+        - { field: type, width: 8rem }
+        - { field: documentNumber, width: 1fr }
+        - { field: expiryDate, width: 8rem }
+        - { field: status, width: 7rem, widget: status }
+
+  - id: employee_onboardings
+    kind: collection
+    model: employee_onboarding
+    label: Onboarding
+    defaultView: table
+    views: [table]
+    parentLink: employeeId
+    linesAddRow: end
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: startDate, width: 8rem }
+        - { field: targetDate, width: 8rem }
+        - { field: status, width: 8rem, widget: status }
+
+  - id: employee_leaves
+    kind: collection
+    model: leave_request
+    label: Leave requests
+    defaultView: table
+    views: [table]
+    parentLink: employeeId
+    linesAddRow: end
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: type, width: 8rem }
+        - { field: startDate, width: 8rem }
+        - { field: endDate, width: 8rem }
+        - { field: days, width: 5rem }
+        - { field: status, width: 8rem, widget: status }
+
+  - id: onboardings
+    kind: collection
+    model: employee_onboarding
+    label: Employee onboarding
+    defaultView: table
+    views: [table]
+    itemForm: EmployeeOnboardingForm
+    itemOpen: navigate
+    actions: &onboarding_actions
+      - id: complete_onboarding
+        label: Complete onboarding
+        command: completeOnboarding
+        args:
+          id: $.record.id
+        domain:
+          - [status, "=", in_progress]
+      - id: cancel_onboarding
+        label: Cancel
+        command: cancelOnboarding
+        args:
+          id: $.record.id
+        domain:
+          - [status, "in", [draft, in_progress]]
+        variant: danger
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: employeeId, width: 2fr }
+        - { field: templateId, width: 1.5fr }
+        - { field: startDate, width: 8rem }
+        - { field: targetDate, width: 8rem }
+        - { field: status, width: 8rem, widget: status }
+
+  - id: onboarding_form
+    kind: form
+    model: employee_onboarding
+    actions: *onboarding_actions
+    view:
+      col:
+        - { field: status, widget: status, span: 100% }
+        - group:
+            label: Onboarding
+            col:
+              - { field: code, span: 1/4 }
+              - { field: employeeId, span: 1/4 }
+              - { field: templateId, span: 1/4 }
+              - { field: startDate, span: 1/4 }
+              - { field: targetDate, span: 1/4 }
+              - { field: completedAt, span: 1/4 }
+              - { field: notes, span: 100%, widget: textarea }
+        - notebook:
+            tabs:
+              - label: Tasks
+                component: onboarding_tasks
+
+  - id: onboarding_tasks
+    kind: collection
+    model: onboarding_task
+    label: Onboarding tasks
+    defaultView: table
+    views: [table]
+    parentLink: onboardingId
+    linesAddRow: end
+    actions:
+      - id: complete_task
+        label: Complete task
+        command: completeOnboardingTask
+        args:
+          id: $.record.id
+        domain:
+          - [status, "=", pending]
+    view:
+      col:
+        - { field: title, width: 2fr }
+        - { field: category, width: 9rem }
+        - { field: required, width: 5rem }
+        - { field: dueDate, width: 8rem }
+        - { field: status, width: 7rem, widget: status }
+        - { field: completedAt, width: 10rem }
+
+  - id: templates
+    kind: collection
+    model: onboarding_template
+    label: Onboarding templates
+    defaultView: table
+    views: [table]
+    itemForm: OnboardingTemplateForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: name, width: 2fr }
+        - { field: active, width: 5rem }
+        - { field: description, width: 2fr }
+
+  - id: template_form
+    kind: form
+    model: onboarding_template
+    view:
+      col:
+        - group:
+            label: Template
+            col:
+              - { field: code, span: 1/4 }
+              - { field: name, span: 1/2 }
+              - { field: active, span: 1/4 }
+              - { field: description, span: 100%, widget: textarea }
+        - notebook:
+            tabs:
+              - label: Tasks
+                component: template_tasks
+
+  - id: template_tasks
+    kind: collection
+    model: onboarding_template_task
+    label: Template tasks
+    defaultView: table
+    views: [table]
+    parentLink: templateId
+    linesAddRow: end
+    view:
+      col:
+        - { field: sequence, width: 5rem }
+        - { field: title, width: 2fr }
+        - { field: category, width: 9rem }
+        - { field: required, width: 5rem }
+        - { field: dueDays, width: 6rem }
+        - { field: instructions, width: 2fr }
+
+  - id: leaves
+    kind: collection
+    model: leave_request
+    label: Leave requests
+    defaultView: table
+    views: [table]
+    itemForm: LeaveRequestForm
+    itemOpen: navigate
+    actions:
+      - id: submit_leave
+        label: Submit
+        command: submitLeave
+        args:
+          id: $.record.id
+      - id: cancel_leave
+        label: Cancel
+        command: cancelLeave
+        args:
+          id: $.record.id
+        variant: danger
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: employeeId, width: 2fr }
+        - { field: type, width: 8rem }
+        - { field: startDate, width: 8rem }
+        - { field: endDate, width: 8rem }
+        - { field: days, width: 5rem }
+        - { field: status, width: 8rem, widget: status }
+
+  - id: leave_form
+    kind: form
+    model: leave_request
+    view:
+      col:
+        - { field: status, widget: status, span: 100% }
+        - group:
+            label: Leave request
+            col:
+              - { field: code, span: 1/4 }
+              - { field: employeeId, span: 1/4 }
+              - { field: type, span: 1/4 }
+              - { field: days, span: 1/4 }
+              - { field: startDate, span: 1/4 }
+              - { field: endDate, span: 1/4 }
+              - { field: reason, span: 100%, widget: textarea }

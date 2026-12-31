@@ -7,7 +7,7 @@ pageComponents:
     views: [table]
     itemForm: WorkOrderForm
     itemOpen: navigate
-    actions:
+    actions: &wo_actions
       - id: submit_wo
         label: Submit for approval
         command: submitWorkOrder
@@ -21,6 +21,16 @@ pageComponents:
       - id: start_wo
         label: Start work
         command: startWorkOrder
+        args:
+          id: $.record.id
+      - id: hold_wo
+        label: Hold
+        command: holdWorkOrder
+        args:
+          id: $.record.id
+      - id: resume_wo
+        label: Resume
+        command: resumeWorkOrder
         args:
           id: $.record.id
       - id: complete_wo
@@ -43,9 +53,441 @@ pageComponents:
         variant: danger
     view:
       col:
-        - { field: code, width: 8rem }
+        - { field: code, width: 7rem }
         - { field: title, width: 2fr }
-        - { field: assetId, width: 2fr }
-        - { field: priority, width: 7rem, widget: status }
-        - { field: status, width: 9rem, widget: status }
+        - { field: type, width: 6rem }
+        - { field: assetId, width: 1.5fr }
+        - { field: priority, width: 6rem, widget: status }
+        - { field: status, width: 8rem, widget: status }
         - { field: totalCost, width: 7rem }
+
+  - id: work_order_form
+    kind: form
+    model: work_order
+    actions: *wo_actions
+    view:
+      col:
+        - { field: status, widget: status, span: 100% }
+        - group:
+            label: Work order
+            col:
+              - { field: code, span: 1/4 }
+              - { field: title, span: 1/2 }
+              - { field: type, span: 1/4 }
+              - { field: assetId, span: 1/4 }
+              - { field: fleetId, span: 1/4 }
+              - { field: cycleId, span: 1/4 }
+              - { field: priority, span: 1/4 }
+              - { field: assignedTo, span: 1/4 }
+              - { field: reportedBy, span: 1/4 }
+              - { field: scheduledDate, span: 1/4 }
+              - { field: startedAt, span: 1/4 }
+              - { field: completedAt, span: 1/4 }
+              - { field: meterAtCompletion, span: 1/4 }
+        - group:
+            label: Cost and downtime
+            col:
+              - { field: downtimeHours, span: 1/4 }
+              - { field: laborCost, span: 1/4 }
+              - { field: partsCost, span: 1/4 }
+              - { field: totalCost, span: 1/4 }
+        - group:
+            label: Failure analysis
+            col:
+              - { field: failureCode, span: 1/3 }
+              - { field: rootCause, span: 2/3 }
+              - { field: failureNotes, span: 100%, widget: textarea }
+              - { field: notes, span: 100%, widget: textarea }
+        - notebook:
+            tabs:
+              - label: Tasks
+                component: wo_tasks
+              - label: Parts
+                component: wo_parts
+              - label: Labour
+                component: wo_labor
+              - label: Records
+                component: wo_records
+
+  - id: wo_tasks
+    kind: collection
+    model: work_order_task
+    label: Tasks
+    defaultView: table
+    views: [table]
+    parentLink: workOrderId
+    linesAddRow: end
+    view:
+      col:
+        - { field: description, width: 2fr }
+        - { field: assignedTo, width: 1fr }
+        - { field: estimatedHours, width: 7rem }
+        - { field: done, width: 5rem }
+
+  - id: wo_parts
+    kind: collection
+    model: work_order_part
+    label: Parts
+    defaultView: table
+    views: [table]
+    parentLink: workOrderId
+    linesAddRow: end
+    view:
+      col:
+        - { field: itemId, width: 2fr }
+        - { field: quantity, width: 6rem }
+        - { field: issuedQty, width: 6rem }
+        - { field: unitCost, width: 7rem }
+        - { field: lineCost, width: 7rem }
+
+  - id: wo_labor
+    kind: collection
+    model: work_order_labor
+    label: Labour
+    defaultView: table
+    views: [table]
+    parentLink: workOrderId
+    linesAddRow: end
+    view:
+      col:
+        - { field: employeeId, width: 2fr }
+        - { field: date, width: 8rem }
+        - { field: hours, width: 6rem }
+        - { field: rate, width: 7rem }
+        - { field: cost, width: 7rem }
+
+  - id: wo_records
+    kind: collection
+    model: maintenance_record
+    label: Maintenance records
+    defaultView: table
+    views: [table]
+    parentLink: workOrderId
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: maintenanceType, width: 7rem, widget: status }
+        - { field: recordedAt, width: 10rem }
+        - { field: totalCost, width: 7rem }
+
+  - id: fleets
+    kind: collection
+    model: fleet
+    label: Fleets
+    defaultView: table
+    views: [table]
+    itemForm: FleetForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: code, width: 6rem }
+        - { field: name, width: 2fr }
+        - { field: site, width: 1fr }
+        - { field: supervisor, width: 1fr }
+        - { field: costCentre, width: 1fr }
+        - { field: active, width: 5rem }
+
+  - id: fleet_form
+    kind: form
+    model: fleet
+    view:
+      col:
+        - group:
+            label: Fleet
+            col:
+              - { field: code, span: 1/4 }
+              - { field: name, span: 1/2 }
+              - { field: active, span: 1/4 }
+              - { field: site, span: 1/4 }
+              - { field: supervisor, span: 1/4 }
+              - { field: costCentre, span: 1/4 }
+              - { field: description, span: 100%, widget: textarea }
+        - notebook:
+            tabs:
+              - label: Units
+                component: fleet_units
+              - label: Cycles
+                component: fleet_cycles
+
+  - id: fleet_units
+    kind: collection
+    model: asset
+    label: Units
+    defaultView: table
+    views: [table]
+    parentLink: fleetId
+    linesAddRow: end
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: name, width: 2fr }
+        - { field: assetType, width: 9rem }
+        - { field: status, width: 8rem, widget: status }
+        - { field: meterValue, width: 7rem }
+
+  - id: fleet_cycles
+    kind: collection
+    model: maintenance_cycle
+    label: Cycles
+    defaultView: table
+    views: [table]
+    parentLink: fleetId
+    view:
+      col:
+        - { field: code, width: 6rem }
+        - { field: name, width: 2fr }
+        - { field: maintenanceType, width: 7rem, widget: status }
+        - { field: triggerType, width: 7rem }
+        - { field: nextDueDate, width: 8rem }
+        - { field: nextDueMeter, width: 7rem }
+
+  - id: assets
+    kind: collection
+    model: asset
+    label: Assets
+    defaultView: table
+    views: [table]
+    itemForm: AssetForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: name, width: 2fr }
+        - { field: assetType, width: 9rem }
+        - { field: fleetId, width: 1fr }
+        - { field: site, width: 1fr }
+        - { field: criticality, width: 6rem, widget: status }
+        - { field: status, width: 8rem, widget: status }
+        - { field: meterValue, width: 7rem }
+
+  - id: asset_form
+    kind: form
+    model: asset
+    view:
+      col:
+        - group:
+            label: Identification
+            col:
+              - { field: code, span: 1/4 }
+              - { field: name, span: 1/2 }
+              - { field: assetType, span: 1/4 }
+              - { field: fleetId, span: 1/4 }
+              - { field: parentId, span: 1/4 }
+              - { field: site, span: 1/4 }
+              - { field: location, span: 1/4 }
+              - { field: assetClass, span: 1/4 }
+              - { field: manufacturer, span: 1/4 }
+              - { field: model, span: 1/4 }
+              - { field: serialNo, span: 1/4 }
+              - { field: registrationNo, span: 1/4 }
+              - { field: engineNo, span: 1/4 }
+              - { field: chassisNo, span: 1/4 }
+        - group:
+            label: Lifecycle and metering
+            col:
+              - { field: criticality, span: 1/4 }
+              - { field: status, span: 1/4 }
+              - { field: operatorId, span: 1/2 }
+              - { field: acquisitionDate, span: 1/4 }
+              - { field: warrantyExpiry, span: 1/4 }
+              - { field: meterUnit, span: 1/4 }
+              - { field: meterValue, span: 1/4 }
+              - { field: active, span: 1/4 }
+              - { field: notes, span: 100%, widget: textarea }
+        - notebook:
+            tabs:
+              - label: PM/EM cycles
+                component: asset_cycles
+              - label: Work orders
+                component: asset_work_orders
+              - label: Meter readings
+                component: asset_meter_readings
+
+  - id: asset_cycles
+    kind: collection
+    model: maintenance_cycle
+    label: PM/EM cycles
+    defaultView: table
+    views: [table]
+    parentLink: assetId
+    linesAddRow: end
+    view:
+      col:
+        - { field: code, width: 6rem }
+        - { field: name, width: 2fr }
+        - { field: maintenanceType, width: 7rem, widget: status }
+        - { field: triggerType, width: 7rem }
+        - { field: intervalDays, width: 6rem }
+        - { field: intervalMeter, width: 6rem }
+        - { field: nextDueDate, width: 8rem }
+        - { field: active, width: 5rem }
+
+  - id: asset_work_orders
+    kind: collection
+    model: work_order
+    label: Work orders
+    defaultView: table
+    views: [table]
+    parentLink: assetId
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: title, width: 2fr }
+        - { field: type, width: 6rem }
+        - { field: status, width: 8rem, widget: status }
+        - { field: totalCost, width: 7rem }
+
+  - id: asset_meter_readings
+    kind: collection
+    model: meter_reading
+    label: Meter readings
+    defaultView: table
+    views: [table]
+    parentLink: assetId
+    linesAddRow: end
+    view:
+      col:
+        - { field: readingAt, width: 10rem }
+        - { field: value, width: 7rem }
+        - { field: delta, width: 6rem }
+        - { field: note, width: 2fr }
+
+  - id: cycles
+    kind: collection
+    model: maintenance_cycle
+    label: PM/EM cycles
+    defaultView: table
+    views: [table]
+    itemForm: CycleForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: code, width: 6rem }
+        - { field: name, width: 2fr }
+        - { field: maintenanceType, width: 7rem, widget: status }
+        - { field: assetId, width: 1.5fr }
+        - { field: fleetId, width: 1fr }
+        - { field: triggerType, width: 7rem }
+        - { field: nextDueDate, width: 8rem }
+        - { field: nextDueMeter, width: 7rem }
+        - { field: active, width: 5rem }
+
+  - id: cycle_form
+    kind: form
+    model: maintenance_cycle
+    view:
+      col:
+        - group:
+            label: PM/EM cycle
+            col:
+              - { field: code, span: 1/4 }
+              - { field: name, span: 1/2 }
+              - { field: active, span: 1/4 }
+              - { field: maintenanceType, span: 1/4 }
+              - { field: triggerType, span: 1/4 }
+              - { field: priority, span: 1/4 }
+              - { field: assetId, span: 1/4 }
+              - { field: fleetId, span: 1/4 }
+              - { field: intervalDays, span: 1/4 }
+              - { field: intervalMeter, span: 1/4 }
+              - { field: warningDays, span: 1/4 }
+              - { field: estimatedHours, span: 1/4 }
+              - { field: lastServiceDate, span: 1/4 }
+              - { field: nextDueDate, span: 1/4 }
+              - { field: lastServiceMeter, span: 1/4 }
+              - { field: nextDueMeter, span: 1/4 }
+              - { field: notes, span: 100%, widget: textarea }
+        - notebook:
+            tabs:
+              - label: Tasks
+                component: cycle_tasks
+
+  - id: cycle_tasks
+    kind: collection
+    model: maintenance_cycle_task
+    label: Cycle tasks
+    defaultView: table
+    views: [table]
+    parentLink: cycleId
+    linesAddRow: end
+    view:
+      col:
+        - { field: sequence, width: 5rem }
+        - { field: description, width: 2fr }
+        - { field: trade, width: 1fr }
+        - { field: estimatedHours, width: 7rem }
+
+  - id: records
+    kind: collection
+    model: maintenance_record
+    label: Maintenance records
+    defaultView: table
+    views: [table]
+    itemForm: RecordForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: assetId, width: 1.5fr }
+        - { field: maintenanceType, width: 7rem, widget: status }
+        - { field: recordedAt, width: 10rem }
+        - { field: meterValue, width: 7rem }
+        - { field: downtimeHours, width: 7rem }
+        - { field: totalCost, width: 7rem }
+
+  - id: record_form
+    kind: form
+    model: maintenance_record
+    view:
+      col:
+        - group:
+            label: Maintenance record
+            col:
+              - { field: code, span: 1/4 }
+              - { field: assetId, span: 1/4 }
+              - { field: fleetId, span: 1/4 }
+              - { field: maintenanceType, span: 1/4 }
+              - { field: workOrderId, span: 1/4 }
+              - { field: cycleId, span: 1/4 }
+              - { field: recordedAt, span: 1/4 }
+              - { field: meterValue, span: 1/4 }
+              - { field: downtimeHours, span: 1/4 }
+              - { field: technician, span: 1/4 }
+              - { field: laborCost, span: 1/4 }
+              - { field: partsCost, span: 1/4 }
+              - { field: totalCost, span: 1/4 }
+              - { field: status, span: 1/4, widget: status }
+              - { field: findings, span: 100%, widget: textarea }
+              - { field: actionsTaken, span: 100%, widget: textarea }
+
+  - id: meters
+    kind: collection
+    model: meter_reading
+    label: Meter readings
+    defaultView: table
+    views: [table]
+    itemForm: MeterReadingForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: assetId, width: 2fr }
+        - { field: readingAt, width: 10rem }
+        - { field: value, width: 7rem }
+        - { field: delta, width: 6rem }
+        - { field: recordedBy, width: 1fr }
+        - { field: note, width: 2fr }
+
+  - id: meter_form
+    kind: form
+    model: meter_reading
+    view:
+      col:
+        - group:
+            label: Meter reading
+            col:
+              - { field: assetId, span: 1/2 }
+              - { field: readingAt, span: 1/4 }
+              - { field: value, span: 1/4 }
+              - { field: delta, span: 1/4 }
+              - { field: recordedBy, span: 1/4 }
+              - { field: note, span: 100% }

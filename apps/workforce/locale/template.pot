@@ -79,6 +79,174 @@ msgid "workforce.enum.employee.status.terminated"
 msgstr ""
 
 #: app.yaml
+msgid "workforce.enum.employee_document.status.expired"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.employee_document.status.missing"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.employee_document.status.valid"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.employee_document.type.contract"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.employee_document.type.id"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.employee_document.type.licence"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.employee_document.type.medical"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.employee_document.type.other"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.employee_document.type.ticket"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.employee_document.type.visa"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.employee_onboarding.status.cancelled"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.employee_onboarding.status.completed"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.employee_onboarding.status.draft"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.employee_onboarding.status.in_progress"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.leave_request.status.approved"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.leave_request.status.cancelled"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.leave_request.status.draft"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.leave_request.status.rejected"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.leave_request.status.submitted"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.leave_request.type.annual"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.leave_request.type.other"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.leave_request.type.personal"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.leave_request.type.sick"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.leave_request.type.study"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.leave_request.type.unpaid"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_task.category.document"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_task.category.equipment"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_task.category.induction"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_task.category.medical"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_task.category.other"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_task.category.site_access"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_task.category.training"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_task.status.completed"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_task.status.pending"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_task.status.waived"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_template_task.category.document"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_template_task.category.equipment"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_template_task.category.induction"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_template_task.category.medical"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_template_task.category.other"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_template_task.category.site_access"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.enum.onboarding_template_task.category.training"
+msgstr ""
+
+#: app.yaml
 msgid "workforce.error.certification.internal"
 msgstr ""
 
@@ -87,7 +255,55 @@ msgid "workforce.error.employee.internal"
 msgstr ""
 
 #: app.yaml
+msgid "workforce.error.employee_document.internal"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.error.employee_onboarding.internal"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.error.leave_request.internal"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.error.onboarding_task.internal"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.error.onboarding_template.internal"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.error.onboarding_template_task.internal"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.active"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.address"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.birthDate"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.camp"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.category"
+msgstr ""
+
+#: app.yaml
 msgid "workforce.field.certifications"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.city"
 msgstr ""
 
 #: app.yaml
@@ -99,11 +315,55 @@ msgid "workforce.field.companyId"
 msgstr ""
 
 #: app.yaml
+msgid "workforce.field.completedAt"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.country"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.days"
+msgstr ""
+
+#: app.yaml
 msgid "workforce.field.department"
 msgstr ""
 
 #: app.yaml
+msgid "workforce.field.description"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.documentNumber"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.documents"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.dueDate"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.dueDays"
+msgstr ""
+
+#: app.yaml
 msgid "workforce.field.email"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.emergencyContactName"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.emergencyContactPhone"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.emergencyContactRelation"
 msgstr ""
 
 #: app.yaml
@@ -123,11 +383,19 @@ msgid "workforce.field.expiryDate"
 msgstr ""
 
 #: app.yaml
+msgid "workforce.field.fileUrl"
+msgstr ""
+
+#: app.yaml
 msgid "workforce.field.firstName"
 msgstr ""
 
 #: app.yaml
 msgid "workforce.field.hireDate"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.instructions"
 msgstr ""
 
 #: app.yaml
@@ -143,11 +411,35 @@ msgid "workforce.field.lastName"
 msgstr ""
 
 #: app.yaml
+msgid "workforce.field.leaveRequests"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.licenseClass"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.licenseExpiry"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.licenseNumber"
+msgstr ""
+
+#: app.yaml
 msgid "workforce.field.name"
 msgstr ""
 
 #: app.yaml
 msgid "workforce.field.notes"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.onboardingId"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.onboardings"
 msgstr ""
 
 #: app.yaml
@@ -159,7 +451,27 @@ msgid "workforce.field.position"
 msgstr ""
 
 #: app.yaml
+msgid "workforce.field.postalCode"
+msgstr ""
+
+#: app.yaml
 msgid "workforce.field.projectId"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.reason"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.required"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.rosterPattern"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.sequence"
 msgstr ""
 
 #: app.yaml
@@ -171,11 +483,39 @@ msgid "workforce.field.siteId"
 msgstr ""
 
 #: app.yaml
+msgid "workforce.field.startDate"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.state"
+msgstr ""
+
+#: app.yaml
 msgid "workforce.field.status"
 msgstr ""
 
 #: app.yaml
 msgid "workforce.field.supervisorId"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.targetDate"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.tasks"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.templateId"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.title"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.field.trade"
 msgstr ""
 
 #: app.yaml
@@ -187,11 +527,47 @@ msgid "workforce.field.userId"
 msgstr ""
 
 #: app.yaml
+msgid "workforce.field.workflowRunId"
+msgstr ""
+
+#: app.yaml
 msgid "workforce.menu.certifications"
 msgstr ""
 
 #: app.yaml
+msgid "workforce.menu.documents"
+msgstr ""
+
+#: app.yaml
 msgid "workforce.menu.employees"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.menu.leave"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.menu.onboarding_group"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.menu.onboarding_tasks"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.menu.onboarding_templates"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.menu.onboardings"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.menu.people"
+msgstr ""
+
+#: app.yaml
+msgid "workforce.menu.template_tasks"
 msgstr ""
 
 #: app.yaml

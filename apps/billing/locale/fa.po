@@ -166,7 +166,7 @@ msgid "billing.new_placeholder"
 msgstr "New"
 
 msgid "billing.ping"
-msgstr "Billing"
+msgstr "Ping"
 
 msgid "billing.save"
 msgstr "Save"
@@ -175,10 +175,10 @@ msgid "billing.saved"
 msgstr "Saved"
 
 msgid "billing.subtitle"
-msgstr "Billing"
+msgstr "Subtitle"
 
 msgid "billing.title"
-msgstr "Billing"
+msgstr "Title"
 
 msgid "nav.billing"
 msgstr "Billing"

@@ -1,6 +1,6 @@
 name: workforce
 title: Workforce
-summary: Employees, contractors, roles and certification expiry tracking
+summary: Employees, contractors, onboarding, documents, certifications, leave and expiry tracking
 icon: UsersRound
 color: "#7c3aed"
 categories: ["Operations"]
@@ -10,10 +10,13 @@ depends:
   - auth
   - permissions
   - automation
+  - duties
 provides:
   - workforce.employees
 uses:
+  - workflow.engine
   - jobs.engine
+  - duties.engine
   - platform.i18n
 autoInstall: true
 
@@ -49,24 +52,59 @@ models:
         default: employee
         values: [employee, contractor, labor_hire]
       - { name: position, type: string }
+      - { name: trade, type: string }
       - { name: department, type: string }
       - { name: site, type: string }
+      - { name: rosterPattern, type: string }
+      - { name: camp, type: string }
       - name: supervisorId
         type: many2one
         relation: employee
         onDelete: set null
       - { name: phone, type: string }
       - { name: email, type: string }
+      - { name: birthDate, type: date }
+      - { name: address, type: string }
+      - { name: city, type: string }
+      - { name: state, type: string }
+      - { name: postalCode, type: string }
+      - { name: country, type: string }
+      - { name: emergencyContactName, type: string }
+      - { name: emergencyContactPhone, type: string }
+      - { name: emergencyContactRelation, type: string }
+      - { name: licenseNumber, type: string }
+      - { name: licenseClass, type: string }
+      - { name: licenseExpiry, type: date }
       - { name: hireDate, type: date }
       - { name: endDate, type: date }
       - name: status
         type: enum
+        readonly: true
+        required: true
         default: active
         values: [active, on_leave, terminated]
+        lifecycle:
+          transitions:
+            - { id: placeOnLeave, from: [active], to: [on_leave], command: placeOnLeave }
+            - { id: returnFromLeave, from: [on_leave], to: [active], command: returnFromLeave }
+            - { id: terminateEmployee, from: [active, on_leave], to: [terminated], command: terminateEmployee }
+            - { id: reactivateEmployee, from: [terminated], to: [active], command: reactivateEmployee }
       - { name: notes, type: text }
       - name: certifications
         type: one2many
         relation: certification
+        inverse: employeeId
+      - name: documents
+        type: one2many
+        relation: employee_document
+        inverse: employeeId
+      - name: onboardings
+        type: one2many
+        relation: employee_onboarding
+        inverse: employeeId
+      - name: leaveRequests
+        type: one2many
+        relation: leave_request
         inverse: employeeId
 
   - name: certification
@@ -98,11 +136,187 @@ models:
         values: [valid, expired, pending]
       - { name: notes, type: text }
 
+  - name: employee_document
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: DOC/
+        padding: 5
+      - name: employeeId
+        type: many2one
+        relation: employee
+        required: true
+        onDelete: cascade
+      - { name: name, type: string, required: true }
+      - name: type
+        type: enum
+        required: true
+        default: other
+        values: [id, contract, licence, medical, visa, ticket, other]
+      - { name: documentNumber, type: string }
+      - { name: issuedDate, type: date }
+      - { name: expiryDate, type: date }
+      - name: status
+        type: enum
+        default: valid
+        values: [valid, expired, missing]
+      - { name: fileUrl, type: string }
+      - { name: notes, type: text }
+
+  - name: onboarding_template
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: TPL/
+        padding: 3
+      - { name: name, type: string, required: true }
+      - { name: description, type: text }
+      - { name: active, type: bool, default: true }
+      - name: tasks
+        type: one2many
+        relation: onboarding_template_task
+        inverse: templateId
+
+  - name: onboarding_template_task
+    internal: true
+    fields:
+      - name: templateId
+        type: many2one
+        relation: onboarding_template
+        required: true
+        onDelete: cascade
+      - { name: title, type: string, required: true }
+      - name: category
+        type: enum
+        required: true
+        default: other
+        values: [document, induction, medical, training, equipment, site_access, other]
+      - { name: required, type: bool, default: true }
+      - { name: sequence, type: int, default: 10 }
+      - { name: dueDays, type: int, default: 0 }
+      - { name: instructions, type: text }
+
+  - name: employee_onboarding
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: ONB/
+        padding: 5
+      - name: employeeId
+        type: many2one
+        relation: employee
+        required: true
+        onDelete: cascade
+      - name: templateId
+        type: many2one
+        relation: onboarding_template
+        onDelete: set null
+      - { name: startDate, type: date }
+      - { name: targetDate, type: date }
+      - { name: completedAt, type: datetime }
+      - name: status
+        type: enum
+        readonly: true
+        required: true
+        default: draft
+        values: [draft, in_progress, completed, cancelled]
+        lifecycle:
+          transitions:
+            - { id: beginOnboarding, from: [draft], to: [in_progress], system: true }
+            - { id: finishOnboarding, from: [in_progress], to: [completed], system: true }
+            - { id: cancelOnboardingRecord, from: [draft, in_progress], to: [cancelled], system: true }
+      - { name: notes, type: text }
+      - name: tasks
+        type: one2many
+        relation: onboarding_task
+        inverse: onboardingId
+
+  - name: onboarding_task
+    internal: true
+    fields:
+      - name: onboardingId
+        type: many2one
+        relation: employee_onboarding
+        required: true
+        onDelete: cascade
+      - { name: title, type: string, required: true }
+      - name: category
+        type: enum
+        required: true
+        default: other
+        values: [document, induction, medical, training, equipment, site_access, other]
+      - { name: required, type: bool, default: true }
+      - { name: dueDate, type: date }
+      - name: status
+        type: enum
+        default: pending
+        values: [pending, completed, waived]
+      - { name: completedAt, type: datetime }
+      - { name: notes, type: text }
+
+  - name: leave_request
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: LV/
+        padding: 5
+      - name: employeeId
+        type: many2one
+        relation: employee
+        required: true
+        onDelete: cascade
+      - name: type
+        type: enum
+        required: true
+        default: annual
+        values: [annual, sick, personal, unpaid, study, other]
+      - { name: startDate, type: date }
+      - { name: endDate, type: date }
+      - { name: days, type: number, default: 0 }
+      - { name: reason, type: text }
+      - name: status
+        type: enum
+        readonly: true
+        required: true
+        default: draft
+        values: [draft, submitted, approved, rejected, cancelled]
+        lifecycle:
+          transitions:
+            - { id: submitLeave, from: [draft], to: [submitted], command: submitLeave }
+            - { id: approveLeave, from: [submitted], to: [approved], system: true }
+            - { id: rejectLeave, from: [submitted], to: [rejected], system: true }
+            - { id: cancelLeave, from: [draft, submitted], to: [cancelled], command: cancelLeave }
+      - { name: workflowRunId, type: string, readonly: true }
+
 queries:
   - { name: employees, list: employee }
   - { name: employee, get: employee }
   - { name: certifications, list: certification }
   - { name: certification, get: certification }
+  - { name: employeeDocuments, list: employee_document }
+  - { name: employeeDocument, get: employee_document }
+  - { name: onboardingTemplates, list: onboarding_template }
+  - { name: onboardingTemplate, get: onboarding_template }
+  - { name: onboardingTemplateTasks, list: onboarding_template_task }
+  - { name: onboardingTemplateTask, get: onboarding_template_task }
+  - { name: employeeOnboardings, list: employee_onboarding }
+  - { name: employeeOnboarding, get: employee_onboarding }
+  - { name: onboardingTasks, list: onboarding_task }
+  - { name: onboardingTask, get: onboarding_task }
+  - { name: leaveRequests, list: leave_request }
+  - { name: leaveRequest, get: leave_request }
 
 commands:
   - { name: createEmployee, create: employee }
@@ -111,6 +325,73 @@ commands:
   - { name: createCertification, create: certification }
   - { name: updateCertification, update: certification }
   - { name: deleteCertification, delete: certification }
+  - { name: createEmployeeDocument, create: employee_document }
+  - { name: updateEmployeeDocument, update: employee_document }
+  - { name: deleteEmployeeDocument, delete: employee_document }
+  - { name: createOnboardingTemplate, create: onboarding_template }
+  - { name: updateOnboardingTemplate, update: onboarding_template }
+  - { name: deleteOnboardingTemplate, delete: onboarding_template }
+  - { name: createOnboardingTemplateTask, create: onboarding_template_task }
+  - { name: updateOnboardingTemplateTask, update: onboarding_template_task }
+  - { name: deleteOnboardingTemplateTask, delete: onboarding_template_task }
+  - { name: updateEmployeeOnboarding, update: employee_onboarding }
+  - { name: deleteEmployeeOnboarding, delete: employee_onboarding }
+  - { name: createOnboardingTask, create: onboarding_task }
+  - { name: updateOnboardingTask, update: onboarding_task }
+  - { name: deleteOnboardingTask, delete: onboarding_task }
+  - { name: createLeaveRequest, create: leave_request }
+  - { name: updateLeaveRequest, update: leave_request }
+  - { name: deleteLeaveRequest, delete: leave_request }
+  - name: placeOnLeave
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: on_leave, values: [on_leave] }
+    returns: employee
+  - name: returnFromLeave
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: active, values: [active] }
+    returns: employee
+  - name: terminateEmployee
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: terminated, values: [terminated] }
+    returns: employee
+  - name: reactivateEmployee
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: active, values: [active] }
+    returns: employee
+  - name: createEmployeeOnboarding
+    args:
+      - { name: employeeId, type: string, required: true }
+      - { name: templateId, type: string }
+      - { name: startDate, type: date }
+      - { name: targetDate, type: date }
+      - { name: notes, type: string }
+    returns: employee_onboarding
+  - name: completeOnboarding
+    args:
+      - { name: id, type: string, required: true }
+    returns: employee_onboarding
+  - name: cancelOnboarding
+    args:
+      - { name: id, type: string, required: true }
+    returns: employee_onboarding
+  - name: completeOnboardingTask
+    args:
+      - { name: id, type: string, required: true }
+    returns: onboarding_task
+  - name: submitLeave
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: submitted, values: [submitted] }
+    returns: leave_request
+  - name: cancelLeave
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: cancelled, values: [cancelled] }
+    returns: leave_request
   - name: refreshCertificationStatuses
     returns: string
 
@@ -121,16 +402,56 @@ jobs:
     command: refreshCertificationStatuses
 
 menus:
-  - id: employees
-    labelKey: workforce.menu.employees
-    label: Employees
-    model: employee
+  - id: people
+    labelKey: workforce.menu.people
+    label: People
     order: 1
-  - id: certifications
-    labelKey: workforce.menu.certifications
-    label: Certifications
-    model: certification
+    children:
+      - id: employees
+        labelKey: workforce.menu.employees
+        label: Employees
+        view: EmployeeList
+        order: 1
+      - id: certifications
+        labelKey: workforce.menu.certifications
+        label: Certifications
+        model: certification
+        order: 2
+      - id: documents
+        labelKey: workforce.menu.documents
+        label: Employee documents
+        model: employee_document
+        order: 3
+  - id: onboarding_group
+    labelKey: workforce.menu.onboarding_group
+    label: Onboarding
     order: 2
+    children:
+      - id: onboardings
+        labelKey: workforce.menu.onboardings
+        label: Employee onboarding
+        view: EmployeeOnboardingList
+        order: 1
+      - id: onboarding_templates
+        labelKey: workforce.menu.onboarding_templates
+        label: Onboarding templates
+        view: OnboardingTemplateList
+        order: 2
+      - id: onboarding_tasks
+        labelKey: workforce.menu.onboarding_tasks
+        label: Onboarding tasks
+        model: onboarding_task
+        order: 3
+      - id: template_tasks
+        labelKey: workforce.menu.template_tasks
+        label: Template tasks
+        model: onboarding_template_task
+        order: 4
+  - id: leave
+    labelKey: workforce.menu.leave
+    label: Leave
+    view: LeaveRequestList
+    order: 3
 
 locales:
   - id: en

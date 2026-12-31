@@ -222,22 +222,22 @@ menus:
   - id: items
     labelKey: inventory.menu.items
     label: Items
-    model: item
+    view: ItemList
     order: 1
   - id: warehouses
     labelKey: inventory.menu.warehouses
     label: Warehouses
-    model: warehouse
+    view: WarehouseList
     order: 2
   - id: balances
     labelKey: inventory.menu.balances
     label: Stock on hand
-    model: stock_balance
+    view: BalanceList
     order: 3
   - id: moves
     labelKey: inventory.menu.moves
     label: Stock movements
-    model: stock_move
+    view: MoveList
     order: 4
   - id: counts
     labelKey: inventory.menu.counts

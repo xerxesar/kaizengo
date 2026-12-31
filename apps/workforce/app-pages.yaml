@@ -1,0 +1,33 @@
+pages:
+  - name: EmployeeList
+    view:
+      col:
+        - component: employees
+  - name: EmployeeForm
+    view:
+      col:
+        - component: employee_form
+  - name: EmployeeOnboardingList
+    view:
+      col:
+        - component: onboardings
+  - name: EmployeeOnboardingForm
+    view:
+      col:
+        - component: onboarding_form
+  - name: OnboardingTemplateList
+    view:
+      col:
+        - component: templates
+  - name: OnboardingTemplateForm
+    view:
+      col:
+        - component: template_form
+  - name: LeaveRequestList
+    view:
+      col:
+        - component: leaves
+  - name: LeaveRequestForm
+    view:
+      col:
+        - component: leave_form

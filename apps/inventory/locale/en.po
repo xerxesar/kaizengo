@@ -235,7 +235,7 @@ msgid "inventory.new_placeholder"
 msgstr "New"
 
 msgid "inventory.ping"
-msgstr "Inventory"
+msgstr "Ping"
 
 msgid "inventory.save"
 msgstr "Save"
@@ -244,10 +244,10 @@ msgid "inventory.saved"
 msgstr "Saved"
 
 msgid "inventory.subtitle"
-msgstr "Inventory"
+msgstr "Subtitle"
 
 msgid "inventory.title"
-msgstr "Inventory"
+msgstr "Title"
 
 msgid "nav.inventory"
 msgstr "Inventory"

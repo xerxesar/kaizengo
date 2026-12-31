@@ -1,4 +1,109 @@
 pageComponents:
+  - id: items
+    kind: collection
+    model: item
+    label: Items
+    defaultView: table
+    views: [table]
+    itemForm: ItemForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: name, width: 2fr }
+        - { field: kind, width: 8rem }
+        - { field: category, width: 1fr }
+        - { field: unit, width: 5rem }
+        - { field: tracking, width: 6rem }
+        - { field: minQty, width: 5rem }
+        - { field: active, width: 5rem }
+
+  - id: item_form
+    kind: form
+    model: item
+    view:
+      col:
+        - group:
+            label: Item
+            col:
+              - { field: code, span: 1/4 }
+              - { field: name, span: 1/2 }
+              - { field: active, span: 1/4 }
+              - { field: kind, span: 1/4 }
+              - { field: category, span: 1/4 }
+              - { field: unit, span: 1/4 }
+              - { field: tracking, span: 1/4 }
+              - { field: costingMethod, span: 1/4 }
+              - { field: standardCost, span: 1/4 }
+              - { field: minQty, span: 1/4 }
+              - { field: maxQty, span: 1/4 }
+              - { field: reorderQty, span: 1/4 }
+              - { field: leadDays, span: 1/4 }
+              - { field: description, span: 100%, widget: textarea }
+
+  - id: warehouses
+    kind: collection
+    model: warehouse
+    label: Warehouses
+    defaultView: table
+    views: [table]
+    itemForm: WarehouseForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: name, width: 2fr }
+        - { field: site, width: 1.5fr }
+        - { field: active, width: 5rem }
+
+  - id: warehouse_form
+    kind: form
+    model: warehouse
+    view:
+      col:
+        - group:
+            label: Warehouse
+            col:
+              - { field: code, span: 1/4 }
+              - { field: name, span: 1/2 }
+              - { field: active, span: 1/4 }
+              - { field: site, span: 1/3 }
+              - { field: address, span: 2/3, widget: textarea }
+
+  - id: balances
+    kind: collection
+    model: stock_balance
+    label: Stock on hand
+    defaultView: table
+    views: [table]
+    itemClick: none
+    view:
+      col:
+        - { field: itemId, width: 2fr }
+        - { field: warehouseId, width: 1.5fr }
+        - { field: quantity, width: 7rem }
+        - { field: averageCost, width: 7rem }
+        - { field: value, width: 8rem }
+
+  - id: moves
+    kind: collection
+    model: stock_move
+    label: Stock movements
+    defaultView: table
+    views: [table]
+    itemClick: none
+    view:
+      col:
+        - { field: occurredAt, width: 10rem }
+        - { field: itemId, width: 1.5fr }
+        - { field: warehouseId, width: 1fr }
+        - { field: direction, width: 5rem, widget: status }
+        - { field: quantity, width: 6rem }
+        - { field: unitCost, width: 6rem }
+        - { field: value, width: 7rem }
+        - { field: refType, width: 7rem }
+        - { field: refCode, width: 1fr }
+
   - id: stock_counts
     kind: collection
     model: stock_count
@@ -7,7 +112,7 @@ pageComponents:
     views: [table]
     itemForm: StockCountForm
     itemOpen: navigate
-    actions:
+    actions: &count_actions
       - id: confirm_count
         label: Confirm count
         command: confirmStockCount
@@ -17,7 +122,40 @@ pageComponents:
           - [status, "=", draft]
     view:
       col:
-        - { field: code, width: 8rem }
+        - { field: code, width: 7rem }
         - { field: warehouseId, width: 2fr }
-        - { field: status, width: 9rem, widget: status }
+        - { field: status, width: 8rem, widget: status }
+        - { field: note, width: 2fr }
+
+  - id: stock_count_form
+    kind: form
+    model: stock_count
+    actions: *count_actions
+    view:
+      col:
+        - { field: status, widget: status, span: 100% }
+        - group:
+            label: Stock count
+            col:
+              - { field: code, span: 1/4 }
+              - { field: warehouseId, span: 1/2 }
+              - { field: note, span: 100% }
+        - notebook:
+            tabs:
+              - label: Count lines
+                component: count_lines
+
+  - id: count_lines
+    kind: collection
+    model: stock_count_line
+    label: Count lines
+    defaultView: table
+    views: [table]
+    parentLink: countId
+    linesAddRow: end
+    view:
+      col:
+        - { field: itemId, width: 2fr }
+        - { field: systemQty, width: 7rem }
+        - { field: countedQty, width: 7rem }
         - { field: note, width: 2fr }

@@ -343,7 +343,7 @@ menus:
       - id: vendors
         labelKey: procure.menu.vendors
         label: Vendors
-        model: vendor
+        view: VendorList
         order: 1
 
 locales:

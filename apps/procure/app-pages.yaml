@@ -3,11 +3,31 @@ pages:
     view:
       col:
         - component: requisitions
+  - name: PurchaseRequisitionForm
+    view:
+      col:
+        - component: requisition_form
   - name: PurchaseOrderList
     view:
       col:
         - component: orders
+  - name: PurchaseOrderForm
+    view:
+      col:
+        - component: order_form
   - name: GoodsReceiptList
     view:
       col:
         - component: receipts
+  - name: GoodsReceiptForm
+    view:
+      col:
+        - component: receipt_form
+  - name: VendorList
+    view:
+      col:
+        - component: vendors
+  - name: VendorForm
+    view:
+      col:
+        - component: vendor_form

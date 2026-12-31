@@ -63,7 +63,8 @@ Shipped production workflows:
 
 - **`procure`**: `requisitionApproval` and `purchaseOrderApproval`, triggered by `submitRequisition` and `submitPurchaseOrder`; each waits on a `duty` step of kind `approval` and writes the record status back. See [Purchasing app](../apps/procure.md).
 - **`billing`**: `vendorBillApproval`, triggered by `submitVendorBill`; waits on a duty approval then calls `billing.postVendorBill`. See [Billing app](../apps/billing.md).
-- **`maintenance`**: `workOrderApproval`, triggered by `submitWorkOrder`; waits on a duty approval. A daily job creates preventive work orders. See [Maintenance app](../apps/maintenance.md).
+- **`maintenance`**: `workOrderApproval`, triggered by `submitWorkOrder`; waits on a duty approval. A daily job creates PM work orders from due PM/EM cycles. See [Maintenance app](../apps/maintenance.md).
+- **`workforce`**: `leaveApproval`, triggered by `submitLeave`; waits on a duty approval. A daily job refreshes certification and document expiry statuses. See [Workforce app](../apps/workforce.md).
 
 Scheduled jobs also include `workforce.certificationExpiry` (certification status refresh). The duty workflows address `role:admin`, which is a permissions role name, not the seeded `admin` role.
 

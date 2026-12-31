@@ -1,6 +1,6 @@
 name: maintenance
 title: Maintenance
-summary: Assets, meters, preventive plans, work orders, spare parts and labour
+summary: Fleets, assets, meters, PM/EM cycles, work orders, maintenance records, spare parts and labour
 icon: Wrench
 color: "#0f766e"
 categories: ["Operations"]
@@ -33,6 +33,30 @@ nav:
   order: 60
 
 models:
+  - name: fleet
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: FLT/
+        padding: 3
+      - { name: name, type: string, required: true }
+      - { name: site, type: string }
+      - { name: supervisor, type: string }
+      - { name: costCentre, type: string }
+      - { name: description, type: text }
+      - { name: active, type: bool, default: true }
+      - name: units
+        type: one2many
+        relation: asset
+        inverse: fleetId
+      - name: cycles
+        type: one2many
+        relation: maintenance_cycle
+        inverse: fleetId
+
   - name: asset
     internal: true
     fields:
@@ -48,6 +72,10 @@ models:
         required: true
         default: mobile_plant
         values: [mobile_plant, fixed_plant, infrastructure, light_vehicle, other]
+      - name: fleetId
+        type: many2one
+        relation: fleet
+        onDelete: set null
       - name: parentId
         type: many2one
         relation: asset
@@ -65,10 +93,28 @@ models:
       - { name: manufacturer, type: string }
       - { name: model, type: string }
       - { name: serialNo, type: string }
+      - { name: registrationNo, type: string }
+      - { name: engineNo, type: string }
+      - { name: chassisNo, type: string }
+      - { name: assetClass, type: string }
+      - { name: acquisitionDate, type: date }
+      - { name: warrantyExpiry, type: date }
+      - name: operatorId
+        type: many2one
+        relation: workforce.employee
+        onDelete: set null
       - { name: meterUnit, type: string, default: hours }
       - { name: meterValue, type: number, default: 0 }
       - { name: active, type: bool, default: true }
       - { name: notes, type: text }
+      - name: cycles
+        type: one2many
+        relation: maintenance_cycle
+        inverse: assetId
+      - name: workOrders
+        type: one2many
+        relation: work_order
+        inverse: assetId
 
   - name: meter_reading
     internal: true
@@ -84,34 +130,62 @@ models:
       - { name: recordedBy, type: string }
       - { name: note, type: string }
 
-  - name: maintenance_plan
+  - name: maintenance_cycle
     internal: true
     fields:
       - name: code
         type: code
         readonly: true
         unique: true
-        prefix: PLN/
+        prefix: CYC/
         padding: 4
       - { name: name, type: string, required: true }
       - name: assetId
         type: many2one
         relation: asset
+        onDelete: set null
+      - name: fleetId
+        type: many2one
+        relation: fleet
+        onDelete: set null
+      - name: maintenanceType
+        type: enum
         required: true
-        onDelete: cascade
+        default: PM
+        values: [PM, EM, predictive, inspection, overhaul]
       - name: triggerType
         type: enum
         required: true
         default: time
         values: [time, meter]
+      - { name: priority, type: enum, default: medium, values: [low, medium, high, urgent] }
       - { name: intervalDays, type: int, default: 30 }
       - { name: intervalMeter, type: number, default: 250 }
+      - { name: warningDays, type: int, default: 7 }
       - { name: lastServiceDate, type: date }
       - { name: nextDueDate, type: date }
       - { name: lastServiceMeter, type: number, default: 0 }
       - { name: nextDueMeter, type: number, default: 0 }
+      - { name: estimatedHours, type: number, default: 0 }
       - { name: active, type: bool, default: true }
       - { name: notes, type: text }
+      - name: tasks
+        type: one2many
+        relation: maintenance_cycle_task
+        inverse: cycleId
+
+  - name: maintenance_cycle_task
+    internal: true
+    fields:
+      - name: cycleId
+        type: many2one
+        relation: maintenance_cycle
+        required: true
+        onDelete: cascade
+      - { name: description, type: string, required: true }
+      - { name: trade, type: string }
+      - { name: sequence, type: int, default: 10 }
+      - { name: estimatedHours, type: number, default: 0 }
 
   - name: work_order
     internal: true
@@ -128,11 +202,19 @@ models:
         relation: asset
         required: true
         onDelete: restrict
+      - name: fleetId
+        type: many2one
+        relation: fleet
+        onDelete: set null
+      - name: cycleId
+        type: many2one
+        relation: maintenance_cycle
+        onDelete: set null
       - name: type
         type: enum
         required: true
-        default: corrective
-        values: [preventive, corrective, inspection, overhaul, safety]
+        default: EM
+        values: [PM, EM, predictive, inspection, overhaul]
       - name: priority
         type: enum
         default: medium
@@ -155,12 +237,9 @@ models:
             - { id: finishWorkOrder, from: [in_progress], to: [completed], system: true }
             - { id: closeWorkOrder, from: [completed], to: [closed], command: closeWorkOrder }
             - { id: cancelWorkOrder, from: [draft, requested, approved, scheduled, on_hold], to: [cancelled], command: cancelWorkOrder }
-      - name: planId
-        type: many2one
-        relation: maintenance_plan
-        onDelete: set null
       - { name: description, type: text }
       - { name: requestedBy, type: string }
+      - { name: reportedBy, type: string }
       - { name: assignedTo, type: string }
       - { name: scheduledDate, type: date }
       - { name: startedAt, type: datetime }
@@ -170,6 +249,8 @@ models:
       - { name: partsCost, type: number, default: 0 }
       - { name: totalCost, type: number, default: 0 }
       - { name: meterAtCompletion, type: number }
+      - { name: failureCode, type: string }
+      - { name: rootCause, type: string }
       - { name: failureNotes, type: text }
       - { name: workflowRunId, type: string, readonly: true }
       - { name: notes, type: text }
@@ -184,6 +265,10 @@ models:
       - name: labor
         type: one2many
         relation: work_order_labor
+        inverse: workOrderId
+      - name: records
+        type: one2many
+        relation: maintenance_record
         inverse: workOrderId
 
   - name: work_order_task
@@ -236,13 +321,59 @@ models:
       - { name: cost, type: number, compute: "hours * rate", depends: [hours, rate] }
       - { name: note, type: string }
 
+  - name: maintenance_record
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: MR/
+        padding: 5
+      - name: assetId
+        type: many2one
+        relation: asset
+        required: true
+        onDelete: restrict
+      - name: fleetId
+        type: many2one
+        relation: fleet
+        onDelete: set null
+      - name: workOrderId
+        type: many2one
+        relation: work_order
+        onDelete: set null
+      - name: cycleId
+        type: many2one
+        relation: maintenance_cycle
+        onDelete: set null
+      - name: maintenanceType
+        type: enum
+        required: true
+        default: PM
+        values: [PM, EM, predictive, inspection, overhaul]
+      - { name: recordedAt, type: datetime }
+      - { name: meterValue, type: number }
+      - { name: downtimeHours, type: number, default: 0 }
+      - { name: laborCost, type: number, default: 0 }
+      - { name: partsCost, type: number, default: 0 }
+      - { name: totalCost, type: number, default: 0 }
+      - { name: technician, type: string }
+      - { name: findings, type: text }
+      - { name: actionsTaken, type: text }
+      - { name: status, type: enum, default: final, values: [draft, final] }
+
 queries:
+  - { name: fleets, list: fleet }
+  - { name: fleet, get: fleet }
   - { name: assets, list: asset }
   - { name: asset, get: asset }
   - { name: meterReadings, list: meter_reading }
   - { name: meterReading, get: meter_reading }
-  - { name: maintenancePlans, list: maintenance_plan }
-  - { name: maintenancePlan, get: maintenance_plan }
+  - { name: maintenanceCycles, list: maintenance_cycle }
+  - { name: maintenanceCycle, get: maintenance_cycle }
+  - { name: maintenanceCycleTasks, list: maintenance_cycle_task }
+  - { name: maintenanceCycleTask, get: maintenance_cycle_task }
   - { name: workOrders, list: work_order }
   - { name: workOrder, get: work_order }
   - { name: workOrderTasks, list: work_order_task }
@@ -251,14 +382,22 @@ queries:
   - { name: workOrderPart, get: work_order_part }
   - { name: workOrderLaborEntries, list: work_order_labor }
   - { name: workOrderLaborEntry, get: work_order_labor }
+  - { name: maintenanceRecords, list: maintenance_record }
+  - { name: maintenanceRecord, get: maintenance_record }
 
 commands:
+  - { name: createFleet, create: fleet }
+  - { name: updateFleet, update: fleet }
+  - { name: deleteFleet, delete: fleet }
   - { name: createAsset, create: asset }
   - { name: updateAsset, update: asset }
   - { name: deleteAsset, delete: asset }
-  - { name: createMaintenancePlan, create: maintenance_plan }
-  - { name: updateMaintenancePlan, update: maintenance_plan }
-  - { name: deleteMaintenancePlan, delete: maintenance_plan }
+  - { name: createMaintenanceCycle, create: maintenance_cycle }
+  - { name: updateMaintenanceCycle, update: maintenance_cycle }
+  - { name: deleteMaintenanceCycle, delete: maintenance_cycle }
+  - { name: createMaintenanceCycleTask, create: maintenance_cycle_task }
+  - { name: updateMaintenanceCycleTask, update: maintenance_cycle_task }
+  - { name: deleteMaintenanceCycleTask, delete: maintenance_cycle_task }
   - { name: createWorkOrder, create: work_order }
   - { name: updateWorkOrder, update: work_order }
   - { name: deleteWorkOrder, delete: work_order }
@@ -271,6 +410,9 @@ commands:
   - { name: createWorkOrderLabor, create: work_order_labor }
   - { name: updateWorkOrderLabor, update: work_order_labor }
   - { name: deleteWorkOrderLabor, delete: work_order_labor }
+  - { name: createMaintenanceRecord, create: maintenance_record }
+  - { name: updateMaintenanceRecord, update: maintenance_record }
+  - { name: deleteMaintenanceRecord, delete: maintenance_record }
   - name: recordMeterReading
     args:
       - { name: assetId, type: string, required: true }
@@ -344,46 +486,61 @@ menus:
         label: Work orders
         view: WorkOrderList
         order: 1
-      - id: plans
-        labelKey: maintenance.menu.plans
-        label: Preventive plans
-        model: maintenance_plan
+      - id: cycles
+        labelKey: maintenance.menu.cycles
+        label: PM/EM cycles
+        view: CycleList
         order: 2
+      - id: records
+        labelKey: maintenance.menu.records
+        label: Maintenance records
+        view: RecordList
+        order: 3
   - id: assets_group
     labelKey: maintenance.menu.assets_group
-    label: Assets
+    label: Assets & fleets
     order: 2
     children:
+      - id: fleets
+        labelKey: maintenance.menu.fleets
+        label: Fleets
+        view: FleetList
+        order: 1
       - id: assets
         labelKey: maintenance.menu.assets
         label: Assets
-        model: asset
-        order: 1
+        view: AssetList
+        order: 2
       - id: meters
         labelKey: maintenance.menu.meters
         label: Meter readings
-        model: meter_reading
-        order: 2
+        view: MeterReadingList
+        order: 3
   - id: details
     labelKey: maintenance.menu.details
     label: Work details
     order: 3
     children:
+      - id: cycle_tasks
+        labelKey: maintenance.menu.cycle_tasks
+        label: Cycle tasks
+        model: maintenance_cycle_task
+        order: 1
       - id: tasks
         labelKey: maintenance.menu.tasks
         label: Work order tasks
         model: work_order_task
-        order: 1
+        order: 2
       - id: parts
         labelKey: maintenance.menu.parts
         label: Work order parts
         model: work_order_part
-        order: 2
+        order: 3
       - id: labor
         labelKey: maintenance.menu.labor
         label: Work order labour
         model: work_order_labor
-        order: 3
+        order: 4
 
 locales:
   - id: en

@@ -23,8 +23,8 @@ All apps below are blank-imported in `apps/apps.go` except `status`, which is a 
 | `procure` | yes | `/app/procure` | Vendors, purchase requisitions, purchase orders, approval workflows and goods receipts that post stock | [Purchasing app](procure.md) |
 | `inventory` | yes | `/app/inventory` | Item master, warehouses, immutable stock ledger, balances, transfers, issues and stock counts | [Inventory app](inventory.md) |
 | `billing` | yes | `/app/billing` | Vendor bills with three-way matching against POs/receipts, duty approval, posting and vendor payments | [Billing app](billing.md) |
-| `maintenance` | yes | `/app/maintenance` | Assets, meters, preventive plans, work orders, spare parts and labour | [Maintenance app](maintenance.md) |
-| `workforce` | yes | `/app/workforce` | Employees, contractors and certification/expiry tracking | [Workforce app](workforce.md) |
+| `maintenance` | yes | `/app/maintenance` | Fleets, assets, meters, PM/EM cycles, work orders, maintenance records, spare parts and labour | [Maintenance app](maintenance.md) |
+| `workforce` | yes | `/app/workforce` | Employees, contractors, onboarding templates/runs, documents, certifications and leave | [Workforce app](workforce.md) |
 | `forms` | yes | `/app/forms` | Visual question-form designer, calculations/effects, token-shared customer wizard, responses and image assets (stored via `storage`) | [Forms app](forms.md) |
 | `website` | yes | `/app/website` | Multi-site CMS (pages/posts/taxonomies/redirects), published GraphQL/REST API, dist upload, media uploads via `storage`, proxy hosting | [Website app](website.md) · [Hosting](../operations/website-hosting.md) |
 | `mines` | yes | `/app/mines` | Mining exploration: overview dashboard, boreholes, drilling, logs, samples, analysis batches and catalogs | [Mines app](mines.md) |

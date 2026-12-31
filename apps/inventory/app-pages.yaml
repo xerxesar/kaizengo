@@ -1,5 +1,33 @@
 pages:
+  - name: ItemList
+    view:
+      col:
+        - component: items
+  - name: ItemForm
+    view:
+      col:
+        - component: item_form
+  - name: WarehouseList
+    view:
+      col:
+        - component: warehouses
+  - name: WarehouseForm
+    view:
+      col:
+        - component: warehouse_form
+  - name: BalanceList
+    view:
+      col:
+        - component: balances
+  - name: MoveList
+    view:
+      col:
+        - component: moves
   - name: StockCountList
     view:
       col:
         - component: stock_counts
+  - name: StockCountForm
+    view:
+      col:
+        - component: stock_count_form

@@ -1,6 +1,7 @@
 package maintenance
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"strconv"
@@ -19,7 +20,7 @@ func init() {
 	engine.RegisterCommandHandler("maintenance", "generateDueWorkOrders", handleGenerateDueWorkOrders)
 	module.Register(engine.New(engine.Options{
 		AppName:    "maintenance",
-		Version:    "0.1.0",
+		Version:    "0.2.0",
 		AutoSchema: true,
 	}))
 }
@@ -157,22 +158,56 @@ func handleCompleteWorkOrder(c engine.HandlerCtx, args map[string]any) (any, err
 			partsCost += num(p["issuedQty"]) * num(p["unitCost"])
 		}
 	}
+	laborCost = roundMoney(laborCost)
+	partsCost = roundMoney(partsCost)
+	totalCost := roundMoney(laborCost + partsCost)
+	now := time.Now().UTC().Format(time.RFC3339)
 	assetID := str(wo["assetId"])
+	fleetID := str(wo["fleetId"])
+	meterValue := 0.0
 	asset, err := c.Models.Get(ictx, c.OrgID, "asset", assetID)
 	if err == nil {
+		meterValue = num(asset["meterValue"])
+		if fleetID == "" {
+			fleetID = str(asset["fleetId"])
+		}
 		if _, err := c.Models.Update(ictx, c.OrgID, "asset", assetID, map[string]any{"status": "operating"}); err != nil {
 			return nil, err
 		}
 	}
 	wo, err = c.Models.Update(ictx, c.OrgID, "work_order", id, map[string]any{
-		"laborCost":         roundMoney(laborCost),
-		"partsCost":         roundMoney(partsCost),
-		"totalCost":         roundMoney(laborCost + partsCost),
-		"completedAt":       time.Now().UTC().Format(time.RFC3339),
-		"meterAtCompletion": num(asset["meterValue"]),
+		"laborCost":         laborCost,
+		"partsCost":         partsCost,
+		"totalCost":         totalCost,
+		"completedAt":       now,
+		"meterAtCompletion": meterValue,
 	})
 	if err != nil {
 		return nil, err
+	}
+	if _, err := c.Models.Create(ictx, c.OrgID, c.UserID, "maintenance_record", map[string]any{
+		"assetId":         assetID,
+		"fleetId":         fleetID,
+		"workOrderId":     id,
+		"cycleId":         str(wo["cycleId"]),
+		"maintenanceType": defaultStr(str(wo["type"]), "EM"),
+		"recordedAt":      now,
+		"meterValue":      meterValue,
+		"downtimeHours":   num(wo["downtimeHours"]),
+		"laborCost":       laborCost,
+		"partsCost":       partsCost,
+		"totalCost":       totalCost,
+		"technician":      str(wo["assignedTo"]),
+		"findings":        str(wo["failureNotes"]),
+		"actionsTaken":    str(wo["notes"]),
+		"status":          "final",
+	}); err != nil {
+		return nil, err
+	}
+	if cycleID := str(wo["cycleId"]); cycleID != "" {
+		if err := advanceCycleFromCompletion(c.Context, c, cycleID, meterValue); err != nil {
+			return nil, err
+		}
 	}
 	if err := c.Models.SetLifecycleStatus(c.Context, c.OrgID, "work_order", id, "status", "completed"); err != nil {
 		return nil, err
@@ -180,74 +215,147 @@ func handleCompleteWorkOrder(c engine.HandlerCtx, args map[string]any) (any, err
 	return c.Models.Get(ictx, c.OrgID, "work_order", id)
 }
 
+func advanceCycleFromCompletion(ctx context.Context, c engine.HandlerCtx, cycleID string, meterValue float64) error {
+	ictx := engine.WithInternal(ctx)
+	cyc, err := c.Models.Get(ictx, c.OrgID, "maintenance_cycle", cycleID)
+	if err != nil {
+		return err
+	}
+	today := time.Now().UTC().Format("2006-01-02")
+	fields := map[string]any{"lastServiceDate": today}
+	if str(cyc["triggerType"]) == "meter" {
+		interval := num(cyc["intervalMeter"])
+		if interval <= 0 {
+			interval = 1
+		}
+		fields["lastServiceMeter"] = meterValue
+		fields["nextDueMeter"] = roundQty(meterValue + interval)
+	} else {
+		days := int(num(cyc["intervalDays"]))
+		if days <= 0 {
+			days = 30
+		}
+		fields["nextDueDate"] = time.Now().UTC().AddDate(0, 0, days).Format("2006-01-02")
+	}
+	_, err = c.Models.Update(ictx, c.OrgID, "maintenance_cycle", cycleID, fields)
+	return err
+}
+
 func handleGenerateDueWorkOrders(c engine.HandlerCtx, args map[string]any) (any, error) {
 	ictx := engine.WithInternal(c.Context)
-	plans, err := c.Models.List(ictx, c.OrgID, "maintenance_plan")
+	cycles, err := c.Models.List(ictx, c.OrgID, "maintenance_cycle")
 	if err != nil {
 		return nil, err
 	}
-	created := []string{}
+	assets, err := c.Models.List(ictx, c.OrgID, "asset")
+	if err != nil {
+		return nil, err
+	}
 	today := time.Now().UTC().Format("2006-01-02")
-	for _, p := range plans {
-		if !truthy(p["active"]) {
+	created := []string{}
+	for _, cyc := range cycles {
+		if !truthy(cyc["active"]) {
 			continue
 		}
-		asset, err := c.Models.Get(ictx, c.OrgID, "asset", str(p["assetId"]))
-		if err != nil {
-			continue
-		}
-		due := false
-		switch str(p["triggerType"]) {
-		case "meter":
-			nextDue := num(p["nextDueMeter"])
-			if nextDue > 0 && num(asset["meterValue"]) >= nextDue {
-				due = true
-				interval := num(p["intervalMeter"])
-				if interval <= 0 {
-					interval = 1
-				}
-				updated, err := c.Models.Update(ictx, c.OrgID, "maintenance_plan", str(p["id"]), map[string]any{
-					"lastServiceMeter": num(asset["meterValue"]),
-					"nextDueMeter":     roundQty(num(asset["meterValue"]) + interval),
-				})
-				if err == nil {
-					p = updated
-				}
+		var dueAssetIDs []string
+		if str(cyc["triggerType"]) == "meter" {
+			assetID := str(cyc["assetId"])
+			if assetID == "" {
+				continue
 			}
-		default:
-			nextDue := dateOnly(p["nextDueDate"])
-			if nextDue != "" && nextDue <= today {
-				due = true
-				days := int(num(p["intervalDays"]))
-				if days <= 0 {
-					days = 30
+			for _, a := range assets {
+				if str(a["id"]) != assetID || !truthy(a["active"]) {
+					continue
 				}
-				if t, err := time.Parse("2006-01-02", nextDue); err == nil {
-					updated, err := c.Models.Update(ictx, c.OrgID, "maintenance_plan", str(p["id"]), map[string]any{
-						"lastServiceDate": today,
-						"nextDueDate":     t.AddDate(0, 0, days).Format("2006-01-02"),
-					})
-					if err == nil {
-						p = updated
+				nextDue := num(cyc["nextDueMeter"])
+				if nextDue > 0 && num(a["meterValue"]) >= nextDue {
+					dueAssetIDs = append(dueAssetIDs, assetID)
+					interval := num(cyc["intervalMeter"])
+					if interval <= 0 {
+						interval = 1
+					}
+					if _, err := c.Models.Update(ictx, c.OrgID, "maintenance_cycle", str(cyc["id"]), map[string]any{
+						"lastServiceMeter": num(a["meterValue"]),
+						"nextDueMeter":     roundQty(num(a["meterValue"]) + interval),
+					}); err != nil {
+						return nil, err
 					}
 				}
 			}
+		} else {
+			nextDue := dateOnly(cyc["nextDueDate"])
+			if nextDue == "" || nextDue > today {
+				continue
+			}
+			assetID := str(cyc["assetId"])
+			fleetID := str(cyc["fleetId"])
+			for _, a := range assets {
+				if !truthy(a["active"]) {
+					continue
+				}
+				if assetID != "" && str(a["id"]) == assetID {
+					dueAssetIDs = append(dueAssetIDs, assetID)
+				} else if assetID == "" && fleetID != "" && str(a["fleetId"]) == fleetID {
+					dueAssetIDs = append(dueAssetIDs, str(a["id"]))
+				}
+			}
+			if len(dueAssetIDs) == 0 {
+				continue
+			}
+			days := int(num(cyc["intervalDays"]))
+			if days <= 0 {
+				days = 30
+			}
+			next := today
+			if t, err := time.Parse("2006-01-02", nextDue); err == nil {
+				next = t.AddDate(0, 0, days).Format("2006-01-02")
+			}
+			if _, err := c.Models.Update(ictx, c.OrgID, "maintenance_cycle", str(cyc["id"]), map[string]any{
+				"lastServiceDate": today,
+				"nextDueDate":     next,
+			}); err != nil {
+				return nil, err
+			}
 		}
-		if !due {
+		if len(dueAssetIDs) == 0 {
 			continue
 		}
-		wo, err := c.Models.Create(ictx, c.OrgID, c.UserID, "work_order", map[string]any{
-			"title":       str(p["name"]),
-			"assetId":     str(p["assetId"]),
-			"type":        "preventive",
-			"priority":    "medium",
-			"planId":      str(p["id"]),
-			"description": "Generated from preventive maintenance plan " + str(p["code"]),
-		})
+		cycleTasks, err := c.Models.List(ictx, c.OrgID, "maintenance_cycle_task")
 		if err != nil {
 			return nil, err
 		}
-		created = append(created, str(wo["code"]))
+		for _, assetID := range dueAssetIDs {
+			asset, err := c.Models.Get(ictx, c.OrgID, "asset", assetID)
+			if err != nil {
+				continue
+			}
+			wo, err := c.Models.Create(ictx, c.OrgID, c.UserID, "work_order", map[string]any{
+				"title":       str(cyc["name"]),
+				"assetId":     assetID,
+				"fleetId":     defaultStr(str(asset["fleetId"]), str(cyc["fleetId"])),
+				"cycleId":     str(cyc["id"]),
+				"type":        defaultStr(str(cyc["maintenanceType"]), "PM"),
+				"priority":    defaultStr(str(cyc["priority"]), "medium"),
+				"description": "Generated from maintenance cycle " + str(cyc["code"]),
+			})
+			if err != nil {
+				return nil, err
+			}
+			for _, ct := range cycleTasks {
+				if str(ct["cycleId"]) != str(cyc["id"]) {
+					continue
+				}
+				if _, err := c.Models.Create(ictx, c.OrgID, c.UserID, "work_order_task", map[string]any{
+					"workOrderId":    str(wo["id"]),
+					"description":    str(ct["description"]),
+					"assignedTo":     str(ct["trade"]),
+					"estimatedHours": num(ct["estimatedHours"]),
+				}); err != nil {
+					return nil, err
+				}
+			}
+			created = append(created, str(wo["code"]))
+		}
 	}
 	return fmt.Sprintf("created %d work orders: %s", len(created), strings.Join(created, ", ")), nil
 }
@@ -277,6 +385,13 @@ func num(v any) float64 {
 		f, _ := strconv.ParseFloat(str(v), 64)
 		return f
 	}
+}
+
+func defaultStr(v, fallback string) string {
+	if strings.TrimSpace(v) == "" {
+		return fallback
+	}
+	return v
 }
 
 func truthy(v any) bool {

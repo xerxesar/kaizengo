@@ -3,3 +3,15 @@ pages:
     view:
       col:
         - component: bills
+  - name: VendorBillForm
+    view:
+      col:
+        - component: bill_form
+  - name: VendorPaymentList
+    view:
+      col:
+        - component: payments
+  - name: VendorPaymentForm
+    view:
+      col:
+        - component: payment_form

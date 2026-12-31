@@ -7,7 +7,7 @@ pageComponents:
     views: [table]
     itemForm: PurchaseRequisitionForm
     itemOpen: navigate
-    actions:
+    actions: &requisition_actions
       - id: submit_requisition
         label: Submit for approval
         command: submitRequisition
@@ -21,10 +21,49 @@ pageComponents:
         variant: danger
     view:
       col:
-        - { field: code, width: 8rem }
+        - { field: code, width: 7rem }
         - { field: title, width: 2fr }
         - { field: status, width: 10rem, widget: status }
+        - { field: warehouseId, width: 1fr }
         - { field: neededBy, width: 8rem }
+
+  - id: requisition_form
+    kind: form
+    model: purchase_requisition
+    actions: *requisition_actions
+    view:
+      col:
+        - { field: status, widget: status, span: 100% }
+        - group:
+            label: Requisition
+            col:
+              - { field: code, span: 1/4 }
+              - { field: title, span: 1/2 }
+              - { field: requestedBy, span: 1/4 }
+              - { field: warehouseId, span: 1/4 }
+              - { field: neededBy, span: 1/4 }
+              - { field: workflowRunId, span: 1/4 }
+              - { field: notes, span: 100%, widget: textarea }
+        - notebook:
+            tabs:
+              - label: Lines
+                component: requisition_lines
+
+  - id: requisition_lines
+    kind: collection
+    model: purchase_requisition_line
+    label: Lines
+    defaultView: table
+    views: [table]
+    parentLink: requisitionId
+    linesAddRow: end
+    view:
+      col:
+        - { field: itemId, width: 2fr }
+        - { field: description, width: 2fr }
+        - { field: quantity, width: 6rem }
+        - { field: unitPrice, width: 7rem }
+        - { field: lineTotal, width: 7rem }
 
   - id: orders
     kind: collection
@@ -34,7 +73,7 @@ pageComponents:
     views: [table]
     itemForm: PurchaseOrderForm
     itemOpen: navigate
-    actions:
+    actions: &order_actions
       - id: submit_order
         label: Submit for approval
         command: submitPurchaseOrder
@@ -53,11 +92,72 @@ pageComponents:
         variant: danger
     view:
       col:
-        - { field: code, width: 8rem }
+        - { field: code, width: 7rem }
         - { field: vendorId, width: 2fr }
         - { field: status, width: 10rem, widget: status }
         - { field: total, width: 7rem }
         - { field: expectedDate, width: 8rem }
+
+  - id: order_form
+    kind: form
+    model: purchase_order
+    actions: *order_actions
+    view:
+      col:
+        - { field: status, widget: status, span: 100% }
+        - group:
+            label: Purchase order
+            col:
+              - { field: code, span: 1/4 }
+              - { field: vendorId, span: 1/4 }
+              - { field: requisitionId, span: 1/4 }
+              - { field: warehouseId, span: 1/4 }
+              - { field: orderDate, span: 1/4 }
+              - { field: expectedDate, span: 1/4 }
+              - { field: currency, span: 1/4 }
+              - { field: subtotal, span: 1/4 }
+              - { field: taxAmount, span: 1/4 }
+              - { field: total, span: 1/4 }
+              - { field: workflowRunId, span: 1/4 }
+              - { field: notes, span: 100%, widget: textarea }
+        - notebook:
+            tabs:
+              - label: Lines
+                component: order_lines
+              - label: Receipts
+                component: order_receipts
+
+  - id: order_lines
+    kind: collection
+    model: purchase_order_line
+    label: Lines
+    defaultView: table
+    views: [table]
+    parentLink: orderId
+    linesAddRow: end
+    view:
+      col:
+        - { field: itemId, width: 2fr }
+        - { field: description, width: 2fr }
+        - { field: quantity, width: 6rem }
+        - { field: unitPrice, width: 7rem }
+        - { field: lineTotal, width: 7rem }
+        - { field: receivedQty, width: 6rem }
+        - { field: billedQty, width: 6rem }
+
+  - id: order_receipts
+    kind: collection
+    model: goods_receipt
+    label: Receipts
+    defaultView: table
+    views: [table]
+    parentLink: orderId
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: warehouseId, width: 1.5fr }
+        - { field: status, width: 8rem, widget: status }
+        - { field: receivedAt, width: 10rem }
 
   - id: receipts
     kind: collection
@@ -77,7 +177,89 @@ pageComponents:
           - [status, "=", draft]
     view:
       col:
-        - { field: code, width: 8rem }
+        - { field: code, width: 7rem }
         - { field: orderId, width: 2fr }
-        - { field: warehouseId, width: 2fr }
-        - { field: status, width: 9rem, widget: status }
+        - { field: warehouseId, width: 1.5fr }
+        - { field: status, width: 8rem, widget: status }
+        - { field: receivedAt, width: 10rem }
+
+  - id: receipt_form
+    kind: form
+    model: goods_receipt
+    actions:
+      - id: post_receipt
+        label: Post receipt
+        command: postGoodsReceipt
+        args:
+          id: $.record.id
+        domain:
+          - [status, "=", draft]
+    view:
+      col:
+        - { field: status, widget: status, span: 100% }
+        - group:
+            label: Goods receipt
+            col:
+              - { field: code, span: 1/4 }
+              - { field: orderId, span: 1/4 }
+              - { field: warehouseId, span: 1/4 }
+              - { field: receivedAt, span: 1/4 }
+              - { field: receivedBy, span: 1/4 }
+              - { field: notes, span: 100%, widget: textarea }
+        - notebook:
+            tabs:
+              - label: Lines
+                component: receipt_lines
+
+  - id: receipt_lines
+    kind: collection
+    model: goods_receipt_line
+    label: Lines
+    defaultView: table
+    views: [table]
+    parentLink: receiptId
+    linesAddRow: end
+    view:
+      col:
+        - { field: orderLineId, width: 2fr }
+        - { field: itemId, width: 2fr }
+        - { field: quantity, width: 6rem }
+        - { field: rejectedQty, width: 6rem }
+        - { field: note, width: 2fr }
+
+  - id: vendors
+    kind: collection
+    model: vendor
+    label: Vendors
+    defaultView: table
+    views: [table]
+    itemForm: VendorForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: code, width: 6rem }
+        - { field: name, width: 2fr }
+        - { field: currency, width: 6rem }
+        - { field: paymentTerms, width: 1fr }
+        - { field: active, width: 5rem }
+        - { field: approved, width: 6rem }
+
+  - id: vendor_form
+    kind: form
+    model: vendor
+    view:
+      col:
+        - group:
+            label: Vendor
+            col:
+              - { field: code, span: 1/4 }
+              - { field: name, span: 1/2 }
+              - { field: active, span: 1/4 }
+              - { field: contactName, span: 1/4 }
+              - { field: email, span: 1/4 }
+              - { field: phone, span: 1/4 }
+              - { field: taxId, span: 1/4 }
+              - { field: currency, span: 1/4 }
+              - { field: paymentTerms, span: 1/4 }
+              - { field: approved, span: 1/4 }
+              - { field: address, span: 100%, widget: textarea }

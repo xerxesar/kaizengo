@@ -57,14 +57,176 @@ msgstr "On leave"
 msgid "workforce.enum.employee.status.terminated"
 msgstr "Terminated"
 
+msgid "workforce.enum.employee_document.status.expired"
+msgstr "Expired"
+
+msgid "workforce.enum.employee_document.status.missing"
+msgstr "Missing"
+
+msgid "workforce.enum.employee_document.status.valid"
+msgstr "Valid"
+
+msgid "workforce.enum.employee_document.type.contract"
+msgstr "Contract"
+
+msgid "workforce.enum.employee_document.type.id"
+msgstr "Id"
+
+msgid "workforce.enum.employee_document.type.licence"
+msgstr "Licence"
+
+msgid "workforce.enum.employee_document.type.medical"
+msgstr "Medical"
+
+msgid "workforce.enum.employee_document.type.other"
+msgstr "Other"
+
+msgid "workforce.enum.employee_document.type.ticket"
+msgstr "Ticket"
+
+msgid "workforce.enum.employee_document.type.visa"
+msgstr "Visa"
+
+msgid "workforce.enum.employee_onboarding.status.cancelled"
+msgstr "Cancelled"
+
+msgid "workforce.enum.employee_onboarding.status.completed"
+msgstr "Completed"
+
+msgid "workforce.enum.employee_onboarding.status.draft"
+msgstr "Draft"
+
+msgid "workforce.enum.employee_onboarding.status.in_progress"
+msgstr "In progress"
+
+msgid "workforce.enum.leave_request.status.approved"
+msgstr "Approved"
+
+msgid "workforce.enum.leave_request.status.cancelled"
+msgstr "Cancelled"
+
+msgid "workforce.enum.leave_request.status.draft"
+msgstr "Draft"
+
+msgid "workforce.enum.leave_request.status.rejected"
+msgstr "Rejected"
+
+msgid "workforce.enum.leave_request.status.submitted"
+msgstr "Submitted"
+
+msgid "workforce.enum.leave_request.type.annual"
+msgstr "Annual"
+
+msgid "workforce.enum.leave_request.type.other"
+msgstr "Other"
+
+msgid "workforce.enum.leave_request.type.personal"
+msgstr "Personal"
+
+msgid "workforce.enum.leave_request.type.sick"
+msgstr "Sick"
+
+msgid "workforce.enum.leave_request.type.study"
+msgstr "Study"
+
+msgid "workforce.enum.leave_request.type.unpaid"
+msgstr "Unpaid"
+
+msgid "workforce.enum.onboarding_task.category.document"
+msgstr "Document"
+
+msgid "workforce.enum.onboarding_task.category.equipment"
+msgstr "Equipment"
+
+msgid "workforce.enum.onboarding_task.category.induction"
+msgstr "Induction"
+
+msgid "workforce.enum.onboarding_task.category.medical"
+msgstr "Medical"
+
+msgid "workforce.enum.onboarding_task.category.other"
+msgstr "Other"
+
+msgid "workforce.enum.onboarding_task.category.site_access"
+msgstr "Site access"
+
+msgid "workforce.enum.onboarding_task.category.training"
+msgstr "Training"
+
+msgid "workforce.enum.onboarding_task.status.completed"
+msgstr "Completed"
+
+msgid "workforce.enum.onboarding_task.status.pending"
+msgstr "Pending"
+
+msgid "workforce.enum.onboarding_task.status.waived"
+msgstr "Waived"
+
+msgid "workforce.enum.onboarding_template_task.category.document"
+msgstr "Document"
+
+msgid "workforce.enum.onboarding_template_task.category.equipment"
+msgstr "Equipment"
+
+msgid "workforce.enum.onboarding_template_task.category.induction"
+msgstr "Induction"
+
+msgid "workforce.enum.onboarding_template_task.category.medical"
+msgstr "Medical"
+
+msgid "workforce.enum.onboarding_template_task.category.other"
+msgstr "Other"
+
+msgid "workforce.enum.onboarding_template_task.category.site_access"
+msgstr "Site access"
+
+msgid "workforce.enum.onboarding_template_task.category.training"
+msgstr "Training"
+
 msgid "workforce.error.certification.internal"
 msgstr "Internal"
 
 msgid "workforce.error.employee.internal"
 msgstr "Internal"
 
+msgid "workforce.error.employee_document.internal"
+msgstr "Internal"
+
+msgid "workforce.error.employee_onboarding.internal"
+msgstr "Internal"
+
+msgid "workforce.error.leave_request.internal"
+msgstr "Internal"
+
+msgid "workforce.error.onboarding_task.internal"
+msgstr "Internal"
+
+msgid "workforce.error.onboarding_template.internal"
+msgstr "Internal"
+
+msgid "workforce.error.onboarding_template_task.internal"
+msgstr "Internal"
+
+msgid "workforce.field.active"
+msgstr "Active"
+
+msgid "workforce.field.address"
+msgstr "Address"
+
+msgid "workforce.field.birthDate"
+msgstr "Birth Date"
+
+msgid "workforce.field.camp"
+msgstr "Camp"
+
+msgid "workforce.field.category"
+msgstr "Category"
+
 msgid "workforce.field.certifications"
 msgstr "Certifications"
+
+msgid "workforce.field.city"
+msgstr "City"
 
 msgid "workforce.field.code"
 msgstr "Code"
@@ -72,11 +234,44 @@ msgstr "Code"
 msgid "workforce.field.companyId"
 msgstr "Company Id"
 
+msgid "workforce.field.completedAt"
+msgstr "Completed At"
+
+msgid "workforce.field.country"
+msgstr "Country"
+
+msgid "workforce.field.days"
+msgstr "Days"
+
 msgid "workforce.field.department"
 msgstr "Department"
 
+msgid "workforce.field.description"
+msgstr "Description"
+
+msgid "workforce.field.documentNumber"
+msgstr "Document Number"
+
+msgid "workforce.field.documents"
+msgstr "Documents"
+
+msgid "workforce.field.dueDate"
+msgstr "Due Date"
+
+msgid "workforce.field.dueDays"
+msgstr "Due Days"
+
 msgid "workforce.field.email"
 msgstr "Email"
+
+msgid "workforce.field.emergencyContactName"
+msgstr "Emergency Contact Name"
+
+msgid "workforce.field.emergencyContactPhone"
+msgstr "Emergency Contact Phone"
+
+msgid "workforce.field.emergencyContactRelation"
+msgstr "Emergency Contact Relation"
 
 msgid "workforce.field.employeeId"
 msgstr "Employee Id"
@@ -90,11 +285,17 @@ msgstr "End Date"
 msgid "workforce.field.expiryDate"
 msgstr "Expiry Date"
 
+msgid "workforce.field.fileUrl"
+msgstr "File Url"
+
 msgid "workforce.field.firstName"
 msgstr "First Name"
 
 msgid "workforce.field.hireDate"
 msgstr "Hire Date"
+
+msgid "workforce.field.instructions"
+msgstr "Instructions"
 
 msgid "workforce.field.issuedDate"
 msgstr "Issued Date"
@@ -105,11 +306,29 @@ msgstr "Issuer"
 msgid "workforce.field.lastName"
 msgstr "Last Name"
 
+msgid "workforce.field.leaveRequests"
+msgstr "Leave Requests"
+
+msgid "workforce.field.licenseClass"
+msgstr "License Class"
+
+msgid "workforce.field.licenseExpiry"
+msgstr "License Expiry"
+
+msgid "workforce.field.licenseNumber"
+msgstr "License Number"
+
 msgid "workforce.field.name"
 msgstr "Name"
 
 msgid "workforce.field.notes"
 msgstr "Notes"
+
+msgid "workforce.field.onboardingId"
+msgstr "Onboarding Id"
+
+msgid "workforce.field.onboardings"
+msgstr "Onboardings"
 
 msgid "workforce.field.phone"
 msgstr "Phone"
@@ -117,8 +336,23 @@ msgstr "Phone"
 msgid "workforce.field.position"
 msgstr "Position"
 
+msgid "workforce.field.postalCode"
+msgstr "Postal Code"
+
 msgid "workforce.field.projectId"
 msgstr "Project Id"
+
+msgid "workforce.field.reason"
+msgstr "Reason"
+
+msgid "workforce.field.required"
+msgstr "Required"
+
+msgid "workforce.field.rosterPattern"
+msgstr "Roster Pattern"
+
+msgid "workforce.field.sequence"
+msgstr "Sequence"
 
 msgid "workforce.field.site"
 msgstr "Site"
@@ -126,11 +360,32 @@ msgstr "Site"
 msgid "workforce.field.siteId"
 msgstr "Site Id"
 
+msgid "workforce.field.startDate"
+msgstr "Start Date"
+
+msgid "workforce.field.state"
+msgstr "State"
+
 msgid "workforce.field.status"
 msgstr "Status"
 
 msgid "workforce.field.supervisorId"
 msgstr "Supervisor Id"
+
+msgid "workforce.field.targetDate"
+msgstr "Target Date"
+
+msgid "workforce.field.tasks"
+msgstr "Tasks"
+
+msgid "workforce.field.templateId"
+msgstr "Template Id"
+
+msgid "workforce.field.title"
+msgstr "Title"
+
+msgid "workforce.field.trade"
+msgstr "Trade"
 
 msgid "workforce.field.type"
 msgstr "Type"
@@ -138,17 +393,44 @@ msgstr "Type"
 msgid "workforce.field.userId"
 msgstr "User Id"
 
+msgid "workforce.field.workflowRunId"
+msgstr "Workflow Run Id"
+
 msgid "workforce.menu.certifications"
 msgstr "Certifications"
 
+msgid "workforce.menu.documents"
+msgstr "Documents"
+
 msgid "workforce.menu.employees"
 msgstr "Employees"
+
+msgid "workforce.menu.leave"
+msgstr "Leave"
+
+msgid "workforce.menu.onboarding_group"
+msgstr "Onboarding group"
+
+msgid "workforce.menu.onboarding_tasks"
+msgstr "Onboarding tasks"
+
+msgid "workforce.menu.onboarding_templates"
+msgstr "Onboarding templates"
+
+msgid "workforce.menu.onboardings"
+msgstr "Onboardings"
+
+msgid "workforce.menu.people"
+msgstr "People"
+
+msgid "workforce.menu.template_tasks"
+msgstr "Template tasks"
 
 msgid "workforce.new_placeholder"
 msgstr "New"
 
 msgid "workforce.ping"
-msgstr "Workforce"
+msgstr "Ping"
 
 msgid "workforce.save"
 msgstr "Save"
@@ -157,7 +439,7 @@ msgid "workforce.saved"
 msgstr "Saved"
 
 msgid "workforce.subtitle"
-msgstr "Workforce"
+msgstr "Subtitle"
 
 msgid "workforce.title"
-msgstr "Workforce"
+msgstr "Title"

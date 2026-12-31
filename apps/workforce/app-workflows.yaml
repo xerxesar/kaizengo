@@ -1,0 +1,28 @@
+workflows:
+  - name: leaveApproval
+    trigger:
+      command: submitLeave
+    record:
+      model: leave_request
+      statusField: status
+      runField: workflowRunId
+      start: submitted
+      done: approved
+      reject: rejected
+      fail: rejected
+    steps:
+      - id: leaveApprovalDuty
+        type: duty
+        dutyKind: approval
+        name: Leave Request Approval
+        escalation:
+          afterMinutes: 240
+          repeatMinutes: 480
+          max: 5
+          to: role:admin
+          level: warning
+        onEscalate:
+          - action: notify
+            to: role:admin
+            message: Leave request still awaiting approval
+            level: warning

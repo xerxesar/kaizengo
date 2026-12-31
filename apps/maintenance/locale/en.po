@@ -51,11 +51,59 @@ msgstr "Retired"
 msgid "maintenance.enum.asset.status.standby"
 msgstr "Standby"
 
-msgid "maintenance.enum.maintenance_plan.triggerType.meter"
+msgid "maintenance.enum.maintenance_cycle.maintenanceType.EM"
+msgstr "EM"
+
+msgid "maintenance.enum.maintenance_cycle.maintenanceType.PM"
+msgstr "PM"
+
+msgid "maintenance.enum.maintenance_cycle.maintenanceType.inspection"
+msgstr "Inspection"
+
+msgid "maintenance.enum.maintenance_cycle.maintenanceType.overhaul"
+msgstr "Overhaul"
+
+msgid "maintenance.enum.maintenance_cycle.maintenanceType.predictive"
+msgstr "Predictive"
+
+msgid "maintenance.enum.maintenance_cycle.priority.high"
+msgstr "High"
+
+msgid "maintenance.enum.maintenance_cycle.priority.low"
+msgstr "Low"
+
+msgid "maintenance.enum.maintenance_cycle.priority.medium"
+msgstr "Medium"
+
+msgid "maintenance.enum.maintenance_cycle.priority.urgent"
+msgstr "Urgent"
+
+msgid "maintenance.enum.maintenance_cycle.triggerType.meter"
 msgstr "Meter"
 
-msgid "maintenance.enum.maintenance_plan.triggerType.time"
+msgid "maintenance.enum.maintenance_cycle.triggerType.time"
 msgstr "Time"
+
+msgid "maintenance.enum.maintenance_record.maintenanceType.EM"
+msgstr "EM"
+
+msgid "maintenance.enum.maintenance_record.maintenanceType.PM"
+msgstr "PM"
+
+msgid "maintenance.enum.maintenance_record.maintenanceType.inspection"
+msgstr "Inspection"
+
+msgid "maintenance.enum.maintenance_record.maintenanceType.overhaul"
+msgstr "Overhaul"
+
+msgid "maintenance.enum.maintenance_record.maintenanceType.predictive"
+msgstr "Predictive"
+
+msgid "maintenance.enum.maintenance_record.status.draft"
+msgstr "Draft"
+
+msgid "maintenance.enum.maintenance_record.status.final"
+msgstr "Final"
 
 msgid "maintenance.enum.work_order.priority.high"
 msgstr "High"
@@ -99,8 +147,11 @@ msgstr "Requested"
 msgid "maintenance.enum.work_order.status.scheduled"
 msgstr "Scheduled"
 
-msgid "maintenance.enum.work_order.type.corrective"
-msgstr "Corrective"
+msgid "maintenance.enum.work_order.type.EM"
+msgstr "EM"
+
+msgid "maintenance.enum.work_order.type.PM"
+msgstr "PM"
 
 msgid "maintenance.enum.work_order.type.inspection"
 msgstr "Inspection"
@@ -108,16 +159,22 @@ msgstr "Inspection"
 msgid "maintenance.enum.work_order.type.overhaul"
 msgstr "Overhaul"
 
-msgid "maintenance.enum.work_order.type.preventive"
-msgstr "Preventive"
-
-msgid "maintenance.enum.work_order.type.safety"
-msgstr "Safety"
+msgid "maintenance.enum.work_order.type.predictive"
+msgstr "Predictive"
 
 msgid "maintenance.error.asset.internal"
 msgstr "Internal"
 
-msgid "maintenance.error.maintenance_plan.internal"
+msgid "maintenance.error.fleet.internal"
+msgstr "Internal"
+
+msgid "maintenance.error.maintenance_cycle.internal"
+msgstr "Internal"
+
+msgid "maintenance.error.maintenance_cycle_task.internal"
+msgstr "Internal"
+
+msgid "maintenance.error.maintenance_record.internal"
 msgstr "Internal"
 
 msgid "maintenance.error.meter_reading.internal"
@@ -135,8 +192,17 @@ msgstr "Internal"
 msgid "maintenance.error.work_order_task.internal"
 msgstr "Internal"
 
+msgid "maintenance.field.acquisitionDate"
+msgstr "Acquisition Date"
+
+msgid "maintenance.field.actionsTaken"
+msgstr "Actions Taken"
+
 msgid "maintenance.field.active"
 msgstr "Active"
+
+msgid "maintenance.field.assetClass"
+msgstr "Asset Class"
 
 msgid "maintenance.field.assetId"
 msgstr "Asset Id"
@@ -146,6 +212,9 @@ msgstr "Asset Type"
 
 msgid "maintenance.field.assignedTo"
 msgstr "Assigned To"
+
+msgid "maintenance.field.chassisNo"
+msgstr "Chassis No"
 
 msgid "maintenance.field.code"
 msgstr "Code"
@@ -159,8 +228,17 @@ msgstr "Completed At"
 msgid "maintenance.field.cost"
 msgstr "Cost"
 
+msgid "maintenance.field.costCentre"
+msgstr "Cost Centre"
+
 msgid "maintenance.field.criticality"
 msgstr "Criticality"
+
+msgid "maintenance.field.cycleId"
+msgstr "Cycle Id"
+
+msgid "maintenance.field.cycles"
+msgstr "Cycles"
 
 msgid "maintenance.field.date"
 msgstr "Date"
@@ -180,11 +258,23 @@ msgstr "Downtime Hours"
 msgid "maintenance.field.employeeId"
 msgstr "Employee Id"
 
+msgid "maintenance.field.engineNo"
+msgstr "Engine No"
+
 msgid "maintenance.field.estimatedHours"
 msgstr "Estimated Hours"
 
+msgid "maintenance.field.failureCode"
+msgstr "Failure Code"
+
 msgid "maintenance.field.failureNotes"
 msgstr "Failure Notes"
+
+msgid "maintenance.field.findings"
+msgstr "Findings"
+
+msgid "maintenance.field.fleetId"
+msgstr "Fleet Id"
 
 msgid "maintenance.field.hours"
 msgstr "Hours"
@@ -219,6 +309,9 @@ msgstr "Line Cost"
 msgid "maintenance.field.location"
 msgstr "Location"
 
+msgid "maintenance.field.maintenanceType"
+msgstr "Maintenance Type"
+
 msgid "maintenance.field.manufacturer"
 msgstr "Manufacturer"
 
@@ -249,6 +342,9 @@ msgstr "Note"
 msgid "maintenance.field.notes"
 msgstr "Notes"
 
+msgid "maintenance.field.operatorId"
+msgstr "Operator Id"
+
 msgid "maintenance.field.parentId"
 msgstr "Parent Id"
 
@@ -257,9 +353,6 @@ msgstr "Parts"
 
 msgid "maintenance.field.partsCost"
 msgstr "Parts Cost"
-
-msgid "maintenance.field.planId"
-msgstr "Plan Id"
 
 msgid "maintenance.field.priority"
 msgstr "Priority"
@@ -276,14 +369,32 @@ msgstr "Rate"
 msgid "maintenance.field.readingAt"
 msgstr "Reading At"
 
+msgid "maintenance.field.recordedAt"
+msgstr "Recorded At"
+
 msgid "maintenance.field.recordedBy"
 msgstr "Recorded By"
+
+msgid "maintenance.field.records"
+msgstr "Records"
+
+msgid "maintenance.field.registrationNo"
+msgstr "Registration No"
+
+msgid "maintenance.field.reportedBy"
+msgstr "Reported By"
 
 msgid "maintenance.field.requestedBy"
 msgstr "Requested By"
 
+msgid "maintenance.field.rootCause"
+msgstr "Root Cause"
+
 msgid "maintenance.field.scheduledDate"
 msgstr "Scheduled Date"
+
+msgid "maintenance.field.sequence"
+msgstr "Sequence"
 
 msgid "maintenance.field.serialNo"
 msgstr "Serial No"
@@ -300,14 +411,23 @@ msgstr "Started At"
 msgid "maintenance.field.status"
 msgstr "Status"
 
+msgid "maintenance.field.supervisor"
+msgstr "Supervisor"
+
 msgid "maintenance.field.tasks"
 msgstr "Tasks"
+
+msgid "maintenance.field.technician"
+msgstr "Technician"
 
 msgid "maintenance.field.title"
 msgstr "Title"
 
 msgid "maintenance.field.totalCost"
 msgstr "Total Cost"
+
+msgid "maintenance.field.trade"
+msgstr "Trade"
 
 msgid "maintenance.field.triggerType"
 msgstr "Trigger Type"
@@ -318,11 +438,23 @@ msgstr "Type"
 msgid "maintenance.field.unitCost"
 msgstr "Unit Cost"
 
+msgid "maintenance.field.units"
+msgstr "Units"
+
 msgid "maintenance.field.value"
 msgstr "Value"
 
+msgid "maintenance.field.warningDays"
+msgstr "Warning Days"
+
+msgid "maintenance.field.warrantyExpiry"
+msgstr "Warranty Expiry"
+
 msgid "maintenance.field.workOrderId"
 msgstr "Work Order Id"
+
+msgid "maintenance.field.workOrders"
+msgstr "Work Orders"
 
 msgid "maintenance.field.workflowRunId"
 msgstr "Workflow Run Id"
@@ -333,8 +465,17 @@ msgstr "Assets"
 msgid "maintenance.menu.assets_group"
 msgstr "Assets group"
 
+msgid "maintenance.menu.cycle_tasks"
+msgstr "Cycle tasks"
+
+msgid "maintenance.menu.cycles"
+msgstr "Cycles"
+
 msgid "maintenance.menu.details"
 msgstr "Details"
+
+msgid "maintenance.menu.fleets"
+msgstr "Fleets"
 
 msgid "maintenance.menu.labor"
 msgstr "Labor"
@@ -345,8 +486,8 @@ msgstr "Meters"
 msgid "maintenance.menu.parts"
 msgstr "Parts"
 
-msgid "maintenance.menu.plans"
-msgstr "Plans"
+msgid "maintenance.menu.records"
+msgstr "Records"
 
 msgid "maintenance.menu.tasks"
 msgstr "Tasks"
@@ -361,7 +502,7 @@ msgid "maintenance.new_placeholder"
 msgstr "New"
 
 msgid "maintenance.ping"
-msgstr "Maintenance"
+msgstr "Ping"
 
 msgid "maintenance.save"
 msgstr "Save"
@@ -370,10 +511,10 @@ msgid "maintenance.saved"
 msgstr "Saved"
 
 msgid "maintenance.subtitle"
-msgstr "Maintenance"
+msgstr "Subtitle"
 
 msgid "maintenance.title"
-msgstr "Maintenance"
+msgstr "Title"
 
 msgid "nav.maintenance"
 msgstr "Maintenance"

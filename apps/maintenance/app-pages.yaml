@@ -3,3 +3,47 @@ pages:
     view:
       col:
         - component: work_orders
+  - name: WorkOrderForm
+    view:
+      col:
+        - component: work_order_form
+  - name: FleetList
+    view:
+      col:
+        - component: fleets
+  - name: FleetForm
+    view:
+      col:
+        - component: fleet_form
+  - name: AssetList
+    view:
+      col:
+        - component: assets
+  - name: AssetForm
+    view:
+      col:
+        - component: asset_form
+  - name: CycleList
+    view:
+      col:
+        - component: cycles
+  - name: CycleForm
+    view:
+      col:
+        - component: cycle_form
+  - name: RecordList
+    view:
+      col:
+        - component: records
+  - name: RecordForm
+    view:
+      col:
+        - component: record_form
+  - name: MeterReadingList
+    view:
+      col:
+        - component: meters
+  - name: MeterReadingForm
+    view:
+      col:
+        - component: meter_form

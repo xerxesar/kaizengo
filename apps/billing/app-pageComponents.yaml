@@ -7,7 +7,7 @@ pageComponents:
     views: [table]
     itemForm: VendorBillForm
     itemOpen: navigate
-    actions:
+    actions: &bill_actions
       - id: submit_bill
         label: Submit for matching and approval
         command: submitVendorBill
@@ -17,9 +17,88 @@ pageComponents:
           - [status, "=", draft]
     view:
       col:
-        - { field: code, width: 8rem }
+        - { field: code, width: 7rem }
         - { field: vendorId, width: 2fr }
-        - { field: vendorInvoiceNo, width: 2fr }
+        - { field: vendorInvoiceNo, width: 1.5fr }
         - { field: total, width: 7rem }
         - { field: matchStatus, width: 8rem, widget: status }
         - { field: status, width: 9rem, widget: status }
+
+  - id: bill_form
+    kind: form
+    model: vendor_bill
+    actions: *bill_actions
+    view:
+      col:
+        - { field: status, widget: status, span: 100% }
+        - group:
+            label: Vendor bill
+            col:
+              - { field: code, span: 1/4 }
+              - { field: vendorId, span: 1/4 }
+              - { field: orderId, span: 1/4 }
+              - { field: vendorInvoiceNo, span: 1/4 }
+              - { field: invoiceDate, span: 1/4 }
+              - { field: dueDate, span: 1/4 }
+              - { field: currency, span: 1/4 }
+              - { field: matchStatus, span: 1/4 }
+              - { field: subtotal, span: 1/4 }
+              - { field: taxAmount, span: 1/4 }
+              - { field: total, span: 1/4 }
+              - { field: workflowRunId, span: 1/4 }
+              - { field: notes, span: 100%, widget: textarea }
+        - notebook:
+            tabs:
+              - label: Lines
+                component: bill_lines
+
+  - id: bill_lines
+    kind: collection
+    model: vendor_bill_line
+    label: Bill lines
+    defaultView: table
+    views: [table]
+    parentLink: billId
+    linesAddRow: end
+    view:
+      col:
+        - { field: orderLineId, width: 2fr }
+        - { field: itemId, width: 2fr }
+        - { field: description, width: 2fr }
+        - { field: quantity, width: 6rem }
+        - { field: unitPrice, width: 7rem }
+        - { field: lineTotal, width: 7rem }
+
+  - id: payments
+    kind: collection
+    model: vendor_payment
+    label: Vendor payments
+    defaultView: table
+    views: [table]
+    itemForm: VendorPaymentForm
+    itemOpen: navigate
+    view:
+      col:
+        - { field: code, width: 7rem }
+        - { field: vendorId, width: 2fr }
+        - { field: billId, width: 2fr }
+        - { field: amount, width: 7rem }
+        - { field: method, width: 8rem }
+        - { field: paidAt, width: 10rem }
+
+  - id: payment_form
+    kind: form
+    model: vendor_payment
+    view:
+      col:
+        - group:
+            label: Payment
+            col:
+              - { field: code, span: 1/4 }
+              - { field: vendorId, span: 1/4 }
+              - { field: billId, span: 1/4 }
+              - { field: amount, span: 1/4 }
+              - { field: method, span: 1/4 }
+              - { field: reference, span: 1/4 }
+              - { field: paidAt, span: 1/4 }
+              - { field: note, span: 100%, widget: textarea }
