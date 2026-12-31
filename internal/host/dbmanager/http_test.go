@@ -140,6 +140,51 @@ func TestHTTPSetupLoginAndGate(t *testing.T) {
 	if !strings.Contains(html, `data-nav="databases"`) || !strings.Contains(html, `data-nav="server"`) || !strings.Contains(html, `id="load-strip"`) {
 		t.Fatal("manager UI missing sidebar or server load stats")
 	}
+	for _, want := range []string{`id="wizard"`, `id="wiz-scale"`, `Fill with demo data`, `wiz-step-4`} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("manager UI missing create wizard markup %q", want)
+		}
+	}
+}
+
+func TestCreateRejectsInvalidDemoScaleBeforeDatabaseCreation(t *testing.T) {
+	dir := t.TempDir()
+	store, err := OpenStore(filepath.Join(dir, "databases.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetupMasterPassword("master"); err != nil {
+		t.Fatal(err)
+	}
+	rt := NewRuntime(store, func(context.Context, string) (*Platform, error) {
+		t.Fatal("build should not be called for invalid demo scale")
+		return nil, nil
+	})
+	r := chi.NewRouter()
+	rt.Mount(r)
+
+	body := bytes.NewBufferString(`{"password":"master"}`)
+	login := httptest.NewRequest(http.MethodPost, "/web/database/login", body)
+	res := httptest.NewRecorder()
+	r.ServeHTTP(res, login)
+	var c *http.Cookie
+	for _, x := range res.Result().Cookies() {
+		if x.Name == managerCookie {
+			c = x
+		}
+	}
+	if c == nil {
+		t.Fatal("login cookie missing")
+	}
+
+	create := httptest.NewRequest(http.MethodPost, "/web/database/create",
+		bytes.NewBufferString(`{"name":"demo_bad","demo":true,"demo_scale":"bogus"}`))
+	create.AddCookie(c)
+	res = httptest.NewRecorder()
+	r.ServeHTTP(res, create)
+	if res.Code != http.StatusBadRequest || !strings.Contains(res.Body.String(), "unknown scale") {
+		t.Fatalf("invalid demo scale response = %d %s", res.Code, res.Body.String())
+	}
 }
 
 func TestHTTPImportMissingDB(t *testing.T) {

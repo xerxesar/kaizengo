@@ -43,15 +43,15 @@ func TestRegistryRegisterAndMerge(t *testing.T) {
 
 func TestResourceHelpers(t *testing.T) {
 	cases := map[string]string{
-		ModelResource("inventory", "product"):     "inventory.product",
-		MenuResource("permissions", "access"):     "permissions.menu.access",
-		ViewResource("permissions", "Access"):     "permissions.view.Access",
-		QueryResource("inventory", "inventoryViews"): "inventory.query.inventoryViews",
-		MutationResource("appman", "installApp"):  "appman.mutation.installApp",
+		ModelResource("inventory", "product"):                 "inventory.product",
+		MenuResource("permissions", "access"):                 "permissions.menu.access",
+		ViewResource("permissions", "Access"):                 "permissions.view.Access",
+		QueryResource("inventory", "inventoryViews"):          "inventory.query.inventoryViews",
+		MutationResource("appman", "installApp"):              "appman.mutation.installApp",
 		CommandResource("hellospec", "hellospecPostGreeting"): "hellospec.command.hellospecPostGreeting",
-		EventResource("inventory", "stock_moved"): "inventory.event.stock_moved",
-		NavResource("identity"):                   "identity.nav",
-		AppResource("appman"):                     "appman",
+		EventResource("inventory", "stock_moved"):             "inventory.event.stock_moved",
+		NavResource("identity"):                               "identity.nav",
+		AppResource("appman"):                                 "appman",
 	}
 	for got, want := range cases {
 		if got != want {

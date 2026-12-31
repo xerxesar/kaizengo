@@ -228,7 +228,7 @@ Step-by-step concepts and UI test scenarios: [Domains, revisions, and UI testing
 
 The CLI grammar is implemented once on the server (`internal/runtime/shell`) and exposed through `platformShell(line)`. Web terminal, command palette, native `kaizen`, and the AI `platform_shell` tool all send lines and execute the same GraphQL operations with the caller's session/ACL. See [CLI](../guides/cli.md).
 
-Workflow runs live in `kaizengo.workflow_*`; a step calls a command or query by `app.name` in-process on the owning database. Workflows are `workflows:` on the owning app; `apps/automation` is the Automation surface; `apps/task` owns task steps, requests, escalation, and lifecycle gates. Jobs are `jobs:` on the owning app. See [Workflows and jobs](../guides/workflows-jobs.md), [Task app](../apps/task.md), and [Automation app](../apps/automation.md).
+Workflow runs live in `kaizengo.workflow_*`; a step calls a command or query by `app.name` in-process on the owning database. Workflows are `workflows:` on the owning app; `apps/automation` is the Automation surface; `apps/duties` owns duty steps, requests, escalation, and lifecycle gates. Jobs are `jobs:` on the owning app. See [Workflows and jobs](../guides/workflows-jobs.md), [Duties app](../apps/duties.md), and [Automation app](../apps/automation.md).
 
 ## Frontend data flow
 

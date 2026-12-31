@@ -1,4 +1,4 @@
-import { RotateCcw, SlidersHorizontal } from 'lucide-react'
+import { RotateCcw, Scaling, SlidersHorizontal } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,6 +13,7 @@ import { translateOr } from '@/lib/labels'
 import type { Column } from '@/lib/types'
 import type { TableDensity } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import { autoSizeActionLabel, autoSizeButtonLabel, type AutoSizeMode } from './table-autosize'
 
 const DENSITIES: TableDensity[] = ['compact', 'default', 'comfortable']
 
@@ -26,6 +27,9 @@ export type KCollectionSettingsProps<T extends Record<string, unknown>> = {
   hasCustomizations: boolean
   onExportCsv?: () => void
   onExportJson?: () => void
+  /** Next one-time auto-size mode; the button is rendered when `onAutoSize` is set. */
+  autoSizeNextMode?: AutoSizeMode
+  onAutoSize?: () => void
   className?: string
 }
 
@@ -38,20 +42,35 @@ export function KCollectionSettings<T extends Record<string, unknown>>(
   const visibleCount = props.columns.filter((column) => !props.hidden.has(column.key)).length
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <div className={cn('flex items-center gap-0.5', props.className)}>
+      {props.onAutoSize && props.autoSizeNextMode ? (
         <Button
           type="button"
           size="sm"
           variant="ghost"
-          className={cn('h-8 w-8 p-0', props.className)}
-          aria-label={tr('k.table.settings', 'Columns & view')}
-          title={tr('k.table.settings', 'Columns & view')}
+          className="h-8 w-8 p-0"
+          aria-label={`${autoSizeButtonLabel()}: ${autoSizeActionLabel(props.autoSizeNextMode)}`}
+          title={`${autoSizeButtonLabel()}: ${autoSizeActionLabel(props.autoSizeNextMode)}`}
+          data-auto-size-mode={props.autoSizeNextMode}
+          onClick={props.onAutoSize}
         >
-          <SlidersHorizontal className="h-4 w-4" aria-hidden />
+          <Scaling className="h-4 w-4" aria-hidden />
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[15rem]">
+      ) : null}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="h-8 w-8 p-0"
+            aria-label={tr('k.table.settings', 'Columns & view')}
+            title={tr('k.table.settings', 'Columns & view')}
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-[15rem]">
         <DropdownMenuLabel>{tr('k.table.columns', 'Columns')}</DropdownMenuLabel>
         {props.columns.map((column) => {
           const visible = !props.hidden.has(column.key)
@@ -140,5 +159,6 @@ export function KCollectionSettings<T extends Record<string, unknown>>(
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    </div>
   )
 }

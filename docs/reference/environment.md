@@ -43,8 +43,10 @@ Canonical list of environment variables used by the server, CLIs, apps, and gene
 | `KaizenGo_AI_MAX_CONCURRENCY` | `8` | Max concurrent `/api/ai/chat` requests; `0` disables |
 | `KaizenGo_AI_MAX_BODY_MB` | `32` | Max `/api/ai/chat` request body size in MiB |
 | `KaizenGo_AI_MAX_MESSAGES` | `200` | Max message history entries per `/api/ai/chat` request |
-| `KaizenGo_AI_CONTEXT_TOKENS` | `24000` | Approximate prompt token budget for history compaction and old-image omission |
+| `KaizenGo_AI_CONTEXT_TOKENS` | `48000` | Approximate prompt token budget for history compaction and old-image omission (overridden by Settings → AI assistant when stored) |
 | `KaizenGo_AI_STREAM_IDLE_SECONDS` | `90` | Maximum provider stream silence before the request is aborted |
+| `KaizenGo_AI_TOOL_TIMEOUT_SECONDS` | `120` | Maximum runtime for one assistant tool call (including an atomic `batch`); the tool context is cancelled and the active transaction rolls back on timeout |
+| `KaizenGo_AI_LOG_FILE` | `agent.log` | Detailed JSONL assistant log file (full requests/prompts, model calls/responses, tool input/output, approvals, usage; file mode `0600`; may contain sensitive data). Set `off`/`none` to disable |
 
 Legacy/provider-specific fallbacks are also accepted when the corresponding `KaizenGo_AI_*` value is empty: `OPENAI_MODEL`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENROUTER_MODEL`, `OPENROUTER_API_KEY`, `OPENCODE_API_KEY`, `OPENCODE_MODEL`, `OPENCODE_GO_BASE_URL`, `OPENCODE_GO_MODEL`. See [AI assistant](../apps/ai.md).
 

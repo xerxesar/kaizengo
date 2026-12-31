@@ -37,6 +37,7 @@ import {
   resolveMenuSelection,
 } from '@/lib/menu-route'
 import { humanizeLabel } from '@/lib/labels'
+import { useIsMobile } from '@/lib/media-query'
 import { cn } from '@/lib/utils'
 import { menubarLinkClass } from '@/lib/styles/classes'
 import type { MenuItem } from '@/lib/types'
@@ -702,6 +703,8 @@ export function LayoutMenu(props: Props) {
   const when = props.when ?? true
 
   const [menuDisplay] = useMenuDisplay()
+  const mobile = useIsMobile()
+  const sidebarMode = menuDisplay === 'sidebar' || mobile
   const [menuPaneOpen, setMenuPaneOpen] = useMenuPaneOpen()
   const locale = useI18nLocale()
   const [appName, setAppName] = useState('')
@@ -788,8 +791,8 @@ export function LayoutMenu(props: Props) {
   }, [expandPathToActive])
 
   useEffect(() => {
-    if (menuDisplay !== 'top') setOpenMenuId(null)
-  }, [menuDisplay])
+    if (sidebarMode) setOpenMenuId(null)
+  }, [menuDisplay, mobile, sidebarMode])
 
   const focusSidebarMenu = useCallback((): boolean => {
     const nav = navRef.current
@@ -817,11 +820,12 @@ export function LayoutMenu(props: Props) {
 
   useEffect(() => {
     if (!pendingSidebarFocusRef.current) return
-    if (menuDisplay !== 'sidebar' || !menuPaneOpen) return
+    if (!sidebarMode || !menuPaneOpen) return
     if (focusSidebarMenu()) pendingSidebarFocusRef.current = false
   }, [
     focusRequest,
-    menuDisplay,
+    sidebarMode,
+    mobile,
     menuPaneOpen,
     focusSidebarMenu,
     items,
@@ -829,7 +833,7 @@ export function LayoutMenu(props: Props) {
   ])
 
   const focusAppMenu = useCallback(() => {
-    if (menuDisplay === 'sidebar') {
+    if (sidebarMode) {
       const activeEl = document.activeElement
       const nav = navRef.current
       if (
@@ -870,7 +874,7 @@ export function LayoutMenu(props: Props) {
       const first = items[0]
       if (first?.children?.length) setOpenMenuId(first.id)
     }
-  }, [items, active, menuDisplay, menuPaneOpen, setMenuPaneOpen, expandPathToActive])
+  }, [items, active, sidebarMode, menuPaneOpen, setMenuPaneOpen, expandPathToActive])
 
   const stepMenuPage = useCallback(
     (delta: 1 | -1) => {
@@ -991,7 +995,7 @@ export function LayoutMenu(props: Props) {
     const nav: ReactNode = loadError ? (
       <p className="kg-menubar-error px-6 py-2 text-sm text-red-600">{loadError}</p>
     ) : !loading && appName && hasMenus ? (
-      menuDisplay === 'sidebar' ? (
+      sidebarMode ? (
         <SidebarMenu
           app={appName}
           items={items}
@@ -1026,7 +1030,8 @@ export function LayoutMenu(props: Props) {
     active,
     props.label,
     registry,
-    menuDisplay,
+    sidebarMode,
+    mobile,
     openMenuId,
     collapsedGroups,
     restoreFocus,

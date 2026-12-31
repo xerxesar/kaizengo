@@ -24,7 +24,7 @@ This guide covers app structure, lifecycle, Host wiring, install/upgrade, and un
 | `settings` | Locale, default calendar, shell title, default theme/menu mode, AI settings, keymap |
 | `preferences` | Per-user language, app menu mode, and theme preferences (fallback: settings app defaults) |
 
-Every app has an **`app.yaml`** manifest (name, title, summary, optional icon, color, categories, depends, nav, locales, models). Most apps run through `internal/runtime/engine`; apps such as `auth`, `forms`, `website`, `mines`, `home`, `identity`, `automation`, `task`, and `appman` add custom `Setup`/`Mount` code for services, hooks, HTTP routes, or public screens.
+Every app has an **`app.yaml`** manifest (name, title, summary, optional icon, color, categories, depends, nav, locales, models). Most apps run through `internal/runtime/engine`; apps such as `auth`, `forms`, `website`, `mines`, `home`, `identity`, `automation`, `duties`, `calendar`, and `appman` add custom `Setup`/`Mount` code for services, hooks, HTTP routes, or public screens.
 
 ```text
 apps/<name>/
@@ -98,7 +98,7 @@ See the [CLI guide](cli.md) and [App checklist](../reference/app-checklist.md).
 
 Compiled-in apps appear in **App Manager**. Only **installed** apps are Setup/Mounted (nav, GraphQL, migrations).
 
-Most bundled product apps (`home`, `identity`, `auth`, `permissions`, `appman`, `settings`, `automation`, `task`, `procure`, `inventory`, `billing`, `forms`, `website`, `mines`, `maps`, `ai`) set `autoInstall: true` and load on first boot. Opt-in samples/addons (`hellospec`, `typesense`, `audit`) require installation or `KaizenGo_APPS`. `apps/status` is not compiled in until wired into `apps/apps.go`.
+Most bundled product apps (`home`, `identity`, `auth`, `permissions`, `appman`, `settings`, `automation`, `duties`, `calendar`, `procure`, `inventory`, `billing`, `forms`, `website`, `mines`, `maps`, `ai`) set `autoInstall: true` and load on first boot. Opt-in samples/addons (`hellospec`, `typesense`, `audit`) require installation or `KaizenGo_APPS`. `apps/status` is not compiled in until wired into `apps/apps.go`.
 
 ```bash
 # Dev override: load exactly this list (still compiled in)
@@ -117,7 +117,7 @@ Empty `KaizenGo_APPS` / `*` does not mean “every compiled app” — it means 
 
 There is no live uninstall for a compiled app in a running process; removal is a code change plus restart, and boot cleanup is systematic for **every** compiled app (platform, sample, and product alike):
 
-1. Update every dependent's `depends:` first (a rename such as `approval` → `task` must repoint dependents), then remove `apps/<name>/` and its blank import in `apps/apps.go`, rebuild, and restart.
+1. Update every dependent's `depends:` first (a rename such as `approval` → `duties` must repoint dependents), then remove `apps/<name>/` and its blank import in `apps/apps.go`, rebuild, and restart.
 2. On boot, `Manager.Wanted` drops the `installed_apps` row once the app is no longer present **and** compiled-in, and `Domains.LoadAll` skips any stored tip whose history shows compiled origin (a `compiled`/`baseline` revision or legacy base layer) — even if the tip was later customized. Such orphans are never re-mounted as dynamic duplicates (no nav, GraphQL, or models), their seeded ACL entries are disabled best-effort, and boot logs `skipping stored tip for removed compiled app`. Genuine dynamic apps (history has only `graphql`/`restore`/`plugin:` revisions) still mount normally.
 3. Optional tombstone: `domain delete <app>` soft-clears the tip so it also leaves `domain list` / `platformDomains`. Revision history is append-only and kept either way.
 

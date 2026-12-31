@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { ModelLayoutNode } from '@/lib/model-client'
-import { History, Waypoints } from 'lucide-react'
+import { CalendarClock, History, Waypoints } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Button } from '@/components/ui/button'
 import { getI18n } from '@/lib/i18n-context'
@@ -171,7 +171,7 @@ export function RelationsPageHeaderAction({
   label?: string | null
   labelKey?: string | null
   actionIdPrefix?: string
-  tone?: 'blue' | 'yellow'
+  tone?: 'blue' | 'yellow' | 'teal'
   expandKey?: string
   expandFallback?: string
   collapseKey?: string
@@ -183,13 +183,13 @@ export function RelationsPageHeaderAction({
   const title = translateOr(
     i18n.t,
     [labelKey ?? ''],
-    label?.trim() || (tone === 'yellow' ? 'History' : 'Related'),
+    label?.trim() || (tone === 'yellow' ? 'History' : tone === 'teal' ? 'Tasks' : 'Related'),
   )
   const collapsed = chrome ? chrome.isSlotCollapsed(slotId) : false
   const toggleLabel = collapsed
     ? translateOr(i18n.t, [expandKey], expandFallback)
     : translateOr(i18n.t, [collapseKey], collapseFallback)
-  const color = tone === 'yellow' ? 'var(--kg-warning)' : 'var(--kg-info)'
+  const color = tone === 'yellow' ? 'var(--kg-warning)' : tone === 'teal' ? 'var(--kg-primary)' : 'var(--kg-info)'
   const iconColor = collapsed ? 'var(--kg-text-muted)' : color
 
   const node = chrome ? (
@@ -219,6 +219,8 @@ export function RelationsPageHeaderAction({
       >
         {tone === 'yellow' ? (
           <History className="h-4 w-4 shrink-0" aria-hidden />
+        ) : tone === 'teal' ? (
+          <CalendarClock className="h-4 w-4 shrink-0" aria-hidden />
         ) : (
           <Waypoints className="h-4 w-4 shrink-0" aria-hidden />
         )}

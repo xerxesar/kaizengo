@@ -55,7 +55,7 @@ func clearAIEnv(t *testing.T) {
 		"KaizenGo_AI_PROVIDER", "OPENAI_PROVIDER", "KaizenGo_AI_BASE_URL", "OPENAI_BASE_URL", "OPENCODE_GO_BASE_URL",
 		"KaizenGo_AI_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "OPENCODE_GO_API_KEY", "OPENCODE_API_KEY",
 		"KaizenGo_AI_MODEL", "OPENAI_MODEL", "OPENROUTER_MODEL", "OPENCODE_GO_MODEL", "OPENCODE_MODEL",
-		"KaizenGo_AI_MAX_STEPS", "KaizenGo_AI_REFERER",
+		"KaizenGo_AI_MAX_STEPS", "KaizenGo_AI_CONTEXT_TOKENS", "KaizenGo_AI_REFERER",
 	} {
 		t.Setenv(key, "")
 	}
@@ -88,7 +88,7 @@ func TestAISettingsGraphQL(t *testing.T) {
 		Context: ctx,
 		RequestString: `query {
 			aiSettings {
-				provider baseUrl model maxSteps hasApiKey apiKeyHint configured missingReason canEdit
+				provider baseUrl model maxSteps contextTokens hasApiKey apiKeyHint configured missingReason canEdit
 				providers { id label defaultBaseUrl defaultModel requiresApiKey }
 			}
 		}`,
@@ -99,6 +99,9 @@ func TestAISettingsGraphQL(t *testing.T) {
 	data := res.Data.(map[string]any)["aiSettings"].(map[string]any)
 	if data["provider"] != "openai" || data["configured"] != false || data["hasApiKey"] != false {
 		t.Fatalf("initial aiSettings = %#v", data)
+	}
+	if data["contextTokens"] != 48000 {
+		t.Fatalf("default contextTokens = %v, want 48000", data["contextTokens"])
 	}
 	if data["canEdit"] != true {
 		t.Fatalf("canEdit = %v, want true for authorized user", data["canEdit"])
@@ -113,9 +116,9 @@ func TestAISettingsGraphQL(t *testing.T) {
 		Context: ctx,
 		RequestString: `mutation {
 			updateAiSettings(
-				provider: "openrouter", baseUrl: "", model: "", maxSteps: 6, apiKey: "sk-or-v1-test-9876"
+				provider: "openrouter", baseUrl: "", model: "", maxSteps: 6, contextTokens: 64000, apiKey: "sk-or-v1-test-9876"
 			) {
-				provider baseUrl model maxSteps hasApiKey apiKeyHint configured missingReason canEdit
+				provider baseUrl model maxSteps contextTokens hasApiKey apiKeyHint configured missingReason canEdit
 			}
 		}`,
 	})
@@ -126,7 +129,8 @@ func TestAISettingsGraphQL(t *testing.T) {
 	if updated["provider"] != "openrouter" ||
 		updated["baseUrl"] != "https://openrouter.ai/api/v1" ||
 		updated["model"] != "openai/gpt-4o-mini" ||
-		updated["hasApiKey"] != true || updated["configured"] != true {
+		updated["hasApiKey"] != true || updated["configured"] != true ||
+		updated["contextTokens"] != 64000 {
 		t.Fatalf("updated aiSettings = %#v", updated)
 	}
 	if !strings.Contains(updated["apiKeyHint"].(string), "9876") {
@@ -145,7 +149,7 @@ func TestAISettingsGraphQL(t *testing.T) {
 		RequestString: `mutation {
 			updateAiSettings(
 				provider: "openrouter", baseUrl: "https://openrouter.ai/api/v1", model: "openai/gpt-4o-mini",
-				maxSteps: 6, clearApiKey: true
+				maxSteps: 6, contextTokens: 64000, clearApiKey: true
 			) { hasApiKey configured }
 		}`,
 	})

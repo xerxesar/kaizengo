@@ -230,6 +230,18 @@ msgstr ""
 msgid "workflow.editor.delete_step"
 msgstr ""
 
+#: ui/Inspector.tsx
+msgid "workflow.editor.duty_kind"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.duty_name"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.duty_ref"
+msgstr ""
+
 #: ui/portLabels.ts
 msgid "workflow.editor.edge_no"
 msgstr ""
@@ -307,6 +319,22 @@ msgid "workflow.editor.hint_condition_value"
 msgstr ""
 
 #: ui/Inspector.tsx
+msgid "workflow.editor.hint_duty"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.hint_duty_kind"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.hint_duty_name"
+msgstr ""
+
+#: ui/Inspector.tsx
+msgid "workflow.editor.hint_duty_ref"
+msgstr ""
+
+#: ui/Inspector.tsx
 msgid "workflow.editor.hint_escalation"
 msgstr ""
 
@@ -352,22 +380,6 @@ msgstr ""
 
 #: ui/Inspector.tsx
 msgid "workflow.editor.hint_step_type"
-msgstr ""
-
-#: ui/Inspector.tsx
-msgid "workflow.editor.hint_task"
-msgstr ""
-
-#: ui/Inspector.tsx
-msgid "workflow.editor.hint_task_kind"
-msgstr ""
-
-#: ui/Inspector.tsx
-msgid "workflow.editor.hint_task_name"
-msgstr ""
-
-#: ui/Inspector.tsx
-msgid "workflow.editor.hint_task_ref"
 msgstr ""
 
 #: ui/Inspector.tsx
@@ -475,6 +487,10 @@ msgid "workflow.editor.section_condition"
 msgstr ""
 
 #: ui/Inspector.tsx
+msgid "workflow.editor.section_duty"
+msgstr ""
+
+#: ui/Inspector.tsx
 msgid "workflow.editor.section_event"
 msgstr ""
 
@@ -484,10 +500,6 @@ msgstr ""
 
 #: ui/Inspector.tsx
 msgid "workflow.editor.section_step"
-msgstr ""
-
-#: ui/Inspector.tsx
-msgid "workflow.editor.section_task"
 msgstr ""
 
 #: ui/Inspector.tsx ui/nodeView.tsx
@@ -508,18 +520,6 @@ msgstr ""
 
 #: ui/Editor.tsx
 msgid "workflow.editor.subtitle_short"
-msgstr ""
-
-#: ui/Inspector.tsx
-msgid "workflow.editor.task_kind"
-msgstr ""
-
-#: ui/Inspector.tsx
-msgid "workflow.editor.task_name"
-msgstr ""
-
-#: ui/Inspector.tsx
-msgid "workflow.editor.task_ref"
 msgstr ""
 
 #: ui/Editor.tsx

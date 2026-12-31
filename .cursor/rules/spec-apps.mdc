@@ -27,7 +27,7 @@ Mirror `apps/hellospec` for CQRS (`queries` / `commands`) and `docs/tutorial/app
 - Computed fields use `compute:` (expression or `hook`) or `related:`. They are not form input. `store: false` is filled on read. See hellospec `length`, `label`, `topicName`, `shout`, and `preview`.
 - `one2many` `inverse` must be a `many2one` on the related model in this spec that points back. Indexes: btree keys may be `field:desc`; `include` and `where` are btree-only. `indexed: true` is `(org_id, column)`.
 - Without CQRS, generic GraphQL CRUD still exists; prefer named CQRS for public APIs.
-- `workflows:` on the owning app is a durable process. Kinds are `notify`, `hold`, `command`, `query`, `condition`, and `job`. `jobs:` on the owning app is a background or scheduled unit of work. See `.cursor/rules/app-workflows.mdc` and `apps/procure/app.yaml`.
+- `workflows:` on the owning app is a durable process. Step kinds are `notify`, `hold`, `duty`, `command`, `query`, `condition`, and `job`. `jobs:` on the owning app is a background or scheduled unit of work. See `.cursor/rules/app-workflows.mdc` and `apps/procure/app.yaml`.
 - Register with `engine.New(...)` in `module.go` + `module.Register`.
 - **Virtual models** (`virtual: true`): no Postgres table; declare fields for `{app}Views`, implement `engine.RegisterModel` List in Setup (before CQRS mounts). Example: appman.
 
@@ -43,7 +43,7 @@ views:
     layout: column             # shorthand: stack every component; or row
     components:
       - id: list
-        kind: collection       # collection | table | kanban | chart | form | relations | history | map
+        kind: collection       # collection | table | kanban | chart | form | relations | history | duties | tasks | recent | map | overview
         model: greeting
         labelKey: hellospec.menu.list
         defaultView: table
@@ -158,7 +158,7 @@ Rules:
 - Form layout is `view:` — a `col`/`row` tree. Use nested `group:` for bordered sections (`labelKey`, inner `col`/`row`, or a field list). Groups are compact-width by default; add `fullWidth: true` (or `width: full`) to span the full form width. For a flat multi-column field block inside a group, use `html: { tag: div, columns: N, children: [ … ] }`. Mix layout HTML: `html: br`, or boxes with `tag` / `class`. Every layout child (field, group, row/col, box, notebook, component) accepts `span` (grid columns, a fraction like `1/3`, or a width like `30%`) and `class` (Tailwind utility classes for width, min/max width, grid, flex, responsive layout). Each model field may appear once in the tree.
 - Admins edit the same YAML with `domain set-view <app> <View>` (`-ted` in the web terminal).
 
-List/form metadata from `{app}Views` drives `SpecScreen` / `KCollection` / `KForm`. After schema or view changes, components must expose `columns` or `fields` and the CQRS bindings for search and pagination. A `kind: map` component carries `map.layers` (model + `latField` / `lonField` + display fields) and renders `KMapView`; it fetches each layer via the model list binding and opens records through `itemForm` / `itemOpen`.
+List/form metadata from `{app}Views` drives `SpecScreen` / `KCollection` / `KForm`. After schema or view changes, components must expose `columns` or `fields` and the CQRS bindings for search and pagination. A `kind: duties` component (`model` = parent model) renders `KDutiesPanel`; `kind: tasks` renders the Calendar app related-tasks pane (`KTasksPanel`); `kind: map` carries `map.layers` (model + `latField` / `lonField` + display fields) and renders `KMapView`; it fetches each layer via the model list binding and opens records through `itemForm` / `itemOpen`.
 
 ## Menus
 

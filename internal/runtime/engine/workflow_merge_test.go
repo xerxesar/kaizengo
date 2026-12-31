@@ -175,7 +175,7 @@ func TestProcureWorkflowParses(t *testing.T) {
 	}
 }
 
-func TestMergeWorkflowsChangedInvalidTaskRefSurfacesError(t *testing.T) {
+func TestMergeWorkflowsChangedInvalidDutyRefSurfacesError(t *testing.T) {
 	doc := `
 name: procure
 title: Purchasing
@@ -188,7 +188,7 @@ workflows:
   - name: purchaseApproval
     trigger: { command: submitRequest }
     steps:
-      - { id: qc, type: task, name: Purchase Approval }
+      - { id: qc, type: duty, name: Purchase Approval }
 `
 	codeDoc := `
 name: procure
@@ -202,13 +202,13 @@ workflows:
   - name: purchaseApproval
     trigger: { command: submitRequest }
     steps:
-      - { id: qc, type: task, name: Purchase Approval }
+      - { id: qc, type: duty, name: Purchase Approval }
 `
 	codeSpec, err := appspec.Parse([]byte(codeDoc))
 	if err != nil {
 		t.Fatal(err)
 	}
-	// User switched the step to a named task reference but left inline
+	// User switched the step to a named duty reference but left inline
 	// escalation in place: invalid, and changed vs tip, so it must error
 	// instead of silently keeping the code workflow.
 	next := `
@@ -216,16 +216,16 @@ workflows:
   trigger: { command: submitRequest }
   steps:
     - id: qc
-      type: task
-      task: Inventory QC
+      type: duty
+      duty: Inventory QC
       escalation: { afterMinutes: 30 }
 `
 	_, err = mergeWorkflowsDocument(doc, next, &codeSpec)
 	if err == nil {
 		t.Fatal("expected validation error for changed invalid workflow")
 	}
-	if !strings.Contains(err.Error(), "referenced task") {
-		t.Fatalf("error should name the task rule, got: %v", err)
+	if !strings.Contains(err.Error(), "referenced duty") {
+		t.Fatalf("error should name the duty rule, got: %v", err)
 	}
 }
 

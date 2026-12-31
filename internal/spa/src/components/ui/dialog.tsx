@@ -39,7 +39,7 @@ export function Dialog({ open, onOpenChange, children, className }: DialogProps)
 
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-[9000] flex items-center justify-center p-4">
+    <div className="kg-dialog-root fixed inset-0 z-[9000] flex items-center justify-center p-4">
       <button
         type="button"
         className="absolute inset-0 bg-black/50"
@@ -50,7 +50,7 @@ export function Dialog({ open, onOpenChange, children, className }: DialogProps)
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative z-[9001] flex max-h-[min(90vh,40rem)] w-full max-w-lg flex-col overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface)] shadow-[var(--kg-shadow-lg)] outline-none',
+          'kg-dialog-panel relative z-[9001] flex max-h-[min(90vh,40rem)] w-full max-w-lg flex-col overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface)] shadow-[var(--kg-shadow-lg)] outline-none',
           className,
         )}
       >
@@ -88,7 +88,10 @@ export function DialogTitle({ className, ...props }: React.HTMLAttributes<HTMLHe
 export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('flex items-center justify-end gap-3 border-t border-[var(--kg-border)] px-5 py-4', className)}
+      className={cn(
+        'kg-dialog-footer flex flex-wrap items-center justify-end gap-2 border-t border-[var(--kg-border)] px-5 py-4 sm:gap-3',
+        className,
+      )}
       {...props}
     />
   )

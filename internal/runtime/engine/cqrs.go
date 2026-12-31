@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sync"
 
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
 )
 
 // HandlerCtx is passed to custom query/command handlers.

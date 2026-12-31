@@ -18,7 +18,7 @@ func init() {
 }
 ```
 
-`Hooks` is keyed by **model name** (`task`), not the app name.
+`Hooks` is keyed by **model name** (`duty`), not the app name.
 
 For larger apps, put hooks next to the model spec and register from `init()`:
 

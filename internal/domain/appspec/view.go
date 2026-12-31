@@ -141,7 +141,7 @@ func validateDynamicView(v ViewSpec, models map[string]ModelSpec) error {
 	if v.Kind == "overview" {
 		return validateOverviewView(v, models)
 	}
-	if v.Kind == "history" || v.Kind == "tasks" || v.Kind == "recent" {
+	if v.Kind == "history" || v.Kind == "duties" || v.Kind == "tasks" || v.Kind == "recent" {
 		if _, ok := models[v.Model]; !ok {
 			return fmt.Errorf("view %q references unknown model %q", v.Name, v.Model)
 		}
@@ -175,7 +175,7 @@ func validateDynamicView(v ViewSpec, models map[string]ModelSpec) error {
 			return err
 		}
 	}
-	allowed := map[string]struct{}{"table": {}, "kanban": {}, "chart": {}, "pivot": {}, "simple": {}, "map": {}}
+	allowed := map[string]struct{}{"table": {}, "kanban": {}, "chart": {}, "pivot": {}, "simple": {}, "map": {}, "calendar": {}}
 	for _, mode := range v.Views {
 		if _, ok := allowed[mode]; !ok {
 			return fmt.Errorf("view %q has unsupported views entry %q", v.Name, mode)
@@ -187,6 +187,11 @@ func validateDynamicView(v ViewSpec, models map[string]ModelSpec) error {
 		}
 	} else if v.Map != nil && len(v.Map.Layers) > 0 {
 		if err := validateMapSpec(v.Name, v.Map, models); err != nil {
+			return err
+		}
+	}
+	if viewUsesCalendarMode(v) {
+		if err := validateCollectionCalendarView(v, models); err != nil {
 			return err
 		}
 	}

@@ -1,6 +1,6 @@
 name: procure
 title: Purchasing
-summary: Purchase requests that start the task approval workflow
+summary: Purchase requests that start the duty approval workflow
 icon: ShoppingCart
 color: "#ea580c"
 categories: ["Operations"]
@@ -10,13 +10,13 @@ depends:
   - auth
   - permissions
   - automation
-  - task
+  - duties
   - inventory
   - billing
 uses:
   - workflow.engine
   - jobs.engine
-  - task.engine
+  - duties.engine
 security:
   - security.yaml
 autoInstall: true

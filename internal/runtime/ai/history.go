@@ -63,6 +63,16 @@ func compactMessages(messages []roleMessage, budgetTokens int) ([]roleMessage, c
 			trimmed := trimUnitToTokens(unit, remaining)
 			keptReversed = append(keptReversed, trimmed)
 			used += estimateMessagesTokens(trimmed)
+			break
+		}
+		// Still keep a compact version of the immediately preceding turn:
+		// shrink bulky tool outputs first so the assistant's plan/text and the
+		// exact command arguments survive compaction.
+		if left := remaining - used; left > 80 {
+			trimmed := trimUnitToTokens(trimToolOutputs(unit), left)
+			if estimateMessagesTokens(trimmed) > 0 {
+				keptReversed = append(keptReversed, trimmed)
+			}
 		}
 		break
 	}
@@ -166,6 +176,22 @@ func reverseUnits(units [][]roleMessage) [][]roleMessage {
 		units[i], units[j] = units[j], units[i]
 	}
 	return units
+}
+
+// trimToolOutputs shrinks bulky tool results in a conversation unit while
+// leaving user/assistant text and tool-call arguments intact.
+func trimToolOutputs(unit []roleMessage) []roleMessage {
+	out := make([]roleMessage, len(unit))
+	copy(out, unit)
+	for i := range out {
+		if out[i].Role != "tool" {
+			continue
+		}
+		if text, ok := out[i].Content.(string); ok && len(text) > 240 {
+			out[i].Content = truncateText(text, 240)
+		}
+	}
+	return out
 }
 
 func trimUnitToTokens(unit []roleMessage, maxTokens int) []roleMessage {

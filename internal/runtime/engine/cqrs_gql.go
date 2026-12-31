@@ -642,7 +642,7 @@ func sortAnyRecords(items []any, opts ListPageOpts) []any {
 func groupsCQRS(host *module.Host, app string, models *ModelRegistry, model string, rc RequestContext, opts ListPageOpts) ([]GroupBucket, error) {
 	opts = opts.Normalize()
 	if len(opts.GroupBy) == 0 {
-		return nil, nil
+		return nil, fmt.Errorf("groupBy is required (e.g. groupBy=status); run describe on the list query for fields")
 	}
 	if rm, ok := registeredModelByName(host, app, model); ok && rm.List != nil {
 		list, err := rm.List(rc)

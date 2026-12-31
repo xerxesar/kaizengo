@@ -43,7 +43,7 @@ export function Inbox() {
           </span>
         ) : null}
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-96 p-0" align="end">
+      <DropdownMenuContent className="w-[min(24rem,calc(100vw-1rem))] p-0" align="end">
         <div className="flex border-b border-[var(--kg-border)]">
           <TabButton active={tab === 'notifications'} onClick={() => setTab('notifications')}>
             {t('shell.inbox.notifications')}

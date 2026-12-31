@@ -68,7 +68,7 @@ Always available without an app provider:
 | `storage.files` | `storage` | In-process `storage.Service`, GraphQL `storageConfig`/`storageSettings`/`updateStorageSettings`/`testStorageSettings`/`storageFiles`/`storageFile`/`storageUpdateFile`/`storagePresignFile`/`storageDeleteFile`, HTTP `/api/storage/*`; owned files enforce the owner record ACL, including list/count/group filtering |
 | `workflow.engine` | `automation` | Durable runs, notifications, and inbox GraphQL. Steps call commands and queries |
 | `jobs.engine` | `automation` | `jobs:` definitions, scheduled ticks, and `kaizengo.job_run` |
-| `task.engine` | `task` | Reusable task requests, kinds, triggers, escalation, and lifecycle gates |
+| `duties.engine` | `duties` | Reusable duty requests, kinds, triggers, escalation, and lifecycle gates |
 
 Naming: lowercase segments separated by dots (`identity.users`). Version suffixes (e.g. `/v2`) are deferred until a breaking change.
 

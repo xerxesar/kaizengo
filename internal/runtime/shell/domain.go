@@ -9,7 +9,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const domainUsage = "domain list [compiled|dynamic] | show <app> [--rev N] | show-view|show-menu|show-query|show-command|show-model|show-policy <app> <name> | history <app> | conflicts <app> | rebase <app> [--force] [--dry-run] | diff|apply [<app>] [-ted] [<<EOF … EOF] | add-field|set-field|remove-field | add-index|set-index|remove-index | add-view|set-view|remove-view | add-menu|set-menu|remove-menu | add-query|set-query|remove-query | add-command|set-command|remove-command | revert <app> <revision> [--dry-run] | delete <app> [--dry-run] | export [app …] | import [--dry-run] <<EOF … EOF"
+const domainUsage = "domain list [compiled|dynamic] | show <app> [--rev N] [--summary] | summary <app> | show-view|show-component|show-menu|show-query|show-command|show-model|show-policy <app> <name> | show-components <app> | history <app> | conflicts <app> | rebase <app> [--force] [--dry-run] | diff|apply [<app>] [-ted] [<<EOF … EOF] | add-field|set-field|remove-field | add-index|set-index|remove-index | add-view|set-view|remove-view | add-component|set-component|remove-component | add-menu|set-menu|remove-menu | add-query|set-query|remove-query | add-command|set-command|remove-command | revert <app> <revision> [--dry-run] | delete <app> [--dry-run] | export [app …] | import [--dry-run] <<EOF … EOF"
 
 const domainFields = `app kind title revision source loaded error rebaseStatus conflictCount spec`
 
@@ -48,8 +48,14 @@ func cmdDomain(s *session, args []string) (string, any, error) {
 		return formatValue(list, []string{"app", "kind", "title", "revision", "source", "loaded", "rebaseStatus", "conflictCount", "error"}), list, nil
 	case "show", "get":
 		return domainShow(s, rest)
+	case "summary":
+		return domainSummary(s, rest)
 	case "show-view":
 		return domainShowNamed(s, rest, "views", "name", "view")
+	case "show-component":
+		return domainShowNamed(s, rest, "pageComponents", "id", "component")
+	case "show-components", "list-components":
+		return domainShowComponents(s, rest)
 	case "show-menu":
 		return domainShowNamed(s, rest, "menus", "id", "menu")
 	case "show-query":
@@ -121,6 +127,14 @@ func cmdDomain(s *session, args []string) (string, any, error) {
 		if len(rest) != 1 {
 			return "", nil, fmt.Errorf("usage: domain %s [--dry-run] [--force] [--migrate-pre=SQL|--migrate=SQL|--migrate-go n|--no-migrate] <<EOF … EOF", args[0])
 		}
+		if !strings.ContainsAny(rest[0], ":\n") {
+			if _, err := fetchDomain(s, rest[0]); err == nil {
+				if args[0] == "diff" {
+					return "", nil, fmt.Errorf("domain diff expects a full YAML domain document, not app %q; use `domain show %s` to inspect the tip, or `domain diff %s -ted` to edit it", rest[0], rest[0], rest[0])
+				}
+				return "", nil, fmt.Errorf("domain apply expects a YAML heredoc document, not app %q; use `domain apply %s -ted` or `domain apply <<EOF … EOF`", rest[0], rest[0])
+			}
+		}
 		if args[0] == "diff" {
 			data, err := s.ex.Exec(s.ctx, `query($s:String!){ platformDomainDiff(spec:$s) { app changes } }`, map[string]any{"s": rest[0]})
 			if err != nil {
@@ -148,6 +162,12 @@ func cmdDomain(s *session, args []string) (string, any, error) {
 		return domainSetView(s, rest, dryRun, ted)
 	case "remove-view":
 		return domainRemoveNamed(s, rest, dryRun, false, "views", "view")
+	case "add-component":
+		return domainUpsertComponent(s, rest, dryRun, ted, false)
+	case "set-component":
+		return domainUpsertComponent(s, rest, dryRun, ted, true)
+	case "remove-component":
+		return domainRemoveNamed(s, rest, dryRun, false, "pageComponents", "component")
 	case "add-menu":
 		return domainAddMenu(s, rest, dryRun)
 	case "set-menu":
@@ -223,6 +243,7 @@ func cmdDomain(s *session, args []string) (string, any, error) {
 
 func domainShow(s *session, args []string) (string, any, error) {
 	args, _ = dropFlag(args, "--layer") // deprecated; tip is always the full document
+	args, summary := dropFlag(args, "--summary")
 	var rev string
 	var pos []string
 	for i := 0; i < len(args); i++ {
@@ -233,8 +254,11 @@ func domainShow(s *session, args []string) (string, any, error) {
 		}
 		pos = append(pos, args[i])
 	}
+	if summary && len(pos) == 1 {
+		return domainSummary(s, pos)
+	}
 	if len(pos) != 1 {
-		return "", nil, fmt.Errorf("usage: domain show <app> [--rev N]")
+		return "", nil, fmt.Errorf("usage: domain show <app> [--rev N] [--summary] | domain summary <app>")
 	}
 	app := pos[0]
 	if rev != "" {
@@ -272,6 +296,131 @@ func domainShow(s *session, args []string) (string, any, error) {
 	}
 	body := fmt.Sprint(d["spec"])
 	return header + "\n" + strings.TrimRight(body, "\n"), d, nil
+}
+
+// domainSummary returns a compact outline of a domain tip so agents do not have
+// to pull a potentially huge full YAML snapshot just to see what it contains.
+func domainSummary(s *session, args []string) (string, any, error) {
+	if len(args) != 1 {
+		return "", nil, fmt.Errorf("usage: domain summary <app>")
+	}
+	app := args[0]
+	d, err := fetchDomain(s, app)
+	if err != nil {
+		return "", nil, err
+	}
+	spec := fmt.Sprint(d["spec"])
+	summary := map[string]any{
+		"app":      app,
+		"kind":     d["kind"],
+		"revision": d["revision"],
+		"source":   d["source"],
+		"loaded":   d["loaded"],
+	}
+	var root yaml.Node
+	if err := yaml.Unmarshal([]byte(spec), &root); err == nil && len(root.Content) > 0 && root.Content[0].Kind == yaml.MappingNode {
+		mapping := root.Content[0]
+		if n := mapValue(mapping, "title"); n != nil {
+			summary["title"] = n.Value
+		}
+		if n := mapValue(mapping, "summary"); n != nil {
+			summary["summary"] = n.Value
+		}
+		counts := map[string]int{}
+		for _, key := range []string{"models", "queries", "commands", "views", "components", "menus", "indexes"} {
+			sourceKey := key
+			if key == "views" && mapValue(mapping, "pages") != nil {
+				sourceKey = "pages"
+			}
+			if key == "components" {
+				sourceKey = "pageComponents"
+			}
+			if n := mapValue(mapping, sourceKey); n != nil && n.Kind == yaml.SequenceNode {
+				counts[key] = len(n.Content)
+			} else {
+				counts[key] = 0
+			}
+		}
+		summary["counts"] = counts
+
+		models := make([]map[string]any, 0, counts["models"])
+		if list := mapValue(mapping, "models"); list != nil && list.Kind == yaml.SequenceNode {
+			for _, item := range list.Content {
+				name := ""
+				if n := mapValue(item, "name"); n != nil {
+					name = n.Value
+				}
+				if name == "" {
+					continue
+				}
+				model := map[string]any{"name": name}
+				if fields := mapValue(item, "fields"); fields != nil && fields.Kind == yaml.SequenceNode {
+					model["fields"] = len(fields.Content)
+				}
+				if internal := mapValue(item, "internal"); internal != nil && internal.Value == "true" {
+					model["internal"] = true
+				}
+				models = append(models, model)
+			}
+		}
+		summary["models"] = models
+
+		lists := map[string][]string{}
+		for _, key := range []string{"queries", "commands", "views", "components"} {
+			sourceKey := key
+			nameKey := "name"
+			if key == "views" && mapValue(mapping, "pages") != nil {
+				sourceKey = "pages"
+			}
+			if key == "components" {
+				sourceKey = "pageComponents"
+				nameKey = "id"
+			}
+			names := []string{}
+			if list := mapValue(mapping, sourceKey); list != nil && list.Kind == yaml.SequenceNode {
+				for _, item := range list.Content {
+					if n := mapValue(item, nameKey); n != nil && n.Value != "" {
+						names = append(names, n.Value)
+					}
+				}
+			}
+			lists[key] = names
+		}
+		summary["lists"] = lists
+	}
+
+	var b strings.Builder
+	title := ""
+	if v, ok := summary["title"].(string); ok {
+		title = v
+	}
+	fmt.Fprintf(&b, "%s (%s) — %s\n", app, title, summary["kind"])
+	fmt.Fprintf(&b, "revision: %v  source: %v  loaded: %v\n", summary["revision"], summary["source"], summary["loaded"])
+	if counts, ok := summary["counts"].(map[string]int); ok {
+		fmt.Fprintf(&b, "counts: models=%d queries=%d commands=%d views=%d components=%d menus=%d\n",
+			counts["models"], counts["queries"], counts["commands"], counts["views"], counts["components"], counts["menus"])
+	}
+	if models, ok := summary["models"].([]map[string]any); ok && len(models) > 0 {
+		parts := make([]string, 0, len(models))
+		for _, m := range models {
+			entry := fmt.Sprint(m["name"])
+			if n, ok := m["fields"].(int); ok {
+				entry += fmt.Sprintf("(%d)", n)
+			}
+			parts = append(parts, entry)
+		}
+		b.WriteString("models: " + strings.Join(parts, ", ") + "\n")
+	}
+	if lists, ok := summary["lists"].(map[string][]string); ok {
+		for _, key := range []string{"queries", "commands", "views", "components"} {
+			if len(lists[key]) == 0 {
+				continue
+			}
+			b.WriteString(key + ": " + strings.Join(lists[key], ", ") + "\n")
+		}
+	}
+	b.WriteString("use `domain show-model|show-query|show-command|show-view|show-component <app> <name>` for one fragment, or `domain show <app>` for the full YAML")
+	return b.String(), summary, nil
 }
 
 func fetchDomain(s *session, app string) (map[string]any, error) {
@@ -803,48 +952,88 @@ func addViewToDoc(doc, name, kind, model, path, body string) (string, error) {
 		return "", fmt.Errorf("domain document is not a mapping")
 	}
 	top := root.Content[0]
-	views := mapValue(top, "views")
+	listKey, err := viewListKeyOrLegacy(doc)
+	if err != nil {
+		return "", err
+	}
+	views := mapValue(top, listKey)
 	if views == nil {
 		views = &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
-		top.Content = append(top.Content, scalar("views"), views)
+		top.Content = append(top.Content, scalar(listKey), views)
 	}
 	for _, existing := range views.Content {
 		if n := mapValue(existing, "name"); n != nil && n.Value == name {
 			return "", fmt.Errorf("view %q already exists", name)
 		}
 	}
-	view := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
-	if strings.TrimSpace(body) != "" && path == "" {
-		var bodyNode yaml.Node
-		if err := yaml.Unmarshal([]byte(body), &bodyNode); err != nil {
-			return "", fmt.Errorf("view body: %w", err)
-		}
-		if len(bodyNode.Content) == 0 || bodyNode.Content[0].Kind != yaml.MappingNode {
-			return "", fmt.Errorf("view body must be a mapping")
-		}
-		view = bodyNode.Content[0]
+	view, err := newViewNode(listKey, kind, model, path, body)
+	if err != nil {
+		return "", err
 	}
 	setMap(view, "name", scalar(name))
-	if path != "" {
-		setMap(view, "path", scalar(path))
-	} else if mapValue(view, "components") == nil {
-		comp := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
-		setMap(comp, "id", scalar("main"))
-		setMap(comp, "kind", scalar(kind))
-		setMap(comp, "model", scalar(model))
-		for _, key := range []string{"columns", "view", "layout", "filters", "groupBy", "defaultView", "views"} {
-			if n := mapValue(view, key); n != nil {
-				setMap(comp, key, n)
-				deleteMapKey(view, key)
-			}
-		}
-		deleteMapKey(view, "kind")
-		deleteMapKey(view, "model")
-		setMap(view, "layout", scalar("column"))
-		setMap(view, "components", &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: []*yaml.Node{comp}})
-	}
 	views.Content = append(views.Content, view)
 	return encodeRoot(&root)
+}
+
+func newViewNode(listKey, kind, model, path, body string) (*yaml.Node, error) {
+	if strings.TrimSpace(body) != "" {
+		var bodyNode yaml.Node
+		if err := yaml.Unmarshal([]byte(body), &bodyNode); err != nil {
+			return nil, fmt.Errorf("view body: %w", err)
+		}
+		if len(bodyNode.Content) == 0 || bodyNode.Content[0].Kind != yaml.MappingNode {
+			return nil, fmt.Errorf("view body must be a mapping")
+		}
+		view := bodyNode.Content[0]
+		if path != "" {
+			setMap(view, "path", scalar(path))
+		}
+		if listKey == "views" && path == "" && mapValue(view, "components") == nil {
+			wrapLegacyViewBody(view, kind, model)
+		}
+		return view, nil
+	}
+	if listKey == "pages" {
+		if path == "" {
+			return nil, fmt.Errorf("domain uses pages/pageComponents; pass a page YAML body with `view:` or use --path for a compiled page")
+		}
+		view := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+		setMap(view, "path", scalar(path))
+		return view, nil
+	}
+	view := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+	if path != "" {
+		setMap(view, "path", scalar(path))
+		return view, nil
+	}
+	comp := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+	setMap(comp, "id", scalar("main"))
+	setMap(comp, "kind", scalar(kind))
+	setMap(comp, "model", scalar(model))
+	setMap(view, "layout", scalar("column"))
+	setMap(view, "components", &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: []*yaml.Node{comp}})
+	return view, nil
+}
+
+func wrapLegacyViewBody(view *yaml.Node, kind, model string) {
+	comp := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+	setMap(comp, "id", scalar("main"))
+	if kind != "" {
+		setMap(comp, "kind", scalar(kind))
+	}
+	if model != "" {
+		setMap(comp, "model", scalar(model))
+	}
+	for _, key := range []string{"columns", "view", "layout", "filters", "groupBy", "defaultView", "views"} {
+		if n := mapValue(view, key); n != nil {
+			setMap(comp, key, n)
+			deleteMapKey(view, key)
+		}
+	}
+	deleteMapKey(view, "kind")
+	deleteMapKey(view, "model")
+	setMap(view, "layout", scalar("column"))
+	setMap(view, "components", &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: []*yaml.Node{comp}})
 }
 
 func modelNode(doc, model string) (*yaml.Node, *yaml.Node, error) {
@@ -1307,9 +1496,18 @@ func domainSetView(s *session, args []string, dryRun, ted bool) (string, any, er
 		if err != nil {
 			return "", nil, err
 		}
-		seed, err := extractNamedYAML(fmt.Sprint(d["spec"]), "views", "name", pos[1])
+		spec := fmt.Sprint(d["spec"])
+		listKey, err := viewListKeyInDoc(spec)
 		if err != nil {
-			seed = "layout: column\ncomponents:\n  - id: main\n    kind: collection\n    model:\n"
+			listKey = "views"
+		}
+		seed, err := extractViewYAML(spec, pos[1])
+		if err != nil {
+			if listKey == "pages" {
+				seed = "view:\n  col: []\n"
+			} else {
+				seed = "layout: column\ncomponents:\n  - id: main\n    kind: collection\n    model:\n"
+			}
 		}
 		return tedSoft(fmt.Sprintf("domain set-view %s %s", pos[0], pos[1]), seed)
 	}
@@ -1335,10 +1533,11 @@ func setViewInDoc(doc, name, body string) (string, error) {
 	if len(root.Content) == 0 || root.Content[0].Kind != yaml.MappingNode {
 		return "", fmt.Errorf("domain document is not a mapping")
 	}
-	views := mapValue(root.Content[0], "views")
-	if views == nil || views.Kind != yaml.SequenceNode {
-		return "", fmt.Errorf("domain has no views")
+	listKey, err := viewListKeyInDoc(doc)
+	if err != nil {
+		return "", err
 	}
+	views := mapValue(root.Content[0], listKey)
 	var bodyNode yaml.Node
 	if err := yaml.Unmarshal([]byte(body), &bodyNode); err != nil {
 		return "", fmt.Errorf("view body: %w", err)
@@ -1368,10 +1567,21 @@ func domainRemoveNamed(s *session, args []string, dryRun, force bool, listKey, k
 		return "", nil, err
 	}
 	nameKey := "name"
-	if listKey == "menus" {
+	if listKey == "menus" || listKey == "pageComponents" {
 		nameKey = "id"
 	}
-	doc, err := removeFromList(fmt.Sprint(d["spec"]), listKey, nameKey, args[1])
+	spec := fmt.Sprint(d["spec"])
+	if listKey == "views" {
+		containerKey, err := viewListKeyInDoc(spec)
+		if err != nil {
+			return "", nil, err
+		}
+		listKey = containerKey
+		if listKey == "pages" {
+			nameKey = "name"
+		}
+	}
+	doc, err := removeFromList(spec, listKey, nameKey, args[1])
 	if err != nil {
 		return "", nil, err
 	}
@@ -1553,17 +1763,60 @@ func domainAddCQRS(s *session, args []string, dryRun bool, listKey, kind string,
 	if err != nil {
 		return "", nil, err
 	}
-	doc, err := upsertNamedInList(fmt.Sprint(d["spec"]), listKey, pos[1], body, replace)
+	doc, err := upsertNamedInList(fmt.Sprint(d["spec"]), listKey, "name", pos[1], body, replace, false)
 	if err != nil {
 		return "", nil, err
 	}
 	return applyDomain(s, doc, dryRun, false, migrateOpts{})
 }
 
-func upsertNamedInList(doc, listKey, name, body string, replace bool) (string, error) {
+func domainUpsertComponent(s *session, args []string, dryRun, ted, replace bool) (string, any, error) {
+	action := map[bool]string{true: "set", false: "add"}[replace]
+	usage := fmt.Errorf("usage: domain %s-component <app> <id> [-ted | <<EOF … EOF]", action)
+	if len(args) < 2 {
+		return "", nil, usage
+	}
+	body := ""
+	pos := args
+	if len(args) >= 3 {
+		body = args[len(args)-1]
+		pos = args[:len(args)-1]
+	}
+	if len(pos) != 2 {
+		return "", nil, usage
+	}
+	if ted && replace && strings.TrimSpace(body) == "" {
+		d, err := fetchDomain(s, pos[0])
+		if err != nil {
+			return "", nil, err
+		}
+		seed, err := extractNamedYAML(fmt.Sprint(d["spec"]), "pageComponents", "id", pos[1])
+		if err != nil {
+			seed = "kind: overview\nlabel: \noverview:\n  kind: chart\n  model: \n  xField: \n  measure: count\n  type: line\n"
+		}
+		return tedSoft(fmt.Sprintf("domain set-component %s %s", pos[0], pos[1]), seed)
+	}
+	if strings.TrimSpace(body) == "" {
+		return "", nil, usage
+	}
+	d, err := fetchDomain(s, pos[0])
+	if err != nil {
+		return "", nil, err
+	}
+	doc, err := upsertNamedInList(fmt.Sprint(d["spec"]), "pageComponents", "id", pos[1], body, replace, replace)
+	if err != nil {
+		return "", nil, err
+	}
+	return applyDomain(s, doc, dryRun, false, migrateOpts{})
+}
+
+func upsertNamedInList(doc, listKey, nameKey, name, body string, replace, createIfMissing bool) (string, error) {
 	var root yaml.Node
 	if err := yaml.Unmarshal([]byte(doc), &root); err != nil {
 		return "", err
+	}
+	if len(root.Content) == 0 || root.Content[0].Kind != yaml.MappingNode {
+		return "", fmt.Errorf("domain document is not a mapping")
 	}
 	top := root.Content[0]
 	list := mapValue(top, listKey)
@@ -1575,10 +1828,13 @@ func upsertNamedInList(doc, listKey, name, body string, replace bool) (string, e
 	if err := yaml.Unmarshal([]byte(body), &bodyNode); err != nil {
 		return "", err
 	}
+	if len(bodyNode.Content) == 0 || bodyNode.Content[0].Kind != yaml.MappingNode {
+		return "", fmt.Errorf("%s body must be a mapping", listKey)
+	}
 	item := bodyNode.Content[0]
-	setMap(item, "name", scalar(name))
+	setMap(item, nameKey, scalar(name))
 	for i, existing := range list.Content {
-		if n := mapValue(existing, "name"); n != nil && n.Value == name {
+		if n := mapValue(existing, nameKey); n != nil && n.Value == name {
 			if !replace {
 				return "", fmt.Errorf("%s %q already exists", listKey, name)
 			}
@@ -1586,7 +1842,7 @@ func upsertNamedInList(doc, listKey, name, body string, replace bool) (string, e
 			return encodeRoot(&root)
 		}
 	}
-	if replace {
+	if replace && !createIfMissing {
 		return "", fmt.Errorf("%s %q not found", listKey, name)
 	}
 	list.Content = append(list.Content, item)

@@ -10,6 +10,7 @@ import {
   ListChecks,
   Loader2,
   MapPin,
+  MoreHorizontal,
   Pencil,
   Play,
   Plus,
@@ -26,6 +27,12 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import type { ModelViewAction } from '@/lib/model-client'
 import { getI18n } from '@/lib/i18n-context'
@@ -33,6 +40,7 @@ import { translateOr } from '@/lib/labels'
 import { gqlFetch } from '@/lib/auth'
 import { isNamespaced, resolveCqrsRef } from '@/lib/namespace'
 import { recordMatchesDomain } from '@/lib/record-domain'
+import { useIsMobile } from '@/lib/media-query'
 import { useScreenRecordOptional } from './k-screen-record'
 
 function resolveCommand(ownerApp: string, command: string) {
@@ -200,6 +208,23 @@ export function viewActionButtonVariant(
   return tone
 }
 
+function viewActionToneText(action: ModelViewAction): string {
+  switch (viewActionTone(action)) {
+    case 'danger':
+      return 'text-[var(--kg-danger)]'
+    case 'warning':
+      return 'text-[var(--kg-warning)]'
+    case 'success':
+      return 'text-[var(--kg-success)]'
+    case 'primary':
+      return 'text-[var(--kg-primary)]'
+    case 'info':
+      return 'text-[var(--kg-info)]'
+    default:
+      return 'text-[var(--kg-text-secondary)]'
+  }
+}
+
 export function useKViewActions(
   ownerApp: string,
   actions: ModelViewAction[] | null | undefined,
@@ -207,6 +232,7 @@ export function useKViewActions(
 ) {
   const screen = useScreenRecordOptional()
   const i18n = getI18n()
+  const mobile = useIsMobile()
   const [busyId, setBusyId] = useState('')
 
   const visible = useMemo(
@@ -272,26 +298,239 @@ export function useKViewActions(
     )
   }
 
+  function rowActionButton(
+    record: Record<string, unknown>,
+    action: ModelViewAction,
+    compactLabel = false,
+  ) {
+    const key = viewActionKey(action)
+    const label = viewActionLabel(action, i18n)
+    const Icon = viewActionIcon(action)
+    const busy = busyId === key
+    return (
+      <Button
+        key={key}
+        type="button"
+        size="sm"
+        variant={viewActionButtonVariant(action, 'row')}
+        disabled={busy}
+        title={label}
+        aria-label={label}
+        aria-busy={busy || undefined}
+        className={cn(
+          'h-7 shrink-0 gap-1.5 rounded-[var(--kg-radius-pill)] px-2.5 text-xs shadow-none',
+          compactLabel ? 'max-w-[9rem]' : 'max-w-[11rem]',
+        )}
+        onClick={(event) => {
+          event.stopPropagation()
+          void run(record, action)
+        }}
+      >
+        {busy ? (
+          <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+        ) : (
+          <Icon className="size-3.5 shrink-0" aria-hidden />
+        )}
+        <span className="min-w-0 truncate">{label}</span>
+      </Button>
+    )
+  }
+
+  function rowIconActionButton(record: Record<string, unknown>, action: ModelViewAction) {
+    const key = viewActionKey(action)
+    const label = viewActionLabel(action, i18n)
+    const Icon = viewActionIcon(action)
+    const busy = busyId === key
+    return (
+      <Button
+        key={key}
+        type="button"
+        size="sm"
+        variant="ghost"
+        disabled={busy}
+        title={label}
+        aria-label={label}
+        aria-busy={busy || undefined}
+        className="h-7 w-7 shrink-0 rounded-full px-0 text-[var(--kg-text-secondary)] hover:bg-[var(--kg-surface-hover)] hover:text-[var(--kg-text)]"
+        onClick={(event) => {
+          event.stopPropagation()
+          void run(record, action)
+        }}
+      >
+        {busy ? (
+          <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+        ) : (
+          <Icon className={cn('size-4 shrink-0', viewActionToneText(action))} aria-hidden />
+        )}
+      </Button>
+    )
+  }
+
+  function rowMobilePrimaryButton(record: Record<string, unknown>, action: ModelViewAction) {
+    const key = viewActionKey(action)
+    const label = viewActionLabel(action, i18n)
+    const Icon = viewActionIcon(action)
+    const busy = busyId === key
+    return (
+      <Button
+        key={key}
+        type="button"
+        size="sm"
+        variant={viewActionButtonVariant(action, 'row')}
+        disabled={busy}
+        title={label}
+        aria-label={label}
+        aria-busy={busy || undefined}
+        className="h-7 w-7 shrink-0 rounded-full px-0 shadow-none"
+        onClick={(event) => {
+          event.stopPropagation()
+          void run(record, action)
+        }}
+      >
+        {busy ? (
+          <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+        ) : (
+          <Icon className="size-3.5 shrink-0" aria-hidden />
+        )}
+      </Button>
+    )
+  }
+
+  function renderRowActions(
+    record: Record<string, unknown>,
+    actions: ModelViewAction[],
+  ): ReactNode {
+    const [primary, ...secondary] = actions
+    if (!primary) return null
+    const moreLabel = translateOr(i18n.t, ['k.table.more_actions'], 'More actions')
+
+    if (mobile) {
+      return (
+        <div
+          className="flex items-center justify-end gap-0.5 whitespace-nowrap"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {rowMobilePrimaryButton(record, primary)}
+          {secondary.length ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  title={moreLabel}
+                  aria-label={moreLabel}
+                  className="h-7 w-7 shrink-0 rounded-full px-0 text-[var(--kg-text-secondary)] hover:bg-[var(--kg-surface-hover)] hover:text-[var(--kg-text)]"
+                >
+                  <MoreHorizontal className="size-4" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {secondary.map((action) => {
+                  const key = viewActionKey(action)
+                  const label = viewActionLabel(action, i18n)
+                  const Icon = viewActionIcon(action)
+                  const busy = busyId === key
+                  return (
+                    <DropdownMenuItem
+                      key={key}
+                      disabled={busy}
+                      className="gap-2"
+                      onSelect={() => {
+                        if (!busy) void run(record, action)
+                      }}
+                    >
+                      {busy ? (
+                        <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
+                      ) : (
+                        <Icon
+                          className={cn('size-4 shrink-0', viewActionToneText(action))}
+                          aria-hidden
+                        />
+                      )}
+                      <span className="truncate">{label}</span>
+                    </DropdownMenuItem>
+                  )
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </div>
+      )
+    }
+
+    const inlineSecondary = secondary.slice(0, 1)
+    const overflow = secondary.slice(1)
+    return (
+      <div
+        className="flex items-center justify-end gap-0.5 whitespace-nowrap"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {rowActionButton(record, primary, secondary.length > 0)}
+        {inlineSecondary.map((action) => rowIconActionButton(record, action))}
+        {overflow.length ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                title={moreLabel}
+                aria-label={moreLabel}
+                className="h-7 w-7 shrink-0 rounded-full px-0 text-[var(--kg-text-secondary)] hover:bg-[var(--kg-surface-hover)] hover:text-[var(--kg-text)]"
+              >
+                <MoreHorizontal className="size-4" aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {overflow.map((action) => {
+                const key = viewActionKey(action)
+                const label = viewActionLabel(action, i18n)
+                const Icon = viewActionIcon(action)
+                const busy = busyId === key
+                return (
+                  <DropdownMenuItem
+                    key={key}
+                    disabled={busy}
+                    className="gap-2"
+                    onSelect={() => {
+                      if (!busy) void run(record, action)
+                    }}
+                  >
+                    {busy ? (
+                      <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
+                    ) : (
+                      <Icon
+                        className={cn('size-4 shrink-0', viewActionToneText(action))}
+                        aria-hidden
+                      />
+                    )}
+                    <span className="truncate">{label}</span>
+                  </DropdownMenuItem>
+                )
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+      </div>
+    )
+  }
+
   function renderForRecord(
     record: Record<string, unknown>,
     layout: 'row' | 'header' | 'footer' = 'row',
   ): ReactNode {
     const items = visibleForRecord(record)
     if (!items.length) return null
+    if (layout === 'row') return renderRowActions(record, items)
+
     return (
-      <div
-        className={
-          layout === 'header' || layout === 'footer'
-            ? 'flex flex-wrap items-center gap-2'
-            : 'flex flex-wrap items-center justify-end gap-1'
-        }
-      >
+      <div className="flex flex-wrap items-center gap-2">
         {items.map((action) => {
           const key = viewActionKey(action)
           const label = viewActionLabel(action, i18n)
           const Icon = viewActionIcon(action)
           const busy = busyId === key
-          const row = layout === 'row'
           return (
             <Button
               key={key}
@@ -302,12 +541,7 @@ export function useKViewActions(
               title={label}
               aria-label={label}
               aria-busy={busy || undefined}
-              className={cn(
-                'shrink-0 gap-1.5',
-                row
-                  ? 'h-7 rounded-[var(--kg-radius-pill)] px-2.5 text-xs shadow-none'
-                  : 'px-3',
-              )}
+              className={cn('shrink-0 gap-1.5 px-3')}
               onClick={(event) => {
                 event.stopPropagation()
                 void run(record, action)

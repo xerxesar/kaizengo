@@ -3,7 +3,8 @@ import { formScreenFromCatalogView, modelFormScreenPath, navigateApp, type NavCl
 import { fetchModelViews, formViewForModel, type ModelView } from '@/lib/model-client'
 import { usePageView } from '@/lib/page-view'
 import { usePageChromeOptional, useRegisterPageHeaderAction } from '@/lib/page-chrome'
-import { BarChart3, Columns3, Grid3x3, List, Map as MapIcon, Plus, Table2 } from 'lucide-react'
+import { useIsMobile } from '@/lib/media-query'
+import { BarChart3, CalendarDays, Columns3, Grid3x3, List, Map as MapIcon, Plus, Table2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { BulkActionBar } from '@/components/ui/bulk-action-bar'
@@ -29,6 +30,7 @@ import { cn } from '@/lib/utils'
 import { KChartView, chartConfigFromPreset, DEFAULT_CHART_TYPES, type KChartMeasure, type KChartType } from './KChart'
 import { KKanbanBoard, type KKanbanColumn } from './KKanban'
 import { KMap, MAP_LAYER_COLORS, type KMapLayer } from './KMap'
+import { KCalendar, calendarColorFor, type KCalendarEvent, type KCalendarSlot } from './KCalendar'
 import { buildMapPoints, mapLayersForModel, resolveMapCenter } from './map-points'
 import { KPagination } from './KPagination'
 import { KPivotView, type KPivotMeasure } from './KPivot'
@@ -37,6 +39,7 @@ import { KQueryShell } from './KQueryShell'
 import { KTableView, type KContextMenuOptions, type KContextMenuItem } from './KTable'
 import { useKModelRowContextMenu } from './useKModelRowContextMenu'
 import { KCollectionSettings } from './KCollectionSettings'
+import { useColumnAutoSize } from './table-autosize'
 import { useTablePrefs } from './table-prefs'
 import { useFieldValueLabel, useRelationLabels } from './useRelationLabels'
 import { exportTableRows } from './table-export'
@@ -82,7 +85,7 @@ function inboxRowClassName(modelRef: string) {
   return inboxUnreadRowClass
 }
 
-export type KCollectionView = 'table' | 'kanban' | 'chart' | 'pivot' | 'simple' | 'map'
+export type KCollectionView = 'table' | 'kanban' | 'chart' | 'pivot' | 'simple' | 'map' | 'calendar'
 
 export type KCollectionChartConfig = {
   /** Prefer a named appspec chart preset when available. */
@@ -93,6 +96,15 @@ export type KCollectionChartConfig = {
   seriesField?: string
   type?: KChartType
   types?: KChartType[]
+}
+
+export type KCollectionCalendarConfig = {
+  startField: string
+  endField?: string
+  titleField: string
+  allDayField?: string
+  subtitleField?: string
+  colorField?: string
 }
 
 export type KCollectionPivotConfig = {
@@ -203,6 +215,7 @@ type QueryProps<T extends Record<string, unknown> = ModelRecord> = SharedProps &
   contextMenu?: boolean | KContextMenuOptions<ModelRecord>
   chart?: KCollectionChartConfig
   pivot?: KCollectionPivotConfig
+  calendar?: KCollectionCalendarConfig
   onerror?: (message: string) => void
   refreshToken?: number
   /** Domain always merged into list queries (parent scoping). */
@@ -272,6 +285,7 @@ const VIEW_META: Record<
   pivot: { label: 'Pivot', icon: Grid3x3 },
   simple: { label: 'List', icon: List },
   map: { label: 'Map', icon: MapIcon },
+  calendar: { label: 'Calendar', icon: CalendarDays },
 }
 
 function normalizeViews(views?: KCollectionView[]): KCollectionView[] {
@@ -441,6 +455,12 @@ type MapGroupNode = {
   children: MapGroupNode[]
 }
 
+function calendarEventColor(value: unknown, fallbackSeed: string): string {
+  const raw = value == null ? '' : String(value).trim()
+  if (/^#[0-9a-fA-F]{3,8}$/.test(raw)) return raw
+  return calendarColorFor(raw || fallbackSeed)
+}
+
 function buildMapGroupTree(
   records: Record<string, unknown>[],
   fields: string[],
@@ -489,6 +509,7 @@ export function KCollection<T extends Record<string, unknown> = ModelRecord>(
 
 function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props: QueryProps<T>) {
   const pageChrome = usePageChromeOptional()
+  const mobile = useIsMobile()
   const kq = useKQuery({
     query: props.query,
     model: props.model,
@@ -506,7 +527,8 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     item === 'chart' ||
     item === 'pivot' ||
     item === 'simple' ||
-    item === 'map',
+    item === 'map' ||
+    item === 'calendar',
   )
   const availableViews = useMemo(
     () => normalizeViews(props.views ?? (specViews.length ? specViews : undefined)),
@@ -515,7 +537,11 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
   const specDefault = specViews.includes(kq.view?.defaultView as KCollectionView)
     ? (kq.view?.defaultView as KCollectionView)
     : undefined
-  const defaultView = initialView(availableViews, props.defaultView ?? specDefault ?? 'kanban')
+  const mobileDefault = mobile && availableViews.includes('kanban') ? 'kanban' : undefined
+  const defaultView = initialView(
+    availableViews,
+    mobileDefault ?? props.defaultView ?? specDefault ?? 'kanban',
+  )
   const useUrl = props.view == null && props.url !== false
   const [urlView, setUrlView] = useCollectionViewParam({
     url: useUrl,
@@ -537,6 +563,7 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
   const viewKey =
     kq.view?.name ?? kq.modelRef ?? props.screen ?? props.query ?? props.model ?? 'collection'
   const prefs = useTablePrefs(viewKey, 'default')
+  const columnAutoSize = useColumnAutoSize()
   const { formatValue, fieldValueLabel } = useFieldValueLabel({
     app: kq.app,
     items: kq.items,
@@ -962,13 +989,59 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
     fieldValueLabel,
   ])
 
+  const calendarSpec = kq.view?.calendar ?? props.calendar ?? null
+  const calendarEvents = useMemo<KCalendarEvent[]>(() => {
+    if (!calendarSpec) return []
+    const out: KCalendarEvent[] = []
+    for (const item of items as Record<string, unknown>[]) {
+      const start = String(item[calendarSpec.startField] ?? '').trim()
+      if (!start) continue
+      const startDate = new Date(start)
+      if (Number.isNaN(startDate.getTime())) continue
+      const endRaw = calendarSpec.endField ? String(item[calendarSpec.endField] ?? '').trim() : ''
+      const title = String(item[calendarSpec.titleField] ?? '').trim() || String(item.id ?? '')
+      const subtitle = calendarSpec.subtitleField
+        ? String(item[calendarSpec.subtitleField] ?? '').trim()
+        : ''
+      const allDay = calendarSpec.allDayField ? Boolean(item[calendarSpec.allDayField]) : false
+      out.push({
+        id: String(item.id ?? title),
+        title,
+        start,
+        end: endRaw || undefined,
+        allDay,
+        subtitle,
+        color: calendarSpec.colorField
+          ? calendarEventColor(item[calendarSpec.colorField], String(item.id ?? title))
+          : undefined,
+        data: item,
+      })
+    }
+    return out
+  }, [calendarSpec, items])
+
+  const openCreateFromSlot = useCallback(
+    (slot: KCalendarSlot) => {
+      if (!calendarSpec || !calendarSpec.startField || !screenRecord || !modelRef) return
+      if (!createFormView) return
+      const defaults: Record<string, unknown> = {
+        [calendarSpec.startField]: slot.start.toISOString(),
+      }
+      if (calendarSpec.endField) defaults[calendarSpec.endField] = slot.end.toISOString()
+      if (calendarSpec.allDayField) defaults[calendarSpec.allDayField] = slot.allDay
+      screenRecord.openCreate(modelRef, { view: createFormView, defaults })
+    },
+    [calendarSpec, screenRecord, modelRef, createFormView],
+  )
+
   const tableBody = (
         <KQueryShell
           query={kq}
+          isEmpty={view === 'calendar' ? false : undefined}
           emptyMessage={props.emptyMessage}
           showRefresh={!embedded}
           skeleton={
-            view !== 'chart' && view !== 'pivot' && view !== 'map' ? (
+            view !== 'chart' && view !== 'pivot' && view !== 'map' && view !== 'calendar' ? (
               <TableSkeletonRows
                 columns={Math.max(1, columns.length) + (rowActions ? 1 : 0) + 1}
                 ariaLabel={tr('k.table.loading', 'Loading records…')}
@@ -1046,6 +1119,23 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
             {tr('k.map.no_layers', 'Map has no layers configured.')}
           </p>
         )
+      ) : view === 'calendar' ? (
+        calendarSpec ? (
+          <KCalendar
+            events={calendarEvents}
+            loading={kq.loading}
+            chrome="bare"
+            className="h-[min(70vh,42rem)]"
+            onEventClick={(event) => {
+              if (event.data) handleItemClick(event.data as T)
+            }}
+            onSlotClick={openCreateFromSlot}
+          />
+        ) : (
+          <p className="p-4 text-sm text-[var(--kg-danger)]">
+            {tr('k.calendar.no_binding', 'Calendar view has no calendar binding configured.')}
+          </p>
+        )
       ) : view === 'pivot' ? (
         <KPivotView
           rows={items}
@@ -1081,8 +1171,20 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
             hidden: prefs.hidden,
             widths: prefs.widths,
             density: prefs.density,
-            onColumnWidthChange: prefs.setColumnWidth,
+            onColumnWidthChange: (columnKey, width) => {
+              columnAutoSize.reset()
+              prefs.setColumnWidth(columnKey, width)
+            },
           }}
+          autoSizeRequest={view === 'table' ? (columnAutoSize.request ?? undefined) : undefined}
+          onAutoSize={
+            view === 'table'
+              ? (widths) => {
+                  prefs.setColumnWidths(widths)
+                  columnAutoSize.clear()
+                }
+              : undefined
+          }
           selection={{
             selected: selectedValid,
             onChange: setSelectedKeys,
@@ -1126,9 +1228,14 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
           onToggleColumn={prefs.toggleColumn}
           density={prefs.density}
           onDensityChange={prefs.setDensity}
-          onReset={prefs.reset}
+          onReset={() => {
+            columnAutoSize.reset()
+            prefs.reset()
+          }}
           hasCustomizations={prefs.hasCustomizations}
           className="kg-collection-settings"
+          autoSizeNextMode={view === 'table' ? columnAutoSize.nextMode : undefined}
+          onAutoSize={view === 'table' ? columnAutoSize.trigger : undefined}
           onExportCsv={items.length ? () => exportRows('csv', items) : undefined}
           onExportJson={items.length ? () => exportRows('json', items) : undefined}
         />
@@ -1200,6 +1307,7 @@ function KCollectionQuery<T extends Record<string, unknown> = ModelRecord>(props
 /** Escape hatch for custom / non-CQRS item lists (e.g. appman). */
 function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T>) {
   const pageChrome = usePageChromeOptional()
+  const mobile = useIsMobile()
   const i18n = getI18n()
   const tr = (key: string, fallback: string) => translateOr(i18n.t, [key], fallback)
   const paging = enableConfig<KCollectionPaginationConfig>(props.paginated)
@@ -1216,7 +1324,12 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
     () => normalizeViews(props.views?.filter((item) => item !== 'map')),
     [props.views],
   )
-  const defaultView = initialView(availableViews, props.defaultView ?? 'kanban')
+  const defaultView = initialView(
+    availableViews,
+    (mobile && availableViews.includes('kanban') ? 'kanban' : undefined) ??
+      props.defaultView ??
+      'kanban',
+  )
   const useUrl = props.view == null && props.url !== false
   const [urlView, setUrlView] = useCollectionViewParam({
     url: useUrl,
@@ -1234,6 +1347,7 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
     props.titleKey ?? props.title ?? 'collection-items',
     'default',
   )
+  const columnAutoSize = useColumnAutoSize()
   const { formatValue } = useRelationLabels({
     app: '',
     items: props.items as Record<string, unknown>[],
@@ -1439,8 +1553,13 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
           onToggleColumn={prefs.toggleColumn}
           density={prefs.density}
           onDensityChange={prefs.setDensity}
-          onReset={prefs.reset}
+          onReset={() => {
+            columnAutoSize.reset()
+            prefs.reset()
+          }}
           hasCustomizations={prefs.hasCustomizations}
+          autoSizeNextMode={view === 'table' ? columnAutoSize.nextMode : undefined}
+          onAutoSize={view === 'table' ? columnAutoSize.trigger : undefined}
           onExportCsv={visible.length ? () => exportItems('csv', visible) : undefined}
           onExportJson={visible.length ? () => exportItems('json', visible) : undefined}
         />
@@ -1562,8 +1681,20 @@ function KCollectionItems<T extends Record<string, unknown>>(props: ItemsProps<T
             hidden: prefs.hidden,
             widths: prefs.widths,
             density: prefs.density,
-            onColumnWidthChange: prefs.setColumnWidth,
+            onColumnWidthChange: (columnKey, width) => {
+              columnAutoSize.reset()
+              prefs.setColumnWidth(columnKey, width)
+            },
           }}
+          autoSizeRequest={view === 'table' ? (columnAutoSize.request ?? undefined) : undefined}
+          onAutoSize={
+            view === 'table'
+              ? (widths) => {
+                  prefs.setColumnWidths(widths)
+                  columnAutoSize.clear()
+                }
+              : undefined
+          }
           selection={{
             selected: selectedValid,
             onChange: setSelectedKeys,

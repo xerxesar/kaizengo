@@ -1,0 +1,347 @@
+name: duties
+title: Duties
+summary: Reusable duties — approvals, quality control, review, query, contact, report — with gates, escalation, and triggers
+icon: ListChecks
+color: "#0d9488"
+categories: ["Operations"]
+depends:
+  - home
+  - identity
+  - auth
+  - permissions
+  - automation
+provides:
+  - duties.engine
+uses:
+  - workflow.engine
+security:
+  - security.yaml
+autoInstall: true
+
+nav:
+  labelKey: nav.duties
+  label: Duties
+  route: duties
+  order: 59
+
+models:
+  - name: duty
+    internal: true
+    fields:
+      - name: kind
+        type: enum
+        required: true
+        default: approval
+        values: [approval, quality_control, review, query, contact, report]
+      - { name: name, type: string, required: true, unique: true }
+      - { name: targetApp, type: string }
+      - { name: targetModel, type: string }
+      - { name: targetStatus, type: string }
+      - { name: statusField, type: string, default: status }
+      - { name: active, type: bool, default: true }
+      - { name: escalateAfter, type: int, default: 0 }
+      - { name: repeatEvery, type: int, default: 0 }
+      - { name: maxEscalations, type: int, default: 0 }
+      - { name: escalateTo, type: string }
+      - name: escalateLevel
+        type: enum
+        default: warning
+        values: [critical, warning, normal, info]
+      - name: triggers
+        type: one2many
+        relation: duty_trigger
+        inverse: dutyId
+  - name: duty_trigger
+    internal: true
+    fields:
+      - name: dutyId
+        type: many2one
+        relation: duty
+        required: true
+        onDelete: cascade
+      - name: event
+        type: enum
+        required: true
+        default: escalate
+        values: [request, escalate, approve, reject]
+      - name: action
+        type: enum
+        required: true
+        default: notify
+        values: [notify, workflow]
+      - { name: to, type: string }
+      - { name: message, type: string }
+      - name: level
+        type: enum
+        default: normal
+        values: [critical, warning, normal, info]
+      - { name: sendMail, type: bool }
+      - { name: workflow, type: string }
+  - name: duty_request
+    internal: true
+    fields:
+      - name: kind
+        type: enum
+        required: true
+        default: approval
+        values: [approval, quality_control, review, query, contact, report]
+      - { name: name, type: string, required: true }
+      - { name: dutyKey, type: string }
+      - name: dutyId
+        type: many2one
+        relation: duty
+        onDelete: set null
+      - { name: targetApp, type: string, required: true }
+      - { name: targetModel, type: string, required: true }
+      - { name: targetRecordId, type: string, required: true }
+      - { name: targetStatus, type: string }
+      - { name: statusField, type: string, default: status }
+      - name: status
+        type: enum
+        required: true
+        readonly: true
+        default: pending
+        values: [pending, approved, rejected, cancelled]
+      - { name: workflowRunId, type: string }
+      - { name: stepKey, type: string }
+      - { name: requestedBy, type: string }
+      - { name: decidedBy, type: string }
+      - { name: decidedAt, type: datetime }
+      - { name: comment, type: string }
+      - { name: escalationCount, type: int, default: 0 }
+      - { name: nextEscalationAt, type: datetime }
+      - { name: lastEscalatedAt, type: datetime }
+      - { name: config, type: text }
+
+queries:
+  - { name: duties, list: duty }
+  - { name: duty, get: duty }
+  - { name: dutyTriggers, list: duty_trigger }
+  - { name: dutyTrigger, get: duty_trigger }
+  - { name: dutyRequests, list: duty_request }
+  - { name: dutyRequest, get: duty_request }
+
+commands:
+  - { name: createDuty, create: duty }
+  - { name: updateDuty, update: duty }
+  - { name: deleteDuty, delete: duty }
+  - { name: createDutyTrigger, create: duty_trigger }
+  - { name: updateDutyTrigger, update: duty_trigger }
+  - { name: deleteDutyTrigger, delete: duty_trigger }
+  - name: decideDuty
+    args:
+      - { name: id, type: string, required: true }
+      - name: status
+        type: enum
+        required: true
+        values: [approved, rejected]
+      - { name: comment, type: string }
+    returns: duty_request
+
+pageComponents:
+  - id: duties_list
+    kind: collection
+    model: duty
+    labelKey: duties.collection.duties
+    label: Duty definitions
+    defaultView: table
+    views: [table]
+    itemForm: duties_form
+    itemOpen: dialog
+    actions:
+      - id: delete
+        labelKey: duties.action.delete
+        label: Delete
+        command: deleteDuty
+        variant: danger
+        args:
+          id: $.record.id
+    view:
+      col:
+        - { field: kind, width: 9rem, widget: status }
+        - { field: name, width: 2fr }
+        - { field: targetApp }
+        - { field: targetModel }
+        - { field: targetStatus }
+        - { field: active, width: 6rem }
+        - { field: escalateAfter, width: 7rem }
+        - { field: repeatEvery, width: 7rem }
+        - { field: maxEscalations, width: 7rem }
+  - id: duties_form
+    kind: form
+    model: duty
+    actions:
+      - id: delete
+        labelKey: duties.action.delete
+        label: Delete
+        command: deleteDuty
+        variant: danger
+        args:
+          id: $.record.id
+    view:
+      col:
+        - group:
+            labelKey: duties.group.duty
+            label: Duty
+            col:
+              - { field: kind, widget: status }
+              - { field: name, span: 2 }
+              - { field: active }
+              - { field: targetApp }
+              - { field: targetModel }
+              - { field: targetStatus }
+              - { field: statusField }
+        - group:
+            labelKey: duties.group.escalation
+            label: Escalation
+            col:
+              - { field: escalateAfter }
+              - { field: repeatEvery }
+              - { field: maxEscalations }
+              - { field: escalateLevel }
+              - { field: escalateTo, span: 2 }
+        - notebook:
+            tabs:
+              - labelKey: duties.tab.triggers
+                label: Triggers
+                component: duty_triggers
+  - id: duty_triggers
+    kind: collection
+    model: duty_trigger
+    labelKey: duties.collection.triggers
+    label: Triggers
+    defaultView: table
+    views: [table]
+    parentLink: dutyId
+    linesAddRow: end
+    view:
+      col:
+        - { field: event, width: 9rem, widget: status }
+        - { field: action, width: 8rem }
+        - { field: to, width: 12rem }
+        - { field: level, width: 8rem, widget: status }
+        - { field: message, width: 2fr }
+        - { field: workflow, width: 12rem }
+        - { field: sendMail, width: 5rem }
+  - id: duty_requests_list
+    kind: collection
+    model: duty_request
+    labelKey: duties.collection.requests
+    label: Duty requests
+    defaultView: table
+    views: [table, kanban]
+    groupBy: [status, targetApp]
+    itemForm: duty_requests_form
+    itemOpen: dialog
+    actions:
+      - id: approve
+        labelKey: duties.action.approve
+        label: Approve
+        command: decideDuty
+        args:
+          id: $.record.id
+          status: approved
+        domain:
+          - [status, "=", pending]
+      - id: reject
+        labelKey: duties.action.reject
+        label: Reject
+        command: decideDuty
+        variant: danger
+        args:
+          id: $.record.id
+          status: rejected
+        domain:
+          - [status, "=", pending]
+    view:
+      col:
+        - { field: kind, width: 9rem, widget: status }
+        - { field: name, width: 2fr }
+        - { field: targetApp }
+        - { field: targetModel }
+        - { field: targetRecordId }
+        - { field: status, width: 8rem, widget: status }
+        - { field: escalationCount, width: 7rem }
+  - id: duty_requests_form
+    kind: form
+    model: duty_request
+    actions:
+      - id: approve
+        labelKey: duties.action.approve
+        label: Approve
+        command: decideDuty
+        args:
+          id: $.record.id
+          status: approved
+        domain:
+          - [status, "=", pending]
+      - id: reject
+        labelKey: duties.action.reject
+        label: Reject
+        command: decideDuty
+        variant: danger
+        args:
+          id: $.record.id
+          status: rejected
+        domain:
+          - [status, "=", pending]
+    view:
+      col:
+        - group:
+            labelKey: duties.group.request
+            label: Duty request
+            col:
+              - { field: kind, widget: status }
+              - { field: name, span: 2 }
+              - { field: status }
+              - { field: targetApp }
+              - { field: targetModel }
+              - { field: targetRecordId }
+              - { field: targetStatus }
+              - { field: workflowRunId, span: 2 }
+              - { field: stepKey }
+        - group:
+            labelKey: duties.group.decision
+            label: Decision
+            col:
+              - { field: decidedBy }
+              - { field: decidedAt }
+              - { field: comment, span: 2 }
+        - group:
+            labelKey: duties.group.escalation
+            label: Escalation
+            col:
+              - { field: escalationCount }
+              - { field: nextEscalationAt }
+              - { field: lastEscalatedAt }
+pages:
+  - name: Definitions
+    path: views/Definitions.page.tsx
+    view:
+      col:
+        - component: duties_list
+  - name: Requests
+    path: views/Requests.page.tsx
+    view:
+      col:
+        - component: duty_requests_list
+
+menus:
+  - id: duty_definitions
+    labelKey: duties.menu.definitions
+    label: Definitions
+    view: Definitions
+    order: 1
+  - id: duty_requests
+    labelKey: duties.menu.requests
+    label: Requests
+    view: Requests
+    order: 2
+
+locales:
+  - id: en
+    name: English
+    dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

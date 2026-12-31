@@ -178,6 +178,75 @@ export type PlatformShellToolArgs = {
   commands?: unknown
 }
 
+export function platformBatchChanges(line: string): Array<{ field: string; key: string }> {
+  const changes = parseBatchCommand(line)
+  if (!changes) return []
+  const out: Array<{ field: string; key: string }> = []
+  for (const change of changes) {
+    const field = typeof change.field === 'string' ? change.field.trim() : ''
+    if (!field) continue
+    out.push({
+      field,
+      key: typeof change.key === 'string' ? change.key.trim() : '',
+    })
+  }
+  return out
+}
+
+export type RecordImpactKind = 'created' | 'modified' | 'deleted' | 'fetched'
+
+const VERB_PREFIXES: Record<RecordImpactKind, string[]> = {
+  deleted: ['delete', 'remove', 'drop', 'purge', 'wipe', 'destroy', 'truncate', 'clear'],
+  created: ['create', 'add', 'insert', 'new', 'import', 'clone', 'duplicate', 'copy'],
+  modified: [
+    'update',
+    'edit',
+    'set',
+    'change',
+    'rename',
+    'move',
+    'assign',
+    'submit',
+    'approve',
+    'reject',
+    'dismiss',
+    'ack',
+    'send',
+    'publish',
+    'archive',
+    'restore',
+    'apply',
+    'revert',
+    'upgrade',
+    'install',
+    'toggle',
+    'enable',
+    'disable',
+  ],
+  fetched: ['query', 'get', 'list', 'fetch', 'find', 'search', 'read', 'export', 'count', 'load'],
+}
+
+function identityWords(value: string): string[] {
+  return value
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[._\-/:]+/g, ' ')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+}
+
+/** Best-effort classification of a command/field/action ref by its verb. */
+export function classifyRecordAction(text: string): RecordImpactKind | null {
+  for (const word of identityWords(text)) {
+    for (const kind of ['deleted', 'created', 'modified', 'fetched'] as const) {
+      if (VERB_PREFIXES[kind].some((prefix) => word.startsWith(prefix))) {
+        return kind
+      }
+    }
+  }
+  return null
+}
+
 /** Command lines from platform_shell args (new `commands` array or legacy `line`). */
 export function platformCommandLines(args: PlatformShellToolArgs): string[] {
   const lines: string[] = []
@@ -292,6 +361,19 @@ export function describePlatformCommand(
   }
 
   const command = tokens[0].toLowerCase()
+
+  if (command === 'describe') {
+    const ref = tokens[1] ?? ''
+    const operation = splitOperation(ref)
+    return {
+      summary: ref ? `describe ${ref}` : 'describe',
+      title: operation ? `Describe ${humanizeAction(operation.action)}` : 'Describe',
+      subtitle: ref,
+      args: parseArgTokens(tokens.slice(2), t),
+      raw,
+      showRaw: true,
+    }
+  }
 
   if (command === 'run' || command === 'query') {
     const ref = tokens[1] ?? ''

@@ -3,11 +3,11 @@ package engine
 import (
 	"context"
 
+	"kaizengo/internal/platform/postgres"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
-
-type txContextKey struct{}
 
 // Querier is the database surface shared by the pool and a pgx transaction.
 type Querier interface {
@@ -16,22 +16,15 @@ type Querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// WithTx binds a pgx transaction to ctx so model services and command handlers
-// using this context read and write inside the same transaction.
+// WithTx binds a pgx transaction to ctx so model services, command handlers,
+// and app hooks using postgres.DB helpers share the same transaction.
 func WithTx(ctx context.Context, tx pgx.Tx) context.Context {
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	return context.WithValue(ctx, txContextKey{}, tx)
+	return postgres.WithTx(ctx, tx)
 }
 
 // TxFromContext returns the transaction bound by WithTx, if any.
 func TxFromContext(ctx context.Context) pgx.Tx {
-	if ctx == nil {
-		return nil
-	}
-	tx, _ := ctx.Value(txContextKey{}).(pgx.Tx)
-	return tx
+	return postgres.TxFromContext(ctx)
 }
 
 func (s *modelService) db(ctx context.Context) Querier {

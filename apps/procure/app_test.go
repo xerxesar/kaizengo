@@ -17,24 +17,24 @@ func TestPurchaseWorkflowSpec(t *testing.T) {
 	if spec.Workflows[0].Record.Start != "inprogress" || spec.Workflows[0].Record.Reject != "rejected" || spec.Workflows[0].Record.Done != "done" {
 		t.Fatalf("record %+v", spec.Workflows[0].Record)
 	}
-	var approvalTask *appspec.WorkflowStepSpec
+	var approvalDuty *appspec.WorkflowStepSpec
 	for i := range spec.Workflows[0].Steps {
 		step := &spec.Workflows[0].Steps[i]
 		if step.ID == "inventoryQc" {
-			approvalTask = step
+			approvalDuty = step
 		}
 		if step.Kind() == appspec.StepHold || step.Kind() == appspec.StepJob {
-			t.Fatalf("task approval workflow should not hand-code hold/job escalation: %+v", *step)
+			t.Fatalf("duty approval workflow should not hand-code hold/job escalation: %+v", *step)
 		}
 	}
-	if approvalTask == nil || approvalTask.Kind() != appspec.StepTask || approvalTask.TaskKind != "approval" || approvalTask.Name != "Purchase Approval" {
-		t.Fatalf("task step %+v", approvalTask)
+	if approvalDuty == nil || approvalDuty.Kind() != appspec.StepDuty || approvalDuty.DutyKind != "approval" || approvalDuty.Name != "Purchase Approval" {
+		t.Fatalf("duty step %+v", approvalDuty)
 	}
-	if approvalTask.Escalation == nil || approvalTask.Escalation.AfterMinutes != 1 || approvalTask.Escalation.RepeatMinutes != 1 || approvalTask.Escalation.Max != 3 {
-		t.Fatalf("escalation %+v", approvalTask.Escalation)
+	if approvalDuty.Escalation == nil || approvalDuty.Escalation.AfterMinutes != 1 || approvalDuty.Escalation.RepeatMinutes != 1 || approvalDuty.Escalation.Max != 3 {
+		t.Fatalf("escalation %+v", approvalDuty.Escalation)
 	}
-	if len(approvalTask.OnEscalate) != 2 || approvalTask.OnEscalate[0].To != "role:manager" || approvalTask.OnEscalate[1].Level != "critical" {
-		t.Fatalf("escalation triggers %+v", approvalTask.OnEscalate)
+	if len(approvalDuty.OnEscalate) != 2 || approvalDuty.OnEscalate[0].To != "role:manager" || approvalDuty.OnEscalate[1].Level != "critical" {
+		t.Fatalf("escalation triggers %+v", approvalDuty.OnEscalate)
 	}
 	var receipt, invoice string
 	for _, step := range spec.Workflows[0].Steps {

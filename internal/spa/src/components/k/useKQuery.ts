@@ -181,6 +181,21 @@ function mapSelectionFields(view: ModelView): string[] {
   return fields.map((field) => field.trim()).filter(Boolean)
 }
 
+function calendarSelectionFields(view: ModelView): string[] {
+  const spec = view.calendar
+  if (!spec) return []
+  return [
+    spec.startField,
+    spec.endField ?? '',
+    spec.titleField,
+    spec.allDayField ?? '',
+    spec.subtitleField ?? '',
+    spec.colorField ?? '',
+  ]
+    .map((field) => field.trim())
+    .filter(Boolean)
+}
+
 function domainUsesKnownFields(domain: Domain, known: Set<string>): boolean {
   return domain.every((node) => {
     if (typeof node === 'string') return true
@@ -549,6 +564,7 @@ export function useKQuery(options: UseKQueryOptions): UseKQueryResult {
         ...domainFieldsFromActions(nextView.actions),
         ...(options.fields ?? []),
         ...mapSelectionFields(nextView),
+        ...calendarSelectionFields(nextView),
         ...activeGroupBy,
         ...(options.groupByField ? [options.groupByField] : []),
       ])

@@ -1,0 +1,47 @@
+# KaizenGo AI assistant benchmark suite: hard.
+# Run with: go run ./cmd/aibench --suite benchmarks/ai/suites/hard.yaml
+name: kaizengo-assistant-benchmark-hard
+version: 1
+description: KaizenGo AI assistant benchmark suite — hard tasks.
+tasks:
+- id: multi_app_overview
+  title: Cross-app operations overview
+  category: cross-app
+  difficulty: hard
+  mode: action
+  prompt: 'Give a concise operations overview across the demo data: the majority borehole state, whether there are pending task requests, and whether there are purchase requests with status inprogress. Mention the apps and counts you observed.'
+  checks:
+    contains_all:
+    - draft
+    - pending
+    contains_any:
+    - inprogress
+    - in progress
+    required_tools:
+    - platform_shell
+    min_tool_calls: 1
+    max_tool_calls: 12
+    max_steps: 10
+    max_duration_ms: 150000
+- id: complex_exploration_assay_trace
+  title: Trace borehole exploration and procurement chains
+  category: complex-analysis
+  difficulty: hard
+  mode: action
+  prompt: Trace two cross-app chains in the demo data. First, for the borehole whose code ends with BH-0008, report its state, hole type, depth, the number of logs and samples, and any assay results it has. Second, for the purchase request titled starting Demo Purchase Request 03, report its status, its line items, and the matching demo invoice draft title. Be concise and include observed counts.
+  checks:
+    contains_all:
+    - BH-0008
+    - powder
+    - '200'
+    - Assay Laboratory Reagents
+    - Demo Invoice Draft 03
+    contains_any:
+    - in_progress
+    - in progress
+    required_tools:
+    - platform_shell
+    min_tool_calls: 2
+    max_tool_calls: 20
+    max_steps: 12
+    max_duration_ms: 240000

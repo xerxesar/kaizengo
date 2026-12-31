@@ -34,7 +34,9 @@ const (
 	defaultOpenRouterModel   = "openai/gpt-4o-mini"
 	defaultOpenCodeGoModel   = "deepseek-v4.1-flash"
 	defaultMaxSteps          = 8
-	defaultContextTokens     = 24000
+	defaultContextTokens     = 48000
+	minContextTokens         = 4000
+	maxContextTokens         = 500000
 	maxStepsCap              = 20
 )
 
@@ -101,6 +103,8 @@ type Config struct {
 	ContextTokens int
 	// StreamIdleTimeout bounds how long the provider stream may stay silent.
 	StreamIdleTimeout time.Duration
+	// ToolTimeout bounds one tool execution (for example a batch CLI command).
+	ToolTimeout time.Duration
 	// Referer is sent as OpenRouter's HTTP-Referer header when set.
 	Referer string
 	// SessionID is sent as OpenCode Go's x-opencode-session header.
@@ -158,11 +162,12 @@ func (c Config) MissingReason() string {
 }
 
 type storedSettings struct {
-	Provider string  `json:"provider,omitempty"`
-	BaseURL  string  `json:"baseUrl,omitempty"`
-	Model    string  `json:"model,omitempty"`
-	APIKey   *string `json:"apiKey,omitempty"`
-	MaxSteps int     `json:"maxSteps,omitempty"`
+	Provider      string  `json:"provider,omitempty"`
+	BaseURL       string  `json:"baseUrl,omitempty"`
+	Model         string  `json:"model,omitempty"`
+	APIKey        *string `json:"apiKey,omitempty"`
+	MaxSteps      int     `json:"maxSteps,omitempty"`
+	ContextTokens int     `json:"contextTokens,omitempty"`
 }
 
 var settingsMu sync.RWMutex
@@ -315,16 +320,31 @@ func LoadConfig() Config {
 		maxSteps = maxStepsCap
 	}
 
-	contextTokens := defaultContextTokens
-	if raw := strings.TrimSpace(os.Getenv("KaizenGo_AI_CONTEXT_TOKENS")); raw != "" {
-		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
-			contextTokens = n
+	contextTokens := stored.ContextTokens
+	if contextTokens == 0 {
+		contextTokens = defaultContextTokens
+		if raw := strings.TrimSpace(os.Getenv("KaizenGo_AI_CONTEXT_TOKENS")); raw != "" {
+			if n, err := strconv.Atoi(raw); err == nil && n > 0 {
+				contextTokens = n
+			}
 		}
+	}
+	if contextTokens < minContextTokens {
+		contextTokens = minContextTokens
+	}
+	if contextTokens > maxContextTokens {
+		contextTokens = maxContextTokens
 	}
 	streamIdle := defaultStreamIdleTimeout
 	if raw := strings.TrimSpace(os.Getenv("KaizenGo_AI_STREAM_IDLE_SECONDS")); raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
 			streamIdle = time.Duration(n) * time.Second
+		}
+	}
+	toolTimeout := defaultToolTimeout
+	if raw := strings.TrimSpace(os.Getenv("KaizenGo_AI_TOOL_TIMEOUT_SECONDS")); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
+			toolTimeout = time.Duration(n) * time.Second
 		}
 	}
 
@@ -336,6 +356,7 @@ func LoadConfig() Config {
 		MaxSteps:          maxSteps,
 		ContextTokens:     contextTokens,
 		StreamIdleTimeout: streamIdle,
+		ToolTimeout:       toolTimeout,
 		Referer:           envAny("KaizenGo_AI_REFERER"),
 	}
 }
@@ -347,6 +368,7 @@ type SettingsSnapshot struct {
 	BaseURL       string
 	Model         string
 	MaxSteps      int
+	ContextTokens int
 	HasAPIKey     bool
 	APIKeyHint    string
 	Configured    bool
@@ -369,6 +391,7 @@ func Snapshot() SettingsSnapshot {
 		BaseURL:       cfg.BaseURL,
 		Model:         cfg.Model,
 		MaxSteps:      cfg.MaxSteps,
+		ContextTokens: cfg.ContextTokens,
 		HasAPIKey:     strings.TrimSpace(cfg.APIKey) != "",
 		APIKeyHint:    hint,
 		Configured:    cfg.Configured(),
@@ -379,12 +402,13 @@ func Snapshot() SettingsSnapshot {
 // SettingsPatch is a full update of provider/model fields plus an optional
 // API-key change. APIKey nil and ClearAPIKey false keep the existing key.
 type SettingsPatch struct {
-	Provider    string
-	BaseURL     string
-	Model       string
-	MaxSteps    int
-	APIKey      *string
-	ClearAPIKey bool
+	Provider      string
+	BaseURL       string
+	Model         string
+	MaxSteps      int
+	ContextTokens int
+	APIKey        *string
+	ClearAPIKey   bool
 }
 
 // UpdateSettings validates and persists AI settings, then returns the effective
@@ -414,6 +438,13 @@ func UpdateSettings(patch SettingsPatch) (SettingsSnapshot, error) {
 	if maxSteps < 1 || maxSteps > maxStepsCap {
 		return SettingsSnapshot{}, fmt.Errorf("max steps must be between 1 and %d", maxStepsCap)
 	}
+	contextTokens := patch.ContextTokens
+	if contextTokens == 0 {
+		contextTokens = defaultContextTokens
+	}
+	if contextTokens < minContextTokens || contextTokens > maxContextTokens {
+		return SettingsSnapshot{}, fmt.Errorf("context tokens must be between %d and %d", minContextTokens, maxContextTokens)
+	}
 	model := strings.TrimSpace(patch.Model)
 	if provider == ProviderCustom && model == "" {
 		return SettingsSnapshot{}, fmt.Errorf("model is required for an OpenAI-compatible provider")
@@ -429,6 +460,7 @@ func UpdateSettings(patch SettingsPatch) (SettingsSnapshot, error) {
 	stored.BaseURL = baseURL
 	stored.Model = model
 	stored.MaxSteps = maxSteps
+	stored.ContextTokens = contextTokens
 	if patch.ClearAPIKey {
 		empty := ""
 		stored.APIKey = &empty

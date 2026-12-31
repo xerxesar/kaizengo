@@ -148,6 +148,15 @@ msgstr "پنهان کردن پنل منوی برنامه"
 msgid "shell.menu.show_pane"
 msgstr "نمایش پنل منوی برنامه"
 
+msgid "shell.menu.controls"
+msgstr "کنترل‌های منو"
+
+msgid "shell.menu.autohide"
+msgstr "پنهان‌سازی خودکار نوار کناری"
+
+msgid "shell.menu.edge_reveal"
+msgstr "نمایش نوار کناری با لبه صفحه"
+
 msgid "shell.menu.display"
 msgstr "محل نمایش منوی برنامه"
 
@@ -682,6 +691,21 @@ msgstr "آیا {count} رکورد حذف شود؟ این عمل قابل باز�
 msgid "k.table.actions"
 msgstr "عملیات"
 
+msgid "k.table.more_actions"
+msgstr "عملیات بیشتر"
+
+msgid "k.table.autosize"
+msgstr "اندازه خودکار"
+
+msgid "k.table.autosize.header"
+msgstr "اندازه خودکار ستون‌ها: بر اساس سرستون و داده"
+
+msgid "k.table.autosize.data"
+msgstr "اندازه خودکار ستون‌ها: فقط بر اساس داده"
+
+msgid "k.table.autosize.default"
+msgstr "اندازه خودکار ستون‌ها: بازگردانی عرض پیش‌فرض"
+
 msgid "k.table.resize_column"
 msgstr "تغییر عرض ستون"
 
@@ -1066,6 +1090,18 @@ msgstr "(بدون خروجی)"
 msgid "shell.ai.result_rows"
 msgstr "%s ردیف"
 
+msgid "shell.ai.impact_created_n"
+msgstr "%s ایجاد شد"
+
+msgid "shell.ai.impact_modified_n"
+msgstr "%s ویرایش شد"
+
+msgid "shell.ai.impact_deleted_n"
+msgstr "%s حذف شد"
+
+msgid "shell.ai.impact_fetched_n"
+msgstr "%s خوانده شد"
+
 msgid "shell.ai.result_empty"
 msgstr "نتیجه‌ای نیست"
 
@@ -1089,6 +1125,12 @@ msgstr "تأیید شد"
 
 msgid "shell.ai.denied"
 msgstr "رد شد"
+
+msgid "shell.ai.approval_summary"
+msgstr "خلاصه"
+
+msgid "shell.ai.more_n"
+msgstr "+%s مورد دیگر"
 
 msgid "shell.ai.approval_error"
 msgstr "ثبت تصمیم ناموفق بود."
@@ -1120,6 +1162,33 @@ msgstr "تغییرات %s را بررسی کنید و برای اجرا به ن�
 msgid "shell.ai.batch_changes"
 msgstr "ذخیره اتمی · %s تغییر"
 
+msgid "shell.ai.batch_progress"
+msgstr "تغییر %s از %s"
+
+msgid "shell.ai.batch_starting"
+msgstr "شروع دسته…"
+
+msgid "shell.ai.batch_committing"
+msgstr "ثبت تراکنش…"
+
+msgid "shell.ai.command_progress"
+msgstr "فرمان %s از %s"
+
+msgid "shell.ai.progress_elapsed"
+msgstr "گذشته %s"
+
+msgid "shell.ai.progress_remaining"
+msgstr "%s باقی‌مانده"
+
+msgid "shell.ai.progress_timing_out"
+msgstr "در حال پایان مهلت…"
+
+msgid "shell.ai.cancel"
+msgstr "لغو"
+
+msgid "shell.ai.cancelled"
+msgstr "لغو شد"
+
 msgid "shell.ai.attach_image"
 msgstr "پیوست تصویر"
 
@@ -1140,6 +1209,54 @@ msgstr "خواندن تصویر ممکن نشد."
 
 msgid "shell.ai.reasoning"
 msgstr "استدلال"
+
+msgid "shell.ai.activity_n"
+msgstr "در حال کار (%s مرحله)"
+
+msgid "shell.ai.activity_done_n"
+msgstr "انجام شد (%s مرحله)"
+
+msgid "shell.ai.status_thinking"
+msgstr "در حال فکر کردن…"
+
+msgid "shell.ai.status_responding"
+msgstr "در حال نوشتن پاسخ…"
+
+msgid "shell.ai.status_working"
+msgstr "در حال انجام کار…"
+
+msgid "shell.ai.status_cli"
+msgstr "در حال اجرای فرمان پلتفرم…"
+
+msgid "shell.ai.status_command"
+msgstr "در حال اجرا: %s"
+
+msgid "shell.ai.status_search"
+msgstr "در حال جستجوی رکوردها…"
+
+msgid "shell.ai.status_search_query"
+msgstr "جستجوی رکوردها برای «%s»…"
+
+msgid "shell.ai.status_knowledge"
+msgstr "در حال جستجوی دانش…"
+
+msgid "shell.ai.status_knowledge_query"
+msgstr "جستجوی دانش برای «%s»…"
+
+msgid "shell.ai.status_skill"
+msgstr "در حال بارگذاری دستورالعمل‌ها…"
+
+msgid "shell.ai.status_skill_name"
+msgstr "بارگذاری مهارت «%s»…"
+
+msgid "shell.ai.status_memory"
+msgstr "در حال ذخیره در حافظه…"
+
+msgid "shell.ai.status_question"
+msgstr "در انتظار پاسخ شما…"
+
+msgid "shell.ai.status_tool"
+msgstr "در حال اجرای %s…"
 
 msgid "shell.ai.tokens_used"
 msgstr "%s توکن استفاده شد"
@@ -1357,55 +1474,55 @@ msgstr "چرخ ماوس برای بزرگ‌نمایی · کشیدن برای ج
 msgid "k.map.point_scale"
 msgstr "مقیاس نقاط"
 
-msgid "k.tasks.title"
+msgid "k.duties.title"
 msgstr "وظایف"
 
-msgid "k.tasks.pending"
+msgid "k.duties.pending"
 msgstr "در انتظار"
 
-msgid "k.tasks.refresh"
+msgid "k.duties.refresh"
 msgstr "بازخوانی وظایف"
 
-msgid "k.tasks.loading"
+msgid "k.duties.loading"
 msgstr "در حال بارگذاری وظایف…"
 
-msgid "k.tasks.empty"
+msgid "k.duties.empty"
 msgstr "هنوز وظیفه‌ای نیست"
 
-msgid "k.tasks.empty_hint"
+msgid "k.duties.empty_hint"
 msgstr "تأیید، کنترل کیفیت، بازبینی و سایر وظایف این رکورد اینجا نمایش داده می‌شوند."
 
-msgid "k.tasks.save_first"
+msgid "k.duties.save_first"
 msgstr "برای مشاهده وظایف، رکورد را ذخیره کنید."
 
-msgid "k.tasks.target"
+msgid "k.duties.target"
 msgstr "هدف"
 
-msgid "k.tasks.requested_by"
+msgid "k.duties.requested_by"
 msgstr "درخواست‌کننده"
 
-msgid "k.tasks.decided_by"
+msgid "k.duties.decided_by"
 msgstr "تصمیم‌گیرنده"
 
-msgid "k.tasks.escalations"
+msgid "k.duties.escalations"
 msgstr "ارتقاها"
 
-msgid "k.tasks.next"
+msgid "k.duties.next"
 msgstr "بعدی"
 
-msgid "k.tasks.last"
+msgid "k.duties.last"
 msgstr "آخرین"
 
-msgid "k.tasks.approve"
+msgid "k.duties.approve"
 msgstr "تأیید"
 
-msgid "k.tasks.reject"
+msgid "k.duties.reject"
 msgstr "رد"
 
-msgid "k.tasks.approved"
+msgid "k.duties.approved"
 msgstr "وظیفه تأیید شد"
 
-msgid "k.tasks.rejected"
+msgid "k.duties.rejected"
 msgstr "وظیفه رد شد"
 
 msgid "k.form.edit_title"
@@ -1450,5 +1567,239 @@ msgstr "ذخیره حافظه"
 msgid "shell.ai.tool_failed"
 msgstr "ناموفق"
 
+msgid "shell.ai.tool_failed_n"
+msgstr "%s ناموفق"
+
+msgid "shell.ai.tool_succeeded_n"
+msgstr "%s موفق"
+
+msgid "shell.ai.tool_changed"
+msgstr "تغییر یافت"
+
+msgid "shell.ai.tool_changed_n"
+msgstr "%s تغییر"
+
+msgid "shell.ai.tool_timed_out"
+msgstr "زمان تمام شد"
+
 msgid "shell.ai.collapse"
 msgstr "بستن"
+
+msgid "shell.ai.voice_start"
+msgstr "شروع ورودی صوتی"
+
+msgid "shell.ai.voice_stop"
+msgstr "توقف ضبط"
+
+msgid "shell.ai.voice_cancel"
+msgstr "لغو ضبط"
+
+msgid "shell.ai.voice_listening"
+msgstr "در حال شنیدن…"
+
+msgid "shell.ai.voice_listening_in"
+msgstr "در حال شنیدن… %s"
+
+msgid "shell.ai.voice_language_en"
+msgstr "انگلیسی"
+
+msgid "shell.ai.voice_language_fa"
+msgstr "فارسی"
+
+msgid "shell.ai.voice_hint"
+msgstr "طبیعی صحبت کن · برای ارسال بگو «ارسال»، برای حذف بگو «حذف»"
+
+msgid "shell.ai.voice_switching"
+msgstr "در حال تغییر زبان…"
+
+msgid "shell.ai.voice_loading"
+msgstr "بارگذاری مدل گفتار…"
+
+msgid "shell.ai.voice_downloading"
+msgstr "دانلود مدل گفتار… %s%"
+
+msgid "shell.ai.voice_initializing"
+msgstr "آماده‌سازی موتور گفتار…"
+
+msgid "shell.ai.voice_transcribing"
+msgstr "در حال رونویسی…"
+
+msgid "shell.ai.voice_unsupported"
+msgstr "تشخیص گفتار در این مرورگر در دسترس نیست."
+
+msgid "shell.ai.voice_error"
+msgstr "تشخیص گفتار ناموفق بود: %s"
+
+msgid "shell.ai.voice_mic_denied"
+msgstr "دسترسی به میکروفون داده نشد."
+
+msgid "shell.ai.voice_mic_unavailable"
+msgstr "میکروفونی در دسترس نیست."
+
+msgid "shell.ai.voice_model_failed"
+msgstr "دانلود مدل گفتار ناموفق بود."
+
+msgid "shell.ai.voice_too_slow"
+msgstr "این دستگاه برای رونویسی زنده به اندازه کافی سریع نیست."
+
+msgid "shell.ai.voice_download_title"
+msgstr "دانلود مدل تشخیص گفتار؟"
+
+msgid "shell.ai.voice_download_message"
+msgstr "ورودی صوتی روی دستگاه شما اجرا می‌شود. مدل گفتار انگلیسی/فارسی و تشخیص زبان (حدود %s) اکنون دانلود شود؟"
+
+msgid "shell.ai.voice_download_confirm"
+msgstr "دانلود"
+
+msgid "k.calendar.title"
+msgstr "تقویم"
+
+msgid "k.calendar.month"
+msgstr "ماه"
+
+msgid "k.calendar.week"
+msgstr "هفته"
+
+msgid "k.calendar.day"
+msgstr "روز"
+
+msgid "k.calendar.agenda"
+msgstr "برنامه"
+
+msgid "k.calendar.today"
+msgstr "امروز"
+
+msgid "k.calendar.previous"
+msgstr "قبلی"
+
+msgid "k.calendar.next"
+msgstr "بعدی"
+
+msgid "k.calendar.all_day"
+msgstr "تمام روز"
+
+msgid "k.calendar.no_events"
+msgstr "رویدادی برنامه‌ریزی نشده است"
+
+msgid "k.tasks.title"
+msgstr "زمان‌بندی‌ها"
+
+msgid "k.tasks.add"
+msgstr "زمان‌بندی جدید"
+
+msgid "k.tasks.refresh"
+msgstr "بازخوانی زمان‌بندی‌ها"
+
+msgid "k.tasks.loading"
+msgstr "در حال بارگذاری زمان‌بندی‌ها…"
+
+msgid "k.tasks.empty"
+msgstr "هنوز زمان‌بندی‌ای نیست"
+
+msgid "k.tasks.empty_hint"
+msgstr "یک زمان‌بندی مرتبط با این رکورد اضافه کنید تا اینجا و در تقویم نمایش داده شود."
+
+msgid "k.tasks.save_first"
+msgstr "برای دیدن زمان‌بندی‌ها، ابتدا رکورد را ذخیره کنید."
+
+msgid "k.tasks.new"
+msgstr "زمان‌بندی جدید"
+
+msgid "k.tasks.edit"
+msgstr "ویرایش زمان‌بندی"
+
+msgid "k.tasks.name"
+msgstr "عنوان"
+
+msgid "k.tasks.name_placeholder"
+msgstr "چه رویدادی رخ می‌دهد؟"
+
+msgid "k.tasks.all_day"
+msgstr "تمام روز"
+
+msgid "k.tasks.starts"
+msgstr "شروع"
+
+msgid "k.tasks.ends"
+msgstr "پایان"
+
+msgid "k.tasks.description"
+msgstr "توضیحات"
+
+msgid "k.tasks.related_record"
+msgstr "رکورد مرتبط"
+
+msgid "k.tasks.clear_target"
+msgstr "پاک کردن"
+
+msgid "k.tasks.app"
+msgstr "برنامه"
+
+msgid "k.tasks.model"
+msgstr "مدل"
+
+msgid "k.tasks.record"
+msgstr "رکورد"
+
+msgid "k.tasks.no_app"
+msgstr "بدون برنامه"
+
+msgid "k.tasks.no_model"
+msgstr "بدون مدل"
+
+msgid "k.tasks.no_record"
+msgstr "بدون رکورد مرتبط"
+
+msgid "k.tasks.select_record"
+msgstr "انتخاب رکورد…"
+
+msgid "k.tasks.all_records"
+msgstr "همه رکوردها"
+
+msgid "k.tasks.all_apps"
+msgstr "همه برنامه‌ها"
+
+msgid "k.tasks.all_models"
+msgstr "همه مدل‌ها"
+
+msgid "k.tasks.search_records"
+msgstr "جستجوی رکوردها…"
+
+msgid "k.tasks.loading_records"
+msgstr "در حال بارگذاری رکوردها…"
+
+msgid "k.tasks.no_records"
+msgstr "رکوردی یافت نشد"
+
+msgid "k.tasks.clear_filters"
+msgstr "پاک کردن"
+
+msgid "k.tasks.created"
+msgstr "زمان‌بندی ایجاد شد"
+
+msgid "k.tasks.saved"
+msgstr "زمان‌بندی ذخیره شد"
+
+msgid "k.tasks.deleted"
+msgstr "زمان‌بندی حذف شد"
+
+msgid "k.tasks.delete_title"
+msgstr "حذف زمان‌بندی"
+
+msgid "k.tasks.delete_message"
+msgstr "این زمان‌بندی حذف شود؟"
+
+msgid "k.tasks.error_name"
+msgstr "عنوان الزامی است"
+
+msgid "k.tasks.error_start"
+msgstr "تاریخ شروع الزامی است"
+
+msgid "k.tasks.error_end"
+msgstr "پایان باید بعد از شروع باشد"
+
+msgid "k.tasks.show"
+msgstr "نمایش پنل زمان‌بندی‌ها"
+
+msgid "k.tasks.hide"
+msgstr "پنهان کردن پنل زمان‌بندی‌ها"

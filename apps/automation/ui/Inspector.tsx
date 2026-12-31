@@ -14,7 +14,7 @@ import {
   applyActionMode,
   defaultStep,
   isActionStep,
-  isTaskStep,
+  isDutyStep,
   isJobStep,
   isWaitStep,
   PALETTE_KINDS,
@@ -22,11 +22,11 @@ import {
   type ActionMode,
   type PaletteKind,
 } from './kinds'
-import { TRIGGER_ID, incomingCount, parseArgs, argsText, type Wf, type WfTaskEscalation, type WfStep } from './spec'
+import { TRIGGER_ID, incomingCount, parseArgs, argsText, type Wf, type WfDutyEscalation, type WfStep } from './spec'
 import { useEditorCatalog } from './useEditorCatalog'
 
 const CONDITION_OPS = ['gte', 'gt', 'lte', 'lt', 'eq', 'neq'] as const
-const TASK_KINDS = ['approval', 'quality_control', 'review', 'query', 'contact', 'report'] as const
+const DUTY_KINDS = ['approval', 'quality_control', 'review', 'query', 'contact', 'report'] as const
 const ACTION_MODES: ActionMode[] = ['command', 'query', 'notify']
 
 function paletteLabel(kind: PaletteKind): string {
@@ -39,7 +39,7 @@ function SelectionBadge({ kind }: { kind: 'trigger' | PaletteKind }) {
   const tone =
     kind === 'trigger'
       ? 'text-[var(--kg-primary)] border-[var(--kg-primary)]/30 bg-[var(--kg-primary)]/10'
-      : kind === 'hold' || kind === 'task' || kind === 'job'
+      : kind === 'hold' || kind === 'duty' || kind === 'job'
         ? 'text-[var(--kg-warning)] border-[var(--kg-warning)]/30 bg-[var(--kg-warning)]/10'
         : kind === 'condition'
           ? 'text-[var(--kg-primary)] border-[var(--kg-primary)]/30 bg-[var(--kg-primary)]/10'
@@ -156,10 +156,10 @@ export function WorkflowInspector({
     ? workflow.trigger.schedule || workflow.trigger.command || t('workflow.editor.trigger_pick')
     : step?.title || step?.id || t('workflow.editor.inspector_empty')
 
-  function patchEscalation(patch: Partial<WfTaskEscalation>) {
+  function patchEscalation(patch: Partial<WfDutyEscalation>) {
     if (!step) return
-    const next: WfTaskEscalation = { ...(step.escalation ?? {}) }
-    for (const [key, value] of Object.entries(patch) as [keyof WfTaskEscalation, unknown][]) {
+    const next: WfDutyEscalation = { ...(step.escalation ?? {}) }
+    for (const [key, value] of Object.entries(patch) as [keyof WfDutyEscalation, unknown][]) {
       if (value === undefined || value === '') delete next[key]
       else (next as Record<string, unknown>)[key] = value
     }
@@ -425,32 +425,32 @@ export function WorkflowInspector({
               )}
             </InspectorSection>
           ) : null}
-          {isTaskStep(step) ? (
-            <InspectorSection title={t('workflow.editor.section_task')} hint={t('workflow.editor.hint_task')}>
-              <Field label={t('workflow.editor.task_ref')} hint={t('workflow.editor.hint_task_ref')}>
+          {isDutyStep(step) ? (
+            <InspectorSection title={t('workflow.editor.section_duty')} hint={t('workflow.editor.hint_duty')}>
+              <Field label={t('workflow.editor.duty_ref')} hint={t('workflow.editor.hint_duty_ref')}>
                 <Input
-                  value={step.task ?? ''}
+                  value={step.duty ?? ''}
                   placeholder="Inventory QC"
                   onChange={(e) => {
                     const ref = e.target.value || undefined
                     patchStep(step.id, ref
-                      ? { ...step, task: ref, name: undefined, taskKind: undefined, escalation: undefined, onRequest: undefined, onEscalate: undefined, onApprove: undefined, onReject: undefined }
-                      : { ...step, task: undefined })
+                      ? { ...step, duty: ref, name: undefined, dutyKind: undefined, escalation: undefined, onRequest: undefined, onEscalate: undefined, onApprove: undefined, onReject: undefined }
+                      : { ...step, duty: undefined })
                   }}
                 />
               </Field>
               <SelectField
-                disabled={Boolean(step.task?.trim())}
-                label={t('workflow.editor.task_kind')}
-                hint={t('workflow.editor.hint_task_kind')}
-                value={(step.taskKind || 'approval') as 'approval' | 'quality_control' | 'review' | 'query' | 'contact' | 'report'}
-                onChange={(taskKind) => patchStep(step.id, { ...step, taskKind })}
-                options={TASK_KINDS.map((kind) => ({ value: kind, label: kind.replace('_', ' ') }))}
+                disabled={Boolean(step.duty?.trim())}
+                label={t('workflow.editor.duty_kind')}
+                hint={t('workflow.editor.hint_duty_kind')}
+                value={(step.dutyKind || 'approval') as 'approval' | 'quality_control' | 'review' | 'query' | 'contact' | 'report'}
+                onChange={(dutyKind) => patchStep(step.id, { ...step, dutyKind })}
+                options={DUTY_KINDS.map((kind) => ({ value: kind, label: kind.replace('_', ' ') }))}
               />
-              <Field label={t('workflow.editor.task_name')} hint={t('workflow.editor.hint_task_name')}>
+              <Field label={t('workflow.editor.duty_name')} hint={t('workflow.editor.hint_duty_name')}>
                 <Input
                   value={step.name ?? ''}
-                  disabled={Boolean(step.task?.trim())}
+                  disabled={Boolean(step.duty?.trim())}
                   onChange={(e) => patchStep(step.id, { ...step, name: e.target.value || undefined })}
                 />
               </Field>
@@ -458,7 +458,7 @@ export function WorkflowInspector({
                 <Input
                   type="number"
                   min={0}
-                  disabled={Boolean(step.task?.trim())}
+                  disabled={Boolean(step.duty?.trim())}
                   value={step.escalation?.afterMinutes ?? ''}
                   onChange={(e) =>
                     patchEscalation({ afterMinutes: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) })
@@ -469,7 +469,7 @@ export function WorkflowInspector({
                 <Input
                   type="number"
                   min={0}
-                  disabled={Boolean(step.task?.trim())}
+                  disabled={Boolean(step.duty?.trim())}
                   value={step.escalation?.repeatMinutes ?? ''}
                   onChange={(e) =>
                     patchEscalation({ repeatMinutes: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) })
@@ -480,7 +480,7 @@ export function WorkflowInspector({
                 <Input
                   type="number"
                   min={0}
-                  disabled={Boolean(step.task?.trim())}
+                  disabled={Boolean(step.duty?.trim())}
                   value={step.escalation?.max ?? ''}
                   onChange={(e) =>
                     patchEscalation({ max: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) })
@@ -490,7 +490,7 @@ export function WorkflowInspector({
               <Field label={t('workflow.editor.escalation_to')} hint={t('workflow.editor.hint_audience')}>
                 <Input
                   value={step.escalation?.to ?? ''}
-                  disabled={Boolean(step.task?.trim())}
+                  disabled={Boolean(step.duty?.trim())}
                   placeholder="role:manager"
                   onChange={(e) => patchEscalation({ to: e.target.value || undefined })}
                 />

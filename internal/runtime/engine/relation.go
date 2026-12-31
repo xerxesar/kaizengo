@@ -250,31 +250,52 @@ END $$`,
 	)
 }
 
-var m2mPred = regexp.MustCompile(`m2mfilter_([a-z0-9_]+) (IS DISTINCT FROM|=) (\$\d+)|m2mfilter_([a-z0-9_]+) (NOT IN|IN) (\([^)]*\))`)
+var (
+	m2mIsSetPred    = regexp.MustCompile(`m2mfilter_([a-z0-9_]+) IS NOT NULL AND m2mfilter_[a-z0-9_]+::text <> ''`)
+	m2mIsNotSetPred = regexp.MustCompile(`m2mfilter_([a-z0-9_]+) IS NULL OR m2mfilter_[a-z0-9_]+::text = ''`)
+	m2mPred         = regexp.MustCompile(`m2mfilter_([a-z0-9_]+) (IS DISTINCT FROM|=) (\$\d+)|m2mfilter_([a-z0-9_]+) (NOT IN|IN) (\([^)]*\))`)
+)
 
-func (s *modelService) rewriteRelationSQL(clause string) string {
+func (s *modelService) rewriteRelationSQL(clause string) (string, error) {
 	if !strings.Contains(clause, "m2mfilter_") {
-		return clause
+		return clause, nil
 	}
-	return m2mPred.ReplaceAllStringFunc(clause, func(m string) string {
+
+	rewritten := m2mIsSetPred.ReplaceAllStringFunc(clause, func(m string) string {
+		p := m2mIsSetPred.FindStringSubmatch(m)
+		return s.m2mExistsSQL(p[1], "")
+	})
+	rewritten = m2mIsNotSetPred.ReplaceAllStringFunc(rewritten, func(m string) string {
+		p := m2mIsNotSetPred.FindStringSubmatch(m)
+		return "NOT (" + s.m2mExistsSQL(p[1], "") + ")"
+	})
+	rewritten = m2mPred.ReplaceAllStringFunc(rewritten, func(m string) string {
 		p := m2mPred.FindStringSubmatch(m)
-		var col, expr string
-		not := false
 		if p[1] != "" {
-			col = p[1]
-			expr = "r.right_id = " + p[3]
-			not = p[2] != "="
-		} else {
-			col = p[4]
-			not = strings.HasPrefix(p[5], "NOT")
-			expr = "r.right_id IN " + p[6]
+			q := s.m2mExistsSQL(p[1], "r.right_id = "+p[3])
+			if p[2] != "=" {
+				return "NOT (" + q + ")"
+			}
+			return q
 		}
-		jt := quoteIdent(s.schema) + "." + quoteIdent(junctionTable(s.model.Name, col))
-		q := fmt.Sprintf(`EXISTS (SELECT 1 FROM %s r WHERE r.org_id = %s.org_id AND r.left_id = %s.id AND %s)`,
-			jt, s.qtable(), s.qtable(), expr)
-		if not {
+		q := s.m2mExistsSQL(p[4], "r.right_id IN "+p[6])
+		if strings.HasPrefix(p[5], "NOT") {
 			return "NOT (" + q + ")"
 		}
 		return q
 	})
+	if strings.Contains(rewritten, "m2mfilter_") {
+		return "", fmt.Errorf("domain filter: operator is not supported for many2many relation fields (use =, !=, in, \"not in\", \"is set\", or \"is not set\")")
+	}
+	return rewritten, nil
+}
+
+func (s *modelService) m2mExistsSQL(field, extraCondition string) string {
+	jt := quoteIdent(s.schema) + "." + quoteIdent(junctionTable(s.model.Name, field))
+	condition := ""
+	if extraCondition != "" {
+		condition = " AND " + extraCondition
+	}
+	return fmt.Sprintf(`EXISTS (SELECT 1 FROM %s r WHERE r.org_id = %s.org_id AND r.left_id = %s.id%s)`,
+		jt, s.qtable(), s.qtable(), condition)
 }

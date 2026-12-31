@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"kaizengo/internal/domain/appspec"
@@ -38,6 +39,8 @@ func friendlyDBError(err error, model appspec.ModelSpec, values map[string]any) 
 	case "23503": // foreign_key_violation
 		if field, ok := fieldForColumn(model, pgErr.ColumnName); ok {
 			message = fmt.Sprintf("%s: related record for %s does not exist or is still in use.", modelName, fieldLabel(field.Name))
+		} else if field, ok := junctionFieldForConstraint(model, pgErr.ConstraintName); ok {
+			message = fmt.Sprintf("%s: %s references a record that does not exist or is inactive.", modelName, fieldLabel(field.Name))
 		} else {
 			message = fmt.Sprintf("%s: a related record does not exist or is still in use.", modelName)
 		}
@@ -70,7 +73,11 @@ func friendlyDBError(err error, model appspec.ModelSpec, values map[string]any) 
 	case "42501": // insufficient_privilege
 		message = fmt.Sprintf("%s: you do not have permission to make this change.", modelName)
 	default:
-		message = fmt.Sprintf("%s: database rejected the change: %s", modelName, pgErr.Message)
+		message = fmt.Sprintf("%s: the database rejected the change.", modelName)
+		slog.Error("database rejected write",
+			"model", model.Name, "code", pgErr.Code, "table", pgErr.TableName,
+			"column", pgErr.ColumnName, "constraint", pgErr.ConstraintName,
+			"message", pgErr.Message)
 	}
 	return &dbUserError{message: message, err: err}
 }
@@ -78,6 +85,9 @@ func friendlyDBError(err error, model appspec.ModelSpec, values map[string]any) 
 func uniqueErrorMessage(modelName string, model appspec.ModelSpec, pgErr *pgconn.PgError, values map[string]any) string {
 	fields := uniqueConflictFields(model, pgErr.ConstraintName)
 	if len(fields) == 0 {
+		if strings.TrimSpace(pgErr.ConstraintName) != "" {
+			return fmt.Sprintf("%s: unique constraint %s rejected the record; it does not match a current model field.", modelName, pgErr.ConstraintName)
+		}
 		return fmt.Sprintf("%s: a record with these values already exists.", modelName)
 	}
 	labels := make([]string, len(fields))
@@ -126,18 +136,37 @@ func uniqueConflictFields(model appspec.ModelSpec, constraint string) []string {
 			return append([]string(nil), index.Fields...)
 		}
 	}
-	// Fall back to the engine's naming convention uidx_<table>_<column>. This
-	// also covers columns no longer present in the model, such as stale indexes.
+	// Fall back to the engine's naming convention only when the column still
+	// exists in the current model. Stale columns must remain visible as legacy
+	// constraint errors rather than being presented as active business fields.
 	trimmed := strings.TrimPrefix(name, "uidx_")
 	trimmed = strings.TrimPrefix(trimmed, table+"_")
 	if trimmed == "" || trimmed == name {
 		return nil
 	}
-	col := trimmed
-	if field, ok := fieldForColumn(model, col); ok {
+	if field, ok := fieldForColumn(model, trimmed); ok {
 		return []string{field.Name}
 	}
-	return []string{col}
+	return nil
+}
+
+// junctionFieldForConstraint maps a many2many junction foreign key back to its
+// many2many field (constraints are named fk_<junction>_left_id/right_id).
+func junctionFieldForConstraint(model appspec.ModelSpec, constraint string) (appspec.FieldSpec, bool) {
+	name := strings.TrimSpace(constraint)
+	if name == "" {
+		return appspec.FieldSpec{}, false
+	}
+	for _, field := range model.Fields {
+		if field.CanonicalType() != appspec.TypeMany2Many {
+			continue
+		}
+		jt := junctionTable(model.Name, field.Name)
+		if name == trimIdent("fk_"+jt+"_right_id") || name == trimIdent("fk_"+jt+"_left_id") {
+			return field, true
+		}
+	}
+	return appspec.FieldSpec{}, false
 }
 
 func fieldForColumn(model appspec.ModelSpec, column string) (appspec.FieldSpec, bool) {

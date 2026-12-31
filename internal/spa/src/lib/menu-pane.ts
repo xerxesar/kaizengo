@@ -3,6 +3,8 @@ import { useSyncExternalStore } from 'react'
 export type MenuPaneState = {
   open: boolean
   widthPx: number
+  autoHide: boolean
+  edgeReveal: boolean
 }
 
 export const MENU_PANE_WIDTH_MIN = 180
@@ -15,6 +17,8 @@ const EVENT = 'kaizengo:menu-pane'
 const DEFAULT_STATE: MenuPaneState = {
   open: true,
   widthPx: MENU_PANE_WIDTH_DEFAULT,
+  autoHide: false,
+  edgeReveal: false,
 }
 
 const listeners = new Set<() => void>()
@@ -28,7 +32,10 @@ function normalizeState(value: Partial<MenuPaneState> | null | undefined): MenuP
     value.widthPx >= MENU_PANE_WIDTH_MIN
       ? Math.round(value.widthPx)
       : DEFAULT_STATE.widthPx
-  return { open, widthPx: width }
+  const autoHide = typeof value?.autoHide === 'boolean' ? value.autoHide : DEFAULT_STATE.autoHide
+  const edgeReveal =
+    typeof value?.edgeReveal === 'boolean' ? value.edgeReveal : DEFAULT_STATE.edgeReveal
+  return { open, widthPx: width, autoHide, edgeReveal }
 }
 
 function readStoredState(): MenuPaneState {
@@ -115,6 +122,16 @@ export function setMenuPaneOpen(open: boolean): void {
 
 export function setMenuPaneWidth(widthPx: number): void {
   updateState({ widthPx })
+}
+
+/** Auto-hide the sidebar when the pointer leaves it (persisted locally). */
+export function setMenuPaneAutoHide(autoHide: boolean): void {
+  updateState({ autoHide })
+}
+
+/** Reveal the sidebar when the pointer touches the screen edge (persisted locally). */
+export function setMenuPaneEdgeReveal(edgeReveal: boolean): void {
+  updateState({ edgeReveal })
 }
 
 export function toggleMenuPaneOpen(): boolean {

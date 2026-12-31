@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"kaizengo/internal/platform/postgres"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/platform/postgres"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )

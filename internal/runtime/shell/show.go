@@ -17,11 +17,63 @@ func domainShowNamed(s *session, args []string, listKey, nameKey, kind string) (
 	if err != nil {
 		return "", nil, err
 	}
-	body, err := extractNamedYAML(fmt.Sprint(d["spec"]), listKey, nameKey, args[1])
+	doc := fmt.Sprint(d["spec"])
+	var body string
+	if listKey == "views" {
+		body, err = extractViewYAML(doc, args[1])
+	} else {
+		body, err = extractNamedYAML(doc, listKey, nameKey, args[1])
+	}
 	if err != nil {
 		return "", nil, err
 	}
 	return strings.TrimRight(body, "\n"), map[string]any{"app": args[0], kind: args[1], "yaml": body}, nil
+}
+
+// extractViewYAML reads a view/page from either modern `pages` documents or
+// legacy `views` documents.
+func extractViewYAML(doc, name string) (string, error) {
+	listKey, err := viewListKeyInDoc(doc)
+	if err != nil {
+		return "", err
+	}
+	body, err := extractNamedYAML(doc, listKey, "name", name)
+	if err != nil {
+		return "", fmt.Errorf("view %q not found", name)
+	}
+	return body, nil
+}
+
+func viewListKeyInDoc(doc string) (string, error) {
+	var root yaml.Node
+	if err := yaml.Unmarshal([]byte(doc), &root); err != nil {
+		return "", fmt.Errorf("parse domain: %w", err)
+	}
+	if len(root.Content) == 0 || root.Content[0].Kind != yaml.MappingNode {
+		return "", fmt.Errorf("domain document is not a mapping")
+	}
+	top := root.Content[0]
+	if list := mapValue(top, "pages"); list != nil && list.Kind == yaml.SequenceNode {
+		return "pages", nil
+	}
+	if list := mapValue(top, "views"); list != nil && list.Kind == yaml.SequenceNode {
+		return "views", nil
+	}
+	return "", fmt.Errorf("domain has no views or pages")
+}
+
+func viewListKeyOrLegacy(doc string) (string, error) {
+	var root yaml.Node
+	if err := yaml.Unmarshal([]byte(doc), &root); err != nil {
+		return "", fmt.Errorf("parse domain: %w", err)
+	}
+	if len(root.Content) == 0 || root.Content[0].Kind != yaml.MappingNode {
+		return "", fmt.Errorf("domain document is not a mapping")
+	}
+	if list := mapValue(root.Content[0], "pages"); list != nil && list.Kind == yaml.SequenceNode {
+		return "pages", nil
+	}
+	return "views", nil
 }
 
 func domainShowPolicy(s *session, args []string) (string, any, error) {
@@ -37,6 +89,43 @@ func domainShowPolicy(s *session, args []string) (string, any, error) {
 		return "", nil, err
 	}
 	return strings.TrimRight(body, "\n"), map[string]any{"app": args[0], "policy": args[1], "yaml": body}, nil
+}
+
+func domainShowComponents(s *session, args []string) (string, any, error) {
+	if len(args) != 1 {
+		return "", nil, fmt.Errorf("usage: domain show-components <app>")
+	}
+	d, err := fetchDomain(s, args[0])
+	if err != nil {
+		return "", nil, err
+	}
+	var root yaml.Node
+	if err := yaml.Unmarshal([]byte(fmt.Sprint(d["spec"])), &root); err != nil {
+		return "", nil, fmt.Errorf("parse domain: %w", err)
+	}
+	if len(root.Content) == 0 || root.Content[0].Kind != yaml.MappingNode {
+		return "", nil, fmt.Errorf("domain document is not a mapping")
+	}
+	list := mapValue(root.Content[0], "pageComponents")
+	if list == nil || list.Kind != yaml.SequenceNode {
+		return fmt.Sprintf("%s has no pageComponents", args[0]), []any{}, nil
+	}
+	rows := make([]any, 0, len(list.Content))
+	for _, item := range list.Content {
+		value := func(key string) string {
+			if n := mapValue(item, key); n != nil {
+				return n.Value
+			}
+			return ""
+		}
+		rows = append(rows, map[string]any{
+			"id":       value("id"),
+			"kind":     value("kind"),
+			"model":    value("model"),
+			"labelKey": value("labelKey"),
+		})
+	}
+	return formatValue(rows, []string{"id", "kind", "model", "labelKey"}), rows, nil
 }
 
 // extractNamedYAML returns the YAML for one item in a top-level sequence (views, menus, …).

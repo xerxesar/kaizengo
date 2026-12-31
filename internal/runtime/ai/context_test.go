@@ -49,6 +49,31 @@ func TestFormatOperationLineIncludesArgValuesAndFields(t *testing.T) {
 	}
 }
 
+func TestFocusedContextListsGroupableFieldsPerModel(t *testing.T) {
+	spec := appspec.AppSpec{
+		Name: "mines",
+		Models: []appspec.ModelSpec{{
+			Name: "borehole",
+			Fields: []appspec.FieldSpec{
+				{Name: "code", Type: appspec.TypeString},
+				{Name: "state", Type: appspec.TypeEnum, Values: []string{"draft", "submitted"}},
+				{Name: "sampleIds", Type: appspec.TypeOne2Many, Relation: "sample"},
+			},
+		}},
+	}
+	data := runtimeContextData{
+		apps: map[string]contextApp{"mines": {name: "mines", hasSpec: true, spec: spec}},
+	}
+	ops := []engine.Operation{{App: "mines", Kind: engine.KindQuery, Name: "boreholes", Model: "borehole"}}
+	section := formatFocusedAppSection(data, ops, "mines", "boreholes")
+	if !strings.Contains(section, "groupBy/orderBy fields: code, state") {
+		t.Fatalf("focused model context missing groupable fields:\n%s", section)
+	}
+	if strings.Contains(section, "groupBy/orderBy fields: code, state, sampleIds") {
+		t.Fatalf("non-column one2many should not be groupable:\n%s", section)
+	}
+}
+
 func TestFormatModelFieldIncludesValuesRelationAndFlags(t *testing.T) {
 	enumLine := formatModelField(appspec.FieldSpec{
 		Name: "status", Type: "enum", Required: true,

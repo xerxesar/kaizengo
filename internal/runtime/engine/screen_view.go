@@ -35,7 +35,7 @@ func appendDeclaredViews(spec appspec.AppSpec, out []views.View) []views.View {
 }
 
 func publishScreen(out []views.View, spec appspec.AppSpec, sc appspec.ViewSpec) []views.View {
-	injection := newHistoryInjection(sc, taskTargetModels(spec))
+	injection := newHistoryInjection(sc, dutyTargetModels(spec))
 	root := layoutNode(sc.ResolvedLayout())
 	expanded := injection.expand(root, "column")
 	tree := expanded[0]
@@ -84,6 +84,8 @@ func publishLayout(spec appspec.AppSpec, out []views.View, sc appspec.ViewSpec) 
 			next = publishRelationsView(spec, sc, m)
 		} else if sc.Kind == "history" {
 			next = publishHistoryView(sc)
+		} else if sc.Kind == "duties" {
+			next = publishDutiesView(sc)
 		} else if sc.Kind == "tasks" {
 			next = publishTasksView(sc)
 		} else {
@@ -155,6 +157,20 @@ func mapViewFromSpec(spec *appspec.MapSpec) *views.Map {
 	}
 
 	return out
+}
+
+func calendarFromSpec(spec *appspec.CalendarSpec) *views.Calendar {
+	if spec == nil {
+		return nil
+	}
+	return &views.Calendar{
+		StartField:    spec.StartField,
+		EndField:      spec.EndField,
+		TitleField:    spec.TitleField,
+		AllDayField:   spec.AllDayField,
+		SubtitleField: spec.SubtitleField,
+		ColorField:    spec.ColorField,
+	}
 }
 
 func buildOverviewView(sc appspec.ViewSpec) views.View {
@@ -247,6 +263,7 @@ func overlayView(spec appspec.AppSpec, v views.View, sc appspec.ViewSpec, m apps
 	v.LabelKey = sc.LabelKey
 	v.LinesAddRow = sc.LinesAddRow
 	v.Map = mapViewFromSpec(sc.Map)
+	v.Calendar = calendarFromSpec(sc.Calendar)
 	return v
 }
 

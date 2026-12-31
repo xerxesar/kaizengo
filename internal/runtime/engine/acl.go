@@ -140,7 +140,11 @@ func (s *modelService) listWithACL(ctx context.Context, orgID string) ([]Record,
 	parts := []string{"org_id = $1", "deleted = false"}
 	args := []any{orgID}
 	if frag.Clause != "" {
-		parts = append(parts, "("+s.rewriteRelationSQL(frag.Clause)+")")
+		clause, err := s.rewriteRelationSQL(frag.Clause)
+		if err != nil {
+			return s.listPostFilter(ctx, orgID, authz, res, filter, pc)
+		}
+		parts = append(parts, "("+clause+")")
 		args = append(args, frag.Args...)
 	}
 	pl, plArgs, _ := s.placementSQL(ctx, len(args)+1)

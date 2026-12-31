@@ -1,6 +1,9 @@
 package engine
 
 import (
+	"context"
+	"fmt"
+	"strings"
 	"testing"
 
 	"kaizengo/internal/domain/acl"
@@ -99,6 +102,64 @@ func TestOrderClause(t *testing.T) {
 
 	if _, err := svc.orderClause(ListPageOpts{OrderBy: []string{"missing:asc"}}); err == nil {
 		t.Fatal("expected error for unknown order field")
+	}
+}
+
+func TestGroupableFieldNamesIncludesLaterLifecycleFields(t *testing.T) {
+	fields := make([]appspec.FieldSpec, 0, 18)
+	for i := 0; i < 17; i++ {
+		fields = append(fields, appspec.FieldSpec{Name: fmt.Sprintf("col%02d", i), Type: appspec.TypeString})
+	}
+	fields = append(fields, appspec.FieldSpec{Name: "state", Type: appspec.TypeEnum})
+	names := GroupableFieldNames(appspec.ModelSpec{Name: "sample", Fields: fields})
+	if len(names) != 18 || names[len(names)-1] != "state" {
+		t.Fatalf("groupable fields = %v, want full list ending in state", names)
+	}
+}
+
+func TestGroupByErrorListsAvailableFields(t *testing.T) {
+	svc := &modelService{model: appspec.ModelSpec{
+		Name: "sample",
+		Fields: []appspec.FieldSpec{
+			{Name: "code", Type: appspec.TypeString},
+			{Name: "state", Type: appspec.TypeEnum},
+			{Name: "batchIds", Type: appspec.TypeMany2Many},
+		},
+	}}
+
+	_, err := svc.Groups(context.Background(), "org", ListPageOpts{GroupBy: []string{"missing"}})
+	if err == nil || !strings.Contains(err.Error(), "groupBy:") || !strings.Contains(err.Error(), "groupable fields: code, state") {
+		t.Fatalf("unknown groupBy error = %v", err)
+	}
+
+	_, err = svc.Groups(context.Background(), "org", ListPageOpts{GroupBy: []string{"batchIds"}})
+	if err == nil || !strings.Contains(err.Error(), "not a column") || !strings.Contains(err.Error(), "groupable fields: code, state") {
+		t.Fatalf("non-column groupBy error = %v", err)
+	}
+}
+
+func TestRewriteRelationSQLSupportsM2MIsSet(t *testing.T) {
+	svc := &modelService{schema: "mines", model: appspec.ModelSpec{Name: "sample"}}
+
+	clause, err := svc.rewriteRelationSQL(`(m2mfilter_batch_ids IS NOT NULL AND m2mfilter_batch_ids::text <> '')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(clause, "EXISTS (SELECT 1 FROM") || !strings.Contains(clause, "sample_batch_ids_rel") ||
+		strings.Contains(clause, "m2mfilter_") {
+		t.Fatalf("is set clause = %q", clause)
+	}
+
+	clause, err = svc.rewriteRelationSQL(`(m2mfilter_batch_ids IS NULL OR m2mfilter_batch_ids::text = '')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(clause, "NOT (EXISTS (SELECT 1 FROM") || strings.Contains(clause, "m2mfilter_") {
+		t.Fatalf("is not set clause = %q", clause)
+	}
+
+	if _, err := svc.rewriteRelationSQL(`m2mfilter_batch_ids::text ILIKE $2`); err == nil {
+		t.Fatal("unsupported m2m operator should return an error")
 	}
 }
 

@@ -163,6 +163,15 @@ export type ModelMapLayer = {
   domain?: string | null
 }
 
+export type ModelCalendar = {
+  startField: string
+  endField?: string | null
+  titleField: string
+  allDayField?: string | null
+  subtitleField?: string | null
+  colorField?: string | null
+}
+
 export type ModelMap = {
   center?: number[] | null
   zoom?: number | null
@@ -219,6 +228,7 @@ export type ModelView = {
   views?: string[] | null
   groupBy?: string[] | null
   map?: ModelMap | null
+  calendar?: ModelCalendar | null
   overview?: ModelOverview | null
   itemClick?: string | null
   itemForm?: string | null
@@ -451,6 +461,7 @@ export async function fetchModelViews(app: string): Promise<ModelView[]> {
             center zoom height tileUrl attribution
             layers { id label labelKey model query latField lonField labelField titleField popupFields color shape visible domain }
           }
+          calendar { startField endField titleField allDayField subtitleField colorField }
           overview {
             kind model query chartId xField yField seriesField measure type types height limit
             items { id label labelKey hint hintKey model query domain view href aggregate field }

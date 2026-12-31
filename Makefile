@@ -1,4 +1,4 @@
-.PHONY: spa-build generate build run debug spa-dev dev tidy cli kaizen plugins proto new-app db-up db-down db-logs storage-up storage-down docs docs-build docs-check lsp lsp-test vscode-ext vscode-ext-test vscode-ext-vsix zed-ext release
+.PHONY: spa-build generate build run debug spa-dev dev tidy cli kaizen plugins proto new-app db-up db-down db-logs storage-up storage-down docs docs-build docs-check demo-seed ai-bench lsp lsp-test vscode-ext vscode-ext-test vscode-ext-vsix zed-ext release
 
 # DEBUG=1: disable inlining/optimizations so breakpoints behave (make build|run|dev-server DEBUG=1).
 DEBUG ?= 0
@@ -129,6 +129,16 @@ cli:
 # Runtime CLI (GraphQL client for platformShell).
 kaizen:
 	go build -o bin/kaizen ./cmd/kaizen
+
+DEMO_SCALE ?= medium
+AI_BENCH_SUITE ?= benchmarks/ai/suites
+AI_BENCH_ARGS ?=
+
+demo-seed:
+	go run ./cmd/aibench --seed-only --scale $(DEMO_SCALE) $(AI_BENCH_ARGS)
+
+ai-bench:
+	go run ./cmd/aibench --suite $(AI_BENCH_SUITE) $(AI_BENCH_ARGS)
 
 # External Go apps (go-plugin). Run the server with KaizenGo_PLUGINS=./bin/plugins/notes.
 plugins:

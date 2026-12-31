@@ -26,3 +26,4 @@ __types__/
 out.zip
 __pycache__/
 *.pyc
+agent.log

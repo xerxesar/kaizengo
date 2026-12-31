@@ -126,11 +126,29 @@ func (c Condition) match(record map[string]any, p PrincipalContext) bool {
 			strings.ToLower(strings.Trim(fmt.Sprint(right), "%")),
 		)
 	case "is set", "isset", "set":
-		return left != nil && strings.TrimSpace(fmt.Sprint(left)) != ""
+		return valueIsSet(left)
 	case "is not set", "isnotset", "not set", "unset":
-		return left == nil || strings.TrimSpace(fmt.Sprint(left)) == ""
+		return !valueIsSet(left)
 	default:
 		return false
+	}
+}
+
+func valueIsSet(value any) bool {
+	if value == nil {
+		return false
+	}
+	switch typed := value.(type) {
+	case string:
+		return strings.TrimSpace(typed) != ""
+	case []any:
+		return len(typed) > 0
+	case []string:
+		return len(typed) > 0
+	case map[string]any:
+		return len(typed) > 0
+	default:
+		return strings.TrimSpace(fmt.Sprint(value)) != ""
 	}
 }
 

@@ -85,8 +85,6 @@ func (item ViewFormItem) MarshalYAML() (any, error) {
 		addFormLayoutAttrs(body, item)
 		if len(item.Children) == 1 && item.Children[0].Kind == FormItemCol {
 			body["col"] = item.Children[0].Children
-		} else if len(item.Children) == 1 && item.Children[0].Kind == FormItemRow {
-			body["row"] = item.Children[0].Children
 		} else if len(item.Children) > 0 {
 			body["col"] = item.Children
 		}
@@ -188,6 +186,9 @@ func marshalFormField(item ViewFormItem) (any, error) {
 	}
 	if item.Hidden {
 		body["hidden"] = true
+	}
+	if item.VisibleWhen != "" {
+		body["visibleWhen"] = item.VisibleWhen
 	}
 	if item.Class != "" {
 		body["class"] = item.Class

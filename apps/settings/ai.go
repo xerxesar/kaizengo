@@ -90,6 +90,12 @@ func registerAI(host *module.Host) {
 					return p.Source.(ai.SettingsSnapshot).MaxSteps, nil
 				},
 			},
+			"contextTokens": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.Int),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(ai.SettingsSnapshot).ContextTokens, nil
+				},
+			},
 			"hasApiKey": &graphql.Field{
 				Type: graphql.NewNonNull(graphql.Boolean),
 				Resolve: func(p graphql.ResolveParams) (any, error) {
@@ -173,12 +179,13 @@ func registerAI(host *module.Host) {
 	host.GQL.RegisterMutation("updateAiSettings", &graphql.Field{
 		Type: graphql.NewNonNull(aiSettingsType),
 		Args: graphql.FieldConfigArgument{
-			"provider":    &graphql.ArgumentConfig{Type: graphql.String},
-			"baseUrl":     &graphql.ArgumentConfig{Type: graphql.String},
-			"model":       &graphql.ArgumentConfig{Type: graphql.String},
-			"maxSteps":    &graphql.ArgumentConfig{Type: graphql.Int},
-			"apiKey":      &graphql.ArgumentConfig{Type: graphql.String},
-			"clearApiKey": &graphql.ArgumentConfig{Type: graphql.Boolean},
+			"provider":      &graphql.ArgumentConfig{Type: graphql.String},
+			"baseUrl":       &graphql.ArgumentConfig{Type: graphql.String},
+			"model":         &graphql.ArgumentConfig{Type: graphql.String},
+			"maxSteps":      &graphql.ArgumentConfig{Type: graphql.Int},
+			"contextTokens": &graphql.ArgumentConfig{Type: graphql.Int},
+			"apiKey":        &graphql.ArgumentConfig{Type: graphql.String},
+			"clearApiKey":   &graphql.ArgumentConfig{Type: graphql.Boolean},
 		},
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			principal, err := sdkgql.RequireAction(host, acl.ServiceName, p, aiSettingsResource, acl.ActUpdate)
@@ -197,6 +204,9 @@ func registerAI(host *module.Host) {
 			}
 			if v, ok := p.Args["maxSteps"].(int); ok {
 				patch.MaxSteps = v
+			}
+			if v, ok := p.Args["contextTokens"].(int); ok {
+				patch.ContextTokens = v
 			}
 			if v, ok := p.Args["apiKey"].(string); ok && strings.TrimSpace(v) != "" {
 				key := strings.TrimSpace(v)
@@ -229,6 +239,7 @@ func auditAISettingsUpdate(host *module.Host, principal *auth.Principal, patch a
 		"baseUrl", snap.BaseURL,
 		"model", snap.Model,
 		"maxSteps", snap.MaxSteps,
+		"contextTokens", snap.ContextTokens,
 		"apiKeyChanged", keyChanged,
 		"apiKeyCleared", patch.ClearAPIKey,
 		"configured", snap.Configured,

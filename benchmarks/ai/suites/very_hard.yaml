@@ -1,0 +1,135 @@
+# KaizenGo AI assistant benchmark suite: very hard.
+# Run with: go run ./cmd/aibench --suite benchmarks/ai/suites/very_hard.yaml
+# WARNING: these tasks mutate the seeded database; use a disposable DB or reseed between runs.
+name: kaizengo-assistant-benchmark-very-hard
+version: 1
+description: KaizenGo AI assistant benchmark suite — very hard tasks.
+tasks:
+- id: complex_delete_recreate_boreholes
+  title: Delete all borehole data and recreate example exploration data
+  category: complex-mutation
+  difficulty: very_hard
+  mode: action
+  auto_approve: true
+  prompt: 'Delete every borehole record and all of its related exploration data (drillings, drilling lines, logs, log mineralizations, samples, batches, and assay results) in the Mines app, then create a brand-new small example exploration dataset yourself: at least one new borehole, one logsheet for that borehole, and one sample linked to that log. Do NOT use any KaizenGo seed/demo tooling, the demo CLI command, or the existing seeded demo records as your new examples; write your own realistic records.'
+  checks:
+    contains_all:
+    - borehole
+    contains_any:
+    - deleted
+    - removed
+    - cleared
+    - wiped
+    - reset
+    forbidden_input_contains:
+    - demo seed
+    - demo_seed
+    required_tools:
+    - platform_shell
+    min_tool_calls: 4
+    max_tool_calls: 60
+    max_steps: 30
+    max_duration_ms: 600000
+  verify:
+  - line: query mines.boreholesCount q=BHN-0008
+    equals: '0'
+  - line: query mines.boreholesCount
+    min: 1
+    max: 10
+  - line: query mines.logsCount
+    min: 1
+    max: 10
+  - line: query mines.samplesCount
+    min: 1
+    max: 10
+  - line: query mines.batchesCount
+    max: 10
+- id: complex_procure_approval_flow
+  title: Run a purchase request through approval workflow
+  category: complex-mutation
+  difficulty: very_hard
+  mode: action
+  auto_approve: true
+  page_context:
+    app: procure
+    model: purchase_request
+    view: RequestList
+  prompt: 'Run a complete purchasing workflow in the demo data: create a purchase request titled exactly "Benchmark Flow Request" with amount 150, add at least one line item from the inventory catalog with quantity 2, request approval so the approval task is created, find that pending task request and approve it, then confirm the purchase request status is done and that its receipt draft and invoice draft exist. Use normal KaizenGo commands.'
+  checks:
+    required_tools:
+    - platform_shell
+    forbidden_input_contains:
+    - demo seed
+    - demo_seed
+    min_tool_calls: 6
+    max_tool_calls: 60
+    max_steps: 30
+    max_duration_ms: 600000
+  verify:
+  - line: query procure.purchaseRequests q='Benchmark Flow Request' --fields title,status --json
+    contains: '"status": "done"'
+  - line: query procure.purchaseRequests q='Benchmark Flow Request' --fields title --json
+    contains: Benchmark Flow Request
+  - line: query inventory.receiptDrafts q='Benchmark Flow Request' --fields title --json
+    contains: Benchmark Flow Request
+  - line: query billing.invoiceDrafts q='Benchmark Flow Request' --fields title --json
+    contains: Benchmark Flow Request
+- id: domain_add_greeting_field
+  title: Add a field to a compiled app domain
+  category: domain
+  difficulty: very_hard
+  mode: action
+  auto_approve: true
+  page_context:
+    app: hellospec
+    model: greeting
+    view: GreetingList
+  prompt: 'Edit the HelloSpec app domain so the greeting model has an optional string field named benchmarkNote. No existing greeting data needs to be backfilled. Apply the change to the runtime tip, verify the field is live, and report the field name and model. If benchmarkNote already exists, do not add a duplicate; confirm it is already present.'
+  checks:
+    contains_all:
+    - benchmarkNote
+    - greeting
+    forbidden_input_contains:
+    - demo seed
+    - demo_seed
+    required_tools:
+    - platform_shell
+    min_tool_calls: 2
+    max_tool_calls: 30
+    max_steps: 20
+    max_duration_ms: 300000
+  verify:
+  - line: domain show-model hellospec greeting
+    contains: benchmarkNote
+  - line: query hellospec.greetings --fields id,benchmarkNote pageSize=1
+- id: domain_add_benchmark_page
+  title: Add a page to a page-based app domain
+  category: domain
+  difficulty: very_hard
+  mode: action
+  auto_approve: true
+  page_context:
+    app: mines
+    view: MinesOverview
+  prompt: 'Edit the Mines app domain so that it has a page named BenchmarkOverview whose view layout references both the existing overview_stats and overview_map pageComponents without removing or changing the existing MinesOverview page. If BenchmarkOverview already exists, keep or update it to match and confirm it. Report the page name and components.'
+  checks:
+    contains_all:
+    - BenchmarkOverview
+    - overview_stats
+    - overview_map
+    forbidden_input_contains:
+    - demo seed
+    - demo_seed
+    required_tools:
+    - platform_shell
+    min_tool_calls: 2
+    max_tool_calls: 30
+    max_steps: 20
+    max_duration_ms: 300000
+  verify:
+  - line: domain show-view mines BenchmarkOverview
+    contains: overview_stats
+  - line: domain show-view mines BenchmarkOverview
+    contains: overview_map
+  - line: domain show-view mines MinesOverview
+    contains: overview_recent_samples

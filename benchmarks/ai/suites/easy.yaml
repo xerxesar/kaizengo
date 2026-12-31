@@ -1,0 +1,113 @@
+# KaizenGo AI assistant benchmark suite: easy.
+# Run with: go run ./cmd/aibench --suite benchmarks/ai/suites/easy.yaml
+name: kaizengo-assistant-benchmark-easy
+version: 1
+description: KaizenGo AI assistant benchmark suite — easy tasks.
+tasks:
+- id: mines_borehole_lookup
+  title: Look up a borehole by name
+  category: mines
+  difficulty: easy
+  mode: action
+  page_context:
+    app: mines
+    model: borehole
+    view: BoreholeList
+    locale: en
+  prompt: Find the borehole whose code ends with BH-0008 in the Mines app. Report its name, state, hole type, and depth exactly.
+  checks:
+    contains_all:
+    - BH-0008
+    - powder
+    - '200'
+    contains_any:
+    - in_progress
+    - in progress
+    required_tools:
+    - platform_shell
+    min_tool_calls: 1
+    max_tool_calls: 8
+    max_steps: 8
+    max_duration_ms: 90000
+- id: inventory_catalog_lookup
+  title: Look up an inventory catalog item
+  category: inventory
+  difficulty: easy
+  mode: action
+  page_context:
+    app: inventory
+    model: catalog_item
+    view: CatalogList
+  prompt: Find the catalog item whose name contains Core Tray. Report its kind, unit, and whether it is active.
+  checks:
+    contains_all:
+    - Core Tray
+    - service
+    - box
+    required_tools:
+    - platform_shell
+    min_tool_calls: 1
+    max_tool_calls: 6
+    max_steps: 6
+    max_duration_ms: 90000
+- id: website_content_lookup
+  title: Look up a website content entry
+  category: website
+  difficulty: easy
+  mode: action
+  page_context:
+    app: website
+    model: content_entry
+    view: ContentList
+  prompt: Find the website content entry whose title ends with Exploration Update 01. Report its status and the site it belongs to.
+  checks:
+    contains_all:
+    - Exploration Update 01
+    - draft
+    - Demo Website 01
+    required_tools:
+    - platform_shell
+    min_tool_calls: 1
+    max_tool_calls: 8
+    max_steps: 8
+    max_duration_ms: 90000
+- id: forms_response_lookup
+  title: Review a customer form response
+  category: forms
+  difficulty: easy
+  mode: action
+  page_context:
+    app: forms
+    model: response
+    view: ResponseList
+  prompt: Find the earliest response from customer company Acme Mining in the Forms app. Report its status and total.
+  checks:
+    contains_all:
+    - Acme Mining
+    - draft
+    - '1000'
+    required_tools:
+    - platform_shell
+    min_tool_calls: 1
+    max_tool_calls: 8
+    max_steps: 8
+    max_duration_ms: 90000
+- id: knowledge_cli_docs
+  title: Answer from documentation with a citation
+  category: knowledge
+  difficulty: easy
+  mode: action
+  prompt: Search the KaizenGo documentation and explain how to filter list queries with an Odoo-style domain. Cite the documentation source you used.
+  checks:
+    contains_all:
+    - domain
+    contains_any:
+    - docs/guides/cli.md
+    - cli.md
+    - man query
+    required_tools:
+    - knowledge_search
+    min_tool_calls: 1
+    max_tool_calls: 4
+    max_steps: 6
+    max_duration_ms: 90000

@@ -51,7 +51,7 @@ The `kaizengo` service is behind the `release` profile, so plain `docker compose
 
 ```bash
 KaizenGo_APPS=home,identity,auth,permissions,appman ./bin/server
-# empty = installed apps + autoInstall (home, identity, auth, permissions, appman, settings, automation, task, forms, website, …)
+# empty = installed apps + autoInstall (home, identity, auth, permissions, appman, settings, automation, duties, calendar, forms, website, …)
 ```
 
 For a usable shell with login, always include at least `home`, `identity`, and `auth` (add `permissions` for RBAC-gated fields). See [Apps system](../guides/apps-system.md#enable-disable-install).

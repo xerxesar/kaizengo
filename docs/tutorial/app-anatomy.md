@@ -39,7 +39,7 @@ Compare with `apps/hellospec/` — same shape, different names.
 | `depends` / `uses` | Load order and capability checks |
 | `security:` | Merged YAML files → roles, `acl_entry` policies, demo users on Setup |
 
-Without `queries`/`commands`, GraphQL still exposes generic model CRUD. For app `todo` and model `task`:
+Without `queries`/`commands`, GraphQL still exposes generic model CRUD. For app `todo` and model `duty`:
 
 | Operation | Field |
 |-----------|--------|

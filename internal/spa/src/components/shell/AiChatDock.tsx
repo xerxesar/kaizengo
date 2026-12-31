@@ -4,7 +4,9 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type FormEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from 'react'
 import {
   ActionBarPrimitive,
@@ -17,15 +19,17 @@ import {
   ThreadListPrimitive,
   ThreadListItemPrimitive,
   ThreadPrimitive,
+  useAui,
   useAuiEvent,
   useAuiState,
   useRemoteThreadListRuntime,
   type Attachment,
-  type ReasoningMessagePartComponent,
+  type PartState,
   type TextMessagePartComponent,
   type ToolCallMessagePartProps,
 } from '@assistant-ui/react'
 import { MarkdownTextPrimitive } from '@assistant-ui/react-markdown'
+import { useNavigate } from 'react-router'
 import {
   AssistantChatTransport,
   useAISDKError,
@@ -37,10 +41,13 @@ import remarkGfm from 'remark-gfm'
 import {
   ArrowLeft,
   Bot,
+  Check,
+  ChevronRight,
   ClipboardList,
   Copy,
   History,
   ImagePlus,
+  Loader2,
   Maximize2,
   Minimize2,
   PanelBottom,
@@ -74,9 +81,15 @@ import {
   AI_MAX_IMAGES_PER_MESSAGE,
   aiImageAttachmentAdapter,
 } from '@/lib/ai-attachments'
+import { describePlatformCommand } from '@/lib/ai-command-overview'
 import { messageChangedData, refreshPageData } from '@/lib/ai-refresh'
+import {
+  parseOpenIntent,
+  resolveVoiceNavigation,
+} from '@/lib/ai-voice-navigation'
 import { compactSessionMessages } from '@/lib/ai-sessions'
 import { createAiThreadListAdapter } from '@/lib/ai-threads'
+import { collectUiActions, runUiAction } from '@/lib/ui-actions'
 import type { NavEntry } from '@/lib/nav'
 import { placementHeaders } from '@/lib/placement-store'
 import {
@@ -85,6 +98,76 @@ import {
   PlatformShellToolUI,
   ToolFallbackCard,
 } from './AiPlatformToolUI'
+import { AiVoiceInput, type AiVoiceUiState } from './AiVoiceInput'
+
+const AI_ACTIVE_THREAD_KEY = 'kaizengo:ai.activeThread'
+const AI_DRAFT_KEY_PREFIX = 'kaizengo:ai.draft:'
+
+function loadActiveAiThread(): string | undefined {
+  try {
+    const id = localStorage.getItem(AI_ACTIVE_THREAD_KEY)?.trim()
+    return id || undefined
+  } catch {
+    return undefined
+  }
+}
+
+function saveActiveAiThread(id: string | undefined) {
+  try {
+    if (id) localStorage.setItem(AI_ACTIVE_THREAD_KEY, id)
+    else localStorage.removeItem(AI_ACTIVE_THREAD_KEY)
+  } catch {
+    /* ignore storage failures */
+  }
+}
+
+function loadAiDraft(scope: string): string {
+  try {
+    return localStorage.getItem(`${AI_DRAFT_KEY_PREFIX}${scope}`) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function saveAiDraft(scope: string, text: string) {
+  try {
+    const key = `${AI_DRAFT_KEY_PREFIX}${scope}`
+    if (text) localStorage.setItem(key, text)
+    else localStorage.removeItem(key)
+  } catch {
+    /* ignore storage failures */
+  }
+}
+
+function AiDraftPersistence({ scope }: { scope: string }) {
+  const aui = useAui()
+  const text = useAuiState((s) => s.composer.text)
+  const scopeRef = useRef(scope)
+  const readyRef = useRef(false)
+  const skipSaveRef = useRef(true)
+
+  useEffect(() => {
+    scopeRef.current = scope
+    const saved = loadAiDraft(scope)
+    const current = aui.composer.getState().text
+    if (saved !== current) {
+      aui.composer.setText(saved, { origin: 'external' })
+    }
+    readyRef.current = true
+    skipSaveRef.current = true
+  }, [scope, aui])
+
+  useEffect(() => {
+    if (!readyRef.current || scopeRef.current !== scope) return
+    if (skipSaveRef.current) {
+      skipSaveRef.current = false
+      return
+    }
+    saveAiDraft(scope, text)
+  }, [scope, text])
+
+  return null
+}
 
 type Props = {
   mode: 'page' | 'panel' | 'hidden'
@@ -119,16 +202,213 @@ const UserText: TextMessagePartComponent = ({ text }) => (
   <div className="kg-ai-user-text">{text}</div>
 )
 
-const AssistantText: TextMessagePartComponent = () => (
-  <MarkdownTextPrimitive remarkPlugins={[remarkGfm]} className="kg-ai-markdown" defer />
-)
+function aiText(key: string, fallback: string, ...args: Array<string | number>): string {
+  const value = t(key, ...args)
+  if (value !== key) return value
+  let out = fallback
+  for (const arg of args) out = out.replace(/%[sd]/, String(arg))
+  return out
+}
 
-const AssistantReasoning: ReasoningMessagePartComponent = ({ text }) => (
-  <details className="kg-ai-reasoning">
-    <summary>{t('shell.ai.reasoning')}</summary>
-    <div className="kg-ai-reasoning-text">{text}</div>
-  </details>
-)
+function formatToolActivity(part: Extract<PartState, { type: 'tool-call' }>): string {
+  const args = (part.args ?? {}) as Record<string, unknown>
+  const textArg = (key: string) => (typeof args[key] === 'string' ? args[key].trim() : '')
+  const query = textArg('query')
+  switch (part.toolName) {
+    case 'platform_shell': {
+      const line =
+        textArg('line') ||
+        (Array.isArray(args.commands) ? String(args.commands[0] ?? '').trim() : '')
+      const title = line ? describePlatformCommand(line, t).title : ''
+      return title
+        ? aiText('shell.ai.status_command', 'Running: %s', title)
+        : aiText('shell.ai.status_cli', 'Running a platform command…')
+    }
+    case 'platform_search':
+      return query
+        ? aiText('shell.ai.status_search_query', 'Searching records for “%s”…', query)
+        : aiText('shell.ai.status_search', 'Searching records…')
+    case 'knowledge_search':
+      return query
+        ? aiText('shell.ai.status_knowledge_query', 'Searching knowledge for “%s”…', query)
+        : aiText('shell.ai.status_knowledge', 'Searching knowledge…')
+    case 'skill_load': {
+      const name = textArg('name')
+      return name
+        ? aiText('shell.ai.status_skill_name', 'Loading skill “%s”…', name)
+        : aiText('shell.ai.status_skill', 'Loading instructions…')
+    }
+    case 'memory_save':
+      return aiText('shell.ai.status_memory', 'Saving to memory…')
+    case 'ask_user':
+      return aiText('shell.ai.status_question', 'Waiting for your answer…')
+    default:
+      return part.toolName
+        ? aiText('shell.ai.status_tool', 'Running %s…', part.toolName)
+        : aiText('shell.ai.status_working', 'Working…')
+  }
+}
+
+function currentActivityText(parts: readonly PartState[]): string {
+  for (let index = parts.length - 1; index >= 0; index -= 1) {
+    const part = parts[index]
+    if (part.type === 'tool-call' && part.status?.type === 'running') {
+      return formatToolActivity(part)
+    }
+  }
+  const last = parts[parts.length - 1]
+  if (!last || last.type === 'reasoning') {
+    return aiText('shell.ai.status_thinking', 'Thinking…')
+  }
+  if (last.type === 'text') {
+    return aiText('shell.ai.status_responding', 'Writing the response…')
+  }
+  return aiText('shell.ai.status_thinking', 'Thinking…')
+}
+
+function groupAssistantParts(part: PartState): readonly 'group-activity'[] | null {
+  if (part.type === 'reasoning') return ['group-activity']
+  if (part.type !== 'tool-call') return null
+  if (part.toolName === 'ask_user') return null
+  const approval = part.approval
+  if (approval && approval.approved === undefined && approval.resolution === undefined) {
+    return null
+  }
+  if (part.status?.type === 'requires-action') return null
+  // Keep action-bearing results (Open / Download buttons) outside the collapsed section.
+  if (collectUiActions(part.result).length > 0) return null
+  return ['group-activity']
+}
+
+const autoOpenedActions = new Set<string>()
+
+function stripEllipsis(text: string): string {
+  return text.replace(/(?:…|\.\.\.)\s*$/, '')
+}
+
+function AnimatedEllipsis() {
+  return (
+    <span className="kg-ai-ellipsis" aria-hidden>
+      <span>.</span>
+      <span>.</span>
+      <span>.</span>
+    </span>
+  )
+}
+
+function activitySummaryLabel(count: number, running: boolean): string {
+  if (running) {
+    return aiText(
+      'shell.ai.activity_n',
+      count === 1 ? 'Working (1 step)' : `Working (${count} steps)`,
+      count,
+    )
+  }
+  return aiText(
+    'shell.ai.activity_done_n',
+    count === 1 ? 'Done (1 step)' : `Done (${count} steps)`,
+    count,
+  )
+}
+
+function AssistantLiveStatus({ parts }: { parts: readonly PartState[] }) {
+  const text = stripEllipsis(currentActivityText(parts))
+  return (
+    <div className="kg-ai-status" role="status" aria-live="polite">
+      <Loader2 size={13} className="kg-ai-spin" aria-hidden />
+      <span key={text} className="kg-ai-status-text">
+        {text}
+        <AnimatedEllipsis />
+      </span>
+    </div>
+  )
+}
+
+function ActivityGroup({
+  count,
+  running,
+  children,
+}: {
+  count: number
+  running: boolean
+  children: ReactNode
+}) {
+  return (
+    <details className="kg-ai-activity">
+      <summary className="kg-ai-activity-summary" data-state={running ? 'running' : 'done'}>
+        <ChevronRight size={13} className="kg-ai-activity-chevron" aria-hidden />
+        <span>{activitySummaryLabel(count, running)}</span>
+        {running ? (
+          <AnimatedEllipsis />
+        ) : (
+          <Check size={12} className="kg-ai-activity-done-icon" aria-hidden />
+        )}
+      </summary>
+      <div className="kg-ai-activity-body">{children}</div>
+    </details>
+  )
+}
+
+function AssistantMessageParts() {
+  const parts = useAuiState((s) => s.message.parts)
+  const running = useAuiState((s) => s.message.status?.type === 'running')
+
+  useEffect(() => {
+    if (!running) return
+    for (const part of parts) {
+      if (part.type !== 'tool-call' || part.status?.type !== 'complete') continue
+      const actions = collectUiActions(part.result)
+      actions.forEach((action, index) => {
+        if (action.type !== 'open') return
+        const key = `${part.toolCallId}:${index}`
+        if (autoOpenedActions.has(key)) return
+        autoOpenedActions.add(key)
+        void runUiAction(action).then((res) => {
+          if (!res.ok && !res.blocked) {
+            showToast(res.error || aiText('shell.ai.action_failed', 'Could not run action'), 'danger')
+          }
+        })
+      })
+    }
+  }, [parts, running])
+
+  return (
+    <>
+      {running ? <AssistantLiveStatus parts={parts} /> : null}
+      <MessagePrimitive.GroupedParts groupBy={groupAssistantParts} indicator="never">
+        {({ part, children }) => {
+          if (part.type === 'group-activity') {
+            return (
+              <ActivityGroup count={part.indices.length} running={part.status?.type === 'running'}>
+                {children}
+              </ActivityGroup>
+            )
+          }
+          if (part.type === 'text') {
+            return (
+              <MarkdownTextPrimitive remarkPlugins={[remarkGfm]} className="kg-ai-markdown" defer />
+            )
+          }
+          if (part.type === 'reasoning') {
+            return (
+              <div className="kg-ai-activity-reasoning">
+                <span className="kg-ai-reasoning-label">{t('shell.ai.reasoning')}</span>
+                <div className="kg-ai-reasoning-text">{part.text}</div>
+              </div>
+            )
+          }
+          if (part.type === 'tool-call') {
+            return part.toolUI ?? <ToolFallbackCard {...part} />
+          }
+          if (part.type === 'data') {
+            return part.dataRendererUI ?? null
+          }
+          return null
+        }}
+      </MessagePrimitive.GroupedParts>
+    </>
+  )
+}
 
 function TokenUsageIndicator() {
   const usage = useThreadTokenUsage()
@@ -259,20 +539,80 @@ function AiErrorBanner() {
 
 function AiThread({
   contextLabel,
+  contextApp,
+  draftScope,
   active,
   mode,
   onModeChange,
 }: {
   contextLabel: string
+  contextApp?: string
+  draftScope: string
   active: boolean
   mode: AiMode
   onModeChange: (mode: AiMode) => void
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const reduceMotion = useReducedMotion()
+  const aui = useAui()
+  const navigate = useNavigate()
+  const canSend = useAuiState((s) => s.composer.canSend)
+  const fastOpenBusyRef = useRef(false)
+  const [voiceUi, setVoiceUi] = useState<AiVoiceUiState>({
+    active: false,
+    listening: false,
+    busy: false,
+    status: '',
+    draft: '',
+  })
 
   useAuiEvent('composer.attachmentAddError', ({ message }) => {
     showToast(message, 'danger')
   })
+
+  async function runFastOpen(text: string): Promise<boolean> {
+    const intent = parseOpenIntent(text)
+    if (!intent) return false
+    const nav = await resolveVoiceNavigation(intent.target, { currentApp: contextApp })
+    if (!nav.ok) return false
+    aui.composer.setText('', { origin: 'user' })
+    navigate(nav.path)
+    return true
+  }
+
+  function onComposerSubmit(event: FormEvent<HTMLFormElement>) {
+    if (fastOpenBusyRef.current) return
+    const state = aui.composer.getState()
+    const text = state.text.trim()
+    if (!text || state.attachments.length > 0 || !parseOpenIntent(text)) return
+    event.preventDefault()
+    fastOpenBusyRef.current = true
+    void runFastOpen(text)
+      .then((ok) => {
+        if (!ok) aui.composer.send()
+      })
+      .finally(() => {
+        fastOpenBusyRef.current = false
+      })
+  }
+
+  function onComposerSend() {
+    if (fastOpenBusyRef.current) return
+    const state = aui.composer.getState()
+    const text = state.text.trim()
+    if (state.attachments.length === 0 && text && parseOpenIntent(text)) {
+      fastOpenBusyRef.current = true
+      void runFastOpen(text)
+        .then((ok) => {
+          if (!ok) aui.composer.send()
+        })
+        .finally(() => {
+          fastOpenBusyRef.current = false
+        })
+      return
+    }
+    aui.composer.send()
+  }
 
   useEffect(() => {
     if (!active) return
@@ -282,6 +622,7 @@ function AiThread({
 
   return (
     <ThreadPrimitive.Root className="kg-ai-thread">
+      <AiDraftPersistence scope={draftScope} />
       <PlatformShellToolUI />
       <KnowledgeSearchToolUI />
       <AskUserToolUI />
@@ -335,13 +676,7 @@ function AiThread({
                     </div>
                     <div className="kg-ai-assistant-body">
                       <div className="kg-ai-assistant-name">{t('shell.ai.name')}</div>
-                      <MessagePrimitive.Parts
-                        components={{
-                          Text: AssistantText,
-                          Reasoning: AssistantReasoning,
-                          tools: { Fallback: ToolFallbackCard },
-                        }}
-                      />
+                      <AssistantMessageParts />
                       <MessagePrimitive.Error>
                         <div className="kg-ai-msg-error">
                           <ErrorPrimitive.Message />
@@ -381,13 +716,53 @@ function AiThread({
         </div>
       ) : null}
 
-      <ComposerPrimitive.Root className="kg-ai-composer">
+      <ComposerPrimitive.Root
+        className={`kg-ai-composer${voiceUi.active ? ' is-voice-active' : ''}${
+          voiceUi.listening ? ' is-voice-listening' : ''
+        }${voiceUi.busy ? ' is-voice-busy' : ''}`}
+      >
         <div className="kg-ai-composer-attachments">
           <ComposerPrimitive.Attachments>
             {({ attachment }) => <ComposerAttachmentPreview attachment={attachment} />}
           </ComposerPrimitive.Attachments>
         </div>
         <ComposerPrimitive.AttachmentDropzone className="kg-ai-composer-main">
+          <AnimatePresence initial={false}>
+            {voiceUi.active ? (
+              <motion.div
+                key="voice-live"
+                className={`kg-ai-voice-live${voiceUi.listening ? ' is-listening' : ''}`}
+                initial={reduceMotion ? false : { height: 0, opacity: 0, y: -4 }}
+                animate={{ height: 'auto', opacity: 1, y: 0 }}
+                exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0, y: -4 }}
+                transition={
+                  reduceMotion
+                    ? { duration: 0 }
+                    : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
+                }
+                role="status"
+                aria-live="polite"
+              >
+                <span className="kg-ai-voice-wave" aria-hidden>
+                  {Array.from({ length: 5 }, (_, index) => (
+                    <span key={index} />
+                  ))}
+                </span>
+                <span className="kg-ai-voice-live-text">
+                  <span className="kg-ai-voice-live-status">
+                    {voiceUi.status || t('shell.ai.voice_listening')}
+                  </span>
+                  {voiceUi.draft ? (
+                    <span className="kg-ai-voice-live-draft" dir="auto">
+                      {voiceUi.draft}
+                    </span>
+                  ) : voiceUi.listening ? (
+                    <span className="kg-ai-voice-live-hint">{t('shell.ai.voice_hint')}</span>
+                  ) : null}
+                </span>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
           <ComposerPrimitive.Input
             ref={inputRef}
             className="kg-ai-input"
@@ -399,6 +774,7 @@ function AiThread({
           <div className="kg-ai-composer-bar">
             <div className="kg-ai-composer-tools">
               <ComposerImageButton />
+              <AiVoiceInput onStateChange={setVoiceUi} />
               <ModeToggle mode={mode} onChange={onModeChange} />
             </div>
             <div className="kg-ai-composer-send">
@@ -412,12 +788,16 @@ function AiThread({
                 </ComposerPrimitive.Cancel>
               </AuiIf>
               <AuiIf condition={(s) => !s.thread.isRunning}>
-                <ComposerPrimitive.Send asChild>
-                  <Button type="button" size="sm" aria-label={t('shell.ai.send')}>
-                    <Send size={14} aria-hidden />
-                    {t('shell.ai.send')}
-                  </Button>
-                </ComposerPrimitive.Send>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={!canSend}
+                  aria-label={t('shell.ai.send')}
+                  onClick={onComposerSend}
+                >
+                  <Send size={14} aria-hidden />
+                  {t('shell.ai.send')}
+                </Button>
               </AuiIf>
             </div>
           </div>
@@ -618,6 +998,9 @@ export function AiChatDock({
   const [aiMode, setAiMode] = useState<AiMode>(() => loadAiMode())
   const aiModeRef = useRef(aiMode)
   aiModeRef.current = aiMode
+  const [activeThreadId, setActiveThreadId] = useState<string | undefined>(() =>
+    loadActiveAiThread(),
+  )
   function changeMode(next: AiMode) {
     setAiMode(next)
     saveAiMode(next)
@@ -647,6 +1030,11 @@ export function AiChatDock({
   const adapter = useMemo(() => createAiThreadListAdapter(), [])
   const runtime = useRemoteThreadListRuntime({
     adapter,
+    threadId: activeThreadId,
+    onThreadIdChange: (threadId) => {
+      setActiveThreadId(threadId)
+      saveActiveAiThread(threadId)
+    },
     runtimeHook: () =>
       useChatRuntime({
         transport,
@@ -882,7 +1270,7 @@ export function AiChatDock({
                 {sessionsOpen ? (
                   <motion.div
                     key="sessions"
-                    className="min-h-0 shrink-0 overflow-hidden"
+                    className="kg-ai-sessions-drawer flex min-h-0 shrink-0 overflow-hidden"
                     initial={{ width: 0, opacity: 0 }}
                     animate={{ width: position === 'bottom' ? '14.5rem' : '11.5rem', opacity: 1 }}
                     exit={{ width: 0, opacity: 0 }}
@@ -921,7 +1309,14 @@ export function AiChatDock({
                   </ThreadListPrimitive.New>
                 </div>
                 <div className="kg-ai-frame">
-                  <AiThread contextLabel={label} active={active} mode={aiMode} onModeChange={changeMode} />
+                  <AiThread
+                    contextLabel={label}
+                    contextApp={context.app}
+                    draftScope={activeThreadId ?? 'new'}
+                    active={active}
+                    mode={aiMode}
+                    onModeChange={changeMode}
+                  />
                 </div>
               </div>
             </div>

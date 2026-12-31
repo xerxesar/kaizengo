@@ -3,8 +3,8 @@ package engine
 import (
 	"context"
 
-	"kaizengo/internal/platform/search"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/platform/search"
 )
 
 func syncSearchIndex(ctx context.Context, spec appspec.AppSpec, model appspec.ModelSpec, orgID string, record Record, delete bool) {

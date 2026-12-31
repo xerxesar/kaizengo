@@ -13,6 +13,8 @@ Odoo-style manager (create / import / select / duplicate / drop / backup / resto
 
 After the master password unlocks the manager, a sidebar switches between database management and server management. The database page includes a load summary. The server page shows host load, memory, the Go process, loaded platforms, and Postgres sizes (`GET /web/database/server`, session required).
 
+**Create database wizard.** Clicking **Create** opens a 3-step wizard: database name + whether to use it in this browser, initial contents (empty or **Fill with demo data**), and a review before creating. Choosing demo data lets you pick `small` (1x), `medium` (2x, default/recommended for AI benchmarks), or `large` (5x); the server creates the database, builds its platform, and runs the deterministic per-app `demo seed` before returning a per-app summary. If seeding fails, the half-created database is removed and the wizard shows the error. The API endpoint is `POST /web/database/create` with `{name, select, demo, demo_scale}` (session required).
+
 ## Catalog and master password
 
 The catalog (database names, selection, master password hash) lives in `.kaizengo/databases.json` (override with `KaizenGo_DATABASES_CONFIG`). Server connection settings stay in `KaizenGo_POSTGRES_DSN` — they are not stored in the catalog.

@@ -105,7 +105,7 @@ func (rt *Runtime) finishCommandWait(ctx context.Context, w commandWait, overlay
 
 // resumeWaitingStep merges overlay into the run input, succeeds one waiting
 // step with output, re-syncs input conditions, and wakes the runner. Shared
-// by hold-command resumes and task-step decisions; callers validate that the
+// by hold-command resumes and duty-step decisions; callers validate that the
 // step is waiting and handle their own reject/fail branch first.
 func (rt *Runtime) resumeWaitingStep(ctx context.Context, runID, stepID string, output, overlay map[string]any) error {
 	if len(overlay) > 0 {

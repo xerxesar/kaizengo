@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -168,6 +169,86 @@ func TestMentionedAppsInjectedIntoWorkspaceContext(t *testing.T) {
 	if !foundDip {
 		t.Fatalf("focused models missed borehole model: %#v", models)
 	}
+}
+
+func TestFocusedAppEmitsModelFieldsBeforeOperationTruncation(t *testing.T) {
+	models := make([]appspec.ModelSpec, 0, 3)
+	ops := make([]engine.Operation, 0, 36)
+	for _, name := range []string{"borehole", "drilling", "sample"} {
+		fields := make([]appspec.FieldSpec, 0, 12)
+		for i := 0; i < 12; i++ {
+			fields = append(fields, appspec.FieldSpec{Name: fmt.Sprintf("%s_field_%02d", name, i), Type: "string"})
+		}
+		models = append(models, appspec.ModelSpec{Name: name, Fields: fields})
+		for i := 0; i < 12; i++ {
+			args := make([]engine.OperationArg, 0, 12)
+			for j := 0; j < 12; j++ {
+				args = append(args, engine.OperationArg{Name: fmt.Sprintf("arg%d", j), Type: "String"})
+			}
+			ops = append(ops, engine.Operation{
+				App: "demo", Kind: engine.KindQuery, Name: fmt.Sprintf("%sQuery%d", name, i),
+				Model: name, Args: args, Returns: "String", ReturnFields: []string{"id"},
+			})
+		}
+	}
+	data := runtimeContextData{
+		apps: map[string]contextApp{
+			"demo": {name: "demo", hasSpec: true, spec: appspec.AppSpec{Name: "demo", Models: models}},
+		},
+		ops: ops,
+	}
+	section := formatFocusedAppSection(data, ops, "demo", "list boreholes drillings samples")
+	for _, model := range []string{"borehole", "drilling", "sample"} {
+		for _, want := range []string{
+			fmt.Sprintf("model `%s` fields:", model),
+			fmt.Sprintf("%s_field_11:string", model),
+		} {
+			if !strings.Contains(section, want) {
+				t.Fatalf("focused section missing %q:\n%s", want, section)
+			}
+		}
+	}
+	firstOp := strings.Index(section, "- query demo.")
+	if firstOp < 0 {
+		t.Fatalf("focused section missing operations:\n%s", section)
+	}
+	if lastField := strings.LastIndex(section, "_field_11:string"); lastField > firstOp {
+		t.Fatalf("operation lines crowded fields: lastField=%d firstOp=%d\n%s", lastField, firstOp, section)
+	}
+}
+
+func TestFocusedModelsFallbackPrefersLifecycleModels(t *testing.T) {
+	models := make([]appspec.ModelSpec, 0, 10)
+	for i := 0; i < 9; i++ {
+		models = append(models, appspec.ModelSpec{
+			Name:   fmt.Sprintf("catalog%d", i),
+			Fields: []appspec.FieldSpec{{Name: "name", Type: "string"}},
+		})
+	}
+	models = append(models, appspec.ModelSpec{
+		Name: "borehole",
+		Fields: []appspec.FieldSpec{
+			{Name: "code", Type: "string"},
+			{
+				Name: "state", Type: "enum", Values: []string{"draft", "submitted"},
+				Lifecycle: &appspec.LifecycleSpec{Transitions: []appspec.TransitionSpec{
+					{From: []string{"draft"}, To: []string{"submitted"}, Command: "submitBorehole"},
+				}},
+			},
+		},
+	})
+	selected := focusedModelsForQuery(appspec.AppSpec{Name: "mines", Models: models}, "clean up exploration data")
+	if len(selected) == 0 || selected[0].Name != "borehole" {
+		t.Fatalf("fallback models = %v, want lifecycle model first", modelNames(selected))
+	}
+}
+
+func modelNames(models []appspec.ModelSpec) []string {
+	out := make([]string, 0, len(models))
+	for _, model := range models {
+		out = append(out, model.Name)
+	}
+	return out
 }
 
 func TestRecentUserContextKeepsFocusAcrossContinue(t *testing.T) {
@@ -374,9 +455,26 @@ func TestBuildSystemPromptLocaleAndUntrustedDataRules(t *testing.T) {
 		"platform_search",
 		"skill_load",
 		"memory_save",
+		"ask for permission to rewind",
 	} {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("system prompt missing %q:\n%s", want, prompt)
+		}
+	}
+}
+
+func TestBuildSystemPromptGroundingRules(t *testing.T) {
+	prompt := buildSystemPrompt("", "", chatRequest{}, "")
+	for _, want := range []string{
+		"Verified facts",
+		"Derived information",
+		"Assumptions",
+		"Never invent records, fields, counts, totals, dates, or plausible figures",
+		"How much copper did we produce last month?",
+		"never estimate or fabricate one",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Fatalf("system prompt missing grounding rule %q:\n%s", want, prompt)
 		}
 	}
 }

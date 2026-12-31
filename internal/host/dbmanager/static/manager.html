@@ -232,6 +232,33 @@
     .dialog-body { padding: 1.25rem 1.35rem; }
     .dialog-body h3 { margin: 0 0 0.75rem; font-size: 1.05rem; }
     .dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
+
+    .wizard-dialog { max-width: 580px; width: calc(100% - 2rem); }
+    .wizard-body { min-height: 270px; }
+    .wizard-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.5rem; }
+    .wizard-head h3 { margin: 0; }
+    .wizard-head .hint { margin: 0.15rem 0 0; }
+    .wizard-head .ghost { border: 0; background: transparent; font-size: 1.1rem; padding: 0.15rem 0.4rem; }
+    .check-row, .wiz-choice {
+      display: flex; gap: 0.6rem; align-items: flex-start;
+      font-size: 0.9rem; color: var(--text); margin-bottom: 0.65rem; cursor: pointer;
+    }
+    .check-row input, .wiz-choice input { width: auto; margin: 0.15rem 0 0; }
+    .wiz-choice {
+      border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.8rem; background: var(--input);
+    }
+    .wiz-choice:has(input:checked) { border-color: var(--accent); background: #fff6e8; }
+    .wiz-choice span { display: flex; flex-direction: column; gap: 0.15rem; }
+    .wiz-choice small { color: var(--muted); font-size: 0.78rem; line-height: 1.35; }
+    .wiz-sub { margin-top: 0.25rem; padding-left: 1.4rem; }
+    .wiz-summary { border: 1px solid var(--border); border-radius: 8px; padding: 0.8rem 0.9rem; background: var(--input); font-size: 0.9rem; }
+    .wiz-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; border-bottom: 1px dashed color-mix(in srgb, var(--border) 60%, transparent); }
+    .wiz-row:last-child { border-bottom: 0; }
+    .wiz-row span { color: var(--muted); }
+    .wiz-report { margin-top: 0.75rem; font-size: 0.82rem; color: var(--muted); }
+    .wiz-report summary { cursor: pointer; color: var(--text); }
+    .wiz-report ul { margin: 0.4rem 0 0; padding-left: 1.1rem; max-height: 160px; overflow: auto; }
+
     #debug-bar {
       position: fixed;
       left: 0;
@@ -389,6 +416,68 @@
     <div class="tags" id="debug-tags"></div>
     <div id="debug-log"></div>
   </div>
+
+
+  <dialog id="wizard" class="wizard-dialog">
+    <div class="dialog-body wizard-body">
+      <div class="wizard-head">
+        <div>
+          <h3>Create database</h3>
+          <div id="wiz-step-label" class="hint">Step 1 of 3</div>
+        </div>
+        <button type="button" class="ghost" id="wiz-close" aria-label="Close">✕</button>
+      </div>
+      <div id="wiz-error" class="alert error hidden"></div>
+      <section id="wiz-step-1">
+        <label for="wiz-name">Database name</label>
+        <input id="wiz-name" pattern="[a-z][a-z0-9_]*" placeholder="my_company" autocomplete="off" />
+        <p class="hint">Lowercase letters, numbers, and underscores. Start with a letter.</p>
+        <label class="check-row"><input id="wiz-select" type="checkbox" checked /> Also use this database in this browser</label>
+        <div class="dialog-actions">
+          <button type="button" id="wiz-cancel-1">Cancel</button>
+          <button type="button" class="primary" id="wiz-next-1">Next</button>
+        </div>
+      </section>
+      <section id="wiz-step-2" class="hidden">
+        <p class="hint">Choose the initial contents of the new database.</p>
+        <label class="wiz-choice">
+          <input type="radio" name="wiz-data" value="empty" checked />
+          <span><strong>Start empty</strong><small>Platform defaults and admin login only; add records later.</small></span>
+        </label>
+        <label class="wiz-choice">
+          <input type="radio" name="wiz-data" value="demo" />
+          <span><strong>Fill with demo data</strong><small>Deterministic demo records across every app — ideal for trying the platform and AI assistant benchmarking.</small></span>
+        </label>
+        <div id="wiz-demo-options" class="wiz-sub hidden">
+          <label for="wiz-scale">Demo data size</label>
+          <select id="wiz-scale">
+            <option value="small">Small — 1x (faster seed)</option>
+            <option value="medium" selected>Medium — 2x (recommended for AI benchmarks)</option>
+            <option value="large">Large — 5x (stress test)</option>
+          </select>
+          <p class="hint">Seeds identity, permissions, mines, procurement, workflows, website, forms, tasks and more. This runs once for the new database.</p>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" id="wiz-back-2">Back</button>
+          <button type="button" class="primary" id="wiz-next-2">Review</button>
+        </div>
+      </section>
+      <section id="wiz-step-3" class="hidden">
+        <div id="wiz-summary" class="wiz-summary"></div>
+        <p id="wiz-busy" class="hint hidden">Creating database and seeding demo data…</p>
+        <div class="dialog-actions">
+          <button type="button" id="wiz-back-3">Back</button>
+          <button type="button" class="primary" id="wiz-create">Create database</button>
+        </div>
+      </section>
+      <section id="wiz-step-4" class="hidden">
+        <div id="wiz-result"></div>
+        <div class="dialog-actions">
+          <button type="button" class="primary" id="wiz-done">Done</button>
+        </div>
+      </section>
+    </div>
+  </dialog>
 
   <dialog id="dlg">
     <form method="dialog" class="dialog-body" id="dlg-form">
@@ -942,28 +1031,163 @@
       } catch (e) { flash(e.message, false); }
     });
 
-    $('btn-create').addEventListener('click', async () => {
+    const wiz = { step: 1, data: 'empty', scale: 'medium', busy: false, report: null, name: '', select: true };
+
+    function wizError(msg) {
+      const el = $('wiz-error');
+      if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function wizSetStep(step) {
+      wiz.step = step;
+      for (let i = 1; i <= 4; i++) $('wiz-step-' + i).classList.toggle('hidden', i !== step);
+      $('wiz-step-label').textContent = step === 4 ? 'Database created' : ('Step ' + step + ' of 3');
+      if (step !== 3) { $('wiz-busy').classList.add('hidden'); $('wiz-create').disabled = false; $('wiz-create').textContent = 'Create database'; }
+    }
+
+    function wizSyncDataChoice() {
+      const checked = document.querySelector('input[name="wiz-data"]:checked');
+      wiz.data = checked ? checked.value : 'empty';
+      $('wiz-demo-options').classList.toggle('hidden', wiz.data !== 'demo');
+    }
+
+    function wizReadName() {
+      const name = ($('wiz-name').value || '').trim();
+      if (!/^[a-z][a-z0-9_]*$/.test(name)) {
+        wizError('Database name must start with a lowercase letter and use only lowercase letters, numbers, and underscores.');
+        return '';
+      }
+      return name;
+    }
+
+    function wizRenderSummary() {
+      wiz.name = ($('wiz-name').value || '').trim();
+      wiz.select = !!$('wiz-select').checked;
+      wizSyncDataChoice();
+      wiz.scale = $('wiz-scale').value;
+      const rows = [
+        '<div class="wiz-row"><span>Database name</span><strong>' + escapeHtml(wiz.name) + '</strong></div>',
+        '<div class="wiz-row"><span>Use after creation</span><strong>' + (wiz.select ? 'Yes' : 'No') + '</strong></div>',
+        '<div class="wiz-row"><span>Initial data</span><strong>' + (wiz.data === 'demo' ? 'Demo data (' + escapeHtml(wiz.scale) + ')' : 'Empty') + '</strong></div>',
+      ];
+      if (wiz.data === 'demo') {
+        rows.push('<div class="hint" style="margin:.55rem 0 0">Seeding creates deterministic demo records across all loaded apps. It may take several seconds.</div>');
+      }
+      $('wiz-summary').innerHTML = rows.join('');
+    }
+
+    function wizRenderResult() {
+      const rep = wiz.report;
+      let html = '<div class="alert ok">Created database “' + escapeHtml(wiz.name) + '”.</div>';
+      if (rep) {
+        const apps = (rep.apps || []).filter((a) => a.status === 'seeded' && a.created > 0);
+        html += '<div class="wiz-summary">' +
+          '<div class="wiz-row"><span>Demo records created</span><strong>' + escapeHtml(rep.totalCreated || 0) + '</strong></div>' +
+          '<div class="wiz-row"><span>Seed duration</span><strong>' + escapeHtml(rep.durationMs || 0) + ' ms</strong></div>' +
+          '<div class="wiz-row"><span>Demo scale</span><strong>' + escapeHtml(rep.scale || wiz.scale) + '</strong></div>' +
+          '</div>';
+        if (apps.length) {
+          html += '<details class="wiz-report"><summary>Seeded apps (' + apps.length + ')</summary><ul>' +
+            apps.map((a) => '<li>' + escapeHtml(a.app) + ': +' + escapeHtml(a.created) + '</li>').join('') +
+            '</ul></details>';
+        }
+      }
+      $('wiz-result').innerHTML = html;
+    }
+
+    function openCreateWizard() {
       clearFlash();
-      const result = await openDialog(
-        'Create database',
-        `<label>Name</label><input name="name" required pattern="[a-z][a-z0-9_]*" placeholder="my_company" />
-         ${useCheckbox}`,
-        'Create'
-      );
-      if (!result || !result.name) return;
+      wizError('');
+      wiz.name = '';
+      wiz.select = true;
+      wiz.data = 'empty';
+      wiz.scale = 'medium';
+      wiz.busy = false;
+      wiz.report = null;
+      $('wiz-name').value = '';
+      $('wiz-select').checked = true;
+      $('wiz-scale').value = 'medium';
+      const empty = document.querySelector('input[name="wiz-data"][value="empty"]');
+      if (empty) empty.checked = true;
+      wizSyncDataChoice();
+      wizSetStep(1);
+      $('wizard').showModal();
+      $('wiz-name').focus();
+    }
+
+    async function submitWizard() {
+      if (wiz.busy) return;
+      const name = wiz.name || ($('wiz-name').value || '').trim();
+      if (!name) { wizError('Database name is required.'); wizSetStep(1); return; }
+      wizError('');
+      wiz.busy = true;
+      $('wiz-create').disabled = true;
+      $('wiz-create').textContent = 'Creating…';
+      $('wiz-busy').classList.remove('hidden');
       try {
-        await api('/create', {
+        const resp = await api('/create', {
           method: 'POST',
-          body: JSON.stringify({ name: result.name, select: !!result.select }),
+          body: JSON.stringify({
+            name,
+            select: wiz.select,
+            demo: wiz.data === 'demo',
+            demo_scale: wiz.data === 'demo' ? wiz.scale : '',
+          }),
         });
-        flash('Created “' + result.name + '”.', true);
-        if (result.select) {
-          setStoredDB(result.name);
+        wiz.report = resp.demo || null;
+        if (wiz.select) {
+          setStoredDB(name);
           syncURLFromPrefs();
         }
-        await refresh();
-      } catch (e) { flash(e.message, false); }
+        wizRenderResult();
+        wizSetStep(4);
+      } catch (e) {
+        wizError(e.message);
+        wizSetStep(3);
+      } finally {
+        wiz.busy = false;
+        $('wiz-create').disabled = false;
+        $('wiz-create').textContent = 'Create database';
+        $('wiz-busy').classList.add('hidden');
+      }
+    }
+
+    $('btn-create').addEventListener('click', () => openCreateWizard());
+    $('wiz-close').addEventListener('click', () => $('wizard').close());
+    $('wiz-cancel-1').addEventListener('click', () => $('wizard').close());
+    $('wiz-next-1').addEventListener('click', () => {
+      const name = wizReadName();
+      if (!name) return;
+      wizError('');
+      wiz.name = name;
+      wiz.select = !!$('wiz-select').checked;
+      wizSetStep(2);
     });
+    $('wiz-name').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); $('wiz-next-1').click(); }
+    });
+    document.querySelectorAll('input[name="wiz-data"]').forEach((el) => {
+      el.addEventListener('change', wizSyncDataChoice);
+    });
+    $('wiz-back-2').addEventListener('click', () => { wizError(''); wizSetStep(1); });
+    $('wiz-next-2').addEventListener('click', () => {
+      wizError('');
+      wizSyncDataChoice();
+      wiz.scale = $('wiz-scale').value;
+      wizRenderSummary();
+      wizSetStep(3);
+    });
+    $('wiz-back-3').addEventListener('click', () => { wizError(''); wizSetStep(2); });
+    $('wiz-create').addEventListener('click', () => void submitWizard());
+    $('wiz-done').addEventListener('click', async () => {
+      $('wizard').close();
+      const msg = wiz.report ? 'Created and seeded “' + wiz.name + '”.' : 'Created “' + wiz.name + '”.';
+      flash(msg, true);
+      await refresh();
+    });
+    $('wizard').addEventListener('close', () => { wiz.busy = false; });
 
     $('btn-import').addEventListener('click', async () => {
       clearFlash();

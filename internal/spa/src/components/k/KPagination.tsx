@@ -157,7 +157,7 @@ export function KPagination(props: KPaginationProps) {
           Prev
         </Button>
 
-        <form className="flex items-center gap-1.5" onSubmit={submitPage}>
+        <form className="relative flex items-center gap-1.5" onSubmit={submitPage}>
           <label className="sr-only" htmlFor={pageInputId}>
             Page
           </label>
@@ -194,7 +194,7 @@ export function KPagination(props: KPaginationProps) {
         <div className="flex items-center gap-1.5">
           <span className="text-xs font-medium text-[var(--kg-text-muted)]">Rows</span>
           {sizeEditing ? (
-            <form onSubmit={submitSize}>
+            <form className="relative" onSubmit={submitSize}>
               <label className="sr-only" htmlFor={sizeInputId}>
                 Page size
               </label>

@@ -15,7 +15,7 @@ const (
 	autoHistoryFormWeight    = 10
 	viewKindRelations        = "relations"
 	viewKindHistory          = "history"
-	viewKindTasks            = "tasks"
+	viewKindDuties           = "duties"
 	viewKindForm             = "form"
 	historyComponentIDSuffix = "_history"
 )
@@ -39,24 +39,24 @@ type historyInjection struct {
 	screenName            string
 	components            map[string]appspec.ViewComponentSpec
 	explicitHistoryModels map[string]bool
-	explicitTasksModels   map[string]bool
-	taskTargetModels      map[string]bool
+	explicitDutiesModels   map[string]bool
+	dutyTargetModels      map[string]bool
 	usedIDs               map[string]bool
 	addedIDs              []string
 	addedViews            []views.View
 }
 
-func newHistoryInjection(sc appspec.ViewSpec, taskTargets map[string]bool) *historyInjection {
+func newHistoryInjection(sc appspec.ViewSpec, dutyTargets map[string]bool) *historyInjection {
 	injection := &historyInjection{
 		screenName:            sc.Name,
 		components:            make(map[string]appspec.ViewComponentSpec, len(sc.Components)),
 		explicitHistoryModels: make(map[string]bool),
-		explicitTasksModels:   make(map[string]bool),
-		taskTargetModels:      taskTargets,
+		explicitDutiesModels:   make(map[string]bool),
+		dutyTargetModels:      dutyTargets,
 		usedIDs:               make(map[string]bool, len(sc.Components)),
 	}
-	if injection.taskTargetModels == nil {
-		injection.taskTargetModels = map[string]bool{}
+	if injection.dutyTargetModels == nil {
+		injection.dutyTargetModels = map[string]bool{}
 	}
 	for _, component := range sc.Components {
 		injection.components[component.ID] = component
@@ -64,8 +64,8 @@ func newHistoryInjection(sc appspec.ViewSpec, taskTargets map[string]bool) *hist
 		switch strings.TrimSpace(component.Kind) {
 		case viewKindHistory:
 			injection.explicitHistoryModels[strings.TrimSpace(component.Model)] = true
-		case viewKindTasks:
-			injection.explicitTasksModels[strings.TrimSpace(component.Model)] = true
+		case viewKindDuties:
+			injection.explicitDutiesModels[strings.TrimSpace(component.Model)] = true
 		}
 	}
 	return injection
@@ -87,17 +87,17 @@ func (h *historyInjection) shouldAddHistory(componentID string) bool {
 	return ok && !h.explicitHistoryModels[strings.TrimSpace(component.Model)]
 }
 
-func (h *historyInjection) shouldAddTasks(componentID string) bool {
+func (h *historyInjection) shouldAddDuties(componentID string) bool {
 	component, ok := h.formComponent(componentID)
 	if !ok {
 		return false
 	}
 	model := strings.TrimSpace(component.Model)
-	return h.taskTargetModels[model] && !h.explicitTasksModels[model]
+	return h.dutyTargetModels[model] && !h.explicitDutiesModels[model]
 }
 
 func (h *historyInjection) shouldAddSidePanel(componentID string) bool {
-	return h.shouldAddHistory(componentID) || h.shouldAddTasks(componentID)
+	return h.shouldAddHistory(componentID) || h.shouldAddDuties(componentID)
 }
 
 func (h *historyInjection) relationsShape(siblings []views.LayoutNode) layoutTrackShape {
@@ -131,16 +131,16 @@ func (h *historyInjection) historyLeaf(component appspec.ViewComponentSpec, shap
 	}
 }
 
-func (h *historyInjection) tasksLeaf(component appspec.ViewComponentSpec, shape layoutTrackShape) views.LayoutNode {
-	id := h.uniqueSideID(component.ID, taskComponentSuffix)
+func (h *historyInjection) dutiesLeaf(component appspec.ViewComponentSpec, shape layoutTrackShape) views.LayoutNode {
+	id := h.uniqueSideID(component.ID, dutyComponentSuffix)
 	h.usedIDs[id] = true
 	h.addedIDs = append(h.addedIDs, id)
 	h.addedViews = append(h.addedViews, views.View{
 		Name:     h.screenName + "." + id,
-		Kind:     views.TasksView,
+		Kind:     views.DutiesView,
 		Model:    component.Model,
-		Label:    autoTasksLabel,
-		LabelKey: autoTasksLabelKey,
+		Label:    autoDutiesLabel,
+		LabelKey: autoDutiesLabelKey,
 	})
 	return views.LayoutNode{
 		Component: id,
@@ -202,8 +202,8 @@ func (h *historyInjection) formWithHistory(
 	if h.shouldAddHistory(component.ID) {
 		leaves = append(leaves, h.historyLeaf(component, shape))
 	}
-	if h.shouldAddTasks(component.ID) {
-		leaves = append(leaves, h.tasksLeaf(component, shape))
+	if h.shouldAddDuties(component.ID) {
+		leaves = append(leaves, h.dutiesLeaf(component, shape))
 	}
 	if len(leaves) == 0 {
 		return []views.LayoutNode{formNode}

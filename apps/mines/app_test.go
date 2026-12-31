@@ -12,6 +12,12 @@ func TestMinesSpec(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	for _, command := range spec.Commands {
+		if command.Name == "seedExplorationDemo" {
+			t.Fatal("seedExplorationDemo command should not exist")
+		}
+	}
+
 	wantModels := []string{
 		"sampling_type", "sample_origin", "rock", "veinlet", "alteration",
 		"mineral", "color", "element", "unit", "borehole", "drilling",

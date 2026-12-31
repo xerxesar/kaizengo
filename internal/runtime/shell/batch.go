@@ -19,7 +19,7 @@ func cmdBatch(s *session, args []string) (string, any, error) {
 	raw := strings.TrimSpace(strings.Join(args, " "))
 	var entries []any
 	if err := json.Unmarshal([]byte(raw), &entries); err != nil {
-		return "", nil, fmt.Errorf("batch expects a JSON array of changes: %w", err)
+		return "", nil, fmt.Errorf("batch expects a JSON array of changes (wrap the JSON in single quotes, e.g. batch '[{\"field\":\"app.command\",\"args\":{...}}]', or use a <<EOF heredoc; inner double quotes must reach the parser): %w", err)
 	}
 	if len(entries) == 0 {
 		return "no changes", map[string]any{}, nil

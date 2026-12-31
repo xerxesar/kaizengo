@@ -7,9 +7,9 @@ import (
 	"log"
 	"strings"
 
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/acl"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
 )
 
 const (

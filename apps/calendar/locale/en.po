@@ -1,0 +1,106 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "nav.calendar"
+msgstr "Calendar"
+
+msgid "calendar.menu.calendar"
+msgstr "Calendar"
+
+msgid "calendar.field.name"
+msgstr "Title"
+
+msgid "calendar.field.description"
+msgstr "Description"
+
+msgid "calendar.field.startAt"
+msgstr "Starts"
+
+msgid "calendar.field.endAt"
+msgstr "Ends"
+
+msgid "calendar.field.allDay"
+msgstr "All day"
+
+msgid "calendar.field.targetApp"
+msgstr "App"
+
+msgid "calendar.field.targetModel"
+msgstr "Model"
+
+msgid "calendar.field.targetRecordId"
+msgstr "Record"
+
+msgid "calendar.field.targetLabel"
+msgstr "Record label"
+
+msgid "calendar.collection.tasks"
+msgstr "Tasks"
+
+msgid "calendar.group.task"
+msgstr "Task"
+
+msgid "calendar.group.related"
+msgstr "Related record"
+
+msgid "calendar.action.delete"
+msgstr "Delete"
+
+msgid "calendar.target.app"
+msgstr "App"
+
+msgid "calendar.target.model"
+msgstr "Model"
+
+msgid "calendar.target.no_app"
+msgstr "No app"
+
+msgid "calendar.target.no_model"
+msgstr "No model"
+
+msgid "calendar.target.no_record"
+msgstr "No related record"
+
+msgid "calendar.target.select_record"
+msgstr "Select a record…"
+
+msgid "calendar.title"
+msgstr "Calendar"
+
+msgid "calendar.subtitle"
+msgstr "Shared calendar for tasks linked to records in any app"
+
+msgid "calendar.create"
+msgstr "Create"
+
+msgid "calendar.created"
+msgstr "Created."
+
+msgid "calendar.save"
+msgstr "Save"
+
+msgid "calendar.saved"
+msgstr "Saved."
+
+msgid "calendar.empty"
+msgstr "No tasks yet."
+
+msgid "calendar.new_placeholder"
+msgstr "New task"
+
+msgid "calendar.ping"
+msgstr "Calendar is ready."
+
+msgid "calendar.error.task.internal"
+msgstr "Tasks cannot be created or changed directly."
+
+msgid "calendar.field.companyId"
+msgstr "Company"
+
+msgid "calendar.field.projectId"
+msgstr "Project"
+
+msgid "calendar.field.siteId"
+msgstr "Site"

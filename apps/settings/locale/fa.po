@@ -172,6 +172,15 @@ msgstr "حداکثر تکرارهای مدل/ابزار برای هر درخوا
 msgid "settings.ai.max_steps_error"
 msgstr "حداکثر مراحل ابزار باید بین ۱ و ۲۰ باشد."
 
+msgid "settings.ai.context_tokens"
+msgstr "بودجهٔ توکن زمینه"
+
+msgid "settings.ai.context_tokens_hint"
+msgstr "بودجهٔ تقریبی اعلان پیش از فشرده‌سازی تاریخچهٔ قدیمی (۴۰۰۰ تا ۵۰۰۰۰۰)."
+
+msgid "settings.ai.context_tokens_error"
+msgstr "بودجهٔ توکن زمینه باید بین ۴۰۰۰ و ۵۰۰۰۰۰ باشد."
+
 msgid "settings.ai.api_key"
 msgstr "کلید API"
 

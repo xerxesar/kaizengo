@@ -8,6 +8,7 @@ import (
 	_ "kaizengo/apps/auth"
 	_ "kaizengo/apps/automation"
 	_ "kaizengo/apps/billing"
+	_ "kaizengo/apps/calendar"
 	_ "kaizengo/apps/forms"
 	_ "kaizengo/apps/hellospec"
 	_ "kaizengo/apps/home"
@@ -20,7 +21,7 @@ import (
 	_ "kaizengo/apps/procure"
 	_ "kaizengo/apps/settings"
 	_ "kaizengo/apps/storage"
-	_ "kaizengo/apps/task"
+	_ "kaizengo/apps/duties"
 	_ "kaizengo/apps/typesense"
 	_ "kaizengo/apps/website"
 )

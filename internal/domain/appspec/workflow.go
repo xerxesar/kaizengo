@@ -13,7 +13,7 @@ const (
 	StepQuery     = "query"
 	StepCondition = "condition"
 	StepJob       = "job"
-	StepTask      = "task"
+	StepDuty      = "duty"
 )
 
 // WorkflowSpec is a durable process owned by one app.
@@ -79,15 +79,15 @@ type WorkflowStepSpec struct {
 	Persist  bool   `yaml:"persist,omitempty"`
 	// SendMail also writes a Home mail row for notify steps and inline job notify (default false).
 	SendMail bool `yaml:"sendMail,omitempty"`
-	// task steps reference a configured task by name/id, or define one inline with Name.
-	Task       string              `yaml:"task,omitempty"`
+	// duty steps reference a configured duty by name/id, or define one inline with Name.
+	Duty       string              `yaml:"duty,omitempty"`
 	Name       string              `yaml:"name,omitempty"`
-	TaskKind   string              `yaml:"taskKind,omitempty"`
-	Escalation *TaskEscalationSpec `yaml:"escalation,omitempty"`
-	OnRequest  []TaskActionSpec    `yaml:"onRequest,omitempty"`
-	OnEscalate []TaskActionSpec    `yaml:"onEscalate,omitempty"`
-	OnApprove  []TaskActionSpec    `yaml:"onApprove,omitempty"`
-	OnReject   []TaskActionSpec    `yaml:"onReject,omitempty"`
+	DutyKind   string              `yaml:"dutyKind,omitempty"`
+	Escalation *DutyEscalationSpec `yaml:"escalation,omitempty"`
+	OnRequest  []DutyActionSpec    `yaml:"onRequest,omitempty"`
+	OnEscalate []DutyActionSpec    `yaml:"onEscalate,omitempty"`
+	OnApprove  []DutyActionSpec    `yaml:"onApprove,omitempty"`
+	OnReject   []DutyActionSpec    `yaml:"onReject,omitempty"`
 }
 
 // Kind returns the step type: notify, hold, command, query, condition, or job.
@@ -210,12 +210,12 @@ func validateWorkflows(s AppSpec) error {
 				if err := validateJobStep(s, w.Name, step); err != nil {
 					return err
 				}
-			case StepTask:
-				if err := validateTaskStep(w.Name, step); err != nil {
+			case StepDuty:
+				if err := validateDutyStep(w.Name, step); err != nil {
 					return err
 				}
 			default:
-				return fmt.Errorf("workflow %q step %q: type must be notify, hold, command, query, condition, job, or task", w.Name, step.ID)
+				return fmt.Errorf("workflow %q step %q: type must be notify, hold, command, query, condition, job, or duty", w.Name, step.ID)
 			}
 		}
 		if err := validateWorkflowLifecycle(s, w); err != nil {

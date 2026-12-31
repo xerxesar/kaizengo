@@ -11,6 +11,7 @@ import (
 	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/postgres"
 	sdkgql "kaizengo/internal/runtime/gql"
+	"kaizengo/internal/runtime/progress"
 
 	"github.com/graphql-go/graphql"
 )
@@ -87,6 +88,9 @@ func saveBatch(
 		ops[i] = op
 	}
 
+	total := len(requests)
+	progress.Report(ctx, progress.Event{Phase: progress.PhaseBatchStart, Total: total})
+
 	db, err := postgres.FromHost(host)
 	if err != nil {
 		return "", err
@@ -109,19 +113,37 @@ func saveBatch(
 	results := make(map[string]any, len(requests))
 	done := make([]batchChangeDone, 0, len(requests))
 	for i, req := range requests {
+		if err := ctx.Err(); err != nil {
+			progress.Report(ctx, progress.Event{
+				Phase: progress.PhaseBatchFailed, Index: i + 1, Completed: i, Total: total,
+				Field: req.field, Key: req.key, Error: err.Error(),
+			})
+			return "", fmt.Errorf("batch save cancelled before change %d: %w", i+1, err)
+		}
+		progress.Report(ctx, progress.Event{
+			Phase: progress.PhaseBatchChange, Index: i + 1, Completed: i, Total: total,
+			Field: req.field, Key: req.key,
+		})
 		op := ops[i]
+		fail := func(err error) (string, error) {
+			progress.Report(ctx, progress.Event{
+				Phase: progress.PhaseBatchFailed, Index: i + 1, Completed: i, Total: total,
+				Field: req.field, Key: req.key, Error: err.Error(),
+			})
+			return "", fmt.Errorf("change %d (%s) failed; batch rolled back with no changes applied: %w", i+1, req.field, err)
+		}
 		resolved, err := resolveBatchValue(req.args, results)
 		if err != nil {
-			return "", fmt.Errorf("change %d (%s): %w", i+1, req.field, err)
+			return fail(err)
 		}
 		args, err := batchArgsMap(resolved)
 		if err != nil {
-			return "", fmt.Errorf("change %d (%s): %w", i+1, req.field, err)
+			return fail(err)
 		}
 		args = normalizeBatchArgs(host, op, args)
 		out, err := op.fn(WithActor(txCtx, userID), orgID, userID, args)
 		if err != nil {
-			return "", fmt.Errorf("change %d (%s): %w", i+1, req.field, err)
+			return fail(err)
 		}
 		key := strings.TrimSpace(req.key)
 		if key == "" {
@@ -129,11 +151,20 @@ func saveBatch(
 		}
 		results[key] = out
 		done = append(done, batchChangeDone{app: op.app, op: op, args: args, out: out})
+		progress.Report(ctx, progress.Event{
+			Phase: progress.PhaseBatchChangeDone, Index: i + 1, Completed: i + 1, Total: total,
+			Field: req.field, Key: req.key,
+		})
 	}
+	progress.Report(ctx, progress.Event{Phase: progress.PhaseBatchCommit, Completed: total, Total: total})
 	if err := tx.Commit(ctx); err != nil {
+		progress.Report(ctx, progress.Event{
+			Phase: progress.PhaseBatchFailed, Completed: total, Total: total, Error: err.Error(),
+		})
 		return "", fmt.Errorf("batch save: commit: %w", err)
 	}
 	committed = true
+	progress.Report(ctx, progress.Event{Phase: progress.PhaseBatchDone, Completed: total, Total: total})
 
 	for _, item := range done {
 		notifyOpDone(ctx, host, item.app, item.op, Call{OrgID: orgID, UserID: userID}, item.args, item.out)

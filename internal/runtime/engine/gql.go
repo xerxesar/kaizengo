@@ -911,6 +911,17 @@ func newViewType(name string, host *module.Host) *graphql.Object {
 			},
 		},
 	})
+	calendarType := graphql.NewObject(graphql.ObjectConfig{
+		Name: name + "Calendar",
+		Fields: graphql.Fields{
+			"startField":    &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"endField":      &graphql.Field{Type: graphql.String},
+			"titleField":    &graphql.Field{Type: graphql.NewNonNull(graphql.String)},
+			"allDayField":   &graphql.Field{Type: graphql.String},
+			"subtitleField": &graphql.Field{Type: graphql.String},
+			"colorField":    &graphql.Field{Type: graphql.String},
+		},
+	})
 	actionType := graphql.NewObject(graphql.ObjectConfig{
 		Name: name + "Action",
 		Fields: graphql.Fields{
@@ -1099,6 +1110,17 @@ func newViewType(name string, host *module.Host) *graphql.Object {
 						return nil, nil
 					}
 					return *m, nil
+				},
+			},
+			"calendar": &graphql.Field{
+				Type:        calendarType,
+				Description: "Collection calendar view binding (start/end/title/allDay/subtitle/color fields)",
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					c := p.Source.(views.View).Calendar
+					if c == nil {
+						return nil, nil
+					}
+					return *c, nil
 				},
 			},
 			"overview": &graphql.Field{

@@ -162,7 +162,7 @@ type ViewActionSpec struct {
 // SpecScreen id matches ID. Span and size apply when layout is only a direction.
 type ViewComponentSpec struct {
 	ID              string              `yaml:"id"`
-	Kind            string              `yaml:"kind"` // collection | table | kanban | chart | form | relations | history | tasks | recent | map | overview
+	Kind            string              `yaml:"kind"` // collection | table | kanban | chart | form | relations | history | duties | tasks | recent | map | overview
 	Model           string              `yaml:"model"`
 	Label           string              `yaml:"label,omitempty"`
 	LabelKey        string              `yaml:"labelKey,omitempty"`
@@ -182,6 +182,7 @@ type ViewComponentSpec struct {
 	SourceApp       string              `yaml:"-"`                     // set when use: copies from another app
 	SourceComponent string              `yaml:"-"`                     // component id in SourceApp (use: app.componentId)
 	Map             *MapSpec            `yaml:"map,omitempty"`
+	Calendar        *CalendarSpec       `yaml:"calendar,omitempty"`
 	Overview        *OverviewSpec       `yaml:"overview,omitempty"`
 	RelationsMode   string              `yaml:"relationsMode,omitempty"` // all | explicit
 	Relations       []RelationGroupSpec `yaml:"relations,omitempty"`
@@ -201,6 +202,7 @@ func (c ViewComponentSpec) Layout(page string) ViewSpec {
 		ItemClick: c.ItemClick, ItemForm: c.ItemForm, ItemOpen: c.ItemOpen,
 		Actions:       append([]ViewActionSpec(nil), c.Actions...),
 		Map:           c.Map,
+		Calendar:      c.Calendar,
 		Overview:      c.Overview,
 		RelationsMode: c.RelationsMode,
 		Relations:     append([]RelationGroupSpec(nil), c.Relations...),
@@ -217,7 +219,7 @@ type ViewSpec struct {
 	Name          string              `yaml:"name"`
 	Path          string              `yaml:"path,omitempty"` // views/Name.page.tsx — compiled page
 	Type          string              `yaml:"type,omitempty"` // page — discovered or path-backed
-	Kind          string              `yaml:"kind,omitempty"` // collection | table | kanban | chart | form | relations | history | tasks | recent | map | overview
+	Kind          string              `yaml:"kind,omitempty"` // collection | table | kanban | chart | form | relations | history | duties | tasks | recent | map | overview
 	Model         string              `yaml:"model,omitempty"`
 	Label         string              `yaml:"label,omitempty"`
 	LabelKey      string              `yaml:"labelKey,omitempty"`
@@ -232,6 +234,7 @@ type ViewSpec struct {
 	ItemOpen      string              `yaml:"itemOpen,omitempty"`  // auto | inline | dialog | navigate
 	Actions       []ViewActionSpec    `yaml:"actions,omitempty"`
 	Map           *MapSpec            `yaml:"map,omitempty"`
+	Calendar      *CalendarSpec       `yaml:"calendar,omitempty"`
 	Overview      *OverviewSpec       `yaml:"overview,omitempty"`
 	RelationsMode string              `yaml:"relationsMode,omitempty"`
 	Relations     []RelationGroupSpec `yaml:"relations,omitempty"`

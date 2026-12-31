@@ -1,6 +1,6 @@
 # Develop a Kaizen app
 
-This tutorial takes you from a running platform to a working app: a **Todo** module with a `task` model, list and form views, and a small Go hook. An optional advanced section then adds a service on the model registry and a custom React page.
+This tutorial takes you from a running platform to a working app: a **Todo** module with a `duty` model, list and form views, and a small Go hook. An optional advanced section then adds a service on the model registry and a custom React page.
 
 You will:
 

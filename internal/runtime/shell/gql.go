@@ -10,6 +10,8 @@ import (
 	sdkgql "kaizengo/internal/runtime/gql"
 
 	"github.com/graphql-go/graphql"
+	"github.com/graphql-go/graphql/gqlerrors"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // SchemaExecutor runs documents against the host's live schema with the
@@ -32,12 +34,58 @@ func (e SchemaExecutor) Exec(ctx context.Context, query string, vars map[string]
 	if len(res.Errors) > 0 {
 		msgs := make([]string, len(res.Errors))
 		for i, e := range res.Errors {
-			msgs[i] = e.Message
+			msgs[i] = publicGraphQLErrorMessage(e)
 		}
 		return nil, errors.New(strings.Join(msgs, "; "))
 	}
 	data, _ := res.Data.(map[string]any)
 	return data, nil
+}
+
+// publicGraphQLErrorMessage keeps resolver messages intact unless a raw
+// Postgres driver error escaped without being translated by the engine. Raw
+// SQLSTATE/constraint details must never reach CLI or assistant users.
+func publicGraphQLErrorMessage(err error) string {
+	message := err.Error()
+	original := unwrapGraphQLError(err)
+	var pgErr *pgconn.PgError
+	if errors.As(original, &pgErr) && (strings.Contains(message, "SQLSTATE") || strings.HasPrefix(strings.TrimSpace(message), "ERROR:")) {
+		switch pgErr.Code {
+		case "23503":
+			return "a related record does not exist or is no longer active"
+		case "23505":
+			return "a record with these values already exists"
+		case "23502":
+			return "a required value is missing"
+		case "23514", "22P02", "22003", "22001":
+			return "one of the values is invalid"
+		case "40001", "40P01":
+			return "the record was changed by another request; please try again"
+		case "42501":
+			return "you do not have permission to make this change"
+		default:
+			return "the database rejected the change"
+		}
+	}
+	return message
+}
+
+func unwrapGraphQLError(err error) error {
+	for i := 0; i < 8 && err != nil; i++ {
+		switch e := err.(type) {
+		case *pgconn.PgError:
+			return e
+		case *gqlerrors.Error:
+			err = e.OriginalError
+		case gqlerrors.Error:
+			err = e.OriginalError
+		case interface{ OriginalError() error }:
+			err = e.OriginalError()
+		default:
+			return err
+		}
+	}
+	return err
 }
 
 // Register adds platformShell (run one line) and platformShellCommands (completion/help).

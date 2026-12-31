@@ -2,12 +2,14 @@ package dbmanager
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
 
 	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/demo"
 
 	"golang.org/x/sync/singleflight"
 )
@@ -39,6 +41,9 @@ type Runtime struct {
 	Admin    func() *Admin
 	sessions *sessionStore
 
+	// seedDemo populates a freshly created database; tests can replace it.
+	seedDemo func(ctx context.Context, host *module.Host, scale string) (demo.Report, error)
+
 	mu    sync.Mutex
 	plats map[string]*Platform
 	sf    singleflight.Group
@@ -58,6 +63,20 @@ func NewRuntime(store *Store, build PlatformBuilder) *Runtime {
 			return NewAdmin("")
 		}
 		return NewAdmin(dsn)
+	}
+	rt.seedDemo = func(ctx context.Context, host *module.Host, scale string) (demo.Report, error) {
+		orgID, userID, err := demo.AdminIdentity(ctx, host, "")
+		if err != nil {
+			return demo.Report{}, err
+		}
+		report, err := demo.Run(ctx, host, demo.Options{OrgID: orgID, UserID: userID, Scale: scale})
+		if err != nil {
+			return report, err
+		}
+		if report.HasErrors() {
+			return report, fmt.Errorf("%s", report.ErrorSummary())
+		}
+		return report, nil
 	}
 	return rt
 }

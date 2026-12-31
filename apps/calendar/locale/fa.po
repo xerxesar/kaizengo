@@ -1,0 +1,106 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "nav.calendar"
+msgstr "تقویم"
+
+msgid "calendar.menu.calendar"
+msgstr "تقویم"
+
+msgid "calendar.field.name"
+msgstr "عنوان"
+
+msgid "calendar.field.description"
+msgstr "توضیحات"
+
+msgid "calendar.field.startAt"
+msgstr "شروع"
+
+msgid "calendar.field.endAt"
+msgstr "پایان"
+
+msgid "calendar.field.allDay"
+msgstr "تمام روز"
+
+msgid "calendar.field.targetApp"
+msgstr "برنامه"
+
+msgid "calendar.field.targetModel"
+msgstr "مدل"
+
+msgid "calendar.field.targetRecordId"
+msgstr "رکورد"
+
+msgid "calendar.field.targetLabel"
+msgstr "برچسب رکورد"
+
+msgid "calendar.collection.tasks"
+msgstr "کارها"
+
+msgid "calendar.group.task"
+msgstr "کار"
+
+msgid "calendar.group.related"
+msgstr "رکورد مرتبط"
+
+msgid "calendar.action.delete"
+msgstr "حذف"
+
+msgid "calendar.target.app"
+msgstr "برنامه"
+
+msgid "calendar.target.model"
+msgstr "مدل"
+
+msgid "calendar.target.no_app"
+msgstr "بدون برنامه"
+
+msgid "calendar.target.no_model"
+msgstr "بدون مدل"
+
+msgid "calendar.target.no_record"
+msgstr "بدون رکورد مرتبط"
+
+msgid "calendar.target.select_record"
+msgstr "انتخاب رکورد…"
+
+msgid "calendar.title"
+msgstr "تقویم"
+
+msgid "calendar.subtitle"
+msgstr "تقویم مشترک برای کارهای مرتبط با رکوردهای برنامه‌ها"
+
+msgid "calendar.create"
+msgstr "ایجاد"
+
+msgid "calendar.created"
+msgstr "ایجاد شد."
+
+msgid "calendar.save"
+msgstr "ذخیره"
+
+msgid "calendar.saved"
+msgstr "ذخیره شد."
+
+msgid "calendar.empty"
+msgstr "هنوز کاری نیست."
+
+msgid "calendar.new_placeholder"
+msgstr "کار جدید"
+
+msgid "calendar.ping"
+msgstr "تقویم آماده است."
+
+msgid "calendar.error.task.internal"
+msgstr "کارها را نمی‌توان مستقیماً ایجاد یا تغییر داد."
+
+msgid "calendar.field.companyId"
+msgstr "شرکت"
+
+msgid "calendar.field.projectId"
+msgstr "پروژه"
+
+msgid "calendar.field.siteId"
+msgstr "سایت"

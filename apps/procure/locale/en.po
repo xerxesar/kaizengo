@@ -76,7 +76,7 @@ msgid "procure.title"
 msgstr "Purchasing"
 
 msgid "procure.subtitle"
-msgstr "Purchase requests that start the task approval workflow"
+msgstr "Purchase requests that start the duty approval workflow"
 
 msgid "procure.model.purchase_request"
 msgstr "Purchase request"

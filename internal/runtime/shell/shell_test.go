@@ -276,7 +276,7 @@ func TestInvocationDocument(t *testing.T) {
 		t.Fatal(err)
 	}
 	doc, vars := inv.document(addLead)
-	wantDoc := "mutation($amount: Float, $tags: [String!], $title: String!) { crmAddLead(amount: $amount, tags: $tags, title: $title) { id title createdAt } }"
+	wantDoc := "mutation($amount: Float, $tags: [String!], $title: String!) { crmAddLead(amount: $amount, tags: $tags, title: $title) { id title } }"
 	if doc != wantDoc {
 		t.Fatalf("doc = %s", doc)
 	}
@@ -285,6 +285,13 @@ func TestInvocationDocument(t *testing.T) {
 	}
 	if cols := inv.columns(addLead); !reflect.DeepEqual(cols, []string{"id", "title"}) {
 		t.Fatalf("columns = %v", cols)
+	}
+	all, err := parseInvocation(addLead, []string{"title=123", "--all"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if allDoc, _ := all.document(addLead); !strings.Contains(allDoc, "createdAt") {
+		t.Fatalf("--all doc missing audit field: %s", allDoc)
 	}
 }
 
@@ -565,6 +572,46 @@ func TestUnknownOperationSuggestsSimilar(t *testing.T) {
 		if !strings.Contains(res.Output, want) {
 			t.Fatalf("unknown operation output missing %q:\n%s", want, res.Output)
 		}
+	}
+}
+
+type fieldOwnerExec struct{}
+
+func (fieldOwnerExec) Exec(_ context.Context, q string, _ map[string]any) (map[string]any, error) {
+	if !strings.Contains(q, "platformCatalog") {
+		return nil, nil
+	}
+	return map[string]any{"platformCatalog": []any{
+		map[string]any{
+			"app": "mines", "kind": "query", "name": "boreholes", "field": "minesBoreholes",
+			"operation": "query", "model": "borehole", "returns": "[MinesBoreholeRecord!]!",
+			"returnFields": []any{"id", "code", "name"},
+		},
+		map[string]any{
+			"app": "mines", "kind": "query", "name": "drillings", "field": "minesDrillings",
+			"operation": "query", "model": "drilling", "returns": "[MinesDrillingRecord!]!",
+			"returnFields": []any{"id", "name", "equipment"},
+		},
+	}}, nil
+}
+
+func TestUnknownFieldHintsOwningModel(t *testing.T) {
+	res := Run(context.Background(), fieldOwnerExec{}, "query mines.boreholes --fields id,equipment")
+	if res.OK {
+		t.Fatal("expected unknown field error")
+	}
+	for _, want := range []string{
+		`unknown field "equipment" for mines.boreholes`,
+		`belongs to model mines.drilling`,
+		`query mines.drillings`,
+	} {
+		if !strings.Contains(res.Output, want) {
+			t.Fatalf("unknown field output missing %q:\n%s", want, res.Output)
+		}
+	}
+	typo := Run(context.Background(), fieldOwnerExec{}, "query mines.boreholes --fields cod")
+	if typo.OK || !strings.Contains(typo.Output, `did you mean "code"`) {
+		t.Fatalf("typo output = %+v, want closest available field suggestion", typo)
 	}
 }
 

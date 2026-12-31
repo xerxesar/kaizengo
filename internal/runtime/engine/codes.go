@@ -24,6 +24,11 @@ func codeSequenceKey(spec appspec.AppSpec, model appspec.ModelSpec, f appspec.Fi
 }
 
 func (s *modelService) assignCodeFields(ctx context.Context, orgID string, in map[string]any) error {
+	sequencePool := s.sequencePool
+	if sequencePool == nil {
+		sequencePool = s.pool
+	}
+
 	for _, f := range s.model.Fields {
 		if f.CanonicalType() != appspec.TypeCode {
 			continue
@@ -33,7 +38,9 @@ func (s *modelService) assignCodeFields(ctx context.Context, orgID string, in ma
 				continue
 			}
 		}
-		code, err := sequence.Next(ctx, s.db(ctx), orgID, codeSequenceKey(s.spec, s.model, f), f.Prefix, f.Padding)
+		// Number allocation commits independently of the business transaction.
+		// Otherwise a rolled-back create reuses the same colliding code forever.
+		code, err := sequence.Next(ctx, sequencePool, orgID, codeSequenceKey(s.spec, s.model, f), f.Prefix, f.Padding)
 		if err != nil {
 			return err
 		}

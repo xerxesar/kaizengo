@@ -4,11 +4,11 @@ import (
 	"context"
 	"strings"
 
+	"kaizengo/internal/domain/acl"
+	"kaizengo/internal/domain/views"
 	"kaizengo/internal/host/auth"
 	"kaizengo/internal/host/module"
 	sdkgql "kaizengo/internal/runtime/gql"
-	"kaizengo/internal/domain/acl"
-	"kaizengo/internal/domain/views"
 )
 
 // FilterMenuCatalog keeps menu items whose linked view the principal can access.

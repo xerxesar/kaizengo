@@ -32,6 +32,30 @@ func TestParseDomainExprANDOR(t *testing.T) {
 	}
 }
 
+func TestDomainExprM2MIsSet(t *testing.T) {
+	isSet, err := ParseDomainExpr(`[["batchIds","is set"]]`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if isSet.Match(map[string]any{"batchIds": []string{}}, PrincipalContext{}) {
+		t.Fatal("empty list should not count as set")
+	}
+	if !isSet.Match(map[string]any{"batchIds": []string{"b1"}}, PrincipalContext{}) {
+		t.Fatal("non-empty list should count as set")
+	}
+
+	isNotSet, err := ParseDomainExpr(`[["batchIds","is not set"]]`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !isNotSet.Match(map[string]any{"batchIds": []string{}}, PrincipalContext{}) {
+		t.Fatal("empty list should count as not set")
+	}
+	if isNotSet.Match(map[string]any{"batchIds": []string{"b1"}}, PrincipalContext{}) {
+		t.Fatal("non-empty list should not count as not set")
+	}
+}
+
 func TestParseDomainExprNOT(t *testing.T) {
 	expr, err := ParseDomainExpr(`["!",["mood","=","happy"]]`)
 	if err != nil {

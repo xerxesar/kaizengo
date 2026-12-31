@@ -57,7 +57,7 @@ query { search(q: "hello") { id title snippet } }
 **Platform meta** (runtime domain definitions, catalog, CLI; see [architecture](architecture.md#graphql-platform-meta-surface))
 
 ```graphql
-query { platformCatalog(app: "crm") { app kind name field args { name type required } returnFields } }
+query { platformCatalog(app: "crm") { app kind name field args { name type required } returnFields fields { name type required values relation readonly computed } lifecycleField lifecycle { from to command system } groupableFields } }
 query { platformDomains(kind: "dynamic") { app kind revision layerRevision source loaded error } }
 query { platformDomain(app: "identity") { kind spec layer baseRevision layerRevision } }
 query { platformDomainRevisions(app: "identity") { revision layer source changes createdAt } }

@@ -271,10 +271,13 @@ func (d *Domains) resolveCompiled(base appspec.AppSpec) appspec.AppSpec {
 	// A graphql, rebase, or restore tip is never pure code, even on a legacy base layer.
 	if isPureCodeTip(tip) {
 		if tip.Spec != string(codeDoc) {
-			prev, _ := appspec.Parse([]byte(tip.Spec))
-			changes, derr := diffSpecs(&prev, base)
-			if derr != nil {
-				changes = []string{derr.Error()}
+			changes := []string{"repair compiled snapshot"}
+			if prev, perr := appspec.Parse([]byte(tip.Spec)); perr == nil {
+				if diff, derr := diffSpecs(&prev, base); derr != nil {
+					changes = []string{derr.Error()}
+				} else {
+					changes = diff
+				}
 			}
 			rec, aerr := d.store.Append(ctx, app.DomainRevision{
 				App: name, Layer: app.LayerRevision, Spec: string(codeDoc), Source: SourceCompiled, Changes: changes,
@@ -649,7 +652,7 @@ func mustMarshal(spec appspec.AppSpec) string {
 // mountStoredTip reports whether a stored tip should be mounted by LoadAll:
 // dynamic apps (created or customized at runtime) mount; compiled and
 // pure-code tips mount only through their compiled module. A pure compiled
-// tip whose module was removed/renamed (e.g. approval -> task) must not
+// tip whose module was removed/renamed (e.g. approval -> duties) must not
 // resurrect the app as a dynamic duplicate.
 func mountStoredTip(tip app.DomainRevision, compiled bool) bool {
 	if compiled || strings.TrimSpace(tip.Spec) == "" {
@@ -833,6 +836,9 @@ func (d *Domains) ApplyWith(ctx context.Context, doc, source string, opts ApplyO
 	if base == nil {
 		next, err = d.parseDynamic(doc)
 	} else {
+		if err := requireFullCompiledDocument(name, doc, base); err != nil {
+			return nil, err
+		}
 		next = full
 		if err = next.Validate(); err != nil {
 			return nil, err
@@ -854,6 +860,8 @@ func (d *Domains) ApplyWith(ctx context.Context, doc, source string, opts ApplyO
 	if tip != nil && tip.Spec != "" {
 		if p, perr := d.specFromTip(base, tip); perr == nil {
 			prev = &p
+		} else if base != nil {
+			prev = base
 		}
 	} else if base != nil {
 		prev = base
@@ -870,6 +878,40 @@ func (d *Domains) ApplyWith(ctx context.Context, doc, source string, opts ApplyO
 		return nil, err
 	}
 	return d.commitTip(ctx, name, base, string(fullDoc), &next, prev, source, changes, opts)
+}
+
+// requireFullCompiledDocument rejects partial section documents passed to
+// domain apply/diff for compiled apps; a partial document would otherwise look
+// like deleting every model/query/command absent from it.
+func requireFullCompiledDocument(app, doc string, base *appspec.AppSpec) error {
+	if base == nil {
+		return nil
+	}
+	var raw map[string]any
+	if err := yaml.Unmarshal([]byte(doc), &raw); err != nil {
+		return fmt.Errorf("parse domain document: %w", err)
+	}
+	var missing []string
+	for _, section := range []struct {
+		key     string
+		present bool
+	}{
+		{"models", len(base.Models) > 0},
+		{"queries", len(base.Queries) > 0},
+		{"commands", len(base.Commands) > 0},
+	} {
+		if !section.present {
+			continue
+		}
+		if _, ok := raw[section.key]; !ok {
+			missing = append(missing, section.key)
+		}
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	return fmt.Errorf("domain apply/diff for compiled app %q needs the full domain document (missing %s); use `domain show %s`, or edit focused parts with `domain show-view`/`set-view` and `domain show-component`/`set-component`",
+		app, strings.Join(missing, ", "), app)
 }
 
 // SetJobs replaces only the jobs on the current tip, then applies that document.
@@ -988,7 +1030,7 @@ func validateWorkflowSpec(w appspec.WorkflowSpec) error {
 // flows the editor left unchanged from the tip (stale snapshots written
 // under older step types). A flow the user actually changed must surface
 // its validation error instead of being silently replaced by code — that
-// masking made e.g. a named task reference with leftover inline escalation
+// masking made e.g. a named duty reference with leftover inline escalation
 // appear to save while never applying. Changed invalid flows are kept, so
 // the merged Validate below returns the real error.
 func reconcileWorkflowsWithCode(flows []appspec.WorkflowSpec, code appspec.AppSpec, tipByName map[string]appspec.WorkflowSpec) []appspec.WorkflowSpec {

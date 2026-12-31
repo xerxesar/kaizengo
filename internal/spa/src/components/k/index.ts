@@ -24,7 +24,30 @@ export { KTable, KTableView } from './KTable'
 export { KTreeView } from './KTreeView'
 export { KRelationsPanel } from './KRelationsPanel'
 export { KHistoryPanel } from './KHistoryPanel'
+export { KDutiesPanel } from './KDutiesPanel'
+export { KCalendar, calendarViewRange } from './KCalendar'
+export type {
+  KCalendarEvent,
+  KCalendarProps,
+  KCalendarRange,
+  KCalendarSlot,
+  KCalendarViewMode,
+} from './KCalendar'
+export { KTaskDialog, toLocalDateInput, toLocalDateTimeInput } from './KTaskDialog'
+export type { KTaskDialogProps, TaskRecord, TaskSlotDefaults } from './KTaskDialog'
 export { KTasksPanel } from './KTasksPanel'
+export {
+  TargetRecordPicker,
+  fetchTaskTargetCatalog,
+  searchTargetRecords,
+} from './task-targets'
+export type {
+  TaskTargetCatalog,
+  TargetAppInfo,
+  TargetFieldInfo,
+  TargetModelInfo,
+  TargetRecordOption,
+} from './task-targets'
 export type { KTreeViewProps } from './KTreeView'
 export { useTreeExpandUrlState, type TreeExpandUrlOptions } from './tree-url'
 export { useUrlStringParam, useUrlCsvParam } from './url-state'
@@ -107,6 +130,7 @@ export {
   useRegisterPageHeaderAction,
 } from '@/lib/page-chrome'
 export type {
+  KCollectionCalendarConfig,
   KCollectionChartConfig,
   KCollectionFilter,
   KCollectionGroupBy,

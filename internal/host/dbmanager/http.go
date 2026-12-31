@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"kaizengo/internal/runtime/demo"
+
 	"github.com/go-chi/chi/v5"
 )
 
@@ -198,8 +200,10 @@ func (rt *Runtime) handleLogout(w http.ResponseWriter, r *http.Request) {
 
 func (rt *Runtime) handleCreate(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Name   string `json:"name"`
-		Select bool   `json:"select"`
+		Name      string `json:"name"`
+		Select    bool   `json:"select"`
+		Demo      bool   `json:"demo"`
+		DemoScale string `json:"demo_scale"`
 	}
 	if err := readJSON(r, &body); err != nil {
 		writeErr(w, err)
@@ -210,6 +214,16 @@ func (rt *Runtime) handleCreate(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	scale := strings.TrimSpace(body.DemoScale)
+	if body.Demo {
+		if scale == "" {
+			scale = demo.DefaultScale
+		}
+		if _, _, err := demo.ParseScale(scale); err != nil {
+			writeErr(w, err)
+			return
+		}
+	}
 	ctx := r.Context()
 	if err := rt.Admin().CreateDatabase(ctx, name); err != nil {
 		writeErr(w, err)
@@ -219,14 +233,55 @@ func (rt *Runtime) handleCreate(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
-	if body.Select {
+	activate := body.Select || body.Demo
+	if activate {
 		if err := rt.UseDatabase(ctx, name); err != nil {
 			writeErr(w, fmt.Errorf("created but activate failed: %w", err))
 			return
 		}
+	}
+	var demoReport *demo.Report
+	if body.Demo {
+		host := rt.Host(name)
+		if host == nil {
+			rt.rollbackCreate(ctx, name)
+			writeErr(w, fmt.Errorf("created but demo seeding could not load the platform; new database removed"))
+			return
+		}
+		seed := rt.seedDemo
+		if seed == nil {
+			rt.rollbackCreate(ctx, name)
+			writeErr(w, fmt.Errorf("demo seeding is unavailable"))
+			return
+		}
+		report, err := seed(ctx, host, scale)
+		if err != nil {
+			rt.rollbackCreate(ctx, name)
+			writeErr(w, fmt.Errorf("demo seeding failed; new database removed: %w", err))
+			return
+		}
+		demoReport = &report
+		if !body.Select {
+			rt.Release(ctx, name)
+		}
+	}
+	if body.Select {
 		SetClientDBCookie(w, name)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "name": name})
+	resp := map[string]any{"ok": true, "name": name}
+	if body.Select {
+		resp["selected"] = true
+	}
+	if demoReport != nil {
+		resp["demo"] = demoReport
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
+func (rt *Runtime) rollbackCreate(ctx context.Context, name string) {
+	rt.Release(ctx, name)
+	_ = rt.Store.RemoveDatabase(name)
+	_ = rt.Admin().DropDatabase(ctx, name)
 }
 
 func (rt *Runtime) handleImport(w http.ResponseWriter, r *http.Request) {

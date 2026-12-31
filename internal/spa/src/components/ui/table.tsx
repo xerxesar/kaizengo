@@ -47,7 +47,7 @@ export const TableContainer = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivE
     <div
       ref={ref}
       className={cn(
-        'overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface)]',
+        'relative overflow-hidden rounded-[var(--kg-radius-lg)] border border-[var(--kg-border)] bg-[var(--kg-surface)] shadow-[var(--kg-shadow-sm,0_1px_2px_rgba(16,18,28,0.04))]',
         className,
       )}
       {...props}
@@ -60,7 +60,12 @@ TableContainer.displayName = 'TableContainer'
 export const TableFrame = TableContainer
 
 export function TableScrollArea({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('overflow-x-auto', className)} {...props} />
+  return (
+    <div
+      className={cn('overflow-x-auto overscroll-x-contain [scrollbar-width:thin]', className)}
+      {...props}
+    />
+  )
 }
 
 /** @deprecated prefer `TableScrollArea` */
@@ -95,9 +100,11 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
     <tr
       ref={ref}
       className={cn(
-        'border-b border-[var(--kg-border)] last:border-b-0',
-        interactive && 'cursor-pointer hover:bg-[var(--kg-surface-hover)]',
-        selected && 'bg-[var(--kg-primary-subtle)]',
+        'group border-b border-[var(--kg-border)] bg-[var(--kg-surface)] transition-colors last:border-b-0',
+        'hover:bg-[var(--kg-surface-hover)]',
+        interactive && 'cursor-pointer',
+        selected &&
+          'bg-[var(--kg-primary-subtle)] hover:bg-[var(--kg-primary-subtle)]',
         className,
       )}
       {...props}
@@ -110,6 +117,8 @@ export type TableHeadProps = ThHTMLAttributes<HTMLTableCellElement> & {
   density?: TableDensity
   sticky?: boolean
   muted?: boolean
+  /** Text alignment for the header and its sort control. */
+  align?: 'left' | 'center' | 'right'
   /** Column sort state. */
   sortable?: boolean
   sortDirection?: 'asc' | 'desc'
@@ -131,6 +140,7 @@ export const TableHead = forwardRef<HTMLTableCellElement, TableHeadProps>(
       density = 'default',
       sticky,
       muted,
+      align,
       sortable,
       sortDirection,
       sortIndex,
@@ -141,6 +151,7 @@ export const TableHead = forwardRef<HTMLTableCellElement, TableHeadProps>(
       minWidth = MIN_COLUMN_WIDTH_PX,
       resizeLabel,
       children,
+      style,
       ...props
     },
     ref,
@@ -163,35 +174,49 @@ export const TableHead = forwardRef<HTMLTableCellElement, TableHeadProps>(
       onResize(next)
     }
 
+    function endResize(e?: PointerEvent<HTMLButtonElement>) {
+      if (!resize.current) return
+      resize.current = null
+      document.documentElement.classList.remove('kg-col-resizing')
+      if (!e) return
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId)
+      } catch {
+        /* ignore */
+      }
+    }
+
     function onPointerDown(e: PointerEvent<HTMLButtonElement>) {
       if (!onResize) return
       const rect = localRef.current?.getBoundingClientRect()
       if (!rect) return
       e.preventDefault()
       e.stopPropagation()
-      e.currentTarget.setPointerCapture(e.pointerId)
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId)
+      } catch {
+        /* ignore */
+      }
       resize.current = {
         startX: e.clientX,
         startWidth: rect.width,
         rtl: getComputedStyle(localRef.current!).direction === 'rtl',
       }
+      document.documentElement.classList.add('kg-col-resizing')
     }
 
     function onPointerMove(e: PointerEvent<HTMLButtonElement>) {
       const state = resize.current
       if (!state || !onResize) return
       const delta = state.rtl ? state.startX - e.clientX : e.clientX - state.startX
-      onResize(Math.max(minWidth, Math.round(state.startWidth + delta)))
-    }
-
-    function endResize(e: PointerEvent<HTMLButtonElement>) {
-      if (!resize.current) return
-      resize.current = null
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId)
-      } catch {
-        /* ignore */
+      const next = Math.max(minWidth, Math.round(state.startWidth + delta))
+      // Update the column immediately so the handle tracks the pointer without React lag.
+      if (localRef.current) {
+        localRef.current.style.width = `${next}px`
+        localRef.current.style.minWidth = `${next}px`
+        localRef.current.style.maxWidth = `${next}px`
       }
+      onResize(next)
     }
 
     function onHandleKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
@@ -209,24 +234,34 @@ export const TableHead = forwardRef<HTMLTableCellElement, TableHeadProps>(
           : 'none'
       : undefined
 
+    const justify =
+      align === 'right' ? 'justify-end' : align === 'center' ? 'justify-center' : 'justify-start'
+    const title = typeof children === 'string' ? children : undefined
+
     return (
       <th
         ref={assignRef}
         aria-sort={ariaSort}
         className={cn(
-          'px-3 text-left text-xs font-medium',
+          'group/th px-3 text-start text-xs font-semibold',
           tableHeadPadding(density),
           sticky && 'sticky top-0 z-[2] bg-[var(--kg-surface-muted)]',
-          resizable && 'relative',
+          !sticky && resizable && 'relative',
+          sticky && resizable && 'sticky top-0 z-[2]',
           muted !== false && 'text-[var(--kg-text-muted)]',
           className,
         )}
+        style={align ? { textAlign: align, ...style } : style}
         {...props}
       >
         {sortable && onSort ? (
           <button
             type="button"
-            className="inline-flex w-full min-w-0 items-center gap-1 text-left font-medium text-[var(--kg-text-secondary)] hover:text-[var(--kg-text)]"
+            title={title}
+            className={cn(
+              'inline-flex w-full min-w-0 items-center gap-1.5 rounded-[var(--kg-radius-sm)] text-start font-semibold text-[var(--kg-text-secondary)] transition-colors hover:text-[var(--kg-text)]',
+              justify,
+            )}
             onClick={(e) => onSort({ additive: e.shiftKey })}
           >
             <span className="min-w-0 truncate">{children}</span>
@@ -237,7 +272,7 @@ export const TableHead = forwardRef<HTMLTableCellElement, TableHeadProps>(
                 <ArrowDown className="size-3.5 shrink-0 text-[var(--kg-primary)]" aria-hidden />
               )
             ) : (
-              <ArrowUpDown className="size-3.5 shrink-0 opacity-40" aria-hidden />
+              <ArrowUpDown className="size-3.5 shrink-0 opacity-35 transition-opacity group-hover/th:opacity-70" aria-hidden />
             )}
             {sortIndex != null && sortIndex >= 0 ? (
               <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-[var(--kg-surface-hover)] text-[10px] font-semibold tabular-nums text-[var(--kg-text-secondary)]">
@@ -252,11 +287,12 @@ export const TableHead = forwardRef<HTMLTableCellElement, TableHeadProps>(
           <button
             type="button"
             aria-label={resizeLabel ?? 'Resize column'}
-            className="absolute inset-y-0 end-0 z-10 w-1.5 cursor-col-resize touch-none select-none border-0 bg-transparent p-0 hover:bg-[var(--kg-primary)]/40 focus-visible:bg-[var(--kg-primary)]/40"
+            className="kg-col-resize-handle absolute inset-y-0 end-[-4px] z-10 w-2 cursor-col-resize touch-none select-none border-0 bg-transparent p-0 hover:bg-[var(--kg-primary)]/40 focus-visible:bg-[var(--kg-primary)]/40"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={endResize}
             onPointerCancel={endResize}
+            onLostPointerCapture={() => endResize()}
             onDoubleClick={(e) => {
               e.preventDefault()
               e.stopPropagation()
@@ -297,7 +333,7 @@ export const TableCell = forwardRef<HTMLTableCellElement, TableCellProps>(
     <td
       ref={ref}
       className={cn(
-        'px-3 text-[var(--kg-text)]',
+        'overflow-hidden px-3 align-middle text-[var(--kg-text)]',
         tableCellPadding(density),
         emphasize && 'font-medium',
         mono && 'font-mono text-xs font-normal',
@@ -320,7 +356,11 @@ export const TableActionsHead = forwardRef<HTMLTableCellElement, TableHeadProps>
   ({ className, children = 'Actions', ...props }, ref) => (
     <TableHead
       ref={ref}
-      className={cn('kg-table-actions-col', className)}
+      align="center"
+      className={cn(
+        'kg-table-actions-col sticky end-0 z-[3] bg-[var(--kg-surface-muted,var(--kg-field-hover))] text-center',
+        className,
+      )}
       {...props}
     >
       {children}
@@ -330,13 +370,18 @@ export const TableActionsHead = forwardRef<HTMLTableCellElement, TableHeadProps>
 TableActionsHead.displayName = 'TableActionsHead'
 
 export const TableActionsCell = forwardRef<HTMLTableCellElement, TableCellProps>(
-  ({ className, density = 'default', ...props }, ref) => (
+  ({ className, density = 'default', children, ...props }, ref) => (
     <TableCell
       ref={ref}
-      className={cn('kg-table-actions px-4', className)}
+      className={cn(
+        'kg-table-actions sticky end-0 z-[1] overflow-visible bg-inherit px-3 text-end',
+        className,
+      )}
       density={density}
       {...props}
-    />
+    >
+      <div className="flex min-w-0 items-center justify-end gap-1">{children}</div>
+    </TableCell>
   ),
 )
 TableActionsCell.displayName = 'TableActionsCell'
@@ -374,8 +419,8 @@ export function TableGroupHeaderRow({
       <td colSpan={colSpan} className="p-0">
         <button
           type="button"
-          className="flex w-full items-center gap-2 py-2 pr-4 text-left hover:bg-[var(--kg-surface-hover)]"
-          style={{ paddingLeft: indent }}
+          className="flex w-full items-center gap-2 pe-4 py-2.5 text-start transition-colors hover:bg-[var(--kg-surface-hover)] focus-visible:bg-[var(--kg-surface-hover)] focus-visible:outline-none"
+          style={{ paddingInlineStart: indent }}
           aria-expanded={open}
           onClick={onToggle}
         >
@@ -386,9 +431,15 @@ export function TableGroupHeaderRow({
             )}
             aria-hidden
           />
-          <span className="text-xs font-medium text-[var(--kg-text-muted)]">{fieldLabel}</span>
-          <span className="font-medium text-[var(--kg-text)]">{value}</span>
-          <span className="text-xs tabular-nums text-[var(--kg-text-muted)]">{count}</span>
+          <span className="text-[11px] font-semibold text-[var(--kg-text-muted)]">
+            {fieldLabel}
+          </span>
+          <span className="min-w-0 truncate text-sm font-semibold text-[var(--kg-text)]">
+            {value}
+          </span>
+          <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[var(--kg-border-subtle,var(--kg-border))] bg-[var(--kg-surface)] px-1.5 text-[11px] font-medium tabular-nums text-[var(--kg-text-muted)]">
+            {count}
+          </span>
         </button>
       </td>
     </TableRow>

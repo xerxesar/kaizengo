@@ -12,6 +12,7 @@ const (
 	RelationsView Kind = "relations"
 	HistoryView   Kind = "history"
 	TasksView     Kind = "tasks"
+	DutiesView    Kind = "duties"
 )
 
 type Column struct {
@@ -120,6 +121,16 @@ type ChartPreset struct {
 	YField      string
 	SeriesField string
 	Measure     string
+}
+
+// Calendar binds a collection calendar view to date/title fields.
+type Calendar struct {
+	StartField    string
+	EndField      string
+	TitleField    string
+	AllDayField   string
+	SubtitleField string
+	ColorField    string
 }
 
 // Map is a kind: map component configuration (center, zoom, tile source, layers).
@@ -250,6 +261,7 @@ type View struct {
 	RelationGroups []RelationGroup
 	Groups         []ViewGroup
 	Map            *Map
+	Calendar       *Calendar
 	Overview       *Overview
 	// Layout is the nested region tree for a screen view.
 	Layout *LayoutNode

@@ -585,26 +585,26 @@ msgstr "Workflow"
 msgid "workflow.jobs.send_mail"
 msgstr "Send mail too"
 
-msgid "workflow.editor.kind_task"
-msgstr "Task"
+msgid "workflow.editor.kind_duty"
+msgstr "Duty"
 
-msgid "workflow.editor.section_task"
-msgstr "Task"
+msgid "workflow.editor.section_duty"
+msgstr "Duty"
 
-msgid "workflow.editor.hint_task"
-msgstr "Wait for a task request. Reference a named task or configure one inline."
+msgid "workflow.editor.hint_duty"
+msgstr "Wait for a duty request. Reference a named duty or configure one inline."
 
-msgid "workflow.editor.task_ref"
-msgstr "Task reference"
+msgid "workflow.editor.duty_ref"
+msgstr "Duty reference"
 
-msgid "workflow.editor.hint_task_ref"
-msgstr "Name or id of a task configured in the Tasks app."
+msgid "workflow.editor.hint_duty_ref"
+msgstr "Name or id of a duty configured in the Duties app."
 
-msgid "workflow.editor.task_name"
-msgstr "Inline task name"
+msgid "workflow.editor.duty_name"
+msgstr "Inline duty name"
 
-msgid "workflow.editor.hint_task_name"
-msgstr "Used when no named task is referenced."
+msgid "workflow.editor.hint_duty_name"
+msgstr "Used when no named duty is referenced."
 
 msgid "workflow.editor.escalation_after"
 msgstr "Escalate after (minutes)"
@@ -627,10 +627,10 @@ msgstr "Audience such as role:manager or user:<id>."
 msgid "workflow.editor.escalation_level"
 msgstr "Escalation level"
 
-msgid "workflow.editor.task_kind"
-msgstr "Task kind"
+msgid "workflow.editor.duty_kind"
+msgstr "Duty kind"
 
-msgid "workflow.editor.hint_task_kind"
+msgid "workflow.editor.hint_duty_kind"
 msgstr "Category such as approval, quality control, review, query, contact, or report."
 
 msgid "automation.create"

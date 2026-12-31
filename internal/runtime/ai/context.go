@@ -27,8 +27,8 @@ const (
 	maxAppAISectionChars         = 1800
 	maxAppAIInstructionChars     = 1200
 	maxAppAIItemChars            = 200
-	maxFocusedAppSectionChars    = 6000
-	maxFocusedModels             = 8
+	maxFocusedAppSectionChars    = 8000
+	maxFocusedModels             = 16
 	maxRelationsSectionChars     = 1200
 	maxSkillsSectionChars        = 1200
 	maxSkillDescriptionChars     = 140
@@ -434,11 +434,10 @@ func formatFocusedAppSection(data runtimeContextData, ops []engine.Operation, ap
 	}
 
 	models := focusedModelsForQuery(info.spec, query)
+	// Emit every selected model's fields + lifecycle first so operation lines
+	// can never crowd out the schema needed to choose valid fields/values.
+	fieldsTruncated := false
 	for _, model := range models {
-		modelOps := operationsForModel(ops, model.Name)
-		if len(modelOps) == 0 {
-			continue
-		}
 		fieldLines := compactModelFieldLines(model, info.name)
 		for i, line := range fieldLines {
 			prefix := "  "
@@ -446,8 +445,25 @@ func formatFocusedAppSection(data runtimeContextData, ops []engine.Operation, ap
 				prefix = fmt.Sprintf("- model `%s` fields: ", model.Name)
 			}
 			if !section.add(prefix + line) {
+				fieldsTruncated = true
 				break
 			}
+		}
+		if fieldsTruncated {
+			break
+		}
+		if cols := engine.GroupableFieldNames(model); len(cols) > 0 {
+			section.add(fmt.Sprintf("- model `%s` groupBy/orderBy fields: %s", model.Name, strings.Join(cols, ", ")))
+		}
+	}
+	if fieldsTruncated {
+		section.add(fmt.Sprintf("(more model fields omitted; run `describe <app.op>` for the exact fields of an operation)"))
+	}
+	// Then add operations for the selected models.
+	for _, model := range models {
+		modelOps := operationsForModel(ops, model.Name)
+		if len(modelOps) == 0 {
+			continue
 		}
 		for _, op := range modelOps {
 			if !section.add(formatCompactOperation(op)) {
@@ -613,12 +629,30 @@ func focusedModelsForQuery(spec appspec.AppSpec, query string) []appspec.ModelSp
 	}
 	out := matched
 	if len(out) == 0 {
+		// No model named directly: prefer workflow-bearing (lifecycle) and
+		// richer models over small reference catalogs.
+		sort.SliceStable(other, func(i, j int) bool {
+			li := hasLifecycle(other[i])
+			lj := hasLifecycle(other[j])
+			if li != lj {
+				return li
+			}
+			if len(other[i].Fields) != len(other[j].Fields) {
+				return len(other[i].Fields) > len(other[j].Fields)
+			}
+			return other[i].Name < other[j].Name
+		})
 		out = other
 	}
 	if len(out) > maxFocusedModels {
 		out = out[:maxFocusedModels]
 	}
 	return out
+}
+
+func hasLifecycle(model appspec.ModelSpec) bool {
+	field, ok := model.LifecycleField()
+	return ok && field.Lifecycle != nil && len(field.Lifecycle.Transitions) > 0
 }
 
 func operationsForModel(ops []engine.Operation, model string) []engine.Operation {
@@ -699,6 +733,9 @@ func formatCompactOperation(op engine.Operation) string {
 	if op.Kind == engine.KindQuery && len(op.ReturnFields) > 0 {
 		b.WriteString(" -> fields: ")
 		b.WriteString(strings.Join(limitStringValues(op.ReturnFields, 24), ", "))
+		if len(op.ReturnFields) > 24 {
+			fmt.Fprintf(&b, " (+%d more; describe %s.%s)", len(op.ReturnFields)-24, op.App, op.Name)
+		}
 	}
 	return clipText(b.String(), 520)
 }
@@ -753,6 +790,9 @@ func formatOperationLine(op engine.Operation) string {
 		b.WriteString(" fields: {")
 		b.WriteString(strings.Join(fields, ", "))
 		b.WriteString("}")
+		if len(op.ReturnFields) > maxReturnFieldNames {
+			fmt.Fprintf(&b, " (+%d more; describe %s.%s)", len(op.ReturnFields)-maxReturnFieldNames, op.App, op.Name)
+		}
 	}
 	if desc := clipText(op.Description, maxOperationDescriptionChars); desc != "" {
 		b.WriteString(" — ")
@@ -834,6 +874,9 @@ func formatModelFieldsSection(data runtimeContextData, currentApp, currentModel 
 		if !section.add(formatModelField(field)) {
 			break
 		}
+	}
+	if cols := engine.GroupableFieldNames(model); len(cols) > 0 {
+		section.add("- groupBy/orderBy fields (stored columns only): " + strings.Join(cols, ", "))
 	}
 	if lifecycle, ok := model.LifecycleField(); ok && lifecycle.Lifecycle != nil && len(lifecycle.Lifecycle.Transitions) > 0 {
 		for _, line := range formatLifecycleTransitions(lifecycle.Name, lifecycle.Lifecycle.Transitions) {

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 
+	"kaizengo/internal/runtime/progress"
 	"kaizengo/internal/runtime/shell"
 )
 
@@ -83,6 +84,29 @@ func platformCommandLines(input map[string]any) ([]string, error) {
 	return []string{line}, nil
 }
 
+func (s *Server) validatePlatformCall(ctx context.Context, name string, input map[string]any) error {
+	if name != toolPlatformShell || s.validateShell == nil {
+		return nil
+	}
+
+	lines, err := platformCommandLines(input)
+	if err != nil {
+		return err
+	}
+
+	for _, line := range lines {
+		if !lineNeedsApproval(line) {
+			continue
+		}
+
+		if err := s.validateShell(ctx, line); err != nil {
+			return fmt.Errorf("%s: %w", line, err)
+		}
+	}
+
+	return nil
+}
+
 func (s *Server) runPlatformLine(ctx context.Context, line string, outputBudget, dataBudget int) platformCommandResult {
 	if err := shell.CheckLine(line); err != nil {
 		message := err.Error()
@@ -95,14 +119,23 @@ func (s *Server) runPlatformLine(ctx context.Context, line string, outputBudget,
 		Output:  truncateText(res.Output, outputBudget),
 		Changed: res.OK && lineNeedsApproval(line),
 	}
+	if !res.OK {
+		out.Error = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(res.Output), "error:"))
+		if out.Error == "" {
+			out.Error = "command failed"
+		}
+	}
 	if res.Data != nil {
 		if b, err := json.Marshal(res.Data); err == nil {
 			if len(b) <= dataBudget || hasShellAction(res.Data) {
 				out.Data = res.Data
-			} else if out.Output != "" {
-				out.Output += "\n(data omitted: too large)"
 			} else {
-				out.Output = "(data omitted: too large)"
+				hint := "\n(data omitted: too large; use --fields, page/pageSize, `describe`, or `domain summary <app>` for a compact view)"
+				if out.Output != "" {
+					out.Output += hint
+				} else {
+					out.Output = strings.TrimPrefix(hint, "\n")
+				}
 			}
 		}
 	}
@@ -110,8 +143,27 @@ func (s *Server) runPlatformLine(ctx context.Context, line string, outputBudget,
 }
 
 func (s *Server) execPlatformCommands(ctx context.Context, lines []string) toolOutput {
+	session := toolProgressSessionFromContext(ctx)
+	if session != nil {
+		session.setCommandTotal(len(lines))
+	}
+	runLine := func(i, outputBudget, dataBudget int) platformCommandResult {
+		line := lines[i]
+		lineCtx := ctx
+		if session != nil {
+			session.commandStarted(i+1, line)
+			lineCtx = progress.WithReporter(ctx, func(event progress.Event) {
+				session.batchEvent(i+1, line, event)
+			})
+		}
+		result := s.runPlatformLine(lineCtx, line, outputBudget, dataBudget)
+		if session != nil {
+			session.commandFinished(i + 1)
+		}
+		return result
+	}
 	if len(lines) == 1 {
-		res := s.runPlatformLine(ctx, lines[0], maxToolOutputChars, maxToolDataChars)
+		res := runLine(0, maxToolOutputChars, maxToolDataChars)
 		return toolOutput{
 			OK:      res.OK,
 			Output:  res.Output,
@@ -122,17 +174,18 @@ func (s *Server) execPlatformCommands(ctx context.Context, lines []string) toolO
 	}
 
 	// Keep the JSON result inside the model tool-message budget even for a
-	// full batch; the human-formatted output remains available to the UI.
+	// full batch; the model consumes structured data while the human-formatted
+	// output remains available to the UI.
 	perItemBudget := (maxToolMessageChars * 3 / 4) / len(lines)
-	outputBudget := perItemBudget * 2 / 3
-	dataBudget := perItemBudget - outputBudget
+	dataBudget := perItemBudget * 2 / 3
+	outputBudget := perItemBudget - dataBudget
 	results := make([]platformCommandResult, len(lines))
 	run := func(i int) {
 		if err := ctx.Err(); err != nil {
 			results[i] = platformCommandResult{Line: lines[i], OK: false, Output: "error: " + err.Error()}
 			return
 		}
-		results[i] = s.runPlatformLine(ctx, lines[i], outputBudget, dataBudget)
+		results[i] = runLine(i, outputBudget, dataBudget)
 	}
 
 	sequential := false

@@ -59,6 +59,18 @@ msgid "settings.ai.configured"
 msgstr ""
 
 #: views/Ai.page.tsx
+msgid "settings.ai.context_tokens"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.context_tokens_error"
+msgstr ""
+
+#: views/Ai.page.tsx
+msgid "settings.ai.context_tokens_hint"
+msgstr ""
+
+#: views/Ai.page.tsx
 msgid "settings.ai.heading"
 msgstr ""
 

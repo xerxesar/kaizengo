@@ -1,7 +1,6 @@
 package ai
 
 import (
-	"encoding/json"
 	"strings"
 
 	"kaizengo/internal/runtime/shell"
@@ -61,6 +60,34 @@ func collectPendingApprovals(messages []uiMessage) []pendingApproval {
 	return pending
 }
 
+// retryGuardHistory removes pending approval tool results before rebuilding
+// the retry guard. convertUIMessages represents an unresolved approval-responded
+// part as a synthetic "cancelled/interrupted" error; that is not a real
+// execution failure and must not trip the circuit breaker when the user
+// approves the call.
+func retryGuardHistory(history []roleMessage, pending []pendingApproval) []roleMessage {
+	if len(pending) == 0 {
+		return history
+	}
+	skip := make(map[string]bool, len(pending))
+	for _, approval := range pending {
+		if approval.toolCallID != "" {
+			skip[approval.toolCallID] = true
+		}
+	}
+	if len(skip) == 0 {
+		return history
+	}
+	out := make([]roleMessage, 0, len(history))
+	for _, message := range history {
+		if message.Role == "tool" && skip[message.ToolCallID] {
+			continue
+		}
+		out = append(out, message)
+	}
+	return out
+}
+
 func uiToolName(part uiPart) string {
 	if part.ToolName != "" {
 		return part.ToolName
@@ -87,12 +114,7 @@ func deniedToolOutput(reason string) toolOutput {
 }
 
 func encodeToolOutput(output toolOutput) string {
-	encoded, err := json.Marshal(output)
-	if err != nil {
-		return "{}"
-	}
-
-	return string(encoded)
+	return string(modelToolOutputRaw(output))
 }
 
 // toolNeedsApproval marks commands that can change KaizenGo state. Read-only

@@ -206,13 +206,6 @@ export function navigateApp(path: string, replace = false, opts?: NavigateAppOpt
   const url = resolveAppUrl(path, opts)
   const current = window.location.pathname + window.location.search + window.location.hash
   if (url === current) return
-  const nextApp = url.match(/^\/app\/([^/?#]+)/)?.[1] ?? ''
-  const here = currentAppRoute()
-  // pushState does not change the shell's app param. A different app needs a real navigation.
-  if (nextApp && here && nextApp !== here) {
-    window.location.assign(url)
-    return
-  }
   if (replace) history.replaceState(history.state, '', url)
   else history.pushState(history.state, '', url)
   window.dispatchEvent(new PopStateEvent('popstate'))

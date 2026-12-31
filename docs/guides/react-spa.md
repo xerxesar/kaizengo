@@ -81,6 +81,8 @@ Each K widget should compose a UI primitive (or shared table/tree shell) and add
 | `KSearch` | `Button`, `Input`, `DropdownMenu`, dialogs | partial — toolbar layout in K |
 | `KChart` / `KChartView` | `chart-canvas` (K) + ECharts | **TODO:** `ui/chart-frame` |
 | `KMap` / `KMapView` | Leaflet + `Checkbox` layer panel | presentational `KMap`; spec wrapper `KMapView` |
+| `KCalendar` | inline calendar grid + `Button` | presentational; month/week/day/agenda; KCollection calendar view and Calendar app |
+| `KTaskDialog` / `KTasksPanel` | `Dialog`, `TargetRecordPicker` | create/edit `calendar.task` and show related calendar tasks for a record; `KDutiesPanel` is the Duties pane |
 | `KPivot` / `KPivotView` | inline `<table>` | **TODO:** `Table*` |
 | `KCollection` | `Panel` + view switcher + delegates to K* views | partial |
 | `KQueryShell` | layout only | composes `KSearch` + `KPagination` |
@@ -377,6 +379,7 @@ Kanban, chart, and pivot views follow the same idea as tables: presentational bo
   - Titled `group:` sections collapse and are compact-width by default; set `fullWidth: true` (or `width: full`) on a group to span the full form width. Every form layout child (field, group, row/col, box, notebook, component) supports `span` and Tailwind `class` utilities (e.g. `min-w-[16rem] w-1/3 max-w-[24rem]`), applied on its wrapper. `notebook:` tabs follow ARIA tab semantics with arrow/Home/End keys.
   - `KRelationField` supports keyboard navigation, type-to-open, open record (when no form is dirty), and quick-create for simple lookup models. With `autocomplete: true` (or `candidateMode: shadow | list` on a form field item) select/relation dropdowns render as a simple text input; `Autocomplete` shows candidates as inline shadow text or a list below, applies candidates with `Tab` / `Enter` / `Space`, and renders multiple values as chips inside the box. `autoCompleteFields` controls which target fields are searched/completed (`[code, id]`); omitting it uses display-label precedence (`displayName`, `title`, `label`, `code`, `name`). `SearchableCombobox`, `SearchableMultiSelect`, and the `DropdownInput` UI primitive expose the same behavior.
   - `KFormEmbeddedCollection` (one2many lines) buffers drafts in create mode and persists them after the parent is created, adds enum/bool/date editors, Enter-to-next-row / add-row flow, inline row errors, and Escape to cancel a draft/edit.
+  - **Tasks pane** (`kind: tasks` page component / `KTasksPanel`) shows `calendar.tasks` linked to the open record (`targetApp` / `targetModel` / `targetRecordId`) with add/edit/delete via the shared task dialog; it self-hides when the calendar app is not loaded. Declare it on a page with `model` set to the parent model. The Duties app has its own auto-injected/explicit `kind: duties` pane (`KDutiesPanel`).
   - **History pane** (`KHistoryPanel`) is a sibling panel outside the form, like the relations pane. Screen layouts get one injected automatically after each form component (all panes stack horizontally; explicit `kind: history` components opt out of injection). It lists automatic model create/update/delete entries with what changed, when, by who, and an optional reason that the acting user can edit. One-level child record changes (e.g. purchase-request lines) appear in the parent's history as related entries. Disable tracking with `history: false` on a model or field. The page header toggles collapse it like the relations pane.
 - Presentational escape hatches: `KTableView`, `KKanbanBoard`, or `KCollection` **`items`** mode for ad-hoc client lists. Prefer a **virtual model** + `query=` (see appman) when the data is a platform registry.
 - Agent conventions: repo-root `AGENTS.md` and `.cursor/rules/k-components.mdc`.
@@ -413,6 +416,28 @@ Sibling page sections (forms, collections, cards) get vertical spacing from `Vie
 
 On a spec screen (`ScreenRecordProvider`), a successful form save or row delete refetches visible collections and sibling forms. Each form and list also has a refresh control. Switching the active company/site/project remounts the current view so lists and forms reload with the new placement scope.
 
+### Calendar and tasks
+
+`KCalendar` (`@/k`) is a Google-Calendar-style presentational component with month, week, day, and agenda modes. Pass `events` (`KCalendarEvent`: `id`, `title`, `start`, optional `end`, `allDay`, `color`, `subtitle`, `data`), `loading`, `chrome` (`panel` draws its own card frame; `bare` is used inside `KCollection`), and callbacks `onEventClick` / `onSlotClick` (create from an empty day or time slot). It has no backend coupling.
+
+A collection can add **`calendar`** to `views` alongside `table` and `kanban`; `KCollection` then renders `KCalendar` over the same filtered, searched query rows and switches between views through the standard view toggle. Bind the model fields in the view spec:
+
+```yaml
+defaultView: calendar
+views: [calendar, kanban, table]
+calendar:
+  startField: startAt
+  endField: endAt
+  titleField: name
+  allDayField: allDay
+  subtitleField: targetLabel
+  colorField: targetApp
+```
+
+`useKQuery` includes the bound fields in the selection set. Clicking an event uses the normal collection `itemClick`/`itemForm` path, and clicking an empty slot calls `ScreenRecordProvider.openCreate` with the start/end/all-day defaults. Filtering, advanced criteria, saved templates, and view URL state are the existing table/collection ones — there is no separate calendar filter UI.
+
+`KTaskDialog` creates, edits, and deletes one `calendar.task` record, including the optional related-record picker (backed by `platformCatalog` and the target model's list query). `KTasksPanel` is the related-tasks pane (`kind: tasks`); the bundled [Calendar app](../apps/calendar.md) uses the same components for its `calendar.task` collection with Calendar/Kanban/Table views. Core calendar copy lives under `k.calendar.*` and `k.tasks.*`.
+
 ## View registry
 
 Menu leaves resolve to React components in `internal/spa/src/lib/views/registry.ts`:
@@ -442,7 +467,7 @@ Cross-app pages and shell widgets can be registered explicitly in that file when
 - Go owns sessions (`/auth/*`, GraphQL `RequireAuth`).
 - The SPA checks `/auth/me` client-side and mounts Login vs shell.
 - `react-router` basename `/app`; menu-driven views go through **ViewHost** + the registry above (not one file route per menu leaf).
-- The shell app menu renders in the top bar by default. **Preferences** (`/app/preferences`) sets each user's language, menu mode (`top` navbar or `sidebar`), and theme; users with no saved preferences inherit the platform defaults from **Settings → General**. The shell syncs effective preferences after login (`userPreferences` GraphQL), with theme/menu values cached locally only as a startup hint. In sidebar mode the menu is a left-docked sidebar (flat layout like the AI assistant dock, not a card; visibility and width persist in `kaizengo:menu-pane`) with a hide/show button in the page title bar before the app/page name. It is drag-resizable on its content-facing edge, scrolls independently, and hides/shows without rebuilding `LayoutMenu`. `LayoutMenu` renders the same menu tree for both placements and has no menu-mode toggle button. The sidebar tree supports roving focus with arrow keys (Up/Down move, Right expands/enters, Left collapses/returns to parent), Home/End, and Space activation; `Alt+M` focuses the active menu item and opens the pane first when in sidebar mode.
+- The shell app menu renders in the top bar by default. **Preferences** (`/app/preferences`) sets each user's language, menu mode (`top` navbar or `sidebar`), and theme; users with no saved preferences inherit the platform defaults from **Settings → General**. The shell syncs effective preferences after login (`userPreferences` GraphQL), with theme/menu values cached locally only as a startup hint. In sidebar mode the menu is a left-docked sidebar (flat layout like the AI assistant dock, not a card; visibility, width, auto-hide, and edge-reveal persist in `kaizengo:menu-pane`) with a hide/show button in the page title bar before the app/page name. A control row at the bottom of the sidebar switches the menu to the navbar, toggles **auto-hide** (the sidebar overlays content and hides after the pointer leaves), and toggles **reveal at screen edge** (moving the pointer to the outer left edge peeks the hidden/auto-hidden sidebar). The same controls live in a gear dropdown at the end of the top menubar. The pane is drag-resizable on its content-facing edge, scrolls independently, and hides/shows without rebuilding `LayoutMenu`. `LayoutMenu` renders the same menu tree for both placements. On phones the sidebar becomes an overlay drawer with a backdrop. The sidebar tree supports roving focus with arrow keys (Up/Down move, Right expands/enters, Left collapses/returns to parent), Home/End, and Space activation; `Alt+M` focuses the active menu item and opens the pane first when in sidebar mode.
 - Capability pages opt in via `/app/pub/<app>/<View>/*` (**PublicViewHost**, no shell/Login); the page must authenticate with its own token, never a session. Used by the `apps/forms` customer wizard.
 
 ## Dependencies

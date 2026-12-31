@@ -100,6 +100,24 @@ func TestDynamicParseRejects(t *testing.T) {
 	}
 }
 
+func TestRequireFullCompiledDocument(t *testing.T) {
+	base := &appspec.AppSpec{
+		Name:     "mines",
+		Models:   []appspec.ModelSpec{{Name: "sample"}},
+		Queries:  []appspec.QuerySpec{{Name: "samples"}},
+		Commands: []appspec.CommandSpec{{Name: "createSample"}},
+	}
+	partial := "name: mines\ntitle: Mines\npageComponents:\n  - id: chart\n"
+	err := requireFullCompiledDocument("mines", partial, base)
+	if err == nil || !strings.Contains(err.Error(), "full domain document") || !strings.Contains(err.Error(), "models") {
+		t.Fatalf("partial document error = %v", err)
+	}
+	full := "name: mines\ntitle: Mines\nmodels: []\nqueries: []\ncommands: []\n"
+	if err := requireFullCompiledDocument("mines", full, base); err != nil {
+		t.Fatalf("full document rejected: %v", err)
+	}
+}
+
 func TestDiffSpecs(t *testing.T) {
 	d := testDomains()
 	old, err := d.parseDynamic(crmDoc)

@@ -229,6 +229,6 @@ make cli
 ./bin/kaizengo new-app todo --title Todo
 ```
 
-The scaffold uses an `item` model and `Items` / `NewItem` views. Rename in `app.yaml` and the view files if you want `task` instead.
+The scaffold uses an `item` model and `Items` / `NewItem` views. Rename in `app.yaml` and the view files if you want `duty` instead.
 
 Next: [add a hook](hooks.md) so titles are trimmed before they are stored.

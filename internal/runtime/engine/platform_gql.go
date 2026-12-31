@@ -560,6 +560,7 @@ func platformRevisionType() *graphql.Object {
 
 func platformOperationType() *graphql.Object {
 	str := graphql.NewNonNull(graphql.String)
+	strList := graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(graphql.String)))
 	inputField := graphql.NewObject(graphql.ObjectConfig{
 		Name: "PlatformOperationInputField",
 		Fields: graphql.Fields{
@@ -567,7 +568,7 @@ func platformOperationType() *graphql.Object {
 			"type":        &graphql.Field{Type: str},
 			"required":    &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
 			"description": &graphql.Field{Type: graphql.String},
-			"values":      &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(graphql.String)))},
+			"values":      &graphql.Field{Type: strList},
 			"default":     &graphql.Field{Type: graphql.String},
 		},
 	})
@@ -578,7 +579,7 @@ func platformOperationType() *graphql.Object {
 			"type":        &graphql.Field{Type: str},
 			"required":    &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
 			"description": &graphql.Field{Type: graphql.String},
-			"values":      &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(graphql.String)))},
+			"values":      &graphql.Field{Type: strList},
 			"default":     &graphql.Field{Type: graphql.String},
 			"min":         &graphql.Field{Type: graphql.Int},
 			"max":         &graphql.Field{Type: graphql.Int},
@@ -588,21 +589,52 @@ func platformOperationType() *graphql.Object {
 			"inputFields": &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(inputField)))},
 		},
 	})
+	var opField *graphql.Object
+	opField = graphql.NewObject(graphql.ObjectConfig{
+		Name: "PlatformOperationField",
+		Fields: graphql.FieldsThunk(func() graphql.Fields {
+			return graphql.Fields{
+				"name":        &graphql.Field{Type: str},
+				"type":        &graphql.Field{Type: str},
+				"required":    &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
+				"values":      &graphql.Field{Type: strList},
+				"relation":    &graphql.Field{Type: graphql.String},
+				"readonly":    &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
+				"computed":    &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
+				"default":     &graphql.Field{Type: graphql.String},
+				"description": &graphql.Field{Type: graphql.String},
+				"fields":      &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(opField)))},
+			}
+		}),
+	})
+	transition := graphql.NewObject(graphql.ObjectConfig{
+		Name: "PlatformOperationLifecycleTransition",
+		Fields: graphql.Fields{
+			"from":    &graphql.Field{Type: strList},
+			"to":      &graphql.Field{Type: strList},
+			"command": &graphql.Field{Type: graphql.String},
+			"system":  &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
+		},
+	})
 	return graphql.NewObject(graphql.ObjectConfig{
 		Name: "PlatformOperation",
 		Fields: graphql.Fields{
-			"app":          &graphql.Field{Type: str},
-			"kind":         &graphql.Field{Type: str},
-			"name":         &graphql.Field{Type: str},
-			"field":        &graphql.Field{Type: str},
-			"operation":    &graphql.Field{Type: str},
-			"resource":     &graphql.Field{Type: str},
-			"args":         &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(arg)))},
-			"returns":      &graphql.Field{Type: str},
-			"returnFields": &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(graphql.String)))},
-			"dynamic":      &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
-			"description":  &graphql.Field{Type: graphql.String},
-			"model":        &graphql.Field{Type: graphql.String},
+			"app":             &graphql.Field{Type: str},
+			"kind":            &graphql.Field{Type: str},
+			"name":            &graphql.Field{Type: str},
+			"field":           &graphql.Field{Type: str},
+			"operation":       &graphql.Field{Type: str},
+			"resource":        &graphql.Field{Type: str},
+			"args":            &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(arg)))},
+			"returns":         &graphql.Field{Type: str},
+			"returnFields":    &graphql.Field{Type: strList},
+			"fields":          &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(opField)))},
+			"lifecycleField":  &graphql.Field{Type: graphql.String},
+			"lifecycle":       &graphql.Field{Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(transition)))},
+			"groupableFields": &graphql.Field{Type: strList},
+			"dynamic":         &graphql.Field{Type: graphql.NewNonNull(graphql.Boolean)},
+			"description":     &graphql.Field{Type: graphql.String},
+			"model":           &graphql.Field{Type: graphql.String},
 		},
 	})
 }
@@ -669,9 +701,39 @@ func operationMap(op Operation) map[string]any {
 	return map[string]any{
 		"app": op.App, "kind": op.Kind, "name": op.Name, "field": op.Field,
 		"operation": op.Operation, "resource": op.Resource, "args": args,
-		"returns": op.Returns, "returnFields": nonNil(op.ReturnFields), "dynamic": op.Dynamic,
-		"description": nullableString(op.Description), "model": nullableString(op.Model),
+		"returns": op.Returns, "returnFields": nonNil(op.ReturnFields),
+		"fields":          fieldMaps(op.Fields),
+		"lifecycleField":  nullableString(op.LifecycleField),
+		"lifecycle":       lifecycleMaps(op.Lifecycle),
+		"groupableFields": nonNil(op.GroupableFields),
+		"dynamic":         op.Dynamic,
+		"description":     nullableString(op.Description), "model": nullableString(op.Model),
 	}
+}
+
+func fieldMaps(fields []OperationField) []any {
+	out := make([]any, 0, len(fields))
+	for _, f := range fields {
+		out = append(out, map[string]any{
+			"name": f.Name, "type": f.Type, "required": f.Required,
+			"values": nonNil(f.Values), "relation": nullableString(f.Relation),
+			"readonly": f.Readonly, "computed": f.Computed,
+			"default": nullableString(f.Default), "description": nullableString(f.Description),
+			"fields": fieldMaps(f.Fields),
+		})
+	}
+	return out
+}
+
+func lifecycleMaps(transitions []OperationLifecycleTransition) []any {
+	out := make([]any, 0, len(transitions))
+	for _, t := range transitions {
+		out = append(out, map[string]any{
+			"from": nonNil(t.From), "to": nonNil(t.To),
+			"command": nullableString(t.Command), "system": t.System,
+		})
+	}
+	return out
 }
 
 func nonNil(s []string) []string {

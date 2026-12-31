@@ -148,6 +148,15 @@ msgstr "Hide app menu pane"
 msgid "shell.menu.show_pane"
 msgstr "Show app menu pane"
 
+msgid "shell.menu.controls"
+msgstr "Menu controls"
+
+msgid "shell.menu.autohide"
+msgstr "Auto-hide sidebar"
+
+msgid "shell.menu.edge_reveal"
+msgstr "Reveal sidebar at screen edge"
+
 msgid "shell.menu.display"
 msgstr "App menu placement"
 
@@ -589,6 +598,21 @@ msgstr "Delete {count} records? This cannot be undone."
 msgid "k.table.actions"
 msgstr "Actions"
 
+msgid "k.table.more_actions"
+msgstr "More actions"
+
+msgid "k.table.autosize"
+msgstr "Auto size"
+
+msgid "k.table.autosize.header"
+msgstr "Auto-size columns: fit to header and data"
+
+msgid "k.table.autosize.data"
+msgstr "Auto-size columns: fit to data only"
+
+msgid "k.table.autosize.default"
+msgstr "Auto-size columns: restore default widths"
+
 msgid "k.table.resize_column"
 msgstr "Resize column"
 
@@ -973,6 +997,18 @@ msgstr "(no output)"
 msgid "shell.ai.result_rows"
 msgstr "%s rows"
 
+msgid "shell.ai.impact_created_n"
+msgstr "%s created"
+
+msgid "shell.ai.impact_modified_n"
+msgstr "%s modified"
+
+msgid "shell.ai.impact_deleted_n"
+msgstr "%s deleted"
+
+msgid "shell.ai.impact_fetched_n"
+msgstr "%s fetched"
+
 msgid "shell.ai.result_empty"
 msgstr "No results"
 
@@ -996,6 +1032,12 @@ msgstr "Approved"
 
 msgid "shell.ai.denied"
 msgstr "Denied"
+
+msgid "shell.ai.approval_summary"
+msgstr "Summary"
+
+msgid "shell.ai.more_n"
+msgstr "+%s more"
 
 msgid "shell.ai.approval_error"
 msgstr "Could not record your decision."
@@ -1027,6 +1069,33 @@ msgstr "Review the %s changes and approve them to run as you, or deny them."
 msgid "shell.ai.batch_changes"
 msgstr "Atomic save · %s changes"
 
+msgid "shell.ai.batch_progress"
+msgstr "Change %s of %s"
+
+msgid "shell.ai.batch_starting"
+msgstr "Starting batch…"
+
+msgid "shell.ai.batch_committing"
+msgstr "Committing transaction…"
+
+msgid "shell.ai.command_progress"
+msgstr "Command %s of %s"
+
+msgid "shell.ai.progress_elapsed"
+msgstr "Elapsed %s"
+
+msgid "shell.ai.progress_remaining"
+msgstr "%s left"
+
+msgid "shell.ai.progress_timing_out"
+msgstr "Timing out…"
+
+msgid "shell.ai.cancel"
+msgstr "Cancel"
+
+msgid "shell.ai.cancelled"
+msgstr "Cancelled"
+
 msgid "shell.ai.attach_image"
 msgstr "Attach images"
 
@@ -1047,6 +1116,54 @@ msgstr "Could not read the image."
 
 msgid "shell.ai.reasoning"
 msgstr "Reasoning"
+
+msgid "shell.ai.activity_n"
+msgstr "Working (%s steps)"
+
+msgid "shell.ai.activity_done_n"
+msgstr "Done (%s steps)"
+
+msgid "shell.ai.status_thinking"
+msgstr "Thinking…"
+
+msgid "shell.ai.status_responding"
+msgstr "Writing the response…"
+
+msgid "shell.ai.status_working"
+msgstr "Working…"
+
+msgid "shell.ai.status_cli"
+msgstr "Running a platform command…"
+
+msgid "shell.ai.status_command"
+msgstr "Running: %s"
+
+msgid "shell.ai.status_search"
+msgstr "Searching records…"
+
+msgid "shell.ai.status_search_query"
+msgstr "Searching records for “%s”…"
+
+msgid "shell.ai.status_knowledge"
+msgstr "Searching knowledge…"
+
+msgid "shell.ai.status_knowledge_query"
+msgstr "Searching knowledge for “%s”…"
+
+msgid "shell.ai.status_skill"
+msgstr "Loading instructions…"
+
+msgid "shell.ai.status_skill_name"
+msgstr "Loading skill “%s”…"
+
+msgid "shell.ai.status_memory"
+msgstr "Saving to memory…"
+
+msgid "shell.ai.status_question"
+msgstr "Waiting for your answer…"
+
+msgid "shell.ai.status_tool"
+msgstr "Running %s…"
 
 msgid "shell.ai.tokens_used"
 msgstr "%s tokens used"
@@ -1264,56 +1381,56 @@ msgstr "Wheel to zoom · drag to pan · click to place the active point · Ctrl+
 msgid "k.map.point_scale"
 msgstr "Point scale"
 
-msgid "k.tasks.title"
-msgstr "Tasks"
+msgid "k.duties.title"
+msgstr "Duties"
 
-msgid "k.tasks.pending"
+msgid "k.duties.pending"
 msgstr "pending"
 
-msgid "k.tasks.refresh"
-msgstr "Refresh tasks"
+msgid "k.duties.refresh"
+msgstr "Refresh duties"
 
-msgid "k.tasks.loading"
-msgstr "Loading tasks…"
+msgid "k.duties.loading"
+msgstr "Loading duties…"
 
-msgid "k.tasks.empty"
-msgstr "No tasks yet"
+msgid "k.duties.empty"
+msgstr "No duties yet"
 
-msgid "k.tasks.empty_hint"
-msgstr "Approval, QC, review and other tasks for this record appear here."
+msgid "k.duties.empty_hint"
+msgstr "Approval, QC, review and other duties for this record appear here."
 
-msgid "k.tasks.save_first"
-msgstr "Save the record to see its tasks."
+msgid "k.duties.save_first"
+msgstr "Save the record to see its duties."
 
-msgid "k.tasks.target"
+msgid "k.duties.target"
 msgstr "Target"
 
-msgid "k.tasks.requested_by"
+msgid "k.duties.requested_by"
 msgstr "Requested by"
 
-msgid "k.tasks.decided_by"
+msgid "k.duties.decided_by"
 msgstr "Decided by"
 
-msgid "k.tasks.escalations"
+msgid "k.duties.escalations"
 msgstr "Escalations"
 
-msgid "k.tasks.next"
+msgid "k.duties.next"
 msgstr "next"
 
-msgid "k.tasks.last"
+msgid "k.duties.last"
 msgstr "last"
 
-msgid "k.tasks.approve"
+msgid "k.duties.approve"
 msgstr "Approve"
 
-msgid "k.tasks.reject"
+msgid "k.duties.reject"
 msgstr "Reject"
 
-msgid "k.tasks.approved"
-msgstr "Task approved"
+msgid "k.duties.approved"
+msgstr "Duty approved"
 
-msgid "k.tasks.rejected"
-msgstr "Task rejected"
+msgid "k.duties.rejected"
+msgstr "Duty rejected"
 
 msgid "home.title"
 msgstr "Home"
@@ -1363,5 +1480,239 @@ msgstr "Save memory"
 msgid "shell.ai.tool_failed"
 msgstr "failed"
 
+msgid "shell.ai.tool_failed_n"
+msgstr "%s failed"
+
+msgid "shell.ai.tool_succeeded_n"
+msgstr "%s succeeded"
+
+msgid "shell.ai.tool_changed"
+msgstr "Changed"
+
+msgid "shell.ai.tool_changed_n"
+msgstr "%s changed"
+
+msgid "shell.ai.tool_timed_out"
+msgstr "Timed out"
+
 msgid "shell.ai.collapse"
 msgstr "Collapse"
+
+msgid "shell.ai.voice_start"
+msgstr "Start voice input"
+
+msgid "shell.ai.voice_stop"
+msgstr "Stop voice input"
+
+msgid "shell.ai.voice_cancel"
+msgstr "Cancel voice input"
+
+msgid "shell.ai.voice_listening"
+msgstr "Listening…"
+
+msgid "shell.ai.voice_listening_in"
+msgstr "Listening… %s"
+
+msgid "shell.ai.voice_language_en"
+msgstr "English"
+
+msgid "shell.ai.voice_language_fa"
+msgstr "Persian"
+
+msgid "shell.ai.voice_hint"
+msgstr "Speak naturally · say “send” to send, “remove” to undo"
+
+msgid "shell.ai.voice_switching"
+msgstr "Switching language…"
+
+msgid "shell.ai.voice_loading"
+msgstr "Loading speech model…"
+
+msgid "shell.ai.voice_downloading"
+msgstr "Downloading speech model… %s%"
+
+msgid "shell.ai.voice_initializing"
+msgstr "Preparing speech engine…"
+
+msgid "shell.ai.voice_transcribing"
+msgstr "Transcribing…"
+
+msgid "shell.ai.voice_unsupported"
+msgstr "Speech recognition is not available in this browser."
+
+msgid "shell.ai.voice_error"
+msgstr "Speech recognition failed: %s"
+
+msgid "shell.ai.voice_mic_denied"
+msgstr "Microphone permission was denied."
+
+msgid "shell.ai.voice_mic_unavailable"
+msgstr "No microphone is available."
+
+msgid "shell.ai.voice_model_failed"
+msgstr "Could not download the speech model."
+
+msgid "shell.ai.voice_too_slow"
+msgstr "This device is too slow for live transcription."
+
+msgid "shell.ai.voice_download_title"
+msgstr "Download speech recognition model?"
+
+msgid "shell.ai.voice_download_message"
+msgstr "Voice input runs on your device. Download the English/Persian speech model and language detector (about %s) now?"
+
+msgid "shell.ai.voice_download_confirm"
+msgstr "Download"
+
+msgid "k.calendar.title"
+msgstr "Calendar"
+
+msgid "k.calendar.month"
+msgstr "Month"
+
+msgid "k.calendar.week"
+msgstr "Week"
+
+msgid "k.calendar.day"
+msgstr "Day"
+
+msgid "k.calendar.agenda"
+msgstr "Agenda"
+
+msgid "k.calendar.today"
+msgstr "Today"
+
+msgid "k.calendar.previous"
+msgstr "Previous"
+
+msgid "k.calendar.next"
+msgstr "Next"
+
+msgid "k.calendar.all_day"
+msgstr "All day"
+
+msgid "k.calendar.no_events"
+msgstr "No taskd events"
+
+msgid "k.tasks.title"
+msgstr "Tasks"
+
+msgid "k.tasks.add"
+msgstr "New task"
+
+msgid "k.tasks.refresh"
+msgstr "Refresh tasks"
+
+msgid "k.tasks.loading"
+msgstr "Loading tasks…"
+
+msgid "k.tasks.empty"
+msgstr "No tasks yet"
+
+msgid "k.tasks.empty_hint"
+msgstr "Add a task linked to this record to see it here and on the calendar."
+
+msgid "k.tasks.save_first"
+msgstr "Save the record to see its tasks."
+
+msgid "k.tasks.new"
+msgstr "New task"
+
+msgid "k.tasks.edit"
+msgstr "Edit task"
+
+msgid "k.tasks.name"
+msgstr "Title"
+
+msgid "k.tasks.name_placeholder"
+msgstr "What is happening?"
+
+msgid "k.tasks.all_day"
+msgstr "All day"
+
+msgid "k.tasks.starts"
+msgstr "Starts"
+
+msgid "k.tasks.ends"
+msgstr "Ends"
+
+msgid "k.tasks.description"
+msgstr "Description"
+
+msgid "k.tasks.related_record"
+msgstr "Related record"
+
+msgid "k.tasks.clear_target"
+msgstr "Clear"
+
+msgid "k.tasks.app"
+msgstr "App"
+
+msgid "k.tasks.model"
+msgstr "Model"
+
+msgid "k.tasks.record"
+msgstr "Record"
+
+msgid "k.tasks.no_app"
+msgstr "No app"
+
+msgid "k.tasks.no_model"
+msgstr "No model"
+
+msgid "k.tasks.no_record"
+msgstr "No related record"
+
+msgid "k.tasks.select_record"
+msgstr "Select a record…"
+
+msgid "k.tasks.all_records"
+msgstr "All records"
+
+msgid "k.tasks.all_apps"
+msgstr "All apps"
+
+msgid "k.tasks.all_models"
+msgstr "All models"
+
+msgid "k.tasks.search_records"
+msgstr "Search records…"
+
+msgid "k.tasks.loading_records"
+msgstr "Loading records…"
+
+msgid "k.tasks.no_records"
+msgstr "No records found"
+
+msgid "k.tasks.clear_filters"
+msgstr "Clear"
+
+msgid "k.tasks.created"
+msgstr "Task created"
+
+msgid "k.tasks.saved"
+msgstr "Task saved"
+
+msgid "k.tasks.deleted"
+msgstr "Task deleted"
+
+msgid "k.tasks.delete_title"
+msgstr "Delete task"
+
+msgid "k.tasks.delete_message"
+msgstr "Delete this task?"
+
+msgid "k.tasks.error_name"
+msgstr "Title is required"
+
+msgid "k.tasks.error_start"
+msgstr "Start date is required"
+
+msgid "k.tasks.error_end"
+msgstr "End must be after start"
+
+msgid "k.tasks.show"
+msgstr "Show tasks panel"
+
+msgid "k.tasks.hide"
+msgstr "Hide tasks panel"

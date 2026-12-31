@@ -14,7 +14,7 @@
 |---|---|
 | `invoice_draft` | `requestId`, `title`, `amount` |
 
-`createInvoiceDraft(requestId, title, amount)` creates an `invoice_draft`. It is called by the `draftInvoice` step in [Purchasing](procure.md) after the approval task and receipt draft succeed.
+`createInvoiceDraft(requestId, title, amount)` creates an `invoice_draft`. It is called by the `draftInvoice` step in [Purchasing](procure.md) after the approval duty and receipt draft succeed.
 
 ```graphql
 query { billingInvoiceDrafts { id requestId title amount } }

@@ -85,6 +85,18 @@ export function useTablePrefs(viewKey: string | undefined, defaultDensity: Table
     })
   }, [])
 
+  const setColumnWidths = useCallback((widths: Record<string, number> | null) => {
+    setPrefs((prev) => {
+      const next: Record<string, number> = {}
+      if (widths) {
+        for (const [columnKey, width] of Object.entries(widths)) {
+          if (Number.isFinite(width) && width > 0) next[columnKey] = Math.round(width)
+        }
+      }
+      return { ...prev, widths: next }
+    })
+  }, [])
+
   const setDensity = useCallback((density: TableDensity) => {
     setPrefs((prev) => ({ ...prev, density }))
   }, [])
@@ -101,6 +113,7 @@ export function useTablePrefs(viewKey: string | undefined, defaultDensity: Table
     density: prefs.density,
     toggleColumn,
     setColumnWidth,
+    setColumnWidths,
     setDensity,
     reset,
     hasCustomizations:

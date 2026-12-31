@@ -13,6 +13,10 @@ List queries accept key=value arguments:
 - `page=1`, `pageSize=50`
 
 Use `describe <app.list>` to confirm exact field names and enum values before
-filtering. Use companion queries `<list>Count` for totals and
+filtering. `groupBy` and `orderBy` accept only stored column fields for that
+exact model: read the model context `groupBy/orderBy fields` line or the
+`describe` `groupable/orderable fields` list instead of guessing; a lifecycle
+field may be named `state` rather than `status`, and sibling models can use a
+different field name. Use companion queries `<list>Count` for totals and
 `<list>Groups groupBy=...` for buckets. Prefer `query` over raw `gql`.
 Example: `query procure.requests domain='[["status","=","open"]]' orderBy=updatedAt:desc pageSize=20`

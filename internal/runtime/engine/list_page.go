@@ -262,11 +262,11 @@ func (s *modelService) CountOpts(ctx context.Context, orgID string, opts ListPag
 func (s *modelService) Groups(ctx context.Context, orgID string, opts ListPageOpts) ([]GroupBucket, error) {
 	opts = opts.Normalize()
 	if len(opts.GroupBy) == 0 {
-		return nil, nil
+		return nil, fmt.Errorf("groupBy is required (e.g. groupBy=status); run describe on the list query for fields")
 	}
 	for _, f := range opts.GroupBy {
 		if _, err := s.columnFor(f); err != nil {
-			return nil, fmt.Errorf("groupBy: %w", err)
+			return nil, fmt.Errorf("groupBy: %w (groupable fields: %s)", err, s.groupableFieldsHint())
 		}
 	}
 	// Load filtered set (no page slice) then aggregate in memory — correct with ACL masking.
@@ -401,7 +401,11 @@ func (s *modelService) buildFilterSQL(ctx context.Context, orgID string, opts Li
 		}
 		arg = next
 		if frag.Clause != "" {
-			parts = append(parts, "("+s.rewriteRelationSQL(frag.Clause)+")")
+			clause, err := s.rewriteRelationSQL(frag.Clause)
+			if err != nil {
+				return "", nil, err
+			}
+			parts = append(parts, "("+clause+")")
 			args = append(args, frag.Args...)
 		}
 	}
@@ -514,19 +518,36 @@ func parseOrderTerms(raw []string) []orderTerm {
 	return out
 }
 
+// GroupableFieldNames returns the stored column field names accepted by
+// groupBy/orderBy for a model, in model order. Keep the full list so error
+// hints and agent context do not hide later lifecycle fields such as `state`.
+func GroupableFieldNames(model appspec.ModelSpec) []string {
+	names := make([]string, 0, len(model.Fields))
+	for _, f := range model.Fields {
+		if f.Column() {
+			names = append(names, f.Name)
+		}
+	}
+	return names
+}
+
+func (s *modelService) groupableFieldsHint() string {
+	return strings.Join(GroupableFieldNames(s.model), ", ")
+}
+
 func (s *modelService) orderClause(opts ListPageOpts) (string, error) {
 	clauses := make([]string, 0, len(opts.GroupBy)+len(opts.OrderBy)+2)
 	for _, f := range opts.GroupBy {
 		col, err := s.columnFor(f)
 		if err != nil {
-			return "", err
+			return "", fmt.Errorf("groupBy: %w (groupable fields: %s)", err, s.groupableFieldsHint())
 		}
 		clauses = append(clauses, quoteIdent(col)+" ASC")
 	}
 	for _, term := range parseOrderTerms(opts.OrderBy) {
 		col, err := s.columnFor(term.field)
 		if err != nil {
-			return "", fmt.Errorf("orderBy: %w", err)
+			return "", fmt.Errorf("orderBy: %w (sortable fields: %s)", err, s.groupableFieldsHint())
 		}
 		dir := "ASC"
 		if term.desc {

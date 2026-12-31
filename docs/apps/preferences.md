@@ -58,6 +58,6 @@ mutation {
 
 ## Shell integration
 
-After authentication the SPA fetches `userPreferences` and applies language, menu placement, and theme immediately (see `internal/spa/src/lib/preferences.ts`). Constructing `LayoutMenu` in both placements uses the same menu tree; there is no separate menu-mode button in the menu bar — changes happen from this app. Locale/theme/menu display values are cached locally only as a startup hint and are replaced by the server-resolved effective preferences on login.
+After authentication the SPA fetches `userPreferences` and applies language, menu placement, and theme immediately (see `internal/spa/src/lib/preferences.ts`). Constructing `LayoutMenu` in both placements uses the same menu tree. Menu placement can also be switched from the shell itself: the sidebar bottom control row has a **Move app menu to top bar** button, and the top navbar has a gear dropdown with the reverse switch plus sidebar auto-hide/edge-reveal toggles. Switching placement from the shell updates the user preference via `updateUserPreferences` (falling back to the local hint if the preferences app is unavailable). Locale/theme/menu display values are cached locally only as a startup hint and are replaced by the server-resolved effective preferences on login; sidebar width, auto-hide, and edge-reveal are local browser settings in `kaizengo:menu-pane`.
 
 The platform defaults live in `internal/platform/config` (`Theme`, `MenuDisplay`) and are exposed by the settings app's `settings` / `updateSettings` GraphQL fields.

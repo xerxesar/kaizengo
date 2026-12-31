@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"kaizengo/internal/runtime/install"
-	"kaizengo/internal/host/module"
 	"kaizengo/internal/domain/appspec"
+	"kaizengo/internal/host/module"
+	"kaizengo/internal/runtime/install"
 )
 
 // KeymapBinding is one shortcut exposed to the SPA.

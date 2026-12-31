@@ -10,6 +10,24 @@ import (
 
 const approvalTTL = 15 * time.Minute
 
+type approvalStatus int
+
+const (
+	approvalStatusPending approvalStatus = iota
+	approvalStatusRunning
+	approvalStatusDone
+)
+
+// approvalClaim is the outcome of resolving a client approval response.
+type approvalClaim int
+
+const (
+	approvalClaimRejected approvalClaim = iota
+	approvalClaimNew
+	approvalClaimReplay
+	approvalClaimRunning
+)
+
 type approvalRecord struct {
 	toolCallID string
 	toolName   string
@@ -17,6 +35,8 @@ type approvalRecord struct {
 	userID     string
 	orgID      string
 	expiresAt  time.Time
+	status     approvalStatus
+	output     toolOutput
 }
 
 type approvalStore struct {
@@ -54,12 +74,13 @@ func (s *approvalStore) issue(principal *auth.Principal, approvalID, toolCallID,
 	}
 }
 
-// consume validates a client approval response against the server-issued
-// request for the same user, tool call, tool name, and input, then removes it
-// so a replay cannot execute twice.
-func (s *approvalStore) consume(principal *auth.Principal, pending pendingApproval) (approvalRecord, bool) {
+// claim validates a client approval response and reserves its execution. A
+// completed approval is replayed from the stored result instead of running the
+// side effect again (for example when the client retries after a dropped SSE
+// connection). A running approval cannot be claimed twice concurrently.
+func (s *approvalStore) claim(principal *auth.Principal, pending pendingApproval) (approvalRecord, approvalClaim) {
 	if s == nil || principal == nil || pending.approvalID == "" {
-		return approvalRecord{}, false
+		return approvalRecord{}, approvalClaimRejected
 	}
 
 	now := s.now()
@@ -69,7 +90,7 @@ func (s *approvalStore) consume(principal *auth.Principal, pending pendingApprov
 	s.pruneLocked(now)
 	record, ok := s.records[pending.approvalID]
 	if !ok {
-		return approvalRecord{}, false
+		return approvalRecord{}, approvalClaimRejected
 	}
 	if !record.expiresAt.After(now) ||
 		record.userID != principal.UserID ||
@@ -77,11 +98,37 @@ func (s *approvalStore) consume(principal *auth.Principal, pending pendingApprov
 		record.toolCallID != pending.toolCallID ||
 		record.toolName != pending.toolName ||
 		record.inputJSON != canonicalInputJSON(pending.input) {
-		return approvalRecord{}, false
+		return approvalRecord{}, approvalClaimRejected
 	}
 
-	delete(s.records, pending.approvalID)
-	return record, true
+	switch record.status {
+	case approvalStatusDone:
+		return record, approvalClaimReplay
+	case approvalStatusRunning:
+		return record, approvalClaimRunning
+	default:
+		record.status = approvalStatusRunning
+		s.records[pending.approvalID] = record
+		return record, approvalClaimNew
+	}
+}
+
+// complete stores the executed tool result so an idempotent retry of the same
+// approved call can replay it without repeating side effects.
+func (s *approvalStore) complete(approvalID string, output toolOutput) {
+	if s == nil || approvalID == "" {
+		return
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	record, ok := s.records[approvalID]
+	if !ok {
+		return
+	}
+	record.status = approvalStatusDone
+	record.output = output
+	s.records[approvalID] = record
 }
 
 func (s *approvalStore) pruneLocked(now time.Time) {

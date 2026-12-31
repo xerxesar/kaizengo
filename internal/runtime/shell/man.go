@@ -32,13 +32,14 @@ func cmdMan(_ *session, args []string) (string, any, error) {
 	}
 	topic := strings.Join(args, " ")
 	if page, ok := manPages[topic]; ok {
-		return page, nil, nil
+		return page, map[string]any{"topic": topic, "body": page}, nil
 	}
 	if page, ok := manPages[args[0]]; ok && len(args) == 1 {
-		return page, nil, nil
+		return page, map[string]any{"topic": args[0], "body": page}, nil
 	}
 	if c, ok := commands[args[0]]; ok && len(args) == 1 {
-		return fmt.Sprintf("SYNOPSIS\n  %s\n\nDESCRIPTION\n  %s\n\nSee also: man %s (if documented), help %s", c.usage, c.summary, args[0], args[0]), nil, nil
+		body := fmt.Sprintf("SYNOPSIS\n  %s\n\nDESCRIPTION\n  %s\n\nSee also: man %s (if documented), help %s", c.usage, c.summary, args[0], args[0])
+		return body, map[string]any{"topic": args[0], "usage": c.usage, "summary": c.summary, "body": body}, nil
 	}
 	return "", nil, fmt.Errorf("no manual entry for %q (try man help)", topic)
 }
@@ -99,6 +100,23 @@ EXAMPLES
   man domain set-view
   man query`,
 
+	"ls": `SYNOPSIS
+  ls
+  ls <app> [query|command] [text]
+
+DESCRIPTION
+  Without an app, ls prints the app summary. With an app it lists that app's
+  authorized operations with kind, args, and description. Filter by kind
+  (query/command) and/or a case-insensitive text term. Output is capped at 40
+  rows; narrow with a filter to see the rest.
+
+EXAMPLES
+  ls
+  ls mines
+  ls mines query borehole
+  ls mines command sample
+  ls mines --json`,
+
 	"batch": `SYNOPSIS
   batch <changes-json>
   batch <<EOF … EOF
@@ -111,6 +129,8 @@ DESCRIPTION
   object or JSON string; omit it for {}. Reference an earlier change's result
   with {"$ref":"key.id"} so parent and child records commit together.
   Any failure rolls back the whole batch. All changes require ACL approval.
+  Prefer the heredoc form (or quote the whole JSON array in single quotes) so
+  the shell lexer does not strip inner double quotes.
 
 EXAMPLES
   batch '[{"key":"parent","field":"procure.submitRequest","args":{"title":"Pumps","amount":1200}},
@@ -129,9 +149,10 @@ DESCRIPTION
   require a migrate (the app page in App Manager, or --migrate-pre / --migrate / --no-migrate).
 
 SUBCOMMANDS
-  list, show, show-view, show-menu, show-query, show-command, show-model, show-policy
+  list, show, summary, show-view, show-component, show-components, show-menu,
+  show-query, show-command, show-model, show-policy
   history, conflicts, rebase, diff, apply
-  add|set|remove -field|-index|-view|-menu|-query|-command
+  add|set|remove -field|-index|-view|-component|-menu|-query|-command
   revert, delete, export, import
 
 FLAGS (common)
@@ -152,19 +173,75 @@ EXAMPLES
 See also: man domain set-view, man domain show-view, App Manager.`,
 
 	"domain show": `SYNOPSIS
-  domain show <app> [--rev N]
+  domain show <app> [--rev N] [--summary]
+  domain summary <app>
 
 DESCRIPTION
-  Print the tip domain YAML (or a stored revision).`,
+  Print the tip domain YAML (or a stored revision). Large compiled domains
+  can be very big; use --summary (or "domain summary <app>") for counts,
+  models, and names, then show-model/show-query/show-command/show-view for
+  one fragment.`,
 
 	"domain show-view": `SYNOPSIS
   domain show-view <app> <name>
 
 DESCRIPTION
-  Print one view mapping from the tip as YAML.
+  Print one view/page mapping from the tip as YAML. Page-based apps store their
+  screens under pages; legacy domains store them under views. To inspect a page
+  widget (overview chart, collection card, etc.) use domain show-component.
 
 EXAMPLES
-  domain show-view hellospec GreetingList`,
+  domain show-view hellospec GreetingList
+  domain show-view mines MinesOverview`,
+
+	"domain show-component": `SYNOPSIS
+  domain show-component <app> <id>
+
+DESCRIPTION
+  Print one pageComponents entry (widget/card) from the tip as YAML.
+
+EXAMPLES
+  domain show-component mines overview_samples_by_state`,
+
+	"domain show-components": `SYNOPSIS
+  domain show-components <app>
+
+DESCRIPTION
+  List the pageComponents ids/kinds/models defined on the tip.`,
+
+	"domain add-component": `SYNOPSIS
+  domain add-component <app> <id> [<<EOF … EOF]
+
+DESCRIPTION
+  Add a new pageComponents widget to the tip from a YAML body. Fails if the
+  component id already exists. Attach it to a page with domain set-view.
+
+EXAMPLES
+  domain add-component mines overview_samples_trend <<EOF
+  kind: overview
+  label: Samples over time
+  overview:
+    kind: chart
+    model: sample
+    xField: reportDate
+    measure: count
+    type: line
+  EOF`,
+
+	"domain set-component": `SYNOPSIS
+  domain set-component <app> <id> [-ted | <<EOF … EOF]
+
+DESCRIPTION
+  Replace an existing pageComponents widget or create it when missing. Use
+  this to edit overview cards and other page widgets. With -ted opens the vim
+  editor seeded with the current component YAML.`,
+
+	"domain remove-component": `SYNOPSIS
+  domain remove-component <app> <id> [--dry-run]
+
+DESCRIPTION
+  Remove a pageComponents widget from the tip. Remove references to it from
+  page layouts first.`,
 
 	"domain show-menu": `SYNOPSIS
   domain show-menu <app> <id>
@@ -200,19 +277,33 @@ DESCRIPTION
   domain set-view <app> <name> [-ted | <<EOF … EOF]
 
 DESCRIPTION
-  Replace or create a view in the tip. With -ted (web terminal), opens a vim
-  YAML editor seeded with the current view (or a stub). Save submits a heredoc apply.
+  Replace or create a view/page in the tip. Page-based apps update the pages
+  entry; legacy domains update views. Page widgets (overview cards, collection
+  panels) live in pageComponents and are edited with show-component/
+  set-component. With -ted (web terminal), opens a vim YAML editor seeded with
+  the current view/page (or a stub). Save submits a heredoc apply.
 
 EXAMPLES
   domain set-view hellospec GreetingList -ted
-  domain set-view hellospec GreetingList <<EOF
-  layout: column
-  components:
-    - id: list
-      kind: collection
-      model: greeting
-      defaultView: table
+  domain set-view mines MinesOverview <<EOF
+  view:
+    col:
+      - component: overview_stats
   EOF`,
+
+	"domain add-view": `SYNOPSIS
+  domain add-view <app> <name> (--path <file> | <kind> --model <model>) [<<EOF … EOF]
+
+DESCRIPTION
+  Add a view/page to the tip. Legacy domains accept a kind/model shorthand; on
+  page-based apps pass a page YAML body with view: layout or --path for a
+  compiled page (components live in pageComponents).`,
+
+	"domain remove-view": `SYNOPSIS
+  domain remove-view <app> <name> [--force] [--dry-run]
+
+DESCRIPTION
+  Remove a view/page from the tip.`,
 
 	"domain set-menu": `SYNOPSIS
   domain set-menu <app> <id> [-ted | flags | <<EOF … EOF]
@@ -232,6 +323,26 @@ DESCRIPTION
 DESCRIPTION
   Replace a command definition. -ted opens the vim editor with the current seed.`,
 
+	"domain diff": `SYNOPSIS
+  domain diff <<EOF … EOF
+  domain show <app> > /tmp/app.yaml   # edit, then:
+  domain diff <<EOF … EOF
+
+DESCRIPTION
+  Preview the changes a full domain document would make to the stored tip.
+  Compiled apps require the complete document (models, queries, commands, …);
+  partial section-only documents are rejected. Prefer focused helpers
+  (set-field, set-view, set-component, …) for single edits. To inspect an
+  app's current document use domain show <app>; domain diff <app> -ted opens
+  the web editor seeded with that tip.
+
+EXAMPLES
+  domain show hellospec > /tmp/hellospec.yaml
+  domain diff <<EOF
+  name: hellospec
+  # edited full document
+  EOF`,
+
 	"domain apply": `SYNOPSIS
   domain apply [--dry-run] [--force] [migrate flags] <<EOF … EOF
   domain apply <app> -ted
@@ -250,8 +361,12 @@ DESCRIPTION
   Run a GraphQL query from the live platform catalog.
   Arguments use key=value; only --fields, --all, --json are flags.
   --fields accepts comma-separated (a,b) or space-separated (a b) fields.
-  Run "describe <app.op>" to see return fields, arg descriptions, enum values,
-  and defaults for that operation.
+  Without --fields or --all, audit fields (orgId, authorId, deleted,
+  createdAt, updatedAt) and relation ID-array fields (e.g. sampleIds) are not
+  requested. List queries that accept pageSize default to pageSize=50 unless
+  set explicitly; use export for all rows.
+  Run "describe <app.op>" to see typed return fields, enum values, relations,
+  lifecycle transitions, validation bounds, and default values.
 
 SEARCH / FILTER / GROUP / SORT (list queries)
   q=text              Quick search: case-insensitive substring match across
@@ -262,10 +377,13 @@ SEARCH / FILTER / GROUP / SORT (list queries)
                       use "|", "&", "!" prefixes for OR/AND/NOT trees.
                       Ops: = != > < >= <= like ilike in "not in" "is set" "is not set".
                       Dotted relation paths work, e.g. "boreholeId.code".
+                      Field names, enum values, and operators are validated
+                      before the request is sent.
   groupBy=a,b         Group/sort list by fields in nested order. For counts
-                      use the companion <list>Groups query.
+                      use the companion <list>Groups query (groupBy required).
   orderBy=f,f:desc    Sort tokens: field, field:asc, or field:desc.
-  page=2 pageSize=50  1-based pagination (omit pageSize for full list).
+  page=2 pageSize=50  1-based pagination (default pageSize=50 for query;
+                      export returns all matching rows).
   Companion queries:
     <list>Count   same q/searchIn/domain filters, returns total Int.
     <list>Groups  groupBy=… plus filters, returns { values count } buckets.
@@ -377,11 +495,35 @@ EXAMPLES
   open . --new-tab`,
 
 	"describe": `SYNOPSIS
-  describe <app.op>
+  describe <app.op> [--all] [--json]
 
 DESCRIPTION
   Show GraphQL argument types, allowed enum values, defaults, descriptions,
-  and return fields for an operation. Generated from the live catalog.`,
+  typed return fields (enum values, relation targets, readonly/computed,
+  defaults, nested object fields), and model lifecycle transitions for an
+  operation. Generated from the live catalog. Audit fields are hidden unless
+  --all is passed; --json returns the structured operation metadata.`,
+
+	"demo": `SYNOPSIS
+  demo seed [app …] [--scale small|medium|large|N]
+
+DESCRIPTION
+  Seed deterministic, idempotent demo/benchmark data across loaded apps for
+  the signed-in user's organization (admin role required). Records use
+  deterministic IDs and stable seed keys, so rerunning skips existing rows;
+  increasing --scale adds more rows. Scale defaults to medium (x2); small is
+  x1 and large is x5.
+
+  Every loaded app gets a seeder (or an explicit skipped note for derived /
+  global apps such as appman, settings, audit, status). Seeding includes
+  cross-app references (procure → workflow runs/duties/home, mines → maps/storage,
+  website → storage, etc.). The result is a JSON report with per-app counts.
+
+EXAMPLES
+  demo seed
+  demo seed --scale small
+  demo seed mines procure --scale medium
+  demo seed --json`,
 }
 
 func cmdHelp(_ *session, args []string) (string, any, error) {
@@ -396,38 +538,45 @@ func cmdHelp(_ *session, args []string) (string, any, error) {
 		b.WriteString(c.summary)
 		b.WriteString("\n\nFor details: man ")
 		b.WriteString(args[0])
-		return b.String(), nil, nil
+		return b.String(), map[string]any{"name": args[0], "usage": c.usage, "summary": c.summary}, nil
 	}
 	groups := []struct {
 		title string
 		names []string
 	}{
 		{"Inspection", []string{"help", "man", "whoami", "apps", "app", "ls", "describe", "plugins"}},
-		{"Invoke", []string{"query", "export", "run", "batch", "open", "gql"}},
+		{"Invoke", []string{"query", "export", "run", "batch", "open", "gql", "demo"}},
 		{"Domain", []string{"domain"}},
 		{"Automation", []string{"workflow", "job"}},
 	}
 	var b strings.Builder
+	groupData := make([]map[string]any, 0, len(groups))
 	for _, g := range groups {
 		b.WriteString(g.title)
 		b.WriteString("\n")
 		rows := [][]string{}
+		cmdData := make([]map[string]any, 0, len(g.names))
 		for _, name := range g.names {
 			c, ok := commands[name]
 			if !ok {
 				continue
 			}
 			rows = append(rows, []string{name, c.summary})
+			cmdData = append(cmdData, map[string]any{"name": name, "usage": c.usage, "summary": c.summary})
 		}
 		b.WriteString(table([]string{"command", "summary"}, rows))
 		b.WriteString("\n")
+		groupData = append(groupData, map[string]any{"title": g.title, "commands": cmdData})
 	}
 	b.WriteString("Values: key=value (quote spaces: title=\"Big deal\"); lists: tags=a,b or tags='[\"a\",\"b\"]'.\n")
+	b.WriteString("Discover: ls <app> [query|command] [text]  |  describe <app.op> [--all]  |  domain summary <app>.\n")
 	b.WriteString("Search/filter/group on list queries: q=, searchIn=, domain='JSON', groupBy=, orderBy= (see man query).\n")
 	b.WriteString("Export CSV/JSON: export <app.list> [args] [--fields ...] [--format csv|json] (see man export).\n")
 	b.WriteString("Open pages/forms: open <app> [page] | open <app>.<model> [id=<id>] [--new] [--new-tab] (see man open).\n")
 	b.WriteString("Atomic saves: batch <<EOF … EOF with a JSON changes array; use {\"$ref\":\"key.id\"} for parent→child links (see man batch).\n")
+	b.WriteString("Demo data: demo seed [app …] [--scale small|medium|large|N] (see man demo).\n")
 	b.WriteString("Multi-line: <<EOF … EOF. Web editor: domain set-view <app> <name> -ted\n")
+	b.WriteString("All commands accept --json for structured JSON output.\n")
 	b.WriteString("More: man <command>  |  man query  |  man export  |  man batch  |  man search  |  man filter  |  man group  |  man open  |  man domain")
-	return b.String(), nil, nil
+	return b.String(), map[string]any{"groups": groupData}, nil
 }

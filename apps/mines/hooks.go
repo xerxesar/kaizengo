@@ -157,7 +157,7 @@ func queryStrings(ctx context.Context, db *postgres.DB, sql string, args ...any)
 	if db == nil || db.Pool() == nil {
 		return nil
 	}
-	rows, err := db.Pool().Query(ctx, sql, args...)
+	rows, err := db.Query(ctx, sql, args...)
 	if err != nil {
 		return nil
 	}
@@ -178,7 +178,7 @@ func queryString(ctx context.Context, db *postgres.DB, sql string, args ...any) 
 		return ""
 	}
 	var s string
-	if err := db.Pool().QueryRow(ctx, sql, args...).Scan(&s); err != nil {
+	if err := db.QueryRow(ctx, sql, args...).Scan(&s); err != nil {
 		return ""
 	}
 	return s
@@ -188,7 +188,7 @@ func execSQL(ctx context.Context, db *postgres.DB, sql string, args ...any) {
 	if db == nil || db.Pool() == nil {
 		return
 	}
-	_, _ = db.Pool().Exec(ctx, sql, args...)
+	_, _ = db.Exec(ctx, sql, args...)
 }
 
 func catalogBeforeCreate(fillCode bool) func(engine.HookContext) error {
@@ -233,12 +233,27 @@ func normalizeRockCode(hc engine.HookContext) error {
 
 func boreholeHooks() engine.Hooks {
 	return engine.Hooks{
+		BeforeCreate: beforeCreateBorehole,
 		Compute: map[string]func(engine.HookContext) (any, error){
 			"diameterDisplay": computeBoreholeDiameterDisplay,
 			"sampleCount":     computeBoreholeSampleCount,
 			"showMap":         computeShowMap,
 		},
 	}
+}
+
+func beforeCreateBorehole(hc engine.HookContext) error {
+	if num(hc.Fields["mapLatitude"]) == 0 {
+		if lat := num(hc.Fields["latitude"]); lat >= -90 && lat <= 90 && lat != 0 {
+			hc.Fields["mapLatitude"] = lat
+		}
+	}
+	if num(hc.Fields["mapLongitude"]) == 0 {
+		if lon := num(hc.Fields["longitude"]); lon >= -180 && lon <= 180 && lon != 0 {
+			hc.Fields["mapLongitude"] = lon
+		}
+	}
+	return nil
 }
 
 func computeBoreholeDiameterDisplay(hc engine.HookContext) (any, error) {
@@ -267,7 +282,7 @@ func computeBoreholeSampleCount(hc engine.HookContext) (any, error) {
 		return 0, nil
 	}
 	var count int
-	if err := db.Pool().QueryRow(hc.Context,
+	if err := db.QueryRow(hc.Context,
 		fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE org_id = $1 AND deleted = false AND borehole_id = $2`,
 			qtable(hc, "samples")),
 		hc.OrgID, id).Scan(&count); err != nil {
@@ -400,7 +415,7 @@ func computeDrillingMeters(hc engine.HookContext) (any, error) {
 		return 0.0, nil
 	}
 	var meters float64
-	err := db.Pool().QueryRow(hc.Context, fmt.Sprintf(`
+	err := db.QueryRow(hc.Context, fmt.Sprintf(`
 		SELECT COALESCE(SUM(CASE WHEN l.meter_to >= l.meter_from THEN l.meter_to - l.meter_from ELSE 0 END), 0)
 		FROM %s r JOIN %s l ON l.id = r.right_id
 		WHERE r.org_id = $1 AND r.left_id = $2 AND l.deleted = false`,
@@ -410,15 +425,15 @@ func computeDrillingMeters(hc engine.HookContext) (any, error) {
 	}
 	if err == nil {
 		var count int
-		_ = db.Pool().QueryRow(hc.Context,
-			fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE org_id = $1 AND deleted = false AND left_id = $2`, qtable(hc, "drilling_log_ids_rel")),
+		_ = db.QueryRow(hc.Context,
+			fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE org_id = $1 AND left_id = $2`, qtable(hc, "drilling_log_ids_rel")),
 			hc.OrgID, id).Scan(&count)
 		if count > 0 {
 			return meters, nil
 		}
 	}
 	var lineMeters float64
-	_ = db.Pool().QueryRow(hc.Context, fmt.Sprintf(`
+	_ = db.QueryRow(hc.Context, fmt.Sprintf(`
 		SELECT COALESCE(SUM(CASE WHEN meter_end >= meter_start THEN meter_end - meter_start ELSE 0 END), 0)
 		FROM %s WHERE org_id = $1 AND deleted = false AND drilling_id = $2`,
 		qtable(hc, "drilling_lines")), hc.OrgID, id).Scan(&lineMeters)
@@ -438,7 +453,7 @@ func computeDrillingStopHours(hc engine.HookContext) (any, error) {
 		return 0.0, nil
 	}
 	var hours float64
-	_ = db.Pool().QueryRow(hc.Context, fmt.Sprintf(
+	_ = db.QueryRow(hc.Context, fmt.Sprintf(
 		`SELECT COALESCE(SUM(duration), 0) FROM %s WHERE org_id = $1 AND deleted = false AND drilling_id = $2`,
 		qtable(hc, "stops")), hc.OrgID, drillingID(hc)).Scan(&hours)
 	return hours, nil
@@ -449,7 +464,7 @@ func computeDrillingStopCause(hc engine.HookContext) (any, error) {
 	if db == nil {
 		return "", nil
 	}
-	rows, err := db.Pool().Query(hc.Context, fmt.Sprintf(
+	rows, err := db.Query(hc.Context, fmt.Sprintf(
 		`SELECT stop_type, description FROM %s WHERE org_id = $1 AND deleted = false AND drilling_id = $2 ORDER BY created_at`,
 		qtable(hc, "stops")), hc.OrgID, drillingID(hc))
 	if err != nil {
@@ -619,7 +634,7 @@ func computeLogAnalysisSummary(hc engine.HookContext) (any, error) {
 	if db == nil || id == "" {
 		return "", nil
 	}
-	rows, err := db.Pool().Query(hc.Context, fmt.Sprintf(
+	rows, err := db.Query(hc.Context, fmt.Sprintf(
 		`SELECT id, code FROM %s WHERE org_id = $1 AND deleted = false AND log_id = $2 AND state = 'completed' ORDER BY id`,
 		qtable(hc, "samples")), hc.OrgID, id)
 	if err != nil {
@@ -796,7 +811,7 @@ func mineralizationSummary(hc engine.HookContext, logID string) string {
 	if db == nil || logID == "" {
 		return ""
 	}
-	rows, err := db.Pool().Query(hc.Context, fmt.Sprintf(`
+	rows, err := db.Query(hc.Context, fmt.Sprintf(`
 		SELECT m.code, m.name, lm.observation_level
 		FROM %s lm
 		LEFT JOIN %s m ON m.id = lm.mineral_id
@@ -1157,7 +1172,7 @@ func countSampleCodes(hc engine.HookContext, prefix string) int {
 		return 0
 	}
 	var n int
-	_ = db.Pool().QueryRow(hc.Context,
+	_ = db.QueryRow(hc.Context,
 		fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE org_id = $1 AND deleted = false AND code LIKE $2`, qtable(hc, "samples")),
 		hc.OrgID, prefix+"%").Scan(&n)
 	return n
@@ -1278,7 +1293,7 @@ func sampleBoreholeCoord(hc engine.HookContext, column string) float64 {
 		return 0
 	}
 	var v float64
-	_ = db.Pool().QueryRow(hc.Context,
+	_ = db.QueryRow(hc.Context,
 		fmt.Sprintf(`SELECT %s FROM %s WHERE org_id = $1 AND id = $2 AND deleted = false`, qident(column), qtable(hc, "boreholes")),
 		hc.OrgID, boreholeID).Scan(&v)
 	return v
@@ -1332,7 +1347,7 @@ func computeSampleRecoveredLength(hc engine.HookContext) (any, error) {
 		return 0.0, nil
 	}
 	var recovery float64
-	if err := db.Pool().QueryRow(hc.Context,
+	if err := db.QueryRow(hc.Context,
 		fmt.Sprintf(`SELECT recovery FROM %s WHERE org_id = $1 AND id = $2 AND deleted = false`, qtable(hc, "logs")),
 		hc.OrgID, logID).Scan(&recovery); err != nil {
 		return 0.0, nil
@@ -1373,7 +1388,7 @@ func resultSummarySQL(hc engine.HookContext, sampleID string) string {
 	if db == nil || sampleID == "" {
 		return ""
 	}
-	rows, err := db.Pool().Query(hc.Context, fmt.Sprintf(`
+	rows, err := db.Query(hc.Context, fmt.Sprintf(`
 		SELECT sr.batch_id, b.code, e.code, sr.value, u.name
 		FROM %s sr
 		LEFT JOIN %s b ON b.id = sr.batch_id
@@ -1488,7 +1503,12 @@ func beforeUpdateBatch(hc engine.HookContext) error {
 			if len(elements) == 0 {
 				return fmt.Errorf("requested analysis elements are required")
 			}
-			if hc.Models != nil {
+			// Prepare assay rows only on forward transitions; unwinding a batch
+			// (received → sent → submitted) must not recreate deleted results.
+			prev := str(hc.Record["state"])
+			forward := (target == "submitted" && prev == "draft") ||
+				(target == "sent" && (prev == "draft" || prev == "submitted"))
+			if forward && hc.Models != nil {
 				if err := prepareResultsForBatch(hc, hc.RecordID); err != nil {
 					return err
 				}
@@ -1500,7 +1520,7 @@ func beforeUpdateBatch(hc engine.HookContext) error {
 
 func beforeDeleteBatch(hc engine.HookContext) error {
 	if str(hc.Record["state"]) == "completed" {
-		return fmt.Errorf("a completed batch cannot be deleted")
+		return fmt.Errorf("a completed batch cannot be deleted; rewind it first with returnBatchToReceived (report the lock to the user and ask permission before rewinding)")
 	}
 	return nil
 }
@@ -1635,7 +1655,18 @@ func batchAfterWrite(hc engine.HookContext) error {
 			}
 		}
 	}
-	if state := str(hc.Record["state"]); state != "completed" {
+	// Only (re)build assay rows when attachments changed or on forward state
+	// transitions, never while unwinding a batch to draft.
+	prevState := str(hc.Record["state"])
+	nextState := prevState
+	if v, ok := hc.Fields["state"]; ok {
+		nextState = str(v)
+	}
+	forwardState := (nextState == "submitted" && prevState == "draft") ||
+		(nextState == "sent" && (prevState == "draft" || prevState == "submitted")) ||
+		(nextState == "received" && prevState == "sent")
+	attachmentsChanged := hasAny(hc.Fields, "sampleIds", "elementIds")
+	if nextState != "completed" && (attachmentsChanged || forwardState) {
 		if err := prepareResultsForBatch(hc, batchID); err != nil {
 			return err
 		}
@@ -1690,7 +1721,7 @@ func resultExists(hc engine.HookContext, sampleID, batchID, elementID string) bo
 		return false
 	}
 	var count int
-	err := db.Pool().QueryRow(hc.Context, fmt.Sprintf(`
+	err := db.QueryRow(hc.Context, fmt.Sprintf(`
 		SELECT COUNT(*) FROM %s
 		WHERE org_id = $1 AND deleted = false AND sample_id = $2 AND COALESCE(batch_id, '') = $3 AND element_id = $4`,
 		qtable(hc, "sample_results")), hc.OrgID, sampleID, batchID, elementID).Scan(&count)
@@ -1703,7 +1734,7 @@ func defaultUnitForElement(hc engine.HookContext, elementID string) string {
 		return ""
 	}
 	var unitID sql.NullString
-	_ = db.Pool().QueryRow(hc.Context,
+	_ = db.QueryRow(hc.Context,
 		fmt.Sprintf(`SELECT default_unit_id FROM %s WHERE org_id = $1 AND id = $2 AND deleted = false`, qtable(hc, "elements")),
 		hc.OrgID, elementID).Scan(&unitID)
 	if !unitID.Valid {
@@ -1734,7 +1765,7 @@ func batchElementsForSample(hc engine.HookContext, sampleID, batchID string) []s
 	db := dbFor(hc)
 	if db != nil {
 		var n int
-		_ = db.Pool().QueryRow(hc.Context,
+		_ = db.QueryRow(hc.Context,
 			fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE org_id = $1 AND left_id = $2`, qtable(hc, "sample_batch_ids_rel")),
 			hc.OrgID, sampleID).Scan(&n)
 		batchEls := batchElementIDs(hc, batchID)
@@ -1829,7 +1860,42 @@ func beforeDeleteSampleResult(hc engine.HookContext) error {
 		// Orphaned results (deleted/missing batch or sample) must stay cleanable.
 		return nil
 	}
-	return guardResultMutation(hc)
+	return guardResultDeletion(hc)
+}
+
+// guardResultDeletion locks deleted results only once their parent batch or
+// sample is completed. Results on draft/unwound batches stay deletable so a
+// wipe can clear stale assay rows before deleting samples.
+func guardResultDeletion(hc engine.HookContext) error {
+	db := dbFor(hc)
+	if db == nil {
+		return nil
+	}
+	batchID := str(hc.Fields["batchId"])
+	if batchID == "" {
+		batchID = str(hc.Record["batchId"])
+	}
+	if batchID != "" {
+		state := queryString(hc.Context, db,
+			fmt.Sprintf(`SELECT state FROM %s WHERE org_id = $1 AND id = $2 AND deleted = false`, qtable(hc, "batches")),
+			hc.OrgID, batchID)
+		if state == "completed" {
+			return fmt.Errorf("analysis results cannot be deleted after the batch is completed; rewind the batch first with returnBatchToReceived (report the lock to the user and ask permission before rewinding)")
+		}
+	}
+	sampleID := str(hc.Fields["sampleId"])
+	if sampleID == "" {
+		sampleID = str(hc.Record["sampleId"])
+	}
+	if sampleID != "" {
+		state := queryString(hc.Context, db,
+			fmt.Sprintf(`SELECT state FROM %s WHERE org_id = $1 AND id = $2 AND deleted = false`, qtable(hc, "samples")),
+			hc.OrgID, sampleID)
+		if state == "completed" {
+			return fmt.Errorf("analysis results cannot be deleted after the sample is completed; rewind the sample first with returnSampleToInProcess (report the lock to the user and ask permission before rewinding)")
+		}
+	}
+	return nil
 }
 
 func resultParentMissing(hc engine.HookContext) bool {
@@ -1882,7 +1948,7 @@ func guardResultMutation(hc engine.HookContext) error {
 			fmt.Sprintf(`SELECT state FROM %s WHERE org_id = $1 AND id = $2 AND deleted = false`, qtable(hc, "batches")),
 			hc.OrgID, batchID)
 		if state == "completed" {
-			return fmt.Errorf("analysis results cannot be edited after the batch is completed")
+			return fmt.Errorf("analysis results cannot be edited after the batch is completed; rewind the batch first with returnBatchToReceived (report the lock to the user and ask permission before rewinding)")
 		}
 		if state != "received" {
 			return fmt.Errorf("analysis results can only be edited after the batch is received from the laboratory")
@@ -1894,7 +1960,7 @@ func guardResultMutation(hc engine.HookContext) error {
 			fmt.Sprintf(`SELECT state FROM %s WHERE org_id = $1 AND id = $2 AND deleted = false`, qtable(hc, "samples")),
 			hc.OrgID, sampleID)
 		if state == "completed" {
-			return fmt.Errorf("analysis results cannot be edited after the sample is completed")
+			return fmt.Errorf("analysis results cannot be edited after the sample is completed; rewind the sample first with returnSampleToInProcess (report the lock to the user and ask permission before rewinding)")
 		}
 		if state == "in_process" {
 			return nil
@@ -1946,7 +2012,7 @@ func prepareResultsForSample(c engine.HandlerCtx, sampleID string) error {
 		fmt.Sprintf(`SELECT state FROM %s WHERE org_id = $1 AND id = $2 AND deleted = false`, qtable(hc, "samples")),
 		c.OrgID, sampleID)
 	if state == "completed" {
-		return fmt.Errorf("analysis results cannot be changed after the sample is completed")
+		return fmt.Errorf("analysis results cannot be changed after the sample is completed; rewind the sample first with returnSampleToInProcess (report the lock to the user and ask permission before rewinding)")
 	}
 	ctx := withBypassResultGuard(withSkipSync(c.Context))
 	batchIDs := queryStrings(c.Context, db,
@@ -2008,7 +2074,18 @@ func sendSamplesForAnalysisHandler(c engine.HandlerCtx, args map[string]any) (an
 		}
 		state := str(sample["state"])
 		if state != "submitted" && state != "in_process" {
-			return nil, fmt.Errorf("only submitted or in-process samples can be sent for analysis")
+			label := str(sample["code"])
+			if label == "" {
+				label = id
+			}
+			switch state {
+			case "draft":
+				return nil, fmt.Errorf("sample %s is draft; submit it first with submitSample (only submitted or in-process samples can be sent for analysis)", label)
+			case "completed":
+				return nil, fmt.Errorf("sample %s is completed; rewind it first with returnSampleToInProcess (only submitted or in-process samples can be sent for analysis)", label)
+			default:
+				return nil, fmt.Errorf("sample %s is %q; only submitted or in-process samples can be sent for analysis", label, state)
+			}
 		}
 	}
 	fields := map[string]any{
@@ -2048,11 +2125,16 @@ func resetSampleDraftHandler(c engine.HandlerCtx, args map[string]any) (any, err
 	if err != nil {
 		return nil, err
 	}
-	if str(sample["state"]) != "submitted" {
-		return nil, fmt.Errorf("only submitted samples can be reset to draft")
+	state := str(sample["state"])
+	if state != "submitted" {
+		label := str(sample["code"])
+		if label == "" {
+			label = id
+		}
+		return nil, fmt.Errorf("sample %s is %q; only submitted samples can be reset to draft (use returnSampleToInProcess for completed or returnSampleToSubmitted for in_process first)", label, state)
 	}
 	if len(stringIDs(sample["batchIds"])) > 0 {
-		return nil, fmt.Errorf("samples attached to an analysis batch cannot be reset to draft")
+		return nil, fmt.Errorf("sample %s is attached to an analysis batch; remove or delete the batch before resetting it to draft", str(sample["code"]))
 	}
 	return c.Models.Update(writeCtx(c.Context), c.OrgID, "sample", id, map[string]any{"state": "draft"})
 }
@@ -2063,8 +2145,13 @@ func returnSampleToDraftHandler(c engine.HandlerCtx, args map[string]any) (any, 
 	if err != nil {
 		return nil, err
 	}
-	if str(sample["state"]) != "submitted" {
-		return nil, fmt.Errorf("only submitted samples can be returned to draft")
+	state := str(sample["state"])
+	if state != "submitted" {
+		label := str(sample["code"])
+		if label == "" {
+			label = id
+		}
+		return nil, fmt.Errorf("sample %s is %q; only submitted samples can be returned to draft (use returnSampleToInProcess then returnSampleToSubmitted first)", label, state)
 	}
 	return c.Models.Update(writeCtx(c.Context), c.OrgID, "sample", id, map[string]any{
 		"state":    "draft",

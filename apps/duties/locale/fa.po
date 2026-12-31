@@ -1,0 +1,293 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "nav.duties"
+msgstr "وظایف"
+
+msgid "duties.action.approve"
+msgstr "تأیید"
+
+msgid "duties.action.delete"
+msgstr "حذف"
+
+msgid "duties.action.reject"
+msgstr "رد"
+
+msgid "duties.collection.requests"
+msgstr "درخواست‌های وظیفه"
+
+msgid "duties.collection.duties"
+msgstr "تعریف وظایف"
+
+msgid "duties.collection.triggers"
+msgstr "محرک‌ها"
+
+msgid "duties.create"
+msgstr "ایجاد"
+
+msgid "duties.created"
+msgstr "ایجاد شد."
+
+msgid "duties.empty"
+msgstr "هنوز وظیفه‌ای نیست."
+
+msgid "duties.enum.duty.escalateLevel.critical"
+msgstr "بحرانی"
+
+msgid "duties.enum.duty.escalateLevel.info"
+msgstr "اطلاع"
+
+msgid "duties.enum.duty.escalateLevel.normal"
+msgstr "عادی"
+
+msgid "duties.enum.duty.escalateLevel.warning"
+msgstr "هشدار"
+
+msgid "duties.enum.duty.kind.approval"
+msgstr "تأیید"
+
+msgid "duties.enum.duty.kind.contact"
+msgstr "تماس"
+
+msgid "duties.enum.duty.kind.quality_control"
+msgstr "کنترل کیفیت"
+
+msgid "duties.enum.duty.kind.query"
+msgstr "پرسش"
+
+msgid "duties.enum.duty.kind.report"
+msgstr "گزارش"
+
+msgid "duties.enum.duty.kind.review"
+msgstr "بازبینی"
+
+msgid "duties.enum.duty_request.kind.approval"
+msgstr "تأیید"
+
+msgid "duties.enum.duty_request.kind.contact"
+msgstr "تماس"
+
+msgid "duties.enum.duty_request.kind.quality_control"
+msgstr "کنترل کیفیت"
+
+msgid "duties.enum.duty_request.kind.query"
+msgstr "پرسش"
+
+msgid "duties.enum.duty_request.kind.report"
+msgstr "گزارش"
+
+msgid "duties.enum.duty_request.kind.review"
+msgstr "بازبینی"
+
+msgid "duties.enum.duty_request.status.approved"
+msgstr "تأییدشده"
+
+msgid "duties.enum.duty_request.status.cancelled"
+msgstr "لغوشده"
+
+msgid "duties.enum.duty_request.status.pending"
+msgstr "در انتظار"
+
+msgid "duties.enum.duty_request.status.rejected"
+msgstr "ردشده"
+
+msgid "duties.enum.duty_trigger.action.notify"
+msgstr "اعلان"
+
+msgid "duties.enum.duty_trigger.action.workflow"
+msgstr "گردش‌کار"
+
+msgid "duties.enum.duty_trigger.event.approve"
+msgstr "تأیید"
+
+msgid "duties.enum.duty_trigger.event.escalate"
+msgstr "ارتقا"
+
+msgid "duties.enum.duty_trigger.event.reject"
+msgstr "رد"
+
+msgid "duties.enum.duty_trigger.event.request"
+msgstr "درخواست"
+
+msgid "duties.enum.duty_trigger.level.critical"
+msgstr "بحرانی"
+
+msgid "duties.enum.duty_trigger.level.info"
+msgstr "اطلاع"
+
+msgid "duties.enum.duty_trigger.level.normal"
+msgstr "عادی"
+
+msgid "duties.enum.duty_trigger.level.warning"
+msgstr "هشدار"
+
+msgid "duties.error.duty.internal"
+msgstr "خطای داخلی"
+
+msgid "duties.error.duty_request.internal"
+msgstr "خطای داخلی"
+
+msgid "duties.error.duty_trigger.internal"
+msgstr "خطای داخلی"
+
+msgid "duties.field.action"
+msgstr "اقدام"
+
+msgid "duties.field.active"
+msgstr "فعال"
+
+msgid "duties.field.comment"
+msgstr "توضیح"
+
+msgid "duties.field.companyId"
+msgstr "شرکت"
+
+msgid "duties.field.config"
+msgstr "پیکربندی"
+
+msgid "duties.field.decidedAt"
+msgstr "زمان تصمیم"
+
+msgid "duties.field.decidedBy"
+msgstr "تصمیم‌گیرنده"
+
+msgid "duties.field.escalateAfter"
+msgstr "ارتقا پس از"
+
+msgid "duties.field.escalateLevel"
+msgstr "سطح ارتقا"
+
+msgid "duties.field.escalateTo"
+msgstr "ارتقا به"
+
+msgid "duties.field.escalationCount"
+msgstr "تعداد ارتقا"
+
+msgid "duties.field.event"
+msgstr "رویداد"
+
+msgid "duties.field.kind"
+msgstr "نوع"
+
+msgid "duties.field.lastEscalatedAt"
+msgstr "آخرین ارتقا"
+
+msgid "duties.field.level"
+msgstr "سطح"
+
+msgid "duties.field.maxEscalations"
+msgstr "حداکثر ارتقا"
+
+msgid "duties.field.message"
+msgstr "پیام"
+
+msgid "duties.field.name"
+msgstr "نام"
+
+msgid "duties.field.nextEscalationAt"
+msgstr "زمان ارتقای بعدی"
+
+msgid "duties.field.projectId"
+msgstr "پروژه"
+
+msgid "duties.field.repeatEvery"
+msgstr "تکرار هر"
+
+msgid "duties.field.requestedBy"
+msgstr "درخواست‌کننده"
+
+msgid "duties.field.sendMail"
+msgstr "ارسال ایمیل"
+
+msgid "duties.field.siteId"
+msgstr "سایت"
+
+msgid "duties.field.status"
+msgstr "وضعیت"
+
+msgid "duties.field.statusField"
+msgstr "فیلد وضعیت"
+
+msgid "duties.field.stepKey"
+msgstr "کلید گام"
+
+msgid "duties.field.targetApp"
+msgstr "برنامه هدف"
+
+msgid "duties.field.targetModel"
+msgstr "مدل هدف"
+
+msgid "duties.field.targetRecordId"
+msgstr "رکورد هدف"
+
+msgid "duties.field.targetStatus"
+msgstr "وضعیت هدف"
+
+msgid "duties.field.dutyId"
+msgstr "وظیفه"
+
+msgid "duties.field.dutyKey"
+msgstr "کلید وظیفه"
+
+msgid "duties.field.to"
+msgstr "گیرندگان"
+
+msgid "duties.field.triggers"
+msgstr "محرک‌ها"
+
+msgid "duties.field.workflow"
+msgstr "گردش‌کار"
+
+msgid "duties.field.workflowRunId"
+msgstr "اجرای گردش‌کار"
+
+msgid "duties.group.decision"
+msgstr "تصمیم"
+
+msgid "duties.group.escalation"
+msgstr "ارتقا"
+
+msgid "duties.group.request"
+msgstr "درخواست وظیفه"
+
+msgid "duties.group.duty"
+msgstr "وظیفه"
+
+msgid "duties.menu.definitions"
+msgstr "تعریف‌ها"
+
+msgid "duties.menu.requests"
+msgstr "درخواست‌ها"
+
+msgid "duties.model.duty"
+msgstr "وظیفه"
+
+msgid "duties.model.duty_request"
+msgstr "درخواست وظیفه"
+
+msgid "duties.model.duty_trigger"
+msgstr "محرک وظیفه"
+
+msgid "duties.new_placeholder"
+msgstr "وظیفه جدید"
+
+msgid "duties.ping"
+msgstr "وضعیت API"
+
+msgid "duties.save"
+msgstr "ذخیره"
+
+msgid "duties.saved"
+msgstr "ذخیره شد."
+
+msgid "duties.subtitle"
+msgstr "وظایف قابل‌استفاده مجدد — تأیید، کنترل کیفیت، بازبینی، پرسش، تماس و گزارش — با دروازه‌ها، ارتقا و محرک‌ها"
+
+msgid "duties.tab.triggers"
+msgstr "محرک‌ها"
+
+msgid "duties.title"
+msgstr "وظایف"
+

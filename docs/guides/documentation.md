@@ -26,7 +26,7 @@ Related: [`docs/README.md`](../README.md) (workspace notes), [`reference/app-che
 | `docs/getting-started/` | First-run install, local environment, dev commands | `installation.md`, `run-the-platform.md`, `dev-workflow.md` |
 | `docs/tutorial/` | Step-by-step learning path | Todo app, hooks, advanced services/pages |
 | `docs/guides/` | Cross-app platform concepts and contracts | architecture, lifecycles, apps system, platform APIs, domains/revisions, Go SDK, React SPA, auth, ACL, capabilities, GraphQL, CLI, workflows/jobs, gRPC |
-| `docs/apps/` | App catalog (`index.md`) and one guide per app/addon | forms, website, mines, automation, task, procure, inventory, billing, ai, maps, typesense, audit |
+| `docs/apps/` | App catalog (`index.md`) and one guide per app/addon | forms, website, mines, automation, duties, calendar, procure, inventory, billing, ai, maps, typesense, audit |
 | `docs/operations/` | Deploying, persistence, hosting runbooks | release bundle, databases/backups, website hosting |
 | `docs/reference/` | Lookup material and host internals | internals, environment variables, app checklist |
 | `docs/roadmap/` | Plans with explicit status | extension platform plan |

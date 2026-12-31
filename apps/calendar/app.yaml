@@ -1,0 +1,129 @@
+name: calendar
+title: Calendar
+summary: Shared calendar for tasks linked to records in any app
+icon: CalendarDays
+color: "#2563eb"
+categories: ["Operations"]
+autoInstall: true
+depends:
+  - home
+  - identity
+  - auth
+  - permissions
+security:
+  - security.yaml
+
+nav:
+  labelKey: nav.calendar
+  label: Calendar
+  route: calendar
+  order: 56
+
+models:
+  - name: task
+    internal: true
+    fields:
+      - { name: name, type: string, required: true }
+      - { name: description, type: text }
+      - { name: startAt, type: datetime, required: true }
+      - { name: endAt, type: datetime, required: true }
+      - { name: allDay, type: bool, default: false }
+      - { name: targetApp, type: string, indexed: true }
+      - { name: targetModel, type: string }
+      - { name: targetRecordId, type: string, indexed: true }
+      - { name: targetLabel, type: string }
+
+queries:
+  - { name: tasks, list: task }
+  - { name: task, get: task }
+
+commands:
+  - { name: createTask, create: task }
+  - { name: updateTask, update: task }
+  - { name: deleteTask, delete: task }
+
+pageComponents:
+  - id: task_collection
+    kind: collection
+    model: task
+    labelKey: calendar.collection.tasks
+    label: Tasks
+    defaultView: calendar
+    views: [calendar, kanban, table]
+    groupBy: [targetApp]
+    itemForm: TaskForm
+    itemOpen: dialog
+    calendar:
+      startField: startAt
+      endField: endAt
+      titleField: name
+      allDayField: allDay
+      subtitleField: targetLabel
+      colorField: targetApp
+    view:
+      col:
+        - { field: name, width: 2fr }
+        - { field: startAt, width: 12rem }
+        - { field: endAt, width: 12rem }
+        - { field: allDay, width: 5rem }
+        - { field: targetApp, width: 8rem }
+        - { field: targetModel, width: 9rem }
+        - { field: targetLabel, width: 12rem }
+        - { field: description, width: 2fr }
+
+  - id: task_form
+    kind: form
+    model: task
+    actions:
+      - id: delete
+        labelKey: calendar.action.delete
+        label: Delete
+        command: deleteTask
+        variant: danger
+        args:
+          id: $.record.id
+    view:
+      col:
+        - group:
+            labelKey: calendar.group.task
+            label: Task
+            col:
+              - { field: name, span: 2 }
+              - { field: allDay }
+              - { field: startAt, widget: calendarDateTime }
+              - { field: endAt, widget: calendarDateTime }
+              - { field: description, span: 2, widget: textarea }
+        - group:
+            labelKey: calendar.group.related
+            label: Related record
+            col:
+              - { field: targetRecordId, widget: calendarTarget, span: 2 }
+              - { field: targetApp, hidden: true }
+              - { field: targetModel, hidden: true }
+              - { field: targetLabel, hidden: true }
+
+pages:
+  - name: Calendar
+    path: views/Calendar.page.tsx
+    view:
+      col:
+        - component: task_collection
+  - name: TaskForm
+    view:
+      col:
+        - component: task_form
+
+menus:
+  - id: calendar
+    labelKey: calendar.menu.calendar
+    label: Calendar
+    view: Calendar
+    order: 1
+
+locales:
+  - id: en
+    name: English
+    dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

@@ -1,0 +1,110 @@
+# Duties ACL: members configure duties and decide requests; approvers triage the queue.
+roles:
+  - name: approver
+    label: Approver
+
+entries:
+  - name: duties-member-view-definitions
+    role: member
+    kind: view
+    resource: duties.view.Definitions
+  - name: duties-member-view-requests
+    role: member
+    kind: view
+    resource: duties.view.Requests
+
+  - name: duties-member-query-duties
+    role: member
+    kind: query
+    resource: duties.query.dutiesDuties
+  - name: duties-member-query-duty
+    role: member
+    kind: query
+    resource: duties.query.dutiesDuty
+  - name: duties-member-query-triggers
+    role: member
+    kind: query
+    resource: duties.query.dutiesDutyTriggers
+  - name: duties-member-query-trigger
+    role: member
+    kind: query
+    resource: duties.query.dutiesDutyTrigger
+  - name: duties-member-query-requests
+    role: member
+    kind: query
+    resource: duties.query.dutiesDutyRequests
+  - name: duties-member-query-request
+    role: member
+    kind: query
+    resource: duties.query.dutiesDutyRequest
+
+  - name: duties-member-cmd-create-duty
+    role: member
+    kind: command
+    resource: duties.command.dutiesCreateDuty
+  - name: duties-member-cmd-update-duty
+    role: member
+    kind: command
+    resource: duties.command.dutiesUpdateDuty
+  - name: duties-member-cmd-delete-duty
+    role: member
+    kind: command
+    resource: duties.command.dutiesDeleteDuty
+  - name: duties-member-cmd-create-trigger
+    role: member
+    kind: command
+    resource: duties.command.dutiesCreateDutyTrigger
+  - name: duties-member-cmd-update-trigger
+    role: member
+    kind: command
+    resource: duties.command.dutiesUpdateDutyTrigger
+  - name: duties-member-cmd-delete-trigger
+    role: member
+    kind: command
+    resource: duties.command.dutiesDeleteDutyTrigger
+  - name: duties-member-cmd-decide
+    role: member
+    kind: command
+    resource: duties.command.dutiesDecideDuty
+
+  - name: duties-member-duty-crud
+    role: member
+    kind: model
+    resource: duties.duty
+    actions: [read, create, update, delete]
+    fields: "*"
+  - name: duties-member-trigger-crud
+    role: member
+    kind: model
+    resource: duties.duty_trigger
+    actions: [read, create, update, delete]
+    fields: "*"
+  - name: duties-member-request-crud
+    role: member
+    kind: model
+    resource: duties.duty_request
+    actions: [read, create, update]
+    fields: "*"
+
+  - name: duties-approver-view-requests
+    role: approver
+    kind: view
+    resource: duties.view.Requests
+  - name: duties-approver-query-requests
+    role: approver
+    kind: query
+    resource: duties.query.dutiesDutyRequests
+  - name: duties-approver-query-request
+    role: approver
+    kind: query
+    resource: duties.query.dutiesDutyRequest
+  - name: duties-approver-cmd-decide
+    role: approver
+    kind: command
+    resource: duties.command.dutiesDecideDuty
+  - name: duties-approver-request-read
+    role: approver
+    kind: model
+    resource: duties.duty_request
+    actions: [read]
+    fields: "*"

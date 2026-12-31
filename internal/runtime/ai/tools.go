@@ -44,7 +44,7 @@ func assistantTools() []toolDef {
 			Type: "function",
 			Function: toolFunctionDef{
 				Name:        toolPlatformSearch,
-				Description: "Full-text search across indexed KaizenGo collections (platform search, ACL-scoped). Use this to locate records by text instead of guessing list filters; refine with query args or describe.",
+				Description: "Full-text search across indexed KaizenGo collections (platform search, ACL-scoped), with a live-catalog quick-search fallback when no indexed docs match. Use this to locate records by text instead of guessing list filters; refine with query args or describe.",
 				Parameters: map[string]any{
 					"type": "object",
 					"properties": map[string]any{
@@ -196,15 +196,60 @@ func (s *Server) execPlatformSearch(ctx context.Context, input map[string]any) t
 		}`,
 		map[string]any{"q": query, "collections": collections, "limit": limit},
 	)
-	if err != nil {
-		return toolError("search failed: " + err.Error())
+	var rows []map[string]any
+	searchErr := err
+	if err == nil {
+		rawHits, _ := data["search"].([]any)
+		rows = searchHitsToRows(rawHits, limit)
+	}
+	source := "index"
+	if len(rows) == 0 {
+		// The indexed backend only covers models with search indexing enabled
+		// (and an in-memory index can start empty). Fall back to live catalog
+		// quick-search (q=) across the caller's accessible list queries so
+		// record lookup still works and remains ACL/placement scoped.
+		fallbackRows, fallbackErr := s.catalogSearch(ctx, query, collections, limit)
+		if len(fallbackRows) > 0 {
+			rows = fallbackRows
+			source = "catalog"
+			searchErr = nil
+		} else if searchErr != nil {
+			if fallbackErr != nil {
+				return toolError("search failed: " + searchErr.Error())
+			}
+		}
 	}
 
-	rawHits, _ := data["search"].([]any)
-	rows := make([]map[string]any, 0, len(rawHits))
 	var b strings.Builder
-	fmt.Fprintf(&b, "Search results for %q (%d):\n", query, len(rawHits))
+	if source == "catalog" && len(rows) > 0 {
+		fmt.Fprintf(&b, "Search results for %q (%d, live catalog fallback):\n", query, len(rows))
+	} else {
+		fmt.Fprintf(&b, "Search results for %q (%d):\n", query, len(rows))
+	}
+	for _, row := range rows {
+		fmt.Fprintf(&b, "- [%v] %v — %v", row["collection"], row["title"], row["id"])
+		if snippet := strings.TrimSpace(fmt.Sprint(row["snippet"])); snippet != "" && snippet != "<nil>" {
+			b.WriteString(" — ")
+			b.WriteString(clipText(snippet, 140))
+		}
+		b.WriteString("\n")
+	}
+	if len(rows) == 0 {
+		if searchErr != nil {
+			b.WriteString("(search failed: " + searchErr.Error() + ")")
+		} else {
+			b.WriteString("(no matches)")
+		}
+	}
+	return toolOutput{OK: true, Output: truncateText(b.String(), maxToolOutputChars), Data: rows}
+}
+
+func searchHitsToRows(rawHits []any, limit int) []map[string]any {
+	rows := make([]map[string]any, 0, len(rawHits))
 	for _, item := range rawHits {
+		if len(rows) >= limit {
+			break
+		}
 		hit, ok := item.(map[string]any)
 		if !ok {
 			continue
@@ -216,17 +261,8 @@ func (s *Server) execPlatformSearch(ctx context.Context, input map[string]any) t
 			"snippet":    hit["snippet"],
 			"score":      hit["score"],
 		})
-		fmt.Fprintf(&b, "- [%v] %v — %v", hit["collection"], hit["title"], hit["id"])
-		if snippet := strings.TrimSpace(fmt.Sprint(hit["snippet"])); snippet != "" && snippet != "<nil>" {
-			b.WriteString(" — ")
-			b.WriteString(clipText(snippet, 140))
-		}
-		b.WriteString("\n")
 	}
-	if len(rows) == 0 {
-		b.WriteString("(no matches)")
-	}
-	return toolOutput{OK: true, Output: truncateText(b.String(), maxToolOutputChars), Data: rows}
+	return rows
 }
 
 func (s *Server) execMemorySave(ctx context.Context, input map[string]any) toolOutput {

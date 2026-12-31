@@ -260,7 +260,7 @@ func TestHandleChatResumesApprovedBatch(t *testing.T) {
 	}
 	var foundResults bool
 	for _, event := range events {
-		if event["type"] != "tool-output-available" {
+		if event["type"] != "tool-output-available" || event["preliminary"] == true {
 			continue
 		}
 		output, _ := event["output"].(map[string]any)

@@ -84,9 +84,10 @@ export function DataTable<T extends Record<string, unknown>>({
                   key={col.key}
                   density={headDensity}
                   sticky
+                  align={col.align ?? 'left'}
                   muted={density === 'compact'}
                   className={density !== 'compact' ? 'px-4 font-semibold text-[var(--kg-text)]' : 'px-4'}
-                  style={{ width: col.width, textAlign: col.align ?? 'left' }}
+                  style={{ width: col.width }}
                 >
                   {col.label}
                 </TableHead>
@@ -109,17 +110,29 @@ export function DataTable<T extends Record<string, unknown>>({
                     ? tableInteractiveRowProps((e) => onRowClick(row, e))
                     : {})}
                 >
-                  {columns.map((col) => (
-                    <TableCell
-                      key={col.key}
-                      density={headDensity}
-                      mono={col.mono}
-                      className="px-4"
-                      style={{ textAlign: col.align ?? 'left' }}
-                    >
-                      {cellContent(row, col)}
-                    </TableCell>
-                  ))}
+                  {columns.map((col) => {
+                    const content = cellContent(row, col)
+                    const title = !col.cell && (typeof content === 'string' || typeof content === 'number')
+                      ? String(content)
+                      : undefined
+                    return (
+                      <TableCell
+                        key={col.key}
+                        density={headDensity}
+                        mono={col.mono}
+                        className="max-w-[28rem] px-4"
+                        style={{ textAlign: col.align ?? 'left' }}
+                      >
+                        {col.cell ? (
+                          content
+                        ) : (
+                          <span className="block truncate" title={title}>
+                            {content}
+                          </span>
+                        )}
+                      </TableCell>
+                    )
+                  })}
                   {actions ? (
                     <TableActionsCell density={headDensity} className="px-4">
                       {actions(row)}

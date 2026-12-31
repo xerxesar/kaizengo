@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/table'
 import type { ModelRecord } from '@/lib/model-client'
 import { resolveFieldWidget } from '@/lib/field-widgets'
+import { useIsMobile } from '@/lib/media-query'
 import './KImage'
 import './KStatus'
 import './KContextRecords'
@@ -63,6 +64,7 @@ import {
 import { KContextMenu } from './KContextMenu'
 import { useKModelRowContextMenu } from './useKModelRowContextMenu'
 import { useTablePrefs } from './table-prefs'
+import type { AutoSizeRequest } from './table-autosize'
 import { useFieldValueLabel } from './useRelationLabels'
 import {
   buildColumnVisibility,
@@ -75,6 +77,7 @@ import {
   sortingToOrderBy,
 } from './table-model'
 import { KCollectionSettings } from './KCollectionSettings'
+import { useColumnAutoSize } from './table-autosize'
 import { exportTableRows } from './table-export'
 import { recordIdOf, useScreenRecordOptional } from './k-screen-record'
 import { fieldRelation } from './relation'
@@ -162,6 +165,9 @@ export type KTableViewProps<T extends Record<string, unknown> = ModelRecord> = {
   edit?: KTableViewEdit<T>
   /** Row drag-and-drop reordering (e.g. sequence fields). */
   reorder?: KTableViewReorder<T>
+  /** One-time column auto-size request (header/data/default widths). */
+  autoSizeRequest?: AutoSizeRequest
+  onAutoSize?: (widths: Record<string, number> | null) => void
 }
 
 export type { KContextMenuOptions, KContextMenuItem }
@@ -231,41 +237,149 @@ function isTruthyBool(value: unknown): boolean {
   return value === true || value === 'true' || value === 1 || value === '1'
 }
 
-const FIXED_WIDTH_RE = /^\d*\.?\d+(?:px|rem|em|ch|ex|cm|mm|in|pt|pc)$/i
+const ROOT_FONT_PX = 16
+const MIN_COLUMN_WIDTH_PX = 64
+const AUTO_SIZE_BUFFER_PX = 4
+const SELECTION_COLUMN_WIDTH = 48
+const REORDER_COLUMN_WIDTH = 40
+const ACTIONS_COLUMN_WIDTH = 208
+const MOBILE_SELECTION_COLUMN_WIDTH = 40
+const MOBILE_REORDER_COLUMN_WIDTH = 36
+const MOBILE_ACTIONS_COLUMN_WIDTH = 76
+
+function cssLengthToPx(value: string | undefined): number | null {
+  if (!value) return null
+  const match = /^(\d*\.?\d+)(px|rem|em|ch|ex|cm|mm|in|pt|pc)?$/i.exec(value.trim())
+  if (!match) return null
+  const amount = Number(match[1])
+  if (!Number.isFinite(amount)) return null
+  switch ((match[2] ?? 'px').toLowerCase()) {
+    case 'rem':
+    case 'em':
+      return amount * ROOT_FONT_PX
+    case 'ch':
+    case 'ex':
+      return amount * 8
+    case 'cm':
+      return (amount * 96) / 2.54
+    case 'mm':
+      return (amount * 96) / 25.4
+    case 'in':
+      return amount * 96
+    case 'pt':
+      return (amount * 96) / 72
+    case 'pc':
+      return amount * 16
+    default:
+      return amount
+  }
+}
+
+/** Minimum width that keeps a header label and its sort/resize affordances readable. */
+function headerMinWidthPx(label: string | undefined): number {
+  const length = Array.from(String(label ?? '').trim()).length
+  return Math.min(240, Math.max(80, Math.ceil(length * 7.2) + 48))
+}
+
+type ColumnMetrics = { width: number; minWidth: number; maxWidth?: number }
+
+function columnMetrics(
+  column: Column<Record<string, unknown>>,
+  widths?: Record<string, number>,
+): ColumnMetrics {
+  const saved = widths?.[column.key]
+  if (saved) {
+    const width = Math.max(MIN_COLUMN_WIDTH_PX, saved)
+    return { width, minWidth: width, maxWidth: width }
+  }
+  const declared = cssLengthToPx(column.width)
+  const declaredMin = cssLengthToPx(column.minWidth)
+  const declaredMax = cssLengthToPx(column.maxWidth)
+  const labelMin = headerMinWidthPx(column.label || column.key)
+  const minWidth = Math.max(declared ?? 0, declaredMin ?? 0, labelMin)
+  const width = Math.max(declared ?? 0, minWidth)
+  const maxWidth = declaredMax != null ? Math.max(declaredMax, width) : undefined
+  return { width, minWidth, maxWidth }
+}
 
 function widthStyle(
   column: Column<Record<string, unknown>>,
   widths?: Record<string, number>,
-): CSSProperties | undefined {
-  const minWidth = column.minWidth?.trim() || undefined
-  const maxWidth = column.maxWidth?.trim() || undefined
-  const saved = widths?.[column.key]
-  if (saved) {
-    return {
-      width: `${saved}px`,
-      minWidth: minWidth ?? `${saved}px`,
-      maxWidth: maxWidth ?? `${saved}px`,
+): CSSProperties {
+  const { width, minWidth, maxWidth } = columnMetrics(column, widths)
+  const style: CSSProperties = { width: `${width}px`, minWidth: `${minWidth}px` }
+  if (maxWidth != null) style.maxWidth = `${maxWidth}px`
+  return style
+}
+
+/** Natural single-line content width of rendered cell/header content (ignores cell width). */
+function naturalContentWidth(root: HTMLElement): number {
+  const range = document.createRange()
+  let total = 0
+  const visit = (node: Node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (!(node.textContent ?? '').trim()) return
+      range.selectNodeContents(node)
+      total += range.getBoundingClientRect().width
+      return
     }
-  }
-  const width = column.width?.trim()
-  if (!width) {
-    if (!minWidth && !maxWidth) return undefined
-    return { minWidth, maxWidth }
-  }
-  if (FIXED_WIDTH_RE.test(width)) {
-    return {
-      width,
-      minWidth: minWidth ?? width,
-      maxWidth: maxWidth ?? width,
+    if (node.nodeType !== Node.ELEMENT_NODE) return
+    const el = node as HTMLElement
+    const display = getComputedStyle(el).display
+    if (
+      display === 'inline' ||
+      display === 'inline-block' ||
+      display === 'inline-flex' ||
+      display === 'inline-grid'
+    ) {
+      total += el.getBoundingClientRect().width
+      return
     }
+    for (const child of Array.from(el.childNodes)) visit(child)
   }
-  return { width, minWidth, maxWidth }
+  for (const child of Array.from(root.childNodes)) visit(child)
+  return total
+}
+
+function horizontalPadding(el: HTMLElement): number {
+  const style = getComputedStyle(el)
+  return (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+}
+
+function measureHeaderWidth(th: HTMLElement, column?: Column<Record<string, unknown>>): number {
+  const button = th.querySelector<HTMLElement>('button')
+  let content = 0
+  if (button) {
+    const children = Array.from(button.children) as HTMLElement[]
+    const style = getComputedStyle(button)
+    const gap = parseFloat(style.columnGap) || parseFloat(style.gap) || 0
+    children.forEach((child, index) => {
+      if (index > 0) content += gap
+      // The first child is the (possibly truncated) label; measure its text, not its box.
+      content +=
+        index === 0 ? naturalContentWidth(child) : child.getBoundingClientRect().width
+    })
+  } else {
+    content = naturalContentWidth(th)
+  }
+  if (content <= 0 && column) return headerMinWidthPx(column.label || column.key)
+  return content + horizontalPadding(th) + 2
+}
+
+function measureDataCellWidth(td: HTMLElement): number {
+  const inner = td.firstElementChild as HTMLElement | null
+  const content = inner ? naturalContentWidth(inner) : 0
+  return content + horizontalPadding(td)
 }
 
 /** Kaizen table: TanStack-powered sorting, grouping, selection, context menus. */
 export function KTableView<T extends Record<string, unknown>>(props: KTableViewProps<T>) {
   const i18n = getI18n()
   const tr = (key: string, fallback: string) => translateOr(i18n.t, [key], fallback)
+  const mobile = useIsMobile()
+  const selectionColumnWidth = mobile ? MOBILE_SELECTION_COLUMN_WIDTH : SELECTION_COLUMN_WIDTH
+  const reorderColumnWidth = mobile ? MOBILE_REORDER_COLUMN_WIDTH : REORDER_COLUMN_WIDTH
+  const actionsColumnWidth = mobile ? MOBILE_ACTIONS_COLUMN_WIDTH : ACTIONS_COLUMN_WIDTH
   const groupKey = (props.groupBy ?? []).filter(Boolean).join('\u0000')
   const groupBy = useMemo(() => (groupKey ? groupKey.split('\u0000') : []), [groupKey])
   const labelOf = props.fieldLabel ?? ((field: string) => field)
@@ -339,6 +453,43 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
     getRowId: (row, index) => rowKey(row, index),
   })
 
+  useEffect(() => {
+    const request = props.autoSizeRequest
+    if (!request || !gridRef.current || !props.onAutoSize) return
+    if (request.mode === 'default') {
+      props.onAutoSize(null)
+      return
+    }
+    const grid = gridRef.current
+    const headers = grid.querySelectorAll<HTMLElement>('thead th[data-col-key]')
+    if (!headers.length) return
+    const widths: Record<string, number> = {}
+    headers.forEach((th) => {
+      const key = th.dataset.colKey
+      if (!key) return
+      const column = props.columns.find((item) => item.key === key) as
+        | Column<Record<string, unknown>>
+        | undefined
+      const headerW = measureHeaderWidth(th, column)
+      let dataW = 0
+      grid
+        .querySelectorAll<HTMLElement>(`tbody td[data-col-key="${CSS.escape(key)}"]`)
+        .forEach((td) => {
+          dataW = Math.max(dataW, measureDataCellWidth(td))
+        })
+      const natural =
+        request.mode === 'header'
+          ? Math.max(headerW, dataW)
+          : dataW > 0
+            ? dataW
+            : MIN_COLUMN_WIDTH_PX
+      widths[key] = Math.max(MIN_COLUMN_WIDTH_PX, Math.ceil(natural) + AUTO_SIZE_BUFFER_PX)
+    })
+    if (Object.keys(widths).length) props.onAutoSize(widths)
+    // Only run for a new explicit auto-size request; measurement happens after render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.autoSizeRequest])
+
   if (!props.rows.length && !props.edit) {
     return (
       <TableEmptyState
@@ -363,6 +514,16 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
     .getVisibleLeafColumns()
     .map((column) => columnByKey.get(column.id))
     .filter((column): column is Column<T> => column != null)
+  const tableMinWidth =
+    visibleColumns.reduce(
+      (sum, column) =>
+        sum +
+        columnMetrics(column as Column<Record<string, unknown>>, props.prefs?.widths).width,
+      0,
+    ) +
+    (selection ? selectionColumnWidth : 0) +
+    (props.reorder ? reorderColumnWidth : 0) +
+    (props.actions ? actionsColumnWidth : 0)
   const allRowKeys = collectLeafRowIds(table.getSortedRowModel().rows)
   const allSelected = Boolean(selection) && table.getIsAllRowsSelected()
   const someSelected = Boolean(selection) && table.getIsSomeRowsSelected()
@@ -592,6 +753,21 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
     return value == null ? '' : String(value)
   }
 
+  function cellTitle(row: T, column: Column<T>): string | undefined {
+    if (column.cell) return undefined
+    const kind = cellKind(column as Column<Record<string, unknown>>)
+    if (kind === 'bool') return undefined
+    if (kind === 'enum') {
+      const raw = row[column.key]
+      return raw == null || raw === '' ? undefined : titleCase(String(raw))
+    }
+    if (kind === 'relation') {
+      const relationText = props.relationLabelOf?.(column, row[column.key])
+      if (relationText != null) return relationText || undefined
+    }
+    return cellText(row, column) || undefined
+  }
+
   function renderTableCell(row: T, column: Column<T>): ReactNode {
     const Widget = resolveFieldWidget(column.widget)
     if (Widget) {
@@ -639,10 +815,7 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
     }
     if (kind === 'relation') {
       const relationText = props.relationLabelOf?.(column, raw)
-      if (relationText != null) {
-        if (!relationText) return ''
-        return <span className="truncate">{relationText}</span>
-      }
+      if (relationText != null) return relationText || ''
     }
     if (kind === 'code') {
       const text = cellText(row, column)
@@ -785,7 +958,7 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
     >
       <TableContainer className={props.className}>
         <TableScrollArea>
-          <Table>
+          <Table className="table-fixed" style={{ minWidth: `${Math.round(tableMinWidth)}px` }}>
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableHeadRow key={headerGroup.id}>
@@ -793,7 +966,12 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
                     <TableHead
                       density={density}
                       sticky
-                      className="w-8 px-2"
+                      className="kg-table-freeze-start sticky start-0 z-[3] bg-[var(--kg-surface-muted)] px-2"
+                      style={{
+                        width: reorderColumnWidth,
+                        minWidth: reorderColumnWidth,
+                        insetInlineStart: 0,
+                      }}
                       resizable={false}
                       aria-label={reorderLabel}
                     />
@@ -802,17 +980,24 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
                     <TableHead
                       density={density}
                       sticky
-                      className="w-10 px-3"
+                      className="kg-table-freeze-start sticky z-[3] bg-[var(--kg-surface-muted)] px-2 text-center"
+                      style={{
+                        width: selectionColumnWidth,
+                        minWidth: selectionColumnWidth,
+                        insetInlineStart: reorder ? reorderColumnWidth : 0,
+                      }}
                       resizable={false}
                     >
-                      <Checkbox
-                        checked={allSelected ? true : someSelected ? 'indeterminate' : false}
-                        onCheckedChange={() => toggleAllSelection()}
-                        aria-label={
-                          selection.selectAllLabel ??
-                          tr('k.table.select_all', 'Select all rows on this page')
-                        }
-                      />
+                      <div className="flex justify-center">
+                        <Checkbox
+                          checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                          onCheckedChange={() => toggleAllSelection()}
+                          aria-label={
+                            selection.selectAllLabel ??
+                            tr('k.table.select_all', 'Select all rows on this page')
+                          }
+                        />
+                      </div>
                     </TableHead>
                   ) : null}
                   {headerGroup.headers.map((header) => {
@@ -828,10 +1013,9 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
                         key={header.id}
                         sticky
                         density={density}
-                        style={{
-                          ...widthStyle(typed, props.prefs?.widths),
-                          textAlign: alignOf(typed),
-                        }}
+                        data-col-key={column.key}
+                        align={alignOf(typed)}
+                        style={widthStyle(typed, props.prefs?.widths)}
                         sortable={canSort}
                         sortDirection={sortDirection || undefined}
                         sortIndex={sortCount > 1 && sortIndex >= 0 ? sortIndex : -1}
@@ -853,7 +1037,11 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
                     )
                   })}
                   {props.actions ? (
-                    <TableActionsHead density={density}>
+                    <TableActionsHead
+                      density={density}
+                      className="px-2 md:px-3"
+                      style={{ width: actionsColumnWidth, minWidth: actionsColumnWidth }}
+                    >
                       {props.actionsHeader ?? tr('k.table.actions', 'Actions')}
                     </TableActionsHead>
                   ) : null}
@@ -929,7 +1117,14 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
                       : {})}
                   >
                     {reorder ? (
-                      <TableCell density={density} className="w-8 px-2 align-middle">
+                      <TableCell
+                        density={density}
+                        className="kg-table-freeze-start sticky start-0 z-[1] bg-inherit px-2 align-middle"
+                        style={{
+                          width: reorderColumnWidth,
+                          insetInlineStart: 0,
+                        }}
+                      >
                         {reorder.canDrag?.(row) === false ? null : (
                           <span
                             role="button"
@@ -948,18 +1143,27 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
                       </TableCell>
                     ) : null}
                     {selection ? (
-                      <TableCell density={density} className="w-10 px-3 align-middle">
-                        <Checkbox
-                          checked={checked}
-                          onCheckedChange={(next) => {
-                            if (next === true && !checked) toggleRowSelection(key)
-                            else if (next === false && checked) toggleRowSelection(key)
-                          }}
-                          aria-label={
-                            selection.selectRowLabel ??
-                            tr('k.table.select_row', 'Select row')
-                          }
-                        />
+                      <TableCell
+                        density={density}
+                        className="kg-table-freeze-start sticky z-[1] bg-inherit px-2 align-middle text-center"
+                        style={{
+                          width: selectionColumnWidth,
+                          insetInlineStart: reorder ? reorderColumnWidth : 0,
+                        }}
+                      >
+                        <div className="flex justify-center">
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={(next) => {
+                              if (next === true && !checked) toggleRowSelection(key)
+                              else if (next === false && checked) toggleRowSelection(key)
+                            }}
+                            aria-label={
+                              selection.selectRowLabel ??
+                              tr('k.table.select_row', 'Select row')
+                            }
+                          />
+                        </div>
                       </TableCell>
                     ) : null}
                     {tableRow.getVisibleCells().map((cell, columnIndex) => {
@@ -978,12 +1182,11 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
                         <TableCell
                           key={cell.id}
                           density={density}
+                          data-col-key={column.key}
                           emphasize={!edit && columnIndex === 0}
                           mono={edit ? false : column.mono}
-                          truncate={false}
                           className={cn(
-                            edit ? 'align-middle' : !compact && 'max-w-[20rem]',
-                            !edit && compact && 'whitespace-nowrap tabular-nums',
+                            !edit && compact && 'tabular-nums',
                             edit?.cellClassName?.(row, column),
                           )}
                           style={{
@@ -996,30 +1199,35 @@ export function KTableView<T extends Record<string, unknown>>(props: KTableViewP
                           }}
                           {...editProps}
                         >
-                          {edit
-                            ? edit.editor({
-                                row,
-                                rowKey: key,
-                                column,
-                                value: edit.valueOf
-                                  ? edit.valueOf(row, column)
-                                  : row[column.key],
-                                disabled: Boolean(edit.isRowDisabled?.(row)),
-                                onCommit: (next) => edit.onCellChange?.(row, column, next),
-                                onBlur: () => edit.onCellBlur?.(row, column),
-                              })
-                            : compact ? (
-                                renderTableCell(row, column)
-                              ) : (
-                                <span className="block truncate" title={cellText(row, column)}>
-                                  {renderTableCell(row, column)}
-                                </span>
-                              )}
+                          {edit ? (
+                            edit.editor({
+                              row,
+                              rowKey: key,
+                              column,
+                              value: edit.valueOf
+                                ? edit.valueOf(row, column)
+                                : row[column.key],
+                              disabled: Boolean(edit.isRowDisabled?.(row)),
+                              onCommit: (next) => edit.onCellChange?.(row, column, next),
+                              onBlur: () => edit.onCellBlur?.(row, column),
+                            })
+                          ) : (
+                            <span
+                              className="block min-w-0 truncate"
+                              title={cellTitle(row, column)}
+                            >
+                              {renderTableCell(row, column)}
+                            </span>
+                          )}
                         </TableCell>
                       )
                     })}
                     {props.actions ? (
-                      <TableActionsCell density={density} onClick={(e) => e.stopPropagation()}>
+                      <TableActionsCell
+                        density={density}
+                        className="px-2 md:px-3"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         {props.actions(row)}
                       </TableActionsCell>
                     ) : null}
@@ -1089,6 +1297,8 @@ export function KTable(props: Props) {
   const viewKey =
     kq.view?.name ?? (kq.modelRef ? `${kq.modelRef}:list` : props.query ?? props.model ?? 'ktable')
   const prefs = useTablePrefs(viewKey, defaultDensity)
+  const columnAutoSize = useColumnAutoSize()
+  const canAutoSize = props.type !== 'simple'
   const { formatValue, fieldValueLabel } = useFieldValueLabel({
     app: kq.app,
     items: kq.items,
@@ -1159,8 +1369,13 @@ export function KTable(props: Props) {
             onToggleColumn={prefs.toggleColumn}
             density={prefs.density}
             onDensityChange={prefs.setDensity}
-            onReset={prefs.reset}
+            onReset={() => {
+              columnAutoSize.reset()
+              prefs.reset()
+            }}
             hasCustomizations={prefs.hasCustomizations}
+            autoSizeNextMode={canAutoSize ? columnAutoSize.nextMode : undefined}
+            onAutoSize={canAutoSize ? columnAutoSize.trigger : undefined}
             onExportCsv={kq.items.length ? () => exportRows('csv', kq.items) : undefined}
             onExportJson={kq.items.length ? () => exportRows('json', kq.items) : undefined}
           />
@@ -1183,8 +1398,20 @@ export function KTable(props: Props) {
             hidden: prefs.hidden,
             widths: prefs.widths,
             density: prefs.density,
-            onColumnWidthChange: prefs.setColumnWidth,
+            onColumnWidthChange: (columnKey, width) => {
+              columnAutoSize.reset()
+              prefs.setColumnWidth(columnKey, width)
+            },
           }}
+          autoSizeRequest={canAutoSize ? (columnAutoSize.request ?? undefined) : undefined}
+          onAutoSize={
+            canAutoSize
+              ? (widths) => {
+                  prefs.setColumnWidths(widths)
+                  columnAutoSize.clear()
+                }
+              : undefined
+          }
           selection={{
             selected: selectedValid,
             onChange: setSelectedKeys,

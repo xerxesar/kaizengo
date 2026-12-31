@@ -176,7 +176,7 @@ func marshalScreenRegion(dir string, resizable bool, items []ViewLayoutSpec) (an
 		if err != nil {
 			return nil, err
 		}
-		children = append(children, map[string]any{screenLayoutYAMLKey(subDir): nested})
+		children = append(children, nested)
 	}
 	if resizable || len(children) > 0 && needsItemsWrapper(children) {
 		body := map[string]any{"items": children}

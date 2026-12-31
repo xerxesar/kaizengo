@@ -1,0 +1,40 @@
+# Calendar ACL: every signed-in member can view the calendar and manage tasks.
+roles:
+  - name: member
+    label: Member
+
+entries:
+  - name: calendar-member-view-calendar
+    role: member
+    effect: allow
+    kind: view
+    resource: calendar.view.Calendar
+
+  - name: calendar-member-query-tasks
+    role: member
+    kind: query
+    resource: calendar.query.calendarTasks
+  - name: calendar-member-query-task
+    role: member
+    kind: query
+    resource: calendar.query.calendarTask
+
+  - name: calendar-member-cmd-create
+    role: member
+    kind: command
+    resource: calendar.command.calendarCreateTask
+  - name: calendar-member-cmd-update
+    role: member
+    kind: command
+    resource: calendar.command.calendarUpdateTask
+  - name: calendar-member-cmd-delete
+    role: member
+    kind: command
+    resource: calendar.command.calendarDeleteTask
+
+  - name: calendar-member-task-crud
+    role: member
+    kind: model
+    resource: calendar.task
+    actions: [read, create, update, delete]
+    fields: "*"

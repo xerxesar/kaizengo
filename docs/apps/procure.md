@@ -1,6 +1,6 @@
 # Purchasing app
 
-`apps/procure` (UI title **Purchasing**, route `/app/procure`, `autoInstall: true`) models purchase requests and starts the compiled approval workflow that creates inventory receipt drafts and billing invoice drafts. It depends on `home`, `identity`, `auth`, `permissions`, `automation`, `task`, `inventory`, and `billing`, and uses `workflow.engine`, `jobs.engine`, and `task.engine`.
+`apps/procure` (UI title **Purchasing**, route `/app/procure`, `autoInstall: true`) models purchase requests and starts the compiled approval workflow that creates inventory receipt drafts and billing invoice drafts. It depends on `home`, `identity`, `auth`, `permissions`, `automation`, `duties`, `inventory`, and `billing`, and uses `workflow.engine`, `jobs.engine`, and `duties.engine`.
 
 ## Screens
 
@@ -34,12 +34,12 @@ The `Request approval` action is bound to `requestApproval` and shown only while
 
 1. Triggered by the `procure.requestApproval` command; record mapping writes `start: inprogress`, `done: done`, `fail: failed`, `reject: rejected`, and stores the run id in `workflowRunId`.
 2. `byAmount` condition checks `$.input.amount >= 100` and branches to `notifyHighx` ("High-value purchase request") or `notifyRoutine` ("Routine purchase request"). Both notify `role:admin`.
-3. `inventoryQc` is a `task` step of kind `approval` named **Purchase Approval**. Escalation: after 1 minute, repeat every 1 minute, max 3, notifying `role:manager` (`warning`), with an `onEscalate` trigger that also tells `role:admin` at `critical`.
+3. `inventoryQc` is a `duty` step of kind `approval` named **Purchase Approval**. Escalation: after 1 minute, repeat every 1 minute, max 3, notifying `role:manager` (`warning`), with an `onEscalate` trigger that also tells `role:admin` at `critical`.
 4. On approval, `draftReceipt` calls `inventory.createReceiptDraft` with `requestId`, `title`, and `failReceipt` → `fail` (join `any`).
 5. `draftInvoice` calls `billing.createInvoiceDraft` with `requestId`, `title`, `amount`.
 6. `notifyDone` tells `role:admin`: "Receipt and invoice drafted".
 
-If `failReceipt: true`, the receipt step fails and the run is marked failed without reaching the invoice step. Rejecting the task approval cancels the run and moves the request to `rejected`. `role:admin` here is a permissions role name, not the seeded admin role label.
+If `failReceipt: true`, the receipt step fails and the run is marked failed without reaching the invoice step. Rejecting the duty approval cancels the run and moves the request to `rejected`. `role:admin` here is a permissions role name, not the seeded admin role label.
 
 ## GraphQL
 
@@ -60,7 +60,7 @@ CQRS names follow the app prefix (`procurePurchaseRequestLines`, `procureUpdateP
 ## Related
 
 - [Approval workflow engine](../guides/workflows-jobs.md)
-- [Task app](task.md) — task steps, escalation, gates
+- [Duties app](duties.md) — duty steps, escalation, gates
 - [Inventory app](inventory.md) — catalog items and receipt drafts
 - [Billing app](billing.md) — invoice drafts
 - [Automation app](automation.md) — inspect runs and definitions

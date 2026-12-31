@@ -75,6 +75,45 @@ func TestCompactMessagesKeepsAssistantToolUnitTogether(t *testing.T) {
 	}
 }
 
+func TestCompactMessagesKeepsPreviousAssistantTextWhenToolOutputHuge(t *testing.T) {
+	system := roleMessage{Role: "system", Content: "system prompt"}
+	user := roleMessage{Role: "user", Content: "wipe and reseed"}
+	assistant := roleMessage{
+		Role:    "assistant",
+		Content: "Stage 1: unwind states — batch 4 returns the three batch samples to draft.",
+		ToolCalls: []toolCall{{
+			ID:       "call_4",
+			Type:     "function",
+			Function: toolFunction{Name: toolPlatformShell, Arguments: `{"commands":["run mines.returnSampleToDraft id=s1"]}`},
+		}},
+	}
+	hugeTool := roleMessage{Role: "tool", ToolCallID: "call_4", Content: strings.Repeat("x", 40000)}
+	latest := roleMessage{Role: "user", Content: "retry the failed change"}
+
+	messages := []roleMessage{system, user, assistant, hugeTool, latest}
+	budget := estimateMessageTokens(system) + estimateMessageTokens(latest) + 400
+	compacted, stats := compactMessages(messages, budget)
+	if stats.OmittedMessages == 0 {
+		t.Fatal("expected some messages to be omitted")
+	}
+	joined := ""
+	args := ""
+	for _, msg := range compacted {
+		if s, ok := msg.Content.(string); ok {
+			joined += s + "\n"
+		}
+		for _, call := range msg.ToolCalls {
+			args += call.Function.Arguments + "\n"
+		}
+	}
+	if !strings.Contains(joined, "Stage 1: unwind states") {
+		t.Fatalf("previous assistant plan was dropped:\n%s", joined)
+	}
+	if !strings.Contains(args, "returnSampleToDraft") {
+		t.Fatalf("previous tool call arguments were dropped:\n%s", args)
+	}
+}
+
 func TestCompactMessagesStripsOldImages(t *testing.T) {
 	imagePart := chatContentPart{Type: "image_url", ImageURL: &chatImageURL{URL: "data:image/png;base64,abc"}}
 	imageMessage := func(text string) roleMessage {

@@ -41,12 +41,17 @@ func TestLineNeedsApproval(t *testing.T) {
 		{"job run mines.sync", true},
 		{"domain list", false},
 		{"domain show crm", false},
+		{"domain summary crm", false},
 		{"domain show-view crm leads", false},
+		{"domain show-component crm card", false},
+		{"domain show-components crm", false},
 		{"domain history crm", false},
 		{"domain diff crm", false},
 		{"domain export crm", false},
+		{"domain apply --dry-run <<EOF\nname: mines\nEOF", false},
 		{"domain apply crm <<EOF", true},
 		{"domain set-view crm x", true},
+		{"domain add-component crm card <<EOF", true},
 		{"domain revert crm 2", true},
 		{"domain import <<EOF", true},
 		{"domain unknown crm", true},
@@ -181,7 +186,7 @@ func TestHandleChatExecutesApprovedToolOnResume(t *testing.T) {
 		t.Fatalf("event sequence = %v", types)
 	}
 	for _, event := range events {
-		if event["type"] == "tool-output-available" {
+		if event["type"] == "tool-output-available" && event["preliminary"] != true {
 			if event["toolCallId"] != "call_1" {
 				t.Fatalf("tool output = %#v", event)
 			}
@@ -337,8 +342,11 @@ func TestHandleChatRejectsUnissuedApproval(t *testing.T) {
 	}
 }
 
-func TestHandleChatRejectsReplayedApproval(t *testing.T) {
-	provider := &scriptedProvider{turns: []assistantTurn{{Content: "Done.", FinishReason: "stop"}}}
+func TestHandleChatReplaysExecutedApprovalWithoutRerun(t *testing.T) {
+	provider := &scriptedProvider{turns: []assistantTurn{
+		{Content: "Done.", FinishReason: "stop"},
+		{Content: "Still done.", FinishReason: "stop"},
+	}}
 	ran := 0
 	srv := newResumeApprovalServer(provider, &ran)
 	principal := &auth.Principal{UserID: "u1", OrgID: "o1"}
@@ -361,16 +369,33 @@ func TestHandleChatRejectsReplayedApproval(t *testing.T) {
 		t.Fatalf("replayed approval ran again: %d", ran)
 	}
 	events := decodeSSE(t, secondRec.Body.String())
-	if !containsSubsequence(eventTypes(events), []string{"tool-output-denied"}) {
-		t.Fatalf("replay event types = %v, want tool-output-denied", eventTypes(events))
+	if containsSubsequence(eventTypes(events), []string{"tool-output-denied"}) {
+		t.Fatalf("replay should reuse the executed result, not deny: %v", eventTypes(events))
+	}
+	var foundOutput bool
+	for _, event := range events {
+		if event["type"] != "tool-output-available" {
+			continue
+		}
+		output, _ := event["output"].(map[string]any)
+		if output["ok"] == true && output["output"] == "updated" {
+			foundOutput = true
+		}
+	}
+	if !foundOutput {
+		t.Fatalf("replay did not stream the cached approved result: %s", secondRec.Body.String())
 	}
 }
 
 func TestHandleChatRejectsApprovalFromDifferentUserOrInput(t *testing.T) {
-	provider := &scriptedProvider{turns: []assistantTurn{{Content: "Done.", FinishReason: "stop"}}}
+	provider := &scriptedProvider{turns: []assistantTurn{
+		{Content: "Done.", FinishReason: "stop"},
+		{Content: "Still done.", FinishReason: "stop"},
+	}}
 	ran := 0
 	srv := newResumeApprovalServer(provider, &ran)
-	srv.approvals.issue(&auth.Principal{UserID: "u1", OrgID: "o1"}, "appr_1", "call_1", toolPlatformShell, map[string]any{"line": "run demo.update id=1"})
+	principal := &auth.Principal{UserID: "u1", OrgID: "o1"}
+	srv.approvals.issue(principal, "appr_1", "call_1", toolPlatformShell, map[string]any{"line": "run demo.update id=1"})
 
 	otherUser := httptest.NewRequest(http.MethodPost, "/api/ai/chat", strings.NewReader(
 		approvalRequest("appr_1", "call_1", `{"line":"run demo.update id=1"}`, true),
@@ -381,11 +406,33 @@ func TestHandleChatRejectsApprovalFromDifferentUserOrInput(t *testing.T) {
 	mismatchedInput := httptest.NewRequest(http.MethodPost, "/api/ai/chat", strings.NewReader(
 		approvalRequest("appr_1", "call_1", `{"line":"run demo.delete id=2"}`, true),
 	))
-	mismatchedInput = mismatchedInput.WithContext(auth.WithPrincipal(mismatchedInput.Context(), &auth.Principal{UserID: "u1", OrgID: "o1"}))
+	mismatchedInput = mismatchedInput.WithContext(auth.WithPrincipal(mismatchedInput.Context(), principal))
 	srv.handleChat(httptest.NewRecorder(), mismatchedInput)
 
 	if ran != 0 {
 		t.Fatalf("mismatched approval executed %d commands", ran)
+	}
+
+	valid := httptest.NewRequest(http.MethodPost, "/api/ai/chat", strings.NewReader(
+		approvalRequest("appr_1", "call_1", `{"line":"run demo.update id=1"}`, true),
+	))
+	valid = valid.WithContext(auth.WithPrincipal(valid.Context(), principal))
+	srv.handleChat(httptest.NewRecorder(), valid)
+	if ran != 1 {
+		t.Fatalf("valid approval executed %d commands, want 1", ran)
+	}
+
+	replayOtherUser := httptest.NewRequest(http.MethodPost, "/api/ai/chat", strings.NewReader(
+		approvalRequest("appr_1", "call_1", `{"line":"run demo.update id=1"}`, true),
+	))
+	replayOtherUser = replayOtherUser.WithContext(auth.WithPrincipal(replayOtherUser.Context(), &auth.Principal{UserID: "u2", OrgID: "o1"}))
+	replayOtherRec := httptest.NewRecorder()
+	srv.handleChat(replayOtherRec, replayOtherUser)
+	if ran != 1 {
+		t.Fatalf("cached approval leaked to another user: %d", ran)
+	}
+	if !containsSubsequence(eventTypes(decodeSSE(t, replayOtherRec.Body.String())), []string{"tool-output-denied"}) {
+		t.Fatalf("other user should be denied: %s", replayOtherRec.Body.String())
 	}
 }
 
@@ -404,7 +451,7 @@ func TestApprovalStoreExpires(t *testing.T) {
 		toolName:   toolPlatformShell,
 		input:      input,
 	}
-	if _, ok := store.consume(principal, pending); ok {
+	if _, claim := store.claim(principal, pending); claim != approvalClaimRejected {
 		t.Fatal("expired approval was accepted")
 	}
 }

@@ -2,8 +2,8 @@ package engine
 
 import (
 	"kaizengo/internal/domain/appspec"
-	"kaizengo/internal/runtime/extension"
 	"kaizengo/internal/domain/views"
+	"kaizengo/internal/runtime/extension"
 )
 
 func menuCatalog(spec appspec.AppSpec) []views.Menu {

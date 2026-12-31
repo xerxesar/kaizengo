@@ -44,6 +44,15 @@ func (s *Server) auditToolExecution(ctx context.Context, sessionID, toolName, in
 	}
 	attrs = append(attrs, principalAuditAttrs(ctx)...)
 	s.logger().Info("ai tool execution", attrs...)
+	s.logEvent(ctx, "tool.execution", sessionID, map[string]any{
+		"tool":       toolName,
+		"decision":   decision,
+		"input":      input,
+		"ok":         output.OK,
+		"changed":    output.Changed,
+		"durationMs": duration.Milliseconds(),
+		"output":     output,
+	})
 }
 
 func (s *Server) auditApprovalRequest(ctx context.Context, sessionID, approvalID, toolCallID, toolName, input string) {
@@ -58,6 +67,13 @@ func (s *Server) auditApprovalRequest(ctx context.Context, sessionID, approvalID
 	}
 	attrs = append(attrs, principalAuditAttrs(ctx)...)
 	s.logger().Info("ai approval requested", attrs...)
+	s.logEvent(ctx, "approval.request", sessionID, map[string]any{
+		"approvalId": approvalID,
+		"toolCallId": toolCallID,
+		"tool":       toolName,
+		"decision":   "requested",
+		"input":      input,
+	})
 }
 
 func (s *Server) auditChatUsage(ctx context.Context, sessionID, model string, maxSteps int, usage streamUsage) {
@@ -74,4 +90,9 @@ func (s *Server) auditChatUsage(ctx context.Context, sessionID, model string, ma
 	}
 	attrs = append(attrs, principalAuditAttrs(ctx)...)
 	s.logger().Info("ai chat usage", attrs...)
+	s.logEvent(ctx, "chat.usage", sessionID, map[string]any{
+		"model":    model,
+		"maxSteps": maxSteps,
+		"usage":    streamUsageLogFields(usage),
+	})
 }

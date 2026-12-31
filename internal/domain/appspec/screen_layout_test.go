@@ -62,3 +62,43 @@ components:
 		t.Fatalf("layout: %+v", v.Layout)
 	}
 }
+
+func TestScreenViewNestedRegionMarshalRoundTrip(t *testing.T) {
+	raw := `
+name: mines
+title: Mines
+summary: Test app
+models:
+  - name: sample
+    fields:
+      - { name: reportDate, type: date }
+pages:
+  - name: MinesOverview
+    view:
+      col:
+        - component: overview_stats
+        - row:
+            items:
+              - component: overview_boreholes_by_state
+              - component: overview_samples_by_state
+pageComponents:
+  - { id: overview_stats, kind: collection, model: sample }
+  - { id: overview_boreholes_by_state, kind: collection, model: sample }
+  - { id: overview_samples_by_state, kind: collection, model: sample }
+`
+	spec, err := Parse([]byte(raw))
+	if err != nil {
+		t.Fatalf("parse input: %v", err)
+	}
+	doc, err := MarshalDomain(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roundTrip, err := Parse(doc)
+	if err != nil {
+		t.Fatalf("round-trip parse failed: %v\n%s", err, doc)
+	}
+	if len(roundTrip.Pages) != 1 || len(roundTrip.Pages[0].Layout.Items) != 2 || len(roundTrip.Pages[0].Layout.Items[1].Items) != 2 {
+		t.Fatalf("round-trip layout = %+v\n%s", roundTrip.Pages, doc)
+	}
+}

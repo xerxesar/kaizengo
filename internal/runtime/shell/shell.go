@@ -36,8 +36,9 @@ type command struct {
 }
 
 type session struct {
-	ctx context.Context
-	ex  Executor
+	ctx  context.Context
+	ex   Executor
+	json bool // global --json requested: print structured data as JSON
 }
 
 var commands map[string]command
@@ -49,8 +50,8 @@ func init() {
 		"whoami":   {usage: "whoami", summary: "Current user, org, and roles", run: cmdWhoami},
 		"apps":     {usage: "apps", summary: "Apps with callable operations", run: cmdApps},
 		"app":      {usage: "app [list|install <name>|upgrade <name>]", summary: "App management (list/install/upgrade apps)", mutating: true, readOnlySubcommands: []string{"list"}, run: cmdApp},
-		"ls":       {usage: "ls [app]", summary: "List queries and commands", run: cmdLs},
-		"describe": {usage: "describe <app.op>", summary: "Arguments and return fields of an operation", run: cmdDescribe},
+		"ls":       {usage: "ls [app] [query|command] [text]", summary: "App summary or an app's queries and commands", run: cmdLs},
+		"describe": {usage: "describe <app.op> [--all] [--json]", summary: "Arguments, typed fields, and lifecycle of an operation", run: cmdDescribe},
 		"query":    {usage: "query <app.op> [key=value …] [--fields a,b] [--all] [--json]", summary: "Run a query", run: cmdInvoke("query", "query")},
 		"export":   {usage: "export <app.list> [key=value …] [--fields a,b] [--all] [--format csv|json]", summary: "Export query rows as CSV or JSON", run: cmdExport},
 		"run":      {usage: "run <app.op> [key=value …] [--fields a,b] [--all] [--json]", summary: "Run a command", mutating: true, run: cmdInvoke("command", "run")},
@@ -59,14 +60,16 @@ func init() {
 		"domain":   {usage: domainUsage, summary: "Show, apply, revert, back up, and restore app domains", mutating: true, readOnlySubcommands: domainReadOnlySubcommands, run: cmdDomain},
 		"plugins":  {usage: "plugins", summary: "External Go apps loaded over gRPC", run: cmdPlugins},
 		"gql":      {usage: "gql <document> [variables-json]", summary: "Run raw GraphQL", mutating: true, run: cmdGQL},
+		"demo":     {usage: demoUsage, summary: "Seed deterministic demo data across apps", mutating: true, run: cmdDemo},
 		"workflow": {usage: "workflow runs | show <id> | notifications | approve <runId> <approved|rejected> | dismiss <runId>", summary: "List runs, show steps, ack an approval, or dismiss a run", mutating: true, readOnlySubcommands: []string{"runs", "show", "notifications"}, run: cmdWorkflow},
 		"job":      {usage: "job runs | show <id> | run <app.name>", summary: "List job runs or run a job now", mutating: true, readOnlySubcommands: []string{"runs", "show"}, run: cmdJob},
 	}
 }
 
 var domainReadOnlySubcommands = []string{
-	"list", "ls", "show", "get",
-	"show-view", "show-menu", "show-query", "show-command", "show-model", "show-policy",
+	"list", "ls", "show", "get", "summary",
+	"show-view", "show-component", "show-components", "list-components",
+	"show-menu", "show-query", "show-command", "show-model", "show-policy",
 	"history", "log", "conflicts", "diff", "export", "backup",
 }
 
@@ -88,6 +91,33 @@ func CheckLine(line string) error {
 		return fmt.Errorf("unknown command %q; did you mean %q? Only commands listed in the runtime CLI reference exist; for docs/skills use the knowledge_search tool", name, suggestion)
 	}
 	return fmt.Errorf("unknown command %q; only commands listed in the runtime CLI reference exist (for docs/skills use the knowledge_search tool, for record text search use platform_search)", name)
+}
+
+// ValidateInvocation checks operation arguments and return fields without
+// executing the operation. Other commands retain their execution-time checks.
+func ValidateInvocation(ctx context.Context, ex Executor, input string) error {
+	if err := CheckLine(input); err != nil {
+		return err
+	}
+
+	tokens, err := split(strings.TrimSpace(input))
+	if err != nil || len(tokens) < 2 {
+		return err
+	}
+
+	kind := strings.ToLower(tokens[0])
+	if kind != "run" && kind != "query" {
+		return nil
+	}
+
+	s := &session{ctx: ctx, ex: ex}
+	op, err := s.resolve(tokens[1])
+	if err != nil {
+		return err
+	}
+
+	_, err = parseInvocation(op, tokens[2:])
+	return err
 }
 
 // SuggestCommand returns the closest registered command within edit distance 2.
@@ -182,7 +212,19 @@ func LineNeedsApproval(line string) bool {
 			return false
 		}
 	}
+	if name == "domain" && hasToken(tokens, "--dry-run") {
+		return false
+	}
 	return true
+}
+
+func hasToken(tokens []string, target string) bool {
+	for _, token := range tokens {
+		if token == target {
+			return true
+		}
+	}
+	return false
 }
 
 func gqlNeedsApproval(tokens []string) bool {
@@ -223,7 +265,14 @@ func Run(ctx context.Context, ex Executor, input string) Result {
 	if !ok {
 		return fail(fmt.Errorf("unknown command %q (try help)", tokens[0]))
 	}
-	out, data, err := c.run(&session{ctx: ctx, ex: ex}, tokens[1:])
+	s := &session{ctx: ctx, ex: ex}
+	args := tokens[1:]
+	if tokens[0] != "export" {
+		// --json is a global flag: every command returns its structured data as
+		// JSON. export handles --json itself (it selects the export format).
+		args, s.json = dropFlag(args, "--json")
+	}
+	out, data, err := c.run(s, args)
 	if err != nil {
 		if out != "" || data != nil {
 			// Keep structured payload (e.g. migrateRequired + proposedSpec) for the SPA.
@@ -233,6 +282,12 @@ func Run(ctx context.Context, ex Executor, input string) Result {
 			return Result{OK: false, Output: out, Data: data}
 		}
 		return fail(err)
+	}
+	if s.json {
+		if data == nil {
+			data = map[string]any{}
+		}
+		out = prettyJSON(data)
 	}
 	return Result{OK: true, Output: out, Data: data}
 }
@@ -304,7 +359,9 @@ func cmdApps(s *session, _ []string) (string, any, error) {
 		}
 		c.dynamic = c.dynamic || op.Dynamic
 	}
+	sort.Strings(names)
 	rows := [][]string{}
+	data := make([]map[string]any, 0, len(names))
 	for _, n := range names {
 		c := byApp[n]
 		src := "compiled"
@@ -315,32 +372,128 @@ func cmdApps(s *session, _ []string) (string, any, error) {
 			src = "root fields"
 		}
 		rows = append(rows, []string{n, strconv.Itoa(c.queries), strconv.Itoa(c.commands), src})
+		data = append(data, map[string]any{"app": n, "queries": c.queries, "commands": c.commands, "source": src})
 	}
-	return table([]string{"app", "queries", "commands", "source"}, rows), names, nil
+	return table([]string{"app", "queries", "commands", "source"}, rows), data, nil
 }
 
+const maxLsRows = 40
+
 func cmdLs(s *session, args []string) (string, any, error) {
-	app := ""
-	if len(args) > 0 {
-		app = args[0]
+	if len(args) == 0 {
+		out, data, err := cmdApps(s, nil)
+		if err != nil {
+			return "", nil, err
+		}
+		return out + "\n\nUse `ls <app> [query|command] [text]` to list an app's operations.", data, nil
 	}
+	app := args[0]
+	kindFilter := ""
+	termParts := []string{}
+	for _, arg := range args[1:] {
+		switch strings.ToLower(arg) {
+		case "query", "queries", "q":
+			kindFilter = "query"
+		case "command", "commands", "c":
+			kindFilter = "command"
+		case "all":
+			kindFilter = ""
+		default:
+			termParts = append(termParts, arg)
+		}
+	}
+	term := strings.ToLower(strings.Join(termParts, " "))
+
 	ops, err := s.catalog(app)
 	if err != nil {
 		return "", nil, err
 	}
-	rows := [][]string{}
+	if len(ops) == 0 {
+		all, err := s.catalog("")
+		if err != nil {
+			return "", nil, err
+		}
+		known := map[string]bool{}
+		var names []string
+		for _, op := range all {
+			if !known[op.App] {
+				known[op.App] = true
+				names = append(names, op.App)
+			}
+		}
+		if !known[app] {
+			sort.Strings(names)
+			return "", nil, fmt.Errorf("unknown app %q (apps with operations: %s; run `apps` for all apps)", app, strings.Join(names, ", "))
+		}
+		return fmt.Sprintf("no operations for app %q", app), []map[string]any{}, nil
+	}
+
+	filtered := make([]operation, 0, len(ops))
 	for _, op := range ops {
-		rows = append(rows, []string{op.App + "." + op.Name, op.Kind, argSummary(op)})
+		if kindFilter != "" && op.Kind != kindFilter {
+			continue
+		}
+		if term != "" {
+			haystack := strings.ToLower(op.App + "." + op.Name + " " + op.Model + " " + op.Description)
+			if !strings.Contains(haystack, term) {
+				continue
+			}
+		}
+		filtered = append(filtered, op)
 	}
-	if len(rows) == 0 {
-		return "no operations", ops, nil
+
+	data := make([]map[string]any, 0, len(filtered))
+	for _, op := range filtered {
+		item := map[string]any{
+			"operation": op.App + "." + op.Name,
+			"kind":      op.Kind,
+			"args":      argSummary(op),
+		}
+		if desc := strings.TrimSpace(op.Description); desc != "" {
+			item["description"] = clipCell(desc, 100)
+		}
+		data = append(data, item)
 	}
-	return table([]string{"operation", "kind", "args"}, rows), ops, nil
+	if len(filtered) == 0 {
+		return fmt.Sprintf("no matching operations for %q (try `ls %s` without a filter)", strings.TrimSpace(kindFilter+" "+term), app), data, nil
+	}
+
+	shown := filtered
+	truncated := 0
+	if len(shown) > maxLsRows {
+		truncated = len(shown) - maxLsRows
+		shown = shown[:maxLsRows]
+	}
+	rows := make([][]string, 0, len(shown))
+	for _, op := range shown {
+		rows = append(rows, []string{op.App + "." + op.Name, op.Kind, argSummary(op), clipCell(op.Description, 70)})
+	}
+	out := table([]string{"operation", "kind", "args", "description"}, rows)
+	if truncated > 0 {
+		out += fmt.Sprintf("\n(showing %d of %d; narrow with `ls %s query <text>` or `ls %s command <text>`)", len(shown), len(filtered), app, app)
+	}
+	return out, data, nil
+}
+
+func clipCell(value string, max int) string {
+	value = strings.Join(strings.Fields(value), " ")
+	if max <= 0 {
+		return value
+	}
+	runes := []rune(value)
+	if len(runes) <= max {
+		return value
+	}
+	if max == 1 {
+		return "…"
+	}
+	return string(runes[:max-1]) + "…"
 }
 
 func cmdDescribe(s *session, args []string) (string, any, error) {
+	args, showAll := dropFlag(args, "--all")
 	if len(args) == 0 {
-		return "", nil, fmt.Errorf("usage: describe <app.op>")
+		return "", nil, fmt.Errorf("usage: describe <app.op> [--all]")
 	}
 	op, err := s.resolve(args[0])
 	if err != nil {
@@ -362,11 +515,80 @@ func cmdDescribe(s *session, args []string) (string, any, error) {
 		b.WriteString(table([]string{"arg", "type", "details"}, rows))
 		b.WriteString("\n")
 	}
+	if len(op.GroupableFields) > 0 {
+		fmt.Fprintf(&b, "groupable/orderable fields: %s\n", strings.Join(op.GroupableFields, ", "))
+	}
 	fmt.Fprintf(&b, "returns %s", op.Returns)
-	if len(op.ReturnFields) > 0 {
+	if len(op.Fields) > 0 {
+		hiddenAudit := 0
+		fieldRows := [][]string{}
+		for _, f := range op.Fields {
+			if isAuditField(f.Name) && !showAll {
+				hiddenAudit++
+				continue
+			}
+			fieldRows = append(fieldRows, []string{f.Name, f.Type, fieldDetails(f)})
+			for _, nested := range f.Fields {
+				fieldRows = append(fieldRows, []string{"  " + f.Name + "." + nested.Name, nested.Type, fieldDetails(nested) + " (nested)"})
+			}
+		}
+		if hiddenAudit > 0 {
+			fmt.Fprintf(&b, " (%d audit fields hidden; add --all to include)", hiddenAudit)
+		}
+		b.WriteString("\n")
+		if len(fieldRows) > 0 {
+			b.WriteString(table([]string{"field", "type", "details"}, fieldRows))
+			b.WriteString("\n")
+		}
+	} else if len(op.ReturnFields) > 0 {
 		fmt.Fprintf(&b, " { %s }", strings.Join(op.ReturnFields, " "))
 	}
-	return b.String(), op, nil
+	if op.LifecycleField != "" && len(op.Lifecycle) > 0 {
+		fmt.Fprintf(&b, "lifecycle %s:\n", op.LifecycleField)
+		for _, t := range op.Lifecycle {
+			command := strings.TrimSpace(t.Command)
+			if command == "" {
+				if t.System {
+					command = "(system)"
+				} else {
+					command = "(transition)"
+				}
+			}
+			fmt.Fprintf(&b, "  %s -> %s  %s\n", strings.Join(t.From, "|"), strings.Join(t.To, "|"), command)
+		}
+	}
+	return strings.TrimRight(b.String(), "\n"), op, nil
+}
+
+func isAuditField(name string) bool {
+	_, ok := auditFields[name]
+	return ok
+}
+
+func fieldDetails(f opField) string {
+	var details []string
+	if f.Required {
+		details = append(details, "required")
+	}
+	if f.Default != "" {
+		details = append(details, "default: "+f.Default)
+	}
+	if len(f.Values) > 0 {
+		details = append(details, "one of: "+strings.Join(f.Values, ", "))
+	}
+	if f.Relation != "" {
+		details = append(details, "relation -> "+f.Relation)
+	}
+	if f.Readonly {
+		details = append(details, "readonly")
+	}
+	if f.Computed {
+		details = append(details, "computed")
+	}
+	if f.Description != "" {
+		details = append(details, f.Description)
+	}
+	return strings.Join(details, "; ")
 }
 
 func cmdInvoke(kind, name string) func(*session, []string) (string, any, error) {
@@ -389,6 +611,7 @@ func cmdInvoke(kind, name string) func(*session, []string) (string, any, error) 
 		if err != nil {
 			return "", nil, err
 		}
+		defaultLimit := inv.defaultLimit(op)
 		doc, vars := inv.document(op)
 		data, err := s.ex.Exec(s.ctx, doc, vars)
 		if err != nil {
@@ -398,7 +621,13 @@ func cmdInvoke(kind, name string) func(*session, []string) (string, any, error) 
 		if inv.json {
 			return prettyJSON(value), value, nil
 		}
-		return formatValue(value, inv.columns(op)), value, nil
+		out := formatValue(value, inv.columns(op))
+		if defaultLimit > 0 {
+			if rows, ok := value.([]any); ok && len(rows) >= defaultLimit {
+				out += fmt.Sprintf("\n(pageSize defaulted to %d; pass pageSize=N or page=N for more, or use export for all rows)", defaultLimit)
+			}
+		}
+		return out, value, nil
 	}
 }
 

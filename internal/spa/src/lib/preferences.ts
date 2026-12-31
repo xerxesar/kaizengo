@@ -1,7 +1,7 @@
 import { gqlFetch } from './auth'
-import { setI18nLocale } from './i18n-runtime'
+import { getI18nLocale, setI18nLocale } from './i18n-runtime'
 import { setMenuDisplay, type MenuDisplay } from './menu-display'
-import { setTheme, type ThemeId } from './theme'
+import { getTheme, setTheme, type ThemeId } from './theme'
 
 export type PreferenceLocale = {
   id: string
@@ -69,4 +69,21 @@ export function applyUserPreferences(
   setI18nLocale(prefs.locale, prefs.dir)
   setMenuDisplay(prefs.menuDisplay)
   setTheme(prefs.theme)
+}
+
+/**
+ * Switch the menu placement immediately and persist it for the signed-in user.
+ * Falls back to the local hint when the preferences app is unavailable.
+ */
+export async function updateMenuDisplayPreference(menuDisplay: MenuDisplay): Promise<void> {
+  setMenuDisplay(menuDisplay)
+  try {
+    await updateUserPreferences({
+      locale: getI18nLocale(),
+      menuDisplay,
+      theme: getTheme(),
+    })
+  } catch {
+    /* local menu-display hint already updated */
+  }
 }

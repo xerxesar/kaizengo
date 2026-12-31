@@ -7,6 +7,8 @@ import (
 
 	"kaizengo/internal/host/module"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -42,6 +44,66 @@ func (db *DB) Pool() *pgxpool.Pool {
 		return nil
 	}
 	return db.pool
+}
+
+type txCtxKey struct{}
+
+// WithTx binds a pgx transaction to ctx so helpers that accept a context
+// (including app hooks) run inside the active transaction instead of opening a
+// second connection that can deadlock on the transaction's own locks.
+func WithTx(ctx context.Context, tx pgx.Tx) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, txCtxKey{}, tx)
+}
+
+// TxFromContext returns the transaction bound with WithTx, if any.
+func TxFromContext(ctx context.Context) pgx.Tx {
+	if ctx == nil {
+		return nil
+	}
+	tx, _ := ctx.Value(txCtxKey{}).(pgx.Tx)
+	return tx
+}
+
+// Querier is the query surface shared by a pool and a transaction.
+type Querier interface {
+	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// Querier returns the active transaction from ctx or the shared pool.
+func (db *DB) Querier(ctx context.Context) Querier {
+	if tx := TxFromContext(ctx); tx != nil {
+		return tx
+	}
+	return db.pool
+}
+
+// Exec runs a statement inside the context transaction when present.
+func (db *DB) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
+	if db == nil || db.pool == nil {
+		return pgconn.CommandTag{}, fmt.Errorf("postgres not connected")
+	}
+	return db.Querier(ctx).Exec(ctx, sql, args...)
+}
+
+// Query runs a query inside the context transaction when present.
+func (db *DB) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	if db == nil || db.pool == nil {
+		return nil, fmt.Errorf("postgres not connected")
+	}
+	return db.Querier(ctx).Query(ctx, sql, args...)
+}
+
+// QueryRow runs a single-row query inside the context transaction when present.
+func (db *DB) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	if tx := TxFromContext(ctx); tx != nil {
+		return tx.QueryRow(ctx, sql, args...)
+	}
+	return db.pool.QueryRow(ctx, sql, args...)
 }
 
 // Ping checks connectivity.

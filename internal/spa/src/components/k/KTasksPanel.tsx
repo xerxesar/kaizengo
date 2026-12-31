@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, Check, ClipboardCheck, Clock, Loader2, RefreshCw, X } from 'lucide-react'
+import { AlertCircle, CalendarClock, Loader2, Plus, RefreshCw } from 'lucide-react'
 import { Panel, PanelBody, PanelHeader, type PanePosition } from '@/components/ui/panel'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { showToast } from '@/components/ui/toast'
-import { gqlFetch } from '@/lib/auth'
 import { getI18n } from '@/lib/i18n-context'
-import { enumBadgeVariant, titleCase, translateOr } from '@/lib/labels'
+import { translateOr } from '@/lib/labels'
+import { listModelRecordsPage, type ModelRecord, type ModelView } from '@/lib/model-client'
 import { cn } from '@/lib/utils'
-import { listModelRecords, listModelRecordsPage, type ModelRecord, type ModelView } from '@/lib/model-client'
 import { useScreenRecordOptional } from './k-screen-record'
+import { KTaskDialog, type TaskRecord } from './KTaskDialog'
 
 type Props = {
   app?: string
@@ -21,38 +20,18 @@ type Props = {
   position?: PanePosition
 }
 
-type TaskRequestRow = {
-  id: string
-  kind: string
-  name: string
-  status: string
-  targetStatus: string
-  requestedBy: string
-  decidedBy: string
-  decidedAt: string
-  comment: string
-  escalationCount: number
-  nextEscalationAt: string
-  lastEscalatedAt: string
-  createdAt: string
-}
-
 const TASK_FIELDS = [
-  'kind',
+  'id',
   'name',
-  'status',
-  'targetStatus',
-  'requestedBy',
-  'decidedBy',
-  'decidedAt',
-  'comment',
-  'escalationCount',
-  'nextEscalationAt',
-  'lastEscalatedAt',
-  'createdAt',
+  'description',
+  'startAt',
+  'endAt',
+  'allDay',
+  'targetApp',
+  'targetModel',
+  'targetRecordId',
+  'targetLabel',
 ]
-
-const STATUS_WEIGHT: Record<string, number> = { pending: 0, approved: 1, rejected: 2, cancelled: 3 }
 
 function splitModelRef(raw?: string | null): { app: string; model: string } {
   const text = raw?.trim() ?? ''
@@ -71,102 +50,80 @@ function resolveTarget(props: Props) {
 }
 
 function str(rec: ModelRecord, key: string): string {
-  const v = rec?.[key]
-  if (v == null) return ''
-  const s = String(v).trim()
-  return s === '<nil>' ? '' : s
+  const value = rec?.[key]
+  if (value == null) return ''
+  const text = String(value).trim()
+  return text === '<nil>' ? '' : text
 }
 
-function num(rec: ModelRecord, key: string): number {
-  const v = Number(rec?.[key])
-  return Number.isFinite(v) ? v : 0
-}
-
-function toRow(rec: ModelRecord): TaskRequestRow {
+function toTask(rec: ModelRecord): TaskRecord {
   return {
     id: str(rec, 'id'),
-    kind: str(rec, 'kind') || 'approval',
     name: str(rec, 'name'),
-    status: str(rec, 'status'),
-    targetStatus: str(rec, 'targetStatus'),
-    requestedBy: str(rec, 'requestedBy'),
-    decidedBy: str(rec, 'decidedBy'),
-    decidedAt: str(rec, 'decidedAt'),
-    comment: str(rec, 'comment'),
-    escalationCount: num(rec, 'escalationCount'),
-    nextEscalationAt: str(rec, 'nextEscalationAt'),
-    lastEscalatedAt: str(rec, 'lastEscalatedAt'),
-    createdAt: str(rec, 'createdAt'),
+    description: str(rec, 'description'),
+    startAt: str(rec, 'startAt'),
+    endAt: str(rec, 'endAt'),
+    allDay: Boolean(rec.allDay),
+    targetApp: str(rec, 'targetApp'),
+    targetModel: str(rec, 'targetModel'),
+    targetRecordId: str(rec, 'targetRecordId'),
+    targetLabel: str(rec, 'targetLabel'),
   }
 }
 
-function sortTasks(rows: TaskRequestRow[]): TaskRequestRow[] {
-  return [...rows].sort((a, b) => {
-    const wa = STATUS_WEIGHT[a.status] ?? 9
-    const wb = STATUS_WEIGHT[b.status] ?? 9
-    if (wa !== wb) return wa - wb
-    return b.createdAt.localeCompare(a.createdAt)
-  })
+function intlLocale(locale: string): string | undefined {
+  if (!locale) return undefined
+  if (locale === 'fa') return 'fa-IR'
+  return locale
 }
 
-function fmtDate(value: string): string {
-  if (!value) return ''
-  const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return value
-  try {
-    return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-  } catch {
-    return d.toLocaleString()
+function formatTask(task: TaskRecord, locale: string): string {
+  const start = new Date(task.startAt)
+  if (Number.isNaN(start.getTime())) return task.startAt
+  const end = task.endAt ? new Date(task.endAt) : null
+  const validEnd = end && !Number.isNaN(end.getTime()) && end.getTime() > start.getTime() ? end : null
+  const loc = intlLocale(locale)
+  if (task.allDay) {
+    const lastDay = validEnd ? new Date(validEnd.getTime() - 1) : start
+    const same =
+      start.getFullYear() === lastDay.getFullYear() &&
+      start.getMonth() === lastDay.getMonth() &&
+      start.getDate() === lastDay.getDate()
+    if (same) return new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(start)
+    return `${new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(start)} – ${new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(lastDay)}`
   }
-}
-
-let userLabelsPromise: Promise<Map<string, string>> | null = null
-
-function loadUserLabels(): Promise<Map<string, string>> {
-  if (!userLabelsPromise) {
-    userLabelsPromise = listModelRecords('identity', 'user', ['name', 'email'])
-      .then((rows) => {
-        const map = new Map<string, string>()
-        for (const row of rows) {
-          const id = str(row, 'id')
-          const label = str(row, 'name') || str(row, 'email')
-          if (id && label) map.set(id, label)
-        }
-        return map
-      })
-      .catch(() => new Map<string, string>())
+  const startDate = new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(start)
+  const startTime = new Intl.DateTimeFormat(loc, { timeStyle: 'short' }).format(start)
+  if (!validEnd) return `${startDate} ${startTime}`
+  const sameDay =
+    start.getFullYear() === validEnd.getFullYear() &&
+    start.getMonth() === validEnd.getMonth() &&
+    start.getDate() === validEnd.getDate()
+  if (sameDay) {
+    return `${startDate} ${startTime} – ${new Intl.DateTimeFormat(loc, { timeStyle: 'short' }).format(validEnd)}`
   }
-  return userLabelsPromise
+  const endDate = new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(validEnd)
+  const endTime = new Intl.DateTimeFormat(loc, { timeStyle: 'short' }).format(validEnd)
+  return `${startDate} ${startTime} – ${endDate} ${endTime}`
 }
 
-/** Tasks pane: approval/QC/review/... cards for the open record. Self-hides when the task app is not loaded. */
+/** Tasks pane: calendar tasks related to the open record. Self-hides without the calendar app. */
 export function KTasksPanel(props: Props) {
   const i18n = getI18n()
+  const tr = (key: string, fallback: string) => translateOr(i18n.t, [key], fallback)
   const screenRecord = useScreenRecordOptional()
   const { app: targetApp, model: targetModel } = resolveTarget(props)
   const modelRef = targetApp && targetModel ? `${targetApp}.${targetModel}` : ''
   const activeId = (props.recordId?.trim() || (modelRef ? screenRecord?.selectedId(modelRef) ?? '' : '')).trim()
   const dataRevision = screenRecord?.dataRevision ?? 0
 
-  const [tasks, setTasks] = useState<TaskRequestRow[]>([])
+  const [tasks, setTasks] = useState<TaskRecord[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [hidden, setHidden] = useState(false)
-  const [busyId, setBusyId] = useState('')
   const [reloadToken, setReloadToken] = useState(0)
-  const [userLabels, setUserLabels] = useState<Map<string, string>>(new Map())
-
-  const tr = (key: string, fallback: string) => translateOr(i18n.t, [key], fallback)
-
-  useEffect(() => {
-    let cancelled = false
-    void loadUserLabels().then((map) => {
-      if (!cancelled) setUserLabels(map)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [editing, setEditing] = useState<TaskRecord | null>(null)
 
   useEffect(() => {
     if (!targetApp || !targetModel || !activeId) {
@@ -183,15 +140,21 @@ export function KTasksPanel(props: Props) {
       ['targetModel', '=', targetModel],
       ['targetRecordId', '=', activeId],
     ])
-    listModelRecordsPage('task', 'task_request', TASK_FIELDS, { page: 1, pageSize: 100, domain })
+    listModelRecordsPage('calendar', 'task', TASK_FIELDS, {
+      page: 1,
+      pageSize: 100,
+      domain,
+      orderBy: ['startAt:asc'],
+      includeCount: false,
+    })
       .then((page) => {
         if (cancelled) return
         setHidden(false)
-        setTasks(sortTasks(page.items.map(toRow)))
+        setTasks(page.items.map(toTask))
       })
-      .catch((e: unknown) => {
+      .catch((err: unknown) => {
         if (cancelled) return
-        const message = e instanceof Error ? e.message : String(e)
+        const message = err instanceof Error ? err.message : String(err)
         if (/no list query/i.test(message)) {
           setHidden(true)
           setTasks([])
@@ -207,157 +170,135 @@ export function KTasksPanel(props: Props) {
     }
   }, [targetApp, targetModel, activeId, dataRevision, reloadToken])
 
-  const pendingCount = useMemo(() => tasks.filter((t) => t.status === 'pending').length, [tasks])
-
-  async function decide(task: TaskRequestRow, status: 'approved' | 'rejected') {
-    if (busyId) return
-    setBusyId(task.id)
-    try {
-      await gqlFetch(
-        `mutation($id: ID!, $status: String!) { taskDecideTask(id: $id, status: $status) { id status } }`,
-        { id: task.id, status },
-      )
-      showToast(
-        status === 'approved'
-          ? tr('k.tasks.approved', 'Task approved')
-          : tr('k.tasks.rejected', 'Task rejected'),
-        'success',
-      )
-      setReloadToken((t) => t + 1)
-      screenRecord?.notifyDataChanged()
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : String(e), 'danger')
-    } finally {
-      setBusyId('')
-    }
-  }
-
-  if (hidden) return null
-
   const title = translateOr(
     i18n.t,
     [props.spec?.labelKey ?? ''],
     props.spec?.label?.trim() || tr('k.tasks.title', 'Tasks'),
   )
-  const actorLabel = (id: string) => userLabels.get(id) || id
+
+  const upcomingLabel = useMemo(() => {
+    const now = new Date().toISOString()
+    return tasks.filter((item) => (item.endAt || item.startAt) >= now).length
+  }, [tasks])
+
+  if (hidden) return null
+
+  const openCreate = () => {
+    if (!activeId) return
+    setEditing(null)
+    setDialogOpen(true)
+  }
 
   return (
-    <Panel position={props.position} className={cn('flex min-h-0 min-w-0 w-full self-stretch', props.className)}>
-      <PanelHeader className="py-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <ClipboardCheck className="h-3.5 w-3.5 shrink-0 text-[var(--kg-text-muted)]" aria-hidden />
-          <span className="truncate text-sm font-medium">{title}</span>
-          {pendingCount > 0 ? (
-            <Badge variant="warning">{pendingCount} {tr('k.tasks.pending', 'pending')}</Badge>
-          ) : null}
-        </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 w-7 p-0"
-          title={tr('k.tasks.refresh', 'Refresh tasks')}
-          aria-label={tr('k.tasks.refresh', 'Refresh tasks')}
-          disabled={loading || !activeId}
-          onClick={() => setReloadToken((t) => t + 1)}
-        >
-          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-        </Button>
-      </PanelHeader>
-      <PanelBody className="min-h-0 flex-1 gap-3 overflow-y-auto">
-        {!activeId ? (
-          <p className="text-xs text-[var(--kg-text-muted)]">{tr('k.tasks.save_first', 'Save the record to see its tasks.')}</p>
-        ) : error ? (
-          <p className="flex items-start gap-1.5 text-xs text-[var(--kg-danger)]" role="alert">
-            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span>{error}</span>
-          </p>
-        ) : loading && tasks.length === 0 ? (
-          <p className="flex items-center gap-1.5 text-xs text-[var(--kg-text-muted)]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-            {tr('k.tasks.loading', 'Loading tasks…')}
-          </p>
-        ) : tasks.length === 0 ? (
-          <div className="flex flex-col items-center gap-1 py-6 text-center">
-            <ClipboardCheck className="h-5 w-5 text-[var(--kg-text-muted)]" aria-hidden />
-            <p className="text-sm font-medium text-[var(--kg-text)]">{tr('k.tasks.empty', 'No tasks yet')}</p>
-            <p className="max-w-[14rem] text-xs text-[var(--kg-text-muted)]">
-              {tr('k.tasks.empty_hint', 'Approval, QC, review and other tasks for this record appear here.')}
-            </p>
+    <>
+      <Panel position={props.position} className={cn('flex min-h-0 min-w-0 w-full self-stretch', props.className)}>
+        <PanelHeader className="py-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <CalendarClock className="h-3.5 w-3.5 shrink-0 text-[var(--kg-text-muted)]" aria-hidden />
+            <span className="truncate text-sm font-medium">{title}</span>
+            {upcomingLabel > 0 ? (
+              <Badge variant="info">{upcomingLabel}</Badge>
+            ) : null}
           </div>
-        ) : (
-          tasks.map((task) => (
-            <div
-              key={task.id}
-              className="space-y-2 rounded-[var(--kg-radius)] border border-[var(--kg-border)] bg-[var(--kg-surface-muted)]/50 p-3"
-            >
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Badge variant="info">{titleCase(task.kind.replace(/_/g, ' '))}</Badge>
-                <Badge variant={enumBadgeVariant(task.status)}>{titleCase(task.status)}</Badge>
-                {task.targetStatus ? (
-                  <span className="text-[11px] text-[var(--kg-text-muted)]">
-                    {tr('k.tasks.target', 'Target')}: {task.targetStatus}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 p-0"
+            title={tr('k.tasks.add', 'New task')}
+            aria-label={tr('k.tasks.add', 'New task')}
+            disabled={!activeId}
+            onClick={openCreate}
+          >
+            <Plus className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 p-0"
+            title={tr('k.tasks.refresh', 'Refresh tasks')}
+            aria-label={tr('k.tasks.refresh', 'Refresh tasks')}
+            disabled={loading || !activeId}
+            onClick={() => setReloadToken((token) => token + 1)}
+          >
+            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+          </Button>
+        </PanelHeader>
+        <PanelBody className="min-h-0 flex-1 gap-3 overflow-y-auto">
+          {!activeId ? (
+            <p className="text-xs text-[var(--kg-text-muted)]">
+              {tr('k.tasks.save_first', 'Save the record to see its tasks.')}
+            </p>
+          ) : error ? (
+            <p className="flex items-start gap-1.5 text-xs text-[var(--kg-danger)]" role="alert">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>{error}</span>
+            </p>
+          ) : loading && tasks.length === 0 ? (
+            <p className="flex items-center gap-1.5 text-xs text-[var(--kg-text-muted)]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              {tr('k.tasks.loading', 'Loading tasks…')}
+            </p>
+          ) : tasks.length === 0 ? (
+            <div className="flex flex-col items-center gap-1 py-6 text-center">
+              <CalendarClock className="h-5 w-5 text-[var(--kg-text-muted)]" aria-hidden />
+              <p className="text-sm font-medium text-[var(--kg-text)]">
+                {tr('k.tasks.empty', 'No tasks yet')}
+              </p>
+              <p className="max-w-[14rem] text-xs text-[var(--kg-text-muted)]">
+                {tr('k.tasks.empty_hint', 'Add a task linked to this record to see it here and on the calendar.')}
+              </p>
+            </div>
+          ) : (
+            tasks.map((task) => (
+              <button
+                key={task.id}
+                type="button"
+                className="space-y-1 rounded-[var(--kg-radius)] border border-[var(--kg-border)] border-l-[3px] border-l-[var(--kg-primary)] bg-[var(--kg-surface-muted)]/50 p-3 text-left hover:bg-[var(--kg-surface-hover)]"
+                onClick={() => {
+                  setEditing(task)
+                  setDialogOpen(true)
+                }}
+              >
+                <span className="block text-sm font-medium leading-snug text-[var(--kg-text)]">
+                  {task.name}
+                </span>
+                <span className="block text-xs text-[var(--kg-text-muted)]">
+                  {formatTask(task, i18n.translator.locale)}
+                </span>
+                {task.description ? (
+                  <span className="line-clamp-2 block text-xs text-[var(--kg-text-secondary)]">
+                    {task.description}
                   </span>
                 ) : null}
-              </div>
-              <p className="text-sm font-medium leading-snug text-[var(--kg-text)]">{task.name || task.kind}</p>
-              <dl className="space-y-0.5 text-xs text-[var(--kg-text-muted)]">
-                {task.requestedBy ? (
-                  <div>
-                    {tr('k.tasks.requested_by', 'Requested by')} {actorLabel(task.requestedBy)}
-                    {task.createdAt ? ` · ${fmtDate(task.createdAt)}` : ''}
-                  </div>
-                ) : null}
-                {task.decidedBy || task.decidedAt ? (
-                  <div>
-                    {tr('k.tasks.decided_by', 'Decided by')} {actorLabel(task.decidedBy)}
-                    {task.decidedAt ? ` · ${fmtDate(task.decidedAt)}` : ''}
-                  </div>
-                ) : null}
-                {task.escalationCount > 0 || task.nextEscalationAt || task.lastEscalatedAt ? (
-                  <div className="flex items-center gap-1">
-                    <Clock className="h-3 w-3 shrink-0" aria-hidden />
-                    <span>
-                      {tr('k.tasks.escalations', 'Escalations')}: {task.escalationCount}
-                      {task.nextEscalationAt && task.status === 'pending'
-                        ? ` · ${tr('k.tasks.next', 'next')} ${fmtDate(task.nextEscalationAt)}`
-                        : ''}
-                      {task.lastEscalatedAt ? ` · ${tr('k.tasks.last', 'last')} ${fmtDate(task.lastEscalatedAt)}` : ''}
-                    </span>
-                  </div>
-                ) : null}
-              </dl>
-              {task.comment ? (
-                <p className="text-xs italic text-[var(--kg-text-secondary)]">“{task.comment}”</p>
-              ) : null}
-              {task.status === 'pending' ? (
-                <div className="flex gap-2 pt-0.5">
-                  <Button
-                    type="button"
-                    variant="success"
-                    size="sm"
-                    disabled={busyId === task.id}
-                    onClick={() => void decide(task, 'approved')}
-                  >
-                    {busyId === task.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                    {tr('k.tasks.approve', 'Approve')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="danger-soft"
-                    size="sm"
-                    disabled={busyId === task.id}
-                    onClick={() => void decide(task, 'rejected')}
-                  >
-                    <X className="h-3.5 w-3.5" />
-                    {tr('k.tasks.reject', 'Reject')}
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          ))
-        )}
-      </PanelBody>
-    </Panel>
+              </button>
+            ))
+          )}
+        </PanelBody>
+      </Panel>
+      <KTaskDialog
+        open={dialogOpen}
+        onOpenChange={(next) => {
+          setDialogOpen(next)
+          if (!next) setEditing(null)
+        }}
+        task={editing}
+        defaults={
+          editing
+            ? undefined
+            : {
+                targetApp,
+                targetModel,
+                targetRecordId: activeId,
+                targetLabel: activeId,
+              }
+        }
+        onSaved={() => {
+          setReloadToken((token) => token + 1)
+          screenRecord?.notifyDataChanged()
+        }}
+      />
+    </>
   )
 }

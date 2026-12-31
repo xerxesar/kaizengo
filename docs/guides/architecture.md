@@ -144,8 +144,8 @@ The command grammar is implemented once, on the server (`internal/runtime/shell`
 | `help [command]` | Command reference |
 | `whoami` | Current user and org |
 | `apps` | Apps with callable operations |
-| `ls [app]` | Queries and commands (from `platformCatalog`) |
-| `describe <app.op>` | Args and return fields |
+| `ls [app] [query\|command] [text]` | App summary or filtered queries/commands (from `platformCatalog`) |
+| `describe <app.op> [--all]` | Args, typed fields, relations, lifecycle, and defaults |
 | `query <app.op> [key=value …]` | Run a query |
 | `run <app.op> [key=value …]` | Run a command |
 | `domain list` / `show <app> [--rev N]` / `history <app>` | Domains and tip revisions |
@@ -157,6 +157,7 @@ The command grammar is implemented once, on the server (`internal/runtime/shell`
 | `plugins` | Loaded gRPC plugins |
 | `workflow runs` / `show` / `notifications` / `approve` | Durable runs and approval ack |
 | `job runs` / `show` / `run <app.name>` | Job occurrences and a manual run |
+| `demo seed [app …] [--scale …]` | Deterministic demo/benchmark data for all loaded apps |
 | `gql <document>` | Raw GraphQL (power users) |
 
 Values are coerced by the argument's GraphQL type (`count=3`, `done=true`, `tags=a,b` or `tags=["a","b"]`, input objects as JSON); quote values with spaces (`message="hello world"`).
@@ -213,5 +214,5 @@ Plugins a customer installed are pinned on that database (path and version) and 
 - The UI is React; there is no event store (direct SQL writes through the engine).
 - A platform release is one binary (plus the plugin binaries it loads) and the databases that have accepted it. Per-app versions label code and record install membership; they do not select which binary serves a database.
 - Customers accept a release per database. Until they do, that database stays on the previous process. Rollback restores that database's snapshot and routes it back.
-- Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/automation` is the Automation surface (workflow runs and job definitions). Sample processes are compiled apps (`procure`, `inventory`, `billing`), not dynamic domains; task steps (approvals, quality control, review, query, contact, report) and lifecycle gates live in the compiled `task` app.
+- Workflow runs live in the platform (`kaizengo.workflow_*`). A step calls a command or query by `app.name` through the same in-process path as GraphQL. The flow itself is `workflows:` on the owning app. `apps/automation` is the Automation surface (workflow runs and job definitions). Sample processes are compiled apps (`procure`, `inventory`, `billing`), not dynamic domains; duty steps (approvals, quality control, review, query, contact, report) and lifecycle gates live in the compiled `duties` app.
 - Jobs live in `kaizengo.job_schedule` and `kaizengo.job_run`. Definitions are `jobs:` on the owning app. A schedule that passes while the process is down is a failed run (`job failed to start on time, you can run it manually now`) and is not executed late.

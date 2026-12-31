@@ -28,9 +28,41 @@ type Operation struct {
 	Args         []OperationArg
 	Returns      string
 	ReturnFields []string
-	Dynamic      bool
-	Description  string
-	Model        string
+	Fields       []OperationField
+	// LifecycleField and Lifecycle describe the model state machine used by
+	// this operation, so agents can pick valid transition commands.
+	LifecycleField string
+	Lifecycle      []OperationLifecycleTransition
+	// GroupableFields lists the model column fields accepted by groupBy and
+	// orderBy for list-style operations, so agents do not guess field names.
+	GroupableFields []string
+	Dynamic         bool
+	Description     string
+	Model           string
+}
+
+// OperationField is one typed return field of an operation. Fields nests
+// object-valued fields (e.g. recordHistory.changes) that cannot be selected
+// with the flat CLI --fields list but are valid in raw GraphQL.
+type OperationField struct {
+	Name        string
+	Type        string
+	Required    bool
+	Values      []string
+	Relation    string
+	Readonly    bool
+	Computed    bool
+	Default     string
+	Description string
+	Fields      []OperationField
+}
+
+// OperationLifecycleTransition is one allowed state change of a lifecycle field.
+type OperationLifecycleTransition struct {
+	From    []string
+	To      []string
+	Command string
+	System  bool
 }
 
 // OperationArg is one GraphQL argument with its printed type (e.g. "String!"),
@@ -226,6 +258,9 @@ func lookupField(host *module.Host, op Operation) (*graphql.Field, bool) {
 }
 
 func describeField(op *Operation, f *graphql.Field, spec *appspec.AppSpec) {
+	if op.Model == "" && spec != nil && f.Type != nil {
+		op.Model = modelNameForReturnType(*spec, f.Type)
+	}
 	names := make([]string, 0, len(f.Args))
 	for name := range f.Args {
 		names = append(names, name)
@@ -250,8 +285,165 @@ func describeField(op *Operation, f *graphql.Field, spec *appspec.AppSpec) {
 	if f.Type != nil {
 		op.Returns = f.Type.String()
 		op.ReturnFields = leafFieldNames(f.Type)
+		op.Fields = outputFields(f.Type, spec, *op, 0)
 	}
 	op.Description = f.Description
+	applySpecLifecycleMeta(spec, op)
+	applySpecListMeta(spec, op)
+}
+
+func applySpecListMeta(spec *appspec.AppSpec, op *Operation) {
+	if spec == nil || op.Model == "" {
+		return
+	}
+	acceptsGrouping := false
+	for _, arg := range op.Args {
+		if arg.Name == "groupBy" || arg.Name == "orderBy" {
+			acceptsGrouping = true
+			break
+		}
+	}
+	if !acceptsGrouping {
+		return
+	}
+	model, ok := modelByName(*spec, op.Model)
+	if !ok {
+		return
+	}
+	op.GroupableFields = GroupableFieldNames(model)
+}
+
+// outputFields builds typed return-field metadata. Model fields carry enum
+// values, relations, readonly/computed flags and defaults from the app spec;
+// non-model root fields fall back to the live GraphQL schema types.
+func outputFields(t graphql.Output, spec *appspec.AppSpec, op Operation, depth int) []OperationField {
+	obj, ok := unwrapType(t).(*graphql.Object)
+	if !ok {
+		return nil
+	}
+	var model appspec.ModelSpec
+	hasModel := false
+	if spec != nil && op.Model != "" {
+		model, hasModel = modelByName(*spec, op.Model)
+	}
+	defs := obj.Fields()
+	names := make([]string, 0, len(defs))
+	for name := range defs {
+		names = append(names, name)
+	}
+	sort.Slice(names, func(i, j int) bool { return fieldOrder(names[i]) < fieldOrder(names[j]) })
+
+	out := make([]OperationField, 0, len(names))
+	for _, name := range names {
+		def := defs[name]
+		base := unwrapType(def.Type)
+		switch base.(type) {
+		case *graphql.Scalar, *graphql.Enum:
+			field := OperationField{
+				Name:        name,
+				Type:        def.Type.String(),
+				Required:    isNonNull(def.Type),
+				Values:      enumArgValues(def.Type),
+				Description: def.Description,
+			}
+			if hasModel {
+				if ff, ok := modelFieldByName(model, name); ok {
+					enrichOperationField(&field, spec, ff)
+				}
+			}
+			out = append(out, field)
+		case *graphql.Object:
+			if depth >= 2 {
+				continue
+			}
+			nested := outputFields(base, nil, Operation{}, depth+1)
+			if len(nested) == 0 {
+				continue
+			}
+			out = append(out, OperationField{
+				Name:        name,
+				Type:        def.Type.String(),
+				Required:    isNonNull(def.Type),
+				Description: def.Description,
+				Fields:      nested,
+			})
+		}
+	}
+	return out
+}
+
+func enrichOperationField(field *OperationField, spec *appspec.AppSpec, ff appspec.FieldSpec) {
+	if len(field.Values) == 0 && ff.IsEnum() {
+		field.Values = append([]string(nil), ff.Values...)
+	}
+	if ff.Required {
+		field.Required = true
+	}
+	if ff.Readonly {
+		field.Readonly = true
+	}
+	if ff.Compute != "" || ff.Related != "" {
+		field.Computed = true
+	}
+	if ff.Default != nil {
+		field.Default = defaultValueString(ff.Default)
+	}
+	if ff.IsRelation() && spec != nil {
+		if ref, ok := ff.ResolveRelation(spec.Name); ok {
+			field.Relation = ref.App + "." + ref.Model
+		}
+	}
+}
+
+func modelNameForReturnType(spec appspec.AppSpec, t graphql.Output) string {
+	obj, ok := unwrapType(t).(*graphql.Object)
+	if !ok || obj == nil {
+		return ""
+	}
+	for _, model := range spec.Models {
+		if typeName(spec, model) == obj.Name() {
+			return model.Name
+		}
+	}
+	return ""
+}
+
+func applySpecLifecycleMeta(spec *appspec.AppSpec, op *Operation) {
+	if spec == nil || op.Model == "" {
+		return
+	}
+	model, ok := modelByName(*spec, op.Model)
+	if !ok {
+		return
+	}
+	lf, ok := model.LifecycleField()
+	if !ok || lf.Lifecycle == nil || len(lf.Lifecycle.Transitions) == 0 {
+		return
+	}
+	op.LifecycleField = lf.Name
+	op.Lifecycle = make([]OperationLifecycleTransition, 0, len(lf.Lifecycle.Transitions))
+	for _, t := range lf.Lifecycle.Transitions {
+		op.Lifecycle = append(op.Lifecycle, OperationLifecycleTransition{
+			From:    append([]string(nil), t.From...),
+			To:      append([]string(nil), t.To...),
+			Command: t.Command,
+			System:  t.System,
+		})
+	}
+}
+
+func modelFieldByName(model appspec.ModelSpec, name string) (appspec.FieldSpec, bool) {
+	for _, f := range model.Fields {
+		if f.Name == name {
+			return f, true
+		}
+	}
+	return appspec.FieldSpec{}, false
+}
+
+func isNonNull(t graphql.Type) bool {
+	_, ok := t.(*graphql.NonNull)
+	return ok
 }
 
 // applySpecArgMeta enriches GraphQL arg metadata with appspec constraints.

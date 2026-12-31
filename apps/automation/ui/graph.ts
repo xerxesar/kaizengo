@@ -286,7 +286,7 @@ export function kindColor(kind: string): string {
     case 'condition':
       return 'var(--kg-info)'
     case 'hold':
-    case 'task':
+    case 'duty':
       return 'var(--kg-warning)'
     case 'job':
       return 'var(--kg-danger)'
@@ -356,7 +356,7 @@ export function stepDetail(step: WfStep): string {
   }
   if (step.type === 'notify') return step.to ? `→ ${step.to}` : 'notify'
   if (step.type === 'hold') return step.command?.trim() ? `⌘ ${step.command}` : 'hold'
-  if (step.type === 'task') return step.name?.trim() || step.task?.trim() || 'task'
+  if (step.type === 'duty') return step.name?.trim() || step.duty?.trim() || 'duty'
   if (step.type === 'query') return step.query || 'query'
   if (step.type === 'command') return step.command || 'command'
   if (step.type === 'job') {

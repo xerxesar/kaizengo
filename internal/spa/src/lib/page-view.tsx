@@ -18,6 +18,7 @@ import { KCollection, type KCollectionView } from '@/components/k/KCollection'
 import { KOverview } from '@/components/k/KOverview'
 import { KForm } from '@/components/k/KForm'
 import { KHistoryPanel } from '@/components/k/KHistoryPanel'
+import { KDutiesPanel } from '@/components/k/KDutiesPanel'
 import { KTasksPanel } from '@/components/k/KTasksPanel'
 import { KMapView } from '@/components/k/KMapView'
 import { KRelationsPanel } from '@/components/k/KRelationsPanel'
@@ -26,6 +27,7 @@ import { useKViewActions } from '@/components/k/KViewActions'
 import type { KCollectionItemClick, KCollectionItemOpen } from '@/components/k/k-collection-click'
 import { fetchModelViews, type ModelLayoutNode, type ModelView } from '@/lib/model-client'
 import { useSpecRevision } from '@/lib/spec-refresh'
+import { COMPACT_LAYOUT_QUERY, useMediaQuery } from '@/lib/media-query'
 import {
   layoutComponentIds,
   RelationsPageHeaderAction,
@@ -55,7 +57,7 @@ export function buildItemClickFromSpec(spec: ModelView): {
   return { click: undefined, open }
 }
 
-const collectionViews = new Set<KCollectionView>(['table', 'kanban', 'chart', 'pivot', 'simple', 'map'])
+const collectionViews = new Set<KCollectionView>(['table', 'kanban', 'chart', 'pivot', 'simple', 'map', 'calendar'])
 
 type PageView = { app: string; view: string }
 
@@ -95,24 +97,7 @@ function trackSize(node: ModelLayoutNode, row: boolean): string {
   return `minmax(0, ${span}fr)`
 }
 
-const COMPACT_LAYOUT_QUERY = '(max-width: 1023px)'
 const PANE_ANIMATION_TRANSITION = { duration: 0.3, ease: [0.22, 1, 0.36, 1] as const }
-
-function useMediaQuery(query: string): boolean {
-  const read = () => (typeof window !== 'undefined' ? window.matchMedia(query).matches : false)
-  const [matches, setMatches] = useState(read)
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const media = window.matchMedia(query)
-    const onChange = () => setMatches(media.matches)
-    onChange()
-    media.addEventListener('change', onChange)
-    return () => media.removeEventListener('change', onChange)
-  }, [query])
-
-  return matches
-}
 
 function trackWeight(node: ModelLayoutNode): number {
   const fr = node.size?.trim().match(/^(\d+(?:\.\d+)?)fr$/)
@@ -374,7 +359,7 @@ function ResizableTracks({
 
 type SideSlotMeta = {
   id: string
-  kind: 'relations' | 'history' | 'tasks' | 'recent'
+  kind: 'relations' | 'history' | 'duties' | 'tasks' | 'recent'
   label?: string | null
   labelKey?: string | null
 }
@@ -420,10 +405,19 @@ export function SpecLayout() {
           const comp = views.find((item) => item.name === `${view}.${id}`)
           if (!comp) continue
           if (comp.kind === 'form') forms.add(id)
-          if (comp.kind !== 'relations' && comp.kind !== 'history' && comp.kind !== 'tasks' && comp.kind !== 'recent') continue
+          if (comp.kind !== 'relations' && comp.kind !== 'history' && comp.kind !== 'duties' && comp.kind !== 'tasks' && comp.kind !== 'recent') continue
           slots.push({
             id,
-            kind: comp.kind === 'history' ? 'history' : comp.kind === 'tasks' ? 'tasks' : comp.kind === 'recent' ? 'recent' : 'relations',
+            kind:
+              comp.kind === 'history'
+                ? 'history'
+                : comp.kind === 'duties'
+                  ? 'duties'
+                  : comp.kind === 'tasks'
+                    ? 'tasks'
+                    : comp.kind === 'recent'
+                      ? 'recent'
+                      : 'relations',
             label: comp.label,
             labelKey: comp.labelKey,
           })
@@ -465,6 +459,32 @@ export function SpecLayout() {
             expandFallback="Show history panel"
             collapseKey="k.history.hide"
             collapseFallback="Hide history panel"
+          />
+        ) : slot.kind === 'duties' ? (
+          <RelationsPageHeaderAction
+            key={slot.id}
+            slotId={slot.id}
+            label={slot.label}
+            labelKey={slot.labelKey}
+            actionIdPrefix="duties"
+            tone="blue"
+            expandKey="k.duties.show"
+            expandFallback="Show duties panel"
+            collapseKey="k.duties.hide"
+            collapseFallback="Hide duties panel"
+          />
+        ) : slot.kind === 'tasks' ? (
+          <RelationsPageHeaderAction
+            key={slot.id}
+            slotId={slot.id}
+            label={slot.label}
+            labelKey={slot.labelKey}
+            actionIdPrefix="tasks"
+            tone="teal"
+            expandKey="k.tasks.show"
+            expandFallback="Show tasks panel"
+            collapseKey="k.tasks.hide"
+            collapseFallback="Hide tasks panel"
           />
         ) : (
           <RelationsPageHeaderAction
@@ -544,6 +564,9 @@ export function SpecScreen({ id }: { id: string }) {
   if (spec.kind === 'history') {
     return <KHistoryPanel app={app} spec={spec} parentModelRef={modelRef} />
   }
+  if (spec.kind === 'duties') {
+    return <KDutiesPanel app={app} spec={spec} parentModelRef={modelRef} />
+  }
   if (spec.kind === 'tasks') {
     return <KTasksPanel app={app} spec={spec} parentModelRef={modelRef} />
   }
@@ -601,11 +624,12 @@ function SpecCollection({
   headerExtra?: ReactNode
 }) {
   const { renderForRecord } = useKViewActions(app, spec.actions)
+  const hasCalendar = preferred === 'calendar' || modes.includes('calendar')
   return (
     <KCollection
       model={modelRef}
       screen={spec.name}
-      paginated={preferred === 'simple' ? { pageSize: 8 } : true}
+      paginated={preferred === 'simple' ? { pageSize: 8 } : hasCalendar ? false : true}
       searchable={preferred !== 'simple'}
       views={modes.length ? modes : undefined}
       defaultView={preferred}

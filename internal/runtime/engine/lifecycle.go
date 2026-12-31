@@ -24,21 +24,42 @@ func validateLifecycleTransition(
 
 	current := strings.TrimSpace(fmt.Sprint(rec[field.Name]))
 	if !transition.AllowsFrom(current) {
-		return fmt.Errorf(
-			"command %q is not allowed when %s is %q",
-			command, field.Name, current,
-		)
+		message := fmt.Sprintf("command %q is not allowed when %s is %q", command, field.Name, current)
+		if field.Lifecycle != nil {
+			allowed := make([]string, 0, 4)
+			seen := map[string]bool{}
+			for _, t := range field.Lifecycle.Transitions {
+				cmd := strings.TrimSpace(t.Command)
+				if t.System || cmd == "" || !t.AllowsFrom(current) {
+					continue
+				}
+				label := cmd
+				if len(t.To) > 0 {
+					label += " -> " + strings.Join(t.To, "|")
+				}
+				if !seen[label] {
+					seen[label] = true
+					allowed = append(allowed, label)
+				}
+			}
+			if len(allowed) > 0 {
+				message += fmt.Sprintf("; from %q use: %s", current, strings.Join(allowed, ", "))
+			} else {
+				message += fmt.Sprintf("; no user command starts from %q (re-read the record state before retrying)", current)
+			}
+		}
+		return fmt.Errorf("%s", message)
 	}
 
 	target := strings.TrimSpace(fmt.Sprint(fields[field.Name]))
 	if target == "" {
-		return fmt.Errorf("command %q must set %s", command, field.Name)
+		return fmt.Errorf("command %q must set %s (allowed: %s)", command, field.Name, strings.Join(transition.To, ", "))
 	}
 
 	if !transition.AllowsTo(target) {
 		return fmt.Errorf(
-			"command %q cannot move %s from %q to %q",
-			command, field.Name, current, target,
+			"command %q cannot move %s from %q to %q; allowed targets: %s",
+			command, field.Name, current, target, strings.Join(transition.To, ", "),
 		)
 	}
 
@@ -63,8 +84,8 @@ func validateEditableIn(model appspec.ModelSpec, rec Record, fields map[string]a
 
 		if !appspec.FieldEditableIn(f, state) {
 			return fmt.Errorf(
-				"field %q is not editable when %s is %q",
-				f.Name, lifecycle.Name, state,
+				"field %q is not editable when %s is %q; editable in: %s",
+				f.Name, lifecycle.Name, state, strings.Join(f.EditableIn, ", "),
 			)
 		}
 	}

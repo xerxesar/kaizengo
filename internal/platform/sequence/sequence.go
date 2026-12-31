@@ -21,6 +21,8 @@ type Querier interface {
 
 // Next returns the next formatted document number for key within orgID.
 // prefix is prepended verbatim; padding zero-fills the numeric suffix (default 5).
+// Callers that need allocation to survive a business rollback must pass an
+// independent pool rather than that transaction; document numbers may have gaps.
 func Next(ctx context.Context, pool Querier, orgID, key, prefix string, padding int) (string, error) {
 	if pool == nil {
 		return "", fmt.Errorf("sequence: pool required")

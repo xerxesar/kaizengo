@@ -12,6 +12,7 @@ import (
 	"kaizengo/internal/host/module"
 	"kaizengo/internal/platform/history"
 	"kaizengo/internal/platform/i18n"
+	"kaizengo/internal/platform/sequence"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -26,22 +27,24 @@ var (
 type Record map[string]any
 
 type modelService struct {
-	pool     *pgxpool.Pool
-	schema   string
-	spec     appspec.AppSpec
-	model    appspec.ModelSpec
-	hooks    Hooks
-	registry *ModelRegistry
-	host     *module.Host
+	pool         *pgxpool.Pool
+	sequencePool sequence.Querier
+	schema       string
+	spec         appspec.AppSpec
+	model        appspec.ModelSpec
+	hooks        Hooks
+	registry     *ModelRegistry
+	host         *module.Host
 }
 
 func newModelService(pool *pgxpool.Pool, spec appspec.AppSpec, model appspec.ModelSpec, registry *HookRegistry) *modelService {
 	return &modelService{
-		pool:   pool,
-		schema: spec.Schema,
-		spec:   spec,
-		model:  model,
-		hooks:  registry.forModel(model.Name),
+		pool:         pool,
+		sequencePool: pool,
+		schema:       spec.Schema,
+		spec:         spec,
+		model:        model,
+		hooks:        registry.forModel(model.Name),
 	}
 }
 
@@ -291,6 +294,9 @@ func (s *modelService) Create(ctx context.Context, orgID, authorID string, field
 	if err := validateSpecFields(s.model, hc.Fields); err != nil {
 		return nil, err
 	}
+	if err := s.validateRelations(ctx, orgID, hc.Fields); err != nil {
+		return nil, err
+	}
 
 	if err := s.insertRecord(ctx, hc.Fields); err != nil {
 		return nil, err
@@ -378,6 +384,9 @@ func (s *modelService) Update(ctx context.Context, orgID, id string, fields map[
 		return nil, err
 	}
 	if err := validateSpecFields(s.model, hc.Fields); err != nil {
+		return nil, err
+	}
+	if err := s.validateRelations(ctx, orgID, hc.Fields); err != nil {
 		return nil, err
 	}
 
@@ -772,9 +781,12 @@ func (s *modelService) syncMany2Many(ctx context.Context, orgID, id string, fiel
 		if err != nil {
 			return err
 		}
+		if err := s.validateRelationIDs(ctx, orgID, f, ids); err != nil {
+			return err
+		}
 		jt := s.junctionSQL(f.Name)
 		if _, err := s.db(ctx).Exec(ctx, fmt.Sprintf(`DELETE FROM %s WHERE org_id = $1 AND left_id = $2`, jt), orgID, id); err != nil {
-			return err
+			return friendlyDBError(err, s.model, fields)
 		}
 		if len(ids) == 0 {
 			continue
@@ -782,7 +794,7 @@ func (s *modelService) syncMany2Many(ctx context.Context, orgID, id string, fiel
 		if _, err := s.db(ctx).Exec(ctx, fmt.Sprintf(
 			`INSERT INTO %s (org_id, left_id, right_id) SELECT $1, $2, x FROM unnest($3::text[]) AS x`, jt,
 		), orgID, id, ids); err != nil {
-			return err
+			return friendlyDBError(err, s.model, fields)
 		}
 	}
 	return nil

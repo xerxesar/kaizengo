@@ -28,25 +28,29 @@ query { platformShellCommands { name usage summary } }
 | `man <command> [domain-sub]` | Longer manual (SYNOPSIS / DESCRIPTION / EXAMPLES) |
 | `whoami` | Current user, org, and roles |
 | `apps` | Apps with callable operations (compiled or dynamic) |
-| `ls [app]` | Queries and commands you are allowed to call |
-| `describe <app.op>` | Arguments (GraphQL types, allowed enum values, defaults, descriptions) and return fields |
-| `query <app.op> [key=value …]` | Run a query |
+| `ls [app] [query\|command] [text]` | App summary, or filtered operations you are allowed to call |
+| `describe <app.op> [--all]` | Arguments, typed fields (enums, relations, nested objects), lifecycle, and defaults |
+| `query <app.op> [key=value …]` | Run a query (list queries default to `pageSize=50`) |
 | `export <app.list> [key=value …] [--fields …] [--format csv\|json]` | Export rows as CSV (default) or JSON; web terminal/AI download the file, native `kaizen` prints it for redirection |
 | `run <app.op> [key=value …]` | Run a command |
 | `batch <changes-json>` | Run command mutations atomically in one transaction with `$ref` links |
+| `demo seed [app …] [--scale small\|medium\|large\|N]` | Seed deterministic demo/benchmark data for loaded apps (admin; idempotent) |
 | `open <app> [page]` / `open <app>.<model> [id=…] [--new] [--form=…] [--new-tab]` | Navigate the SPA to an app page/list, record form, or create form; `open .` targets the current page. Web terminal/AI execute the action; native `kaizen` returns it in `data` |
 | `domain list [compiled\|dynamic]` | Every app's domain with tip revision, source, and load errors |
-| `domain show <app> [--rev N]` | Tip domain as YAML; `--rev N` one stored revision |
-| `domain show-view\|show-menu\|show-query\|show-command\|show-model\|show-policy <app> <name>` | One tip fragment as YAML |
+| `domain show <app> [--rev N] [--summary]` / `domain summary <app>` | Tip domain as YAML, one stored revision, or a compact outline (counts/models/names) |
+| `domain summary <app>` | Counts, models, and names without the full YAML snapshot |
+| `domain show-view\|show-component\|show-menu\|show-query\|show-command\|show-model\|show-policy <app> <name>` | One tip fragment as YAML (`show-view` reads `pages` on page-based apps and `views` on legacy domains; `show-component` reads a `pageComponents` widget) |
+| `domain show-components <app>` | List pageComponents widgets (`id`, `kind`, `model`, `labelKey`) |
 | `domain history <app>` | Tip revisions, newest first, with their changes |
 | `domain conflicts <app>` | Pending tip-vs-code conflict paths after an upgrade |
 | `domain rebase <app> [--force] [--dry-run]` | Three-way merge tip onto pending/current code; `--force` takes code on conflicts |
-| `domain diff <<EOF … EOF` | Changes a document would make |
-| `domain apply [--dry-run] [--force] <<EOF … EOF` | Validate, migrate, store a tip snapshot, and hot-mount |
+| `domain diff <<EOF … EOF` | Changes a full document would make (partial sections are rejected for compiled apps) |
+| `domain apply [--dry-run] [--force] <<EOF … EOF` | Validate, migrate, store a full tip snapshot, and hot-mount (prefer focused helpers for single edits) |
 | `domain apply <app> -ted` | Open web vim editor seeded with that app's tip |
 | `domain add-field` / `set-field` / `remove-field` | Create, replace (incl. `--name` rename), or omit a model field (`--force` drops the column) |
 | `domain add-index` / `set-index` / `remove-index` | Index helpers (`--force` drops the index) |
-| `domain add-view` / `set-view` / `remove-view` | Path or dynamic views (including editing compiled-origin forms) |
+| `domain add-view` / `set-view` / `remove-view` | Add, edit, or remove a page/view (page-based apps use `pages`/`pageComponents`; legacy domains use `views`) |
+| `domain add-component` / `set-component` / `remove-component` | Add, replace, or remove a `pageComponents` widget (overview chart, collection card, …); attach it to a page with `set-view` |
 | `domain set-view\|set-menu\|set-query\|set-command … -ted` | Web terminal: vim YAML editor prefilled with the current fragment |
 | `domain add-menu` / `set-menu` / `remove-menu` | Menu helpers |
 | `domain add-query` / `set-query` / `remove-query` | Query helpers |
@@ -80,9 +84,15 @@ batch <<EOF
 EOF
 ```
 
-Result `data` is the JSON object of saved results keyed by change key.
+Result `data` is the JSON object of saved results keyed by change key. When run
+through the AI assistant, batches stream per-change progress (current change,
+operation field, elapsed time, and time remaining) and are bounded by
+`KaizenGo_AI_TOOL_TIMEOUT_SECONDS` (see
+[environment variables](../reference/environment.md)).
 
-`describe <app.op>` is generated from the live catalog: new apps, runtime-added fields, custom commands, enum fields, input objects, and root fields automatically show their arguments, allowed `values`, defaults, descriptions, and return fields. Set `--fields` only to names listed in `describe`; unknown fields fail before the request is sent.
+`describe <app.op>` is generated from the live catalog: new apps, runtime-added fields, custom commands, enum fields, input objects, and root fields automatically show their arguments, allowed `values`, defaults, descriptions, typed return fields, model lifecycle transitions, and `groupable/orderable fields` for list/group operations. `groupBy` and `orderBy` accept only those stored column fields (for example `state` on a model whose lifecycle field is named `state`, not `status`); invalid values fail before the GraphQL request with the field list. Return fields include types, enum values, relation targets (`relation -> app.model`), readonly/computed flags, and nested object fields; audit fields (`orgId`, `authorId`, `deleted`, `createdAt`, `updatedAt`) are hidden unless `--all` is passed. Set `--fields` only to names listed in `describe`; unknown fields fail before the request is sent. Unknown-field errors list a preview of available fields, suggest a close match, or point to the sibling model that owns the field (for example `equipment` belongs to a drilling, not a borehole). Every command supports `--json` to print its structured data payload.
+
+`demo seed [app …] [--scale small|medium|large|N]` creates a deterministic, idempotent benchmark dataset across all loaded apps for the signed-in admin's organization. Records use deterministic IDs and stable seed keys, so reruns skip existing rows; `--scale` controls volume (default `medium` = x2, `small` = x1, `large` = x5). Apps without seedable rows report a skipped note. See [AI assistant](../apps/ai.md#demo-seeding-and-benchmarking) for the benchmark suite.
 
 #### Search, filtering, grouping, sorting, pagination
 
@@ -92,12 +102,12 @@ Everything the SPA search/filter/group toolbar can do is callable through list q
 |-----|---------|
 | `q=text` | Quick search: case-insensitive substring across `searchIn` fields (default: string/code/enum fields) |
 | `searchIn=a,b` | Restrict `q` to these fields |
-| `domain='JSON'` | Odoo-style polish domain: JSON array of `[field, op, value]` leaves (flat list is AND); prefix `\|`, `&`, `!` for OR/AND/NOT trees; dotted relation paths like `boreholeId.code`; ops `= != > < >= <= like ilike in "not in" "is set" "is not set"` |
-| `groupBy=a,b` | Group/order rows by nested groups; use the companion `<list>Groups` query for `{ values count }` buckets |
+| `domain='JSON'` | Odoo-style polish domain: JSON array of `[field, op, value]` leaves (flat list is AND); prefix `\|`, `&`, `!` for OR/AND/NOT trees; dotted relation paths like `boreholeId.code`; ops `= != > < >= <= like ilike in "not in" "is set" "is not set"`. Field names, operators, and enum values are validated before the request is sent |
+| `groupBy=a,b` | Group/order rows by nested groups of stored column fields; use the companion `<list>Groups` query for `{ values count }` buckets (`groupBy` is required on `*Groups`) |
 | `orderBy=f,f:desc` | Sort tokens: `field`, `field:asc`, or `field:desc` |
-| `page=2 pageSize=50` | 1-based pagination; omit `pageSize` for the full filtered list |
+| `page=2 pageSize=50` | 1-based pagination; `query` defaults to `pageSize=50`, while `export` returns all matching rows |
 
-Companion queries `<list>Count` (same filters, total Int) and `<list>Groups` (same filters + `groupBy`, bucket counts) are registered automatically for every list query and appear in `ls` / `describe`. `man query`, `man search`, `man filter`, and `man group` contain syntax and examples.
+Companion queries `<list>Count` (same filters, total Int) and `<list>Groups` (same filters + `groupBy`, bucket counts) are registered automatically for every list query and appear in `ls` / `describe`. `man query`, `man search`, `man filter`, `man group`, and `man ls` contain syntax and examples. `ls` with no app prints the app summary; `ls <app> [query|command] [text]` filters operations (capped at 40 rows with a narrowing hint). `describe` hides audit fields unless `--all`; `query` omits audit fields and relation ID-array fields (e.g. `sampleIds`) unless `--all` or `--fields` names them.
 
 UI saved filter templates are exposed as platform catalog operations under `graphql`: `query graphql.listViewPresets model=<app.model>`, `query graphql.defaultListViewPreset model=<app.model>`, `run graphql.saveListViewPreset input='{"model":"...","name":"...","domain":"[[\"field\",\"=\",\"value\"]]"}'`, and `run graphql.deleteListViewPreset id=<id>`. `describe graphql.saveListViewPreset` lists the input-object fields. App-defined view presets are in `<app>Views.filterPresets` (e.g. `gql '{ minesViews { name filterPresets { id label domain q searchIn groupBy } } }'`).
 
@@ -146,8 +156,8 @@ Targets: `<app>`, `<app> <page>`, `<app>.<model>`, `<app>.<model> id=<id>`, `<ap
 | Flag | Effect |
 |------|--------|
 | `--fields a,b` | Select only these return fields (comma- or space-separated) |
-| `--all` | Include audit fields (`orgId`, `authorId`, `createdAt`, …) |
-| `--json` | Print the GraphQL result as JSON instead of a table |
+| `--all` | Include audit fields (`orgId`, `authorId`, `createdAt`, …); `describe --all` also shows them |
+| `--json` | Global flag on every command: print its structured data as JSON |
 
 Primary multi-line bodies use a heredoc: the first line ends in `<<TAG`, the body follows, and a line containing only `TAG` ends it. Flag values use `=` (bash-like quotes); they may span lines inside open quotes or with a trailing `\`, but when a heredoc is open on the first line, later newlines belong to that body — so `--migrate=` must be closed on the first line if you also pass a tip heredoc.
 

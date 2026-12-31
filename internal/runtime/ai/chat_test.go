@@ -184,7 +184,7 @@ func TestHandleChatRunsPlatformShellToolAndStreamsProtocol(t *testing.T) {
 				t.Fatalf("finishReason = %v", e["finishReason"])
 			}
 		}
-		if e["type"] == "tool-output-available" {
+		if e["type"] == "tool-output-available" && e["preliminary"] != true {
 			out, _ := e["output"].(map[string]any)
 			if out["ok"] != true || out["output"] != "items\na\nb" || out["changed"] != nil {
 				t.Fatalf("tool output = %#v", e["output"])
@@ -323,13 +323,13 @@ func TestConvertUIMessagesRestoresToolHistory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(msgs) != 4 {
+	if len(msgs) != 5 {
 		t.Fatalf("messages len = %d: %#v", len(msgs), msgs)
 	}
 	if msgs[0].Role != "user" || msgs[0].Content != "List apps" {
 		t.Fatalf("msg0 = %#v", msgs[0])
 	}
-	if msgs[1].Role != "assistant" || msgs[1].Content != "Checking." || len(msgs[1].ToolCalls) != 1 {
+	if msgs[1].Role != "assistant" || msgs[1].Content != "Checking." || len(msgs[1].ToolCalls) != 2 {
 		t.Fatalf("msg1 = %#v", msgs[1])
 	}
 	call := msgs[1].ToolCalls[0]
@@ -339,8 +339,15 @@ func TestConvertUIMessagesRestoresToolHistory(t *testing.T) {
 	if msgs[2].Role != "tool" || msgs[2].ToolCallID != "call_9" || !strings.Contains(msgs[2].Content.(string), `"output":"demo"`) {
 		t.Fatalf("msg2 = %#v", msgs[2])
 	}
-	if msgs[3].Role != "assistant" || msgs[3].Content != "Done." {
+	pending := msgs[1].ToolCalls[1]
+	if pending.ID != "call_10" || pending.Function.Arguments != `{"line":"never finished"}` {
+		t.Fatalf("pending tool call = %#v", pending)
+	}
+	if msgs[3].Role != "tool" || msgs[3].ToolCallID != "call_10" || !strings.Contains(msgs[3].Content.(string), "cancelled or interrupted") {
 		t.Fatalf("msg3 = %#v", msgs[3])
+	}
+	if msgs[4].Role != "assistant" || msgs[4].Content != "Done." {
+		t.Fatalf("msg4 = %#v", msgs[4])
 	}
 }
 

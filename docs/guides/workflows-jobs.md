@@ -1,6 +1,6 @@
 # Workflows and jobs
 
-How KaizenGo declares and runs durable workflow processes and scheduled/background jobs. The Automation app is the user-facing surface ([Automation app](../apps/automation.md)); human gates are delegated to the Task app ([Task app](../apps/task.md)); the compiled purchase sample uses both ([Purchasing app](../apps/procure.md)).
+How KaizenGo declares and runs durable workflow processes and scheduled/background jobs. The Automation app is the user-facing surface ([Automation app](../apps/automation.md)); human gates are delegated to the Duties app ([Duties app](../apps/duties.md)); the compiled purchase sample uses both ([Purchasing app](../apps/procure.md)).
 
 ## Workflows
 
@@ -16,7 +16,7 @@ A step is one of:
 |---|---|
 | `notify` | Tell an audience and continue |
 | `hold` | Pause until a CQRS `command:` succeeds (per-run trigger) |
-| `task` | Pause for the Task app; references a named task or defines one inline with a kind, escalation, and triggers |
+| `duty` | Pause for the Duties app; references a named duty or defines one inline with a kind, escalation, and triggers |
 | `command` | Call a CQRS command by `app.name` |
 | `query` | Call a CQRS query by `app.name` |
 | `condition` | Compare a field to a value and follow yes/no edges |
@@ -45,9 +45,9 @@ Notifications include **links** to context records (primary subjects and rows cr
 
 ### Human gates
 
-Human gates use `task` steps (delegated to the Task app; `taskKind` defaults to `approval` and also supports `quality_control`, `review`, `query`, `contact`, and `report`) or `hold` steps bound to domain commands (not `workflowApprove` on the run).
+Human gates use `duty` steps (delegated to the Duties app; `dutyKind` defaults to `approval` and also supports `quality_control`, `review`, `query`, `contact`, and `report`) or `hold` steps bound to domain commands (not `workflowApprove` on the run).
 
-Task requests are gated on lifecycle transitions: a model cannot leave a guarded status while a request is pending or a configured task targeting that status is not approved. Forms for models targeted by a task step in the same app get an auto-injected **Tasks** pane beside History (approval cards with approve/reject actions); apps may also declare an explicit `kind: tasks` component, and generic record pages show the pane whenever the task app is loaded. See [Task app](../apps/task.md).
+Duty requests are gated on lifecycle transitions: a model cannot leave a guarded status while a request is pending or a configured duty targeting that status is not approved. Forms for models targeted by a duty step in the same app get an auto-injected **Duties** pane beside History (approval cards with approve/reject actions); apps may also declare an explicit `kind: duties` component, and generic record pages show the pane whenever the duties app is loaded. See [Duties app](../apps/duties.md).
 
 ### Spec actions
 
@@ -61,7 +61,7 @@ The Automation app (`apps/automation`, route `/app/automation`) provides the wor
 
 The compiled samples are:
 
-- **`procure`**: request list and status stepper. `requestApproval` moves a draft request to `inprogress`; the workflow waits on a `task` step of kind `approval` named `Purchase Approval`, decided through the Task app. See [Purchasing app](../apps/procure.md).
+- **`procure`**: request list and status stepper. `requestApproval` moves a draft request to `inprogress`; the workflow waits on a `duty` step of kind `approval` named `Purchase Approval`, decided through the Duties app. See [Purchasing app](../apps/procure.md).
 - **`inventory`**: receipt drafts created by `inventory.createReceiptDraft`.
 - **`billing`**: invoice drafts created by `billing.createInvoiceDraft`.
 
@@ -82,7 +82,7 @@ Each tick (about 1s) fires a due time that is at most one minute late. A due tim
 ## Related
 
 - [Automation app](../apps/automation.md) — screens, GraphQL, editor
-- [Task app](../apps/task.md) — approvals, QC, escalation, lifecycle gates
+- [Duties app](../apps/duties.md) — approvals, QC, escalation, lifecycle gates
 - [Purchasing app](../apps/procure.md) — end-to-end compiled workflow sample
 - [Lifecycles](lifecycles.md) — workflow lifecycle summary
 - [Architecture](architecture.md) — engine and platform decisions

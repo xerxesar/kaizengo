@@ -157,6 +157,15 @@ msgstr "Maximum model/tool iterations per request (1–20)."
 msgid "settings.ai.max_steps_error"
 msgstr "Max tool steps must be between 1 and 20."
 
+msgid "settings.ai.context_tokens"
+msgstr "Context token budget"
+
+msgid "settings.ai.context_tokens_hint"
+msgstr "Approximate prompt budget before older history is compacted (4000–500000)."
+
+msgid "settings.ai.context_tokens_error"
+msgstr "Context token budget must be between 4000 and 500000."
+
 msgid "settings.ai.api_key"
 msgstr "API key"
 

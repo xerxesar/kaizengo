@@ -126,6 +126,7 @@ export type AiSettings = {
   baseUrl: string
   model: string
   maxSteps: number
+  contextTokens: number
   hasApiKey: boolean
   apiKeyHint: string
   configured: boolean
@@ -135,7 +136,7 @@ export type AiSettings = {
 }
 
 const aiSettingsFields = `
-  provider baseUrl model maxSteps hasApiKey apiKeyHint configured missingReason canEdit
+  provider baseUrl model maxSteps contextTokens hasApiKey apiKeyHint configured missingReason canEdit
   providers { id label defaultBaseUrl defaultModel requiresApiKey }
 `
 
@@ -154,17 +155,18 @@ export function updateAiSettings(input: {
   baseUrl: string
   model: string
   maxSteps: number
+  contextTokens: number
   apiKey?: string
   clearApiKey?: boolean
 }) {
   return gql<{ updateAiSettings: AiSettings }>(
     `mutation (
       $provider: String, $baseUrl: String, $model: String, $maxSteps: Int,
-      $apiKey: String, $clearApiKey: Boolean
+      $contextTokens: Int, $apiKey: String, $clearApiKey: Boolean
     ) {
       updateAiSettings(
         provider: $provider, baseUrl: $baseUrl, model: $model, maxSteps: $maxSteps,
-        apiKey: $apiKey, clearApiKey: $clearApiKey
+        contextTokens: $contextTokens, apiKey: $apiKey, clearApiKey: $clearApiKey
       ) { ${aiSettingsFields} }
     }`,
     {
@@ -172,6 +174,7 @@ export function updateAiSettings(input: {
       baseUrl: input.baseUrl,
       model: input.model,
       maxSteps: input.maxSteps,
+      contextTokens: input.contextTokens,
       apiKey: input.apiKey?.trim() || null,
       clearApiKey: Boolean(input.clearApiKey),
     },

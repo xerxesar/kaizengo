@@ -63,6 +63,7 @@ export default function AiSettingsPage() {
   const [baseUrl, setBaseUrl] = useState('')
   const [model, setModel] = useState('')
   const [maxSteps, setMaxSteps] = useState('8')
+  const [contextTokens, setContextTokens] = useState('48000')
   const [apiKey, setApiKey] = useState('')
   const [clearApiKey, setClearApiKey] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -79,6 +80,7 @@ export default function AiSettingsPage() {
     setBaseUrl(next.baseUrl)
     setModel(next.model)
     setMaxSteps(String(next.maxSteps))
+    setContextTokens(String(next.contextTokens))
     setApiKey('')
     setClearApiKey(false)
   }
@@ -114,6 +116,11 @@ export default function AiSettingsPage() {
       setError(t('settings.ai.max_steps_error'))
       return
     }
+    const tokens = Number.parseInt(contextTokens, 10)
+    if (!Number.isFinite(tokens) || tokens < 4000 || tokens > 500000) {
+      setError(t('settings.ai.context_tokens_error'))
+      return
+    }
     setSaving(true)
     setError('')
     setSaved(false)
@@ -123,6 +130,7 @@ export default function AiSettingsPage() {
         baseUrl,
         model,
         maxSteps: steps,
+        contextTokens: tokens,
         apiKey: apiKey.trim() || undefined,
         clearApiKey,
       })
@@ -267,6 +275,21 @@ export default function AiSettingsPage() {
                   />
                   <p className="text-xs text-[var(--kg-text-muted)]">
                     {t('settings.ai.max_steps_hint')}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <Label>{t('settings.ai.context_tokens')}</Label>
+                  <Input
+                    type="number"
+                    min={4000}
+                    max={500000}
+                    step={1000}
+                    value={contextTokens}
+                    onChange={(e) => setContextTokens(e.target.value)}
+                  />
+                  <p className="text-xs text-[var(--kg-text-muted)]">
+                    {t('settings.ai.context_tokens_hint')}
                   </p>
                 </div>
 

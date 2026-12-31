@@ -38,7 +38,7 @@ export type WfFlow = {
   layout?: WfLayout
 }
 
-export type WfTaskEscalation = {
+export type WfDutyEscalation = {
   afterMinutes?: number
   repeatMinutes?: number
   max?: number
@@ -46,7 +46,7 @@ export type WfTaskEscalation = {
   level?: string
 }
 
-export type WfTaskAction = {
+export type WfDutyAction = {
   action?: string
   to?: string
   message?: string
@@ -80,14 +80,14 @@ export type WfStep = {
   as?: string
   persist?: boolean
   sendMail?: boolean
-  task?: string
+  duty?: string
   name?: string
-  taskKind?: string
-  escalation?: WfTaskEscalation
-  onRequest?: WfTaskAction[]
-  onEscalate?: WfTaskAction[]
-  onApprove?: WfTaskAction[]
-  onReject?: WfTaskAction[]
+  dutyKind?: string
+  escalation?: WfDutyEscalation
+  onRequest?: WfDutyAction[]
+  onEscalate?: WfDutyAction[]
+  onApprove?: WfDutyAction[]
+  onReject?: WfDutyAction[]
 }
 
 export type WfTrigger = {
@@ -268,10 +268,10 @@ function canonicalStep(type: string): { type: string } {
   return { type: type.trim() }
 }
 
-function normalizeTaskEscalation(raw: unknown): WfTaskEscalation | undefined {
+function normalizeDutyEscalation(raw: unknown): WfDutyEscalation | undefined {
   if (!raw || typeof raw !== 'object') return undefined
   const e = raw as Record<string, unknown>
-  const out: WfTaskEscalation = {}
+  const out: WfDutyEscalation = {}
   for (const key of ['afterMinutes', 'repeatMinutes', 'max'] as const) {
     const n = Number(e[key])
     if (Number.isFinite(n) && n > 0) out[key] = n
@@ -283,13 +283,13 @@ function normalizeTaskEscalation(raw: unknown): WfTaskEscalation | undefined {
   return Object.keys(out).length ? out : undefined
 }
 
-function normalizeTaskActions(raw: unknown): WfTaskAction[] | undefined {
+function normalizeDutyActions(raw: unknown): WfDutyAction[] | undefined {
   if (!Array.isArray(raw)) return undefined
-  const out: WfTaskAction[] = []
+  const out: WfDutyAction[] = []
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue
     const a = item as Record<string, unknown>
-    const action: WfTaskAction = {}
+    const action: WfDutyAction = {}
     const kind = text(a.action)
     if (kind) action.action = kind
     const to = text(a.to)
@@ -331,14 +331,14 @@ function normalizeStep(raw: unknown): WfStep {
     as: text(s.as),
     persist: s.persist ? true : undefined,
     sendMail: s.sendMail ? true : undefined,
-    task: text(s.task),
+    duty: text(s.duty),
     name: text(s.name),
-    taskKind: text(s.taskKind),
-    escalation: normalizeTaskEscalation(s.escalation),
-    onRequest: normalizeTaskActions(s.onRequest),
-    onEscalate: normalizeTaskActions(s.onEscalate),
-    onApprove: normalizeTaskActions(s.onApprove),
-    onReject: normalizeTaskActions(s.onReject),
+    dutyKind: text(s.dutyKind),
+    escalation: normalizeDutyEscalation(s.escalation),
+    onRequest: normalizeDutyActions(s.onRequest),
+    onEscalate: normalizeDutyActions(s.onEscalate),
+    onApprove: normalizeDutyActions(s.onApprove),
+    onReject: normalizeDutyActions(s.onReject),
   }
 }
 
@@ -389,13 +389,13 @@ function compact(w: Wf): Wf {
       if (s.as?.trim()) step.as = s.as.trim()
       if (s.persist) step.persist = true
       if (s.sendMail) step.sendMail = true
-      if (s.task?.trim()) {
-        // Named task definition carries kind/escalation/triggers; inline
+      if (s.duty?.trim()) {
+        // Named duty definition carries kind/escalation/triggers; inline
         // config alongside a reference fails server validation.
-        step.task = s.task.trim()
+        step.duty = s.duty.trim()
       } else {
         if (s.name?.trim()) step.name = s.name.trim()
-        if (s.taskKind?.trim()) step.taskKind = s.taskKind.trim()
+        if (s.dutyKind?.trim()) step.dutyKind = s.dutyKind.trim()
         if (s.escalation && Object.keys(s.escalation).length) step.escalation = s.escalation
         if (s.onRequest?.length) step.onRequest = s.onRequest
         if (s.onEscalate?.length) step.onEscalate = s.onEscalate

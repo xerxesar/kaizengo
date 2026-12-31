@@ -37,7 +37,7 @@ func init() {
 
 | Field | Use |
 |-------|-----|
-| `Models` | This app’s spec models (`task`) |
+| `Models` | This app’s spec models (`duty`) |
 | `Pool` | Shared Postgres pool — never open your own |
 | `Schema` | App schema name (default `todo`) |
 

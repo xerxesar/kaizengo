@@ -45,8 +45,8 @@ workflows:
         to: role:admin
         message: Routine purchase request
       - id: inventoryQc
-        type: task
-        taskKind: approval
+        type: duty
+        dutyKind: approval
         name: Purchase Approval
         escalation:
           afterMinutes: 1

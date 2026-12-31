@@ -2,7 +2,7 @@
 
 `apps/automation` is the bundled Automation surface (`autoInstall: true`, route `/app/automation`, `depends` on `home`, `identity`, `auth`, `permissions`). It provides the workflow and job engines (`workflow.engine`, `jobs.engine`) and exposes their definitions, runs, and inbox APIs.
 
-Engine semantics live in **[Workflows and jobs](../guides/workflows-jobs.md)**. Human approval/QC steps live in the **[Task app](task.md)**; the compiled end-to-end sample lives in **[Purchasing](procure.md)**.
+Engine semantics live in **[Workflows and jobs](../guides/workflows-jobs.md)**. Human approval/QC steps live in the **[Duties app](duties.md)**; the compiled end-to-end sample lives in **[Purchasing](procure.md)**.
 
 ## Screens
 
@@ -61,7 +61,7 @@ The shell command is `workflow` / `job`.
 ## Related
 
 - [Workflows and jobs](../guides/workflows-jobs.md) — step/trigger/job semantics
-- [Task app](task.md) — approvals, escalation, lifecycle gates
+- [Duties app](duties.md) — approvals, escalation, lifecycle gates
 - [Purchasing app](procure.md) — compiled workflow sample
 - [Lifecycles](../guides/lifecycles.md) — workflow lifecycle summary
 - [Apps catalog](index.md)

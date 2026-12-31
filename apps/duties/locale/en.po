@@ -1,0 +1,293 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "nav.duties"
+msgstr "Duties"
+
+msgid "duties.action.approve"
+msgstr "Approve"
+
+msgid "duties.action.delete"
+msgstr "Delete"
+
+msgid "duties.action.reject"
+msgstr "Reject"
+
+msgid "duties.collection.requests"
+msgstr "Duty requests"
+
+msgid "duties.collection.duties"
+msgstr "Duty definitions"
+
+msgid "duties.collection.triggers"
+msgstr "Triggers"
+
+msgid "duties.create"
+msgstr "Create"
+
+msgid "duties.created"
+msgstr "Created."
+
+msgid "duties.empty"
+msgstr "No duties yet."
+
+msgid "duties.enum.duty.escalateLevel.critical"
+msgstr "Critical"
+
+msgid "duties.enum.duty.escalateLevel.info"
+msgstr "Info"
+
+msgid "duties.enum.duty.escalateLevel.normal"
+msgstr "Normal"
+
+msgid "duties.enum.duty.escalateLevel.warning"
+msgstr "Warning"
+
+msgid "duties.enum.duty.kind.approval"
+msgstr "Approval"
+
+msgid "duties.enum.duty.kind.contact"
+msgstr "Contact"
+
+msgid "duties.enum.duty.kind.quality_control"
+msgstr "Quality control"
+
+msgid "duties.enum.duty.kind.query"
+msgstr "Query"
+
+msgid "duties.enum.duty.kind.report"
+msgstr "Report"
+
+msgid "duties.enum.duty.kind.review"
+msgstr "Review"
+
+msgid "duties.enum.duty_request.kind.approval"
+msgstr "Approval"
+
+msgid "duties.enum.duty_request.kind.contact"
+msgstr "Contact"
+
+msgid "duties.enum.duty_request.kind.quality_control"
+msgstr "Quality control"
+
+msgid "duties.enum.duty_request.kind.query"
+msgstr "Query"
+
+msgid "duties.enum.duty_request.kind.report"
+msgstr "Report"
+
+msgid "duties.enum.duty_request.kind.review"
+msgstr "Review"
+
+msgid "duties.enum.duty_request.status.approved"
+msgstr "Approved"
+
+msgid "duties.enum.duty_request.status.cancelled"
+msgstr "Cancelled"
+
+msgid "duties.enum.duty_request.status.pending"
+msgstr "Pending"
+
+msgid "duties.enum.duty_request.status.rejected"
+msgstr "Rejected"
+
+msgid "duties.enum.duty_trigger.action.notify"
+msgstr "Notify"
+
+msgid "duties.enum.duty_trigger.action.workflow"
+msgstr "Workflow"
+
+msgid "duties.enum.duty_trigger.event.approve"
+msgstr "Approve"
+
+msgid "duties.enum.duty_trigger.event.escalate"
+msgstr "Escalate"
+
+msgid "duties.enum.duty_trigger.event.reject"
+msgstr "Reject"
+
+msgid "duties.enum.duty_trigger.event.request"
+msgstr "Request"
+
+msgid "duties.enum.duty_trigger.level.critical"
+msgstr "Critical"
+
+msgid "duties.enum.duty_trigger.level.info"
+msgstr "Info"
+
+msgid "duties.enum.duty_trigger.level.normal"
+msgstr "Normal"
+
+msgid "duties.enum.duty_trigger.level.warning"
+msgstr "Warning"
+
+msgid "duties.error.duty.internal"
+msgstr "Internal error"
+
+msgid "duties.error.duty_request.internal"
+msgstr "Internal error"
+
+msgid "duties.error.duty_trigger.internal"
+msgstr "Internal error"
+
+msgid "duties.field.action"
+msgstr "Action"
+
+msgid "duties.field.active"
+msgstr "Active"
+
+msgid "duties.field.comment"
+msgstr "Comment"
+
+msgid "duties.field.companyId"
+msgstr "Company"
+
+msgid "duties.field.config"
+msgstr "Configuration"
+
+msgid "duties.field.decidedAt"
+msgstr "Decided at"
+
+msgid "duties.field.decidedBy"
+msgstr "Decided by"
+
+msgid "duties.field.escalateAfter"
+msgstr "Escalate after"
+
+msgid "duties.field.escalateLevel"
+msgstr "Escalation level"
+
+msgid "duties.field.escalateTo"
+msgstr "Escalate to"
+
+msgid "duties.field.escalationCount"
+msgstr "Escalation count"
+
+msgid "duties.field.event"
+msgstr "Event"
+
+msgid "duties.field.kind"
+msgstr "Kind"
+
+msgid "duties.field.lastEscalatedAt"
+msgstr "Last escalated at"
+
+msgid "duties.field.level"
+msgstr "Level"
+
+msgid "duties.field.maxEscalations"
+msgstr "Max escalations"
+
+msgid "duties.field.message"
+msgstr "Message"
+
+msgid "duties.field.name"
+msgstr "Name"
+
+msgid "duties.field.nextEscalationAt"
+msgstr "Next escalation at"
+
+msgid "duties.field.projectId"
+msgstr "Project"
+
+msgid "duties.field.repeatEvery"
+msgstr "Repeat every"
+
+msgid "duties.field.requestedBy"
+msgstr "Requested by"
+
+msgid "duties.field.sendMail"
+msgstr "Send mail"
+
+msgid "duties.field.siteId"
+msgstr "Site"
+
+msgid "duties.field.status"
+msgstr "Status"
+
+msgid "duties.field.statusField"
+msgstr "Status field"
+
+msgid "duties.field.stepKey"
+msgstr "Step key"
+
+msgid "duties.field.targetApp"
+msgstr "Target app"
+
+msgid "duties.field.targetModel"
+msgstr "Target model"
+
+msgid "duties.field.targetRecordId"
+msgstr "Target record"
+
+msgid "duties.field.targetStatus"
+msgstr "Target status"
+
+msgid "duties.field.dutyId"
+msgstr "Duty"
+
+msgid "duties.field.dutyKey"
+msgstr "Duty key"
+
+msgid "duties.field.to"
+msgstr "To"
+
+msgid "duties.field.triggers"
+msgstr "Triggers"
+
+msgid "duties.field.workflow"
+msgstr "Workflow"
+
+msgid "duties.field.workflowRunId"
+msgstr "Workflow run"
+
+msgid "duties.group.decision"
+msgstr "Decision"
+
+msgid "duties.group.escalation"
+msgstr "Escalation"
+
+msgid "duties.group.request"
+msgstr "Duty request"
+
+msgid "duties.group.duty"
+msgstr "Duty"
+
+msgid "duties.menu.definitions"
+msgstr "Definitions"
+
+msgid "duties.menu.requests"
+msgstr "Requests"
+
+msgid "duties.model.duty"
+msgstr "Duty"
+
+msgid "duties.model.duty_request"
+msgstr "Duty request"
+
+msgid "duties.model.duty_trigger"
+msgstr "Duty trigger"
+
+msgid "duties.new_placeholder"
+msgstr "New duty"
+
+msgid "duties.ping"
+msgstr "API status"
+
+msgid "duties.save"
+msgstr "Save"
+
+msgid "duties.saved"
+msgstr "Saved."
+
+msgid "duties.subtitle"
+msgstr "Reusable duties — approvals, quality control, review, query, contact, report — with gates, escalation, and triggers"
+
+msgid "duties.tab.triggers"
+msgstr "Triggers"
+
+msgid "duties.title"
+msgstr "Duties"
+
