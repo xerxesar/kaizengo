@@ -17,6 +17,7 @@ export {
   KHistoryPanel,
   KDutiesPanel,
   KCalendar,
+  KCalendarDateInput,
   calendarViewRange,
   KTaskDialog,
   toLocalDateInput,
