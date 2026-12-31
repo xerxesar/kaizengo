@@ -10,10 +10,11 @@ services:
       POSTGRES_USER: kaizengo
       POSTGRES_PASSWORD: kaizengo
       POSTGRES_DB: kaizengo
+    command: ["postgres", "-c", "max_connections=${POSTGRES_MAX_CONNECTIONS:-200}"]
     volumes:
       - kaizengo_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U kaizengo -d kaizengo"]
+      test: ["CMD-SHELL", "pg_isready -U kaizengo -d postgres"]
       interval: 5s
       timeout: 5s
       retries: 5

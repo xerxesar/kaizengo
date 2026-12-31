@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"kaizengo/internal/host/module"
+	"kaizengo/internal/platform/config"
 	"kaizengo/internal/runtime/demo"
 
 	"golang.org/x/sync/singleflight"
@@ -44,9 +45,10 @@ type Runtime struct {
 	// seedDemo populates a freshly created database; tests can replace it.
 	seedDemo func(ctx context.Context, host *module.Host, scale string) (demo.Report, error)
 
-	mu    sync.Mutex
-	plats map[string]*Platform
-	sf    singleflight.Group
+	mu     sync.Mutex
+	plats  map[string]*Platform
+	closed bool
+	sf     singleflight.Group
 }
 
 // NewRuntime wires the catalog and platform builder.
@@ -103,9 +105,11 @@ func (rt *Runtime) Host(name string) *module.Host {
 	return p.Host
 }
 
-// Shutdown stops every loaded platform.
+// Shutdown stops every loaded platform and prevents in-flight builds from
+// being cached afterward.
 func (rt *Runtime) Shutdown(ctx context.Context) {
 	rt.mu.Lock()
+	rt.closed = true
 	plats := rt.plats
 	rt.plats = map[string]*Platform{}
 	rt.mu.Unlock()
@@ -161,7 +165,19 @@ func (rt *Runtime) ensure(ctx context.Context, name string) (*Platform, error) {
 	if p := rt.lookup(name); p != nil {
 		return p, nil
 	}
-	v, err, _ := rt.sf.Do(name, func() (any, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	// The build is shared across callers, so it must not inherit the first
+	// caller's cancellation. A detached, bounded context keeps one build in
+	// flight even when the request that started it disconnects.
+	wait := rt.sf.DoChan(name, func() (result any, resultErr error) {
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				result = nil
+				resultErr = fmt.Errorf("build platform %q: %v", name, recovered)
+			}
+		}()
 		if p := rt.lookup(name); p != nil {
 			return p, nil
 		}
@@ -169,12 +185,18 @@ func (rt *Runtime) ensure(ctx context.Context, name string) (*Platform, error) {
 		if err != nil {
 			return nil, err
 		}
-		plat, err := rt.Build(ctx, dsn)
+		buildCtx, cancel := context.WithTimeout(context.Background(), config.PlatformBuildTimeout())
+		defer cancel()
+		plat, err := rt.Build(buildCtx, dsn)
 		if err != nil {
 			return nil, err
 		}
 		rt.mu.Lock()
 		defer rt.mu.Unlock()
+		if rt.closed {
+			go shutdownPlatform(context.Background(), plat)
+			return nil, fmt.Errorf("platform runtime closed")
+		}
 		if existing := rt.plats[name]; existing != nil {
 			go shutdownPlatform(context.Background(), plat)
 			return existing, nil
@@ -182,10 +204,15 @@ func (rt *Runtime) ensure(ctx context.Context, name string) (*Platform, error) {
 		rt.plats[name] = plat
 		return plat, nil
 	})
-	if err != nil {
-		return nil, err
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case built := <-wait:
+		if built.Err != nil {
+			return nil, built.Err
+		}
+		return built.Val.(*Platform), nil
 	}
-	return v.(*Platform), nil
 }
 
 func (rt *Runtime) lookup(name string) *Platform {

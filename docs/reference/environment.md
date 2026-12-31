@@ -17,6 +17,25 @@ Canonical list of environment variables used by the server, CLIs, apps, and gene
 | `KaizenGo_DEV_AUTO_RELOAD` | unset | Refresh the active view when the API restarts on its own (`make dev DEV_AUTO_RELOAD=1`) |
 | `KaizenGo_DEV_SPEC_AUTO_RELOAD` | `1` | Watch YAML saves and reload spec/API (`make dev SPEC_AUTO_RELOAD=0` disables) |
 | `KaizenGo_APPS_MENU_CONFIG` | `.kaizengo/apps-menu.json` | Persisted Apps menu layout, category order, and hidden apps written by Settings → Apps menu |
+| `KaizenGo_PLATFORM_BUILD_TIMEOUT` | `2m` | Maximum time to build one database platform (schema setup, migrations, app wiring); a disconnected request does not cancel the shared build |
+
+### PostgreSQL connection pool
+
+Each loaded application database gets one bounded pool. The limit is per database: size `max_connections` above `loaded databases × pool max + admin/maintenance connections` (for example, 10 databases at the default 8 need about 85 slots). Pool parameters in `KaizenGo_POSTGRES_DSN` are honored when the matching environment variable is unset; environment variables override the DSN.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `KaizenGo_POSTGRES_POOL_MAX_CONNS` | `8` | Maximum connections per application database pool (not CPU-count based) |
+| `KaizenGo_POSTGRES_POOL_MIN_CONNS` | `0` | Minimum idle connections kept per pool (must not exceed the maximum) |
+| `KaizenGo_POSTGRES_POOL_MAX_CONN_LIFETIME` | `1h` | Maximum age of a pooled connection |
+| `KaizenGo_POSTGRES_POOL_MAX_CONN_IDLE_TIME` | `30m` | Maximum time an unused connection stays open before the pool closes it |
+| `KaizenGo_POSTGRES_POOL_HEALTH_CHECK_PERIOD` | `1m` | Background pool health-check interval |
+| `KaizenGo_POSTGRES_CONNECT_TIMEOUT` | `5s` | Per-connection TCP/TLS connect timeout |
+| `KaizenGo_POSTGRES_APPLICATION_NAME` | `kaizengo` | `application_name` reported in `pg_stat_activity` |
+| `KaizenGo_POSTGRES_STATEMENT_TIMEOUT` | unset (`0`) | Optional `statement_timeout` applied to pooled sessions; Go duration, `0s` disables |
+| `KaizenGo_POSTGRES_IDLE_TX_TIMEOUT` | unset (`0`) | Optional `idle_in_transaction_session_timeout`; Go duration, `0s` disables |
+
+Database manager admin calls and SQL backup/restore use the same pool configuration capped at 1–2 connections, so they cannot claim a full application pool's budget. Local `docker-compose.yml` raises `max_connections` to 200 by default; override with `POSTGRES_MAX_CONNECTIONS`.
 
 ## Auth, identity, and permissions
 

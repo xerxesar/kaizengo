@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"log/slog"
 	"net/http"
@@ -71,7 +72,7 @@ func main() {
 	}
 }
 
-func buildPlatform(ctx context.Context, dsn string) (*dbmanager.Platform, error) {
+func buildPlatform(ctx context.Context, dsn string) (_ *dbmanager.Platform, err error) {
 	r := chi.NewRouter()
 	host := module.NewHost(r, slog.Default())
 
@@ -80,8 +81,22 @@ func buildPlatform(ctx context.Context, dsn string) (*dbmanager.Platform, error)
 		return nil, err
 	}
 	postgres.Attach(host, db)
-	r.Use(postgres.Middleware(db))
+	// One defer owns cleanup for every failure and panic path after the pool
+	// exists, including background tickers started by apps during Load.
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			err = fmt.Errorf("build platform: %v", recovered)
+		}
+		if err == nil {
+			return
+		}
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = module.Shutdown(shutdownCtx, host)
+		db.Close()
+	}()
 
+	r.Use(postgres.Middleware(db))
 	r.Use(auth.SessionMiddleware(func(sessionID string) (*auth.Principal, error) {
 		raw, ok := host.Lookup(authsvc.Name)
 		if !ok {
@@ -96,7 +111,6 @@ func buildPlatform(ctx context.Context, dsn string) (*dbmanager.Platform, error)
 
 	store, err := app.OpenInstalledStore(ctx, db.Pool())
 	if err != nil {
-		db.Close()
 		return nil, err
 	}
 	mgr := engine.NewManager(host, module.Default, store)
@@ -105,7 +119,6 @@ func buildPlatform(ctx context.Context, dsn string) (*dbmanager.Platform, error)
 	// Compiled apps resolve their stored domain layers during Setup.
 	domains, err := app.OpenDomainStore(ctx, db.Pool())
 	if err != nil {
-		db.Close()
 		return nil, err
 	}
 	doms := engine.NewDomains(host, module.Default, domains)
@@ -113,15 +126,12 @@ func buildPlatform(ctx context.Context, dsn string) (*dbmanager.Platform, error)
 
 	wanted, err := mgr.Wanted(ctx, module.ParseAppList(os.Getenv("KaizenGo_APPS")))
 	if err != nil {
-		db.Close()
 		return nil, err
 	}
 	if err := module.Load(host, module.Default, wanted); err != nil {
-		_ = module.Shutdown(ctx, host)
 		return nil, err
 	}
 	if err := mgr.SyncLoaded(ctx); err != nil {
-		_ = module.Shutdown(ctx, host)
 		return nil, err
 	}
 
@@ -130,19 +140,15 @@ func buildPlatform(ctx context.Context, dsn string) (*dbmanager.Platform, error)
 	shell.Register(host)
 	ai.MountHTTP(host)
 	if err := shell.MountHTTP(host); err != nil {
-		_ = module.Shutdown(ctx, host)
 		return nil, err
 	}
 	if err := doms.LoadAll(ctx); err != nil {
-		_ = module.Shutdown(ctx, host)
 		return nil, err
 	}
 	if _, err := job.Open(ctx, host); err != nil {
-		_ = module.Shutdown(ctx, host)
 		return nil, err
 	}
 	if _, err := workflow.Open(ctx, host); err != nil {
-		_ = module.Shutdown(ctx, host)
 		return nil, err
 	}
 

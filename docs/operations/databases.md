@@ -47,6 +47,17 @@ make db-logs        # follow logs
 
 Docker maps Postgres to host port **6432** (not 5432) so it does not clash with a system PostgreSQL install. Data persists in the `kaizengo_pgdata` Docker volume. See [Development workflow](../getting-started/dev-workflow.md#postgresql).
 
+`FATAL: sorry, too many clients already` means Postgres reached `max_connections`. Each loaded application database gets one bounded pool (default 8 connections, `KaizenGo_POSTGRES_POOL_MAX_CONNS`); database manager and backup operations use 1–2 connections. Size Postgres above `loaded databases × pool max + admin headroom`, or lower the pool max. Platform builds are detached from request cancellation and clean up their pool and background workers on failure or panic, so retries cannot accumulate connections. See [Environment reference — PostgreSQL connection pool](../reference/environment.md#postgresql-connection-pool).
+
+Inspect current clients with:
+
+```sql
+SELECT datname, usename, application_name, state, count(*)
+FROM pg_stat_activity
+GROUP BY 1, 2, 3, 4
+ORDER BY 5 DESC;
+```
+
 ## Related
 
 - [Run the platform](../getting-started/run-the-platform.md)

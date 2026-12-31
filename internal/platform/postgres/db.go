@@ -22,12 +22,18 @@ type DB struct {
 	pool *pgxpool.Pool
 }
 
-// Connect opens a shared connection pool from dsn.
+// Connect opens a shared connection pool from dsn using ParsePoolConfig.
 func Connect(ctx context.Context, dsn string) (*DB, error) {
-	if dsn == "" {
-		return nil, fmt.Errorf("postgres DSN not set (KaizenGo_POSTGRES_DSN)")
+	cfg, err := ParsePoolConfig(dsn)
+	if err != nil {
+		return nil, err
 	}
-	pool, err := pgxpool.New(ctx, dsn)
+	return ConnectConfig(ctx, cfg)
+}
+
+// ConnectConfig opens a shared connection pool with an already parsed config.
+func ConnectConfig(ctx context.Context, cfg *pgxpool.Config) (*DB, error) {
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -36,6 +42,23 @@ func Connect(ctx context.Context, dsn string) (*DB, error) {
 		return nil, err
 	}
 	return &DB{pool: pool}, nil
+}
+
+// OpenPool opens a configured pool capped at maxConns when positive. It is used
+// for short-lived maintenance/admin operations that must not claim a full
+// application pool's connection budget.
+func OpenPool(ctx context.Context, dsn string, maxConns int32) (*pgxpool.Pool, error) {
+	cfg, err := ParsePoolConfig(dsn)
+	if err != nil {
+		return nil, err
+	}
+	if maxConns > 0 && cfg.MaxConns > maxConns {
+		cfg.MaxConns = maxConns
+	}
+	if cfg.MinConns > cfg.MaxConns {
+		cfg.MinConns = 0
+	}
+	return pgxpool.NewWithConfig(ctx, cfg)
 }
 
 // Pool returns the underlying pgx pool.
@@ -104,6 +127,14 @@ func (db *DB) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
 		return tx.QueryRow(ctx, sql, args...)
 	}
 	return db.pool.QueryRow(ctx, sql, args...)
+}
+
+// Stats returns a snapshot of the shared pool's connection usage.
+func (db *DB) Stats() *pgxpool.Stat {
+	if db == nil || db.pool == nil {
+		return nil
+	}
+	return db.pool.Stat()
 }
 
 // Ping checks connectivity.

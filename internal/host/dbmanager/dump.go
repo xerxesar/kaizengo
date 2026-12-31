@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	platformpg "kaizengo/internal/platform/postgres"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -17,7 +19,7 @@ func DumpDatabase(dsn string, w io.Writer) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
 
-	pool, err := pgxpool.New(ctx, dsn)
+	pool, err := platformpg.OpenPool(ctx, dsn, 2)
 	if err != nil {
 		return fmt.Errorf("connect for backup: %w", err)
 	}
@@ -85,7 +87,7 @@ func RestoreDatabase(dsn, dumpPath string) error {
 	}
 	defer f.Close()
 
-	pool, err := pgxpool.New(ctx, dsn)
+	pool, err := platformpg.OpenPool(ctx, dsn, 2)
 	if err != nil {
 		return fmt.Errorf("connect for restore: %w", err)
 	}

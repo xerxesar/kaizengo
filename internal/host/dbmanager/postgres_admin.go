@@ -6,6 +6,8 @@ import (
 	"net/url"
 	"strings"
 
+	platformpg "kaizengo/internal/platform/postgres"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -24,7 +26,7 @@ func (a *Admin) withPool(ctx context.Context, fn func(*pgxpool.Pool) error) erro
 	if err != nil {
 		return err
 	}
-	pool, err := pgxpool.New(ctx, dsn)
+	pool, err := platformpg.OpenPool(ctx, dsn, 1)
 	if err != nil {
 		return fmt.Errorf("connect postgres: %w", err)
 	}
