@@ -1,3 +1,4 @@
+import { formatCalendarValue } from './calendar-runtime'
 /** Display labels for spec field keys (`topicId` → Topic, `updatedAt` → Updated At). */
 export function humanizeLabel(raw: string | null | undefined): string {
   let s = String(raw ?? '').trim()
@@ -107,12 +108,14 @@ export function formatFieldValue(key: string, value: unknown, type?: string): st
   if (value == null || value === '') return ''
   const kind = (type ?? '').toLowerCase()
   if (TIME_KEYS.has(key) || kind === 'datetime' || kind === 'timestamp') {
-    const date = new Date(String(value))
-    if (!Number.isNaN(date.getTime())) return date.toLocaleString()
+    const formatted = formatCalendarValue(String(value), {
+      year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    })
+    if (formatted !== String(value)) return formatted
   }
   if (kind === 'date') {
-    const date = new Date(String(value))
-    if (!Number.isNaN(date.getTime())) return date.toLocaleDateString()
+    const formatted = formatCalendarValue(String(value), { year: 'numeric', month: 'short', day: 'numeric' })
+    if (formatted !== String(value)) return formatted
   }
   if (kind === 'bool' || kind === 'boolean') {
     return value ? 'Yes' : 'No'

@@ -38,6 +38,7 @@ nav = [
     { "Auth" = "guides/auth.md" },
     { "ACL" = "guides/acl.md" },
     { "Capabilities" = "guides/capabilities.md" },
+    { "Calendars & time zones" = "guides/calendars-timezones.md" },
     { "GraphQL" = "guides/graphql.md" },
     { "CLI" = "guides/cli.md" },
     { "Workflows & jobs" = "guides/workflows-jobs.md" },

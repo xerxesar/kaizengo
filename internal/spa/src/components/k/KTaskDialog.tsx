@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { KCalendarDateInput } from './KCalendarDateInput'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { showToast } from '@/components/ui/toast'
@@ -371,11 +372,10 @@ function TaskDialogInner({
             <div className="flex flex-col gap-1">
               <Label>{tr('k.tasks.starts', 'Starts')}</Label>
               <div className="flex gap-2">
-                <input
+                <KCalendarDateInput
                   type="date"
-                  className={inputClass}
                   value={form.startDate}
-                  onChange={(event) => update({ startDate: event.target.value })}
+                  onChange={(next) => update({ startDate: next })}
                 />
                 {form.allDay ? null : (
                   <input
@@ -390,11 +390,10 @@ function TaskDialogInner({
             <div className="flex flex-col gap-1">
               <Label>{tr('k.tasks.ends', 'Ends')}</Label>
               <div className="flex gap-2">
-                <input
+                <KCalendarDateInput
                   type="date"
-                  className={inputClass}
                   value={form.endDate}
-                  onChange={(event) => update({ endDate: event.target.value })}
+                  onChange={(next) => update({ endDate: next })}
                 />
                 {form.allDay ? null : (
                   <input

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { KCalendarDateInput } from '../KCalendarDateInput'
 import { Minus, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -221,24 +222,20 @@ function LeafValueEditor({
 
   if (isDateKind(effectiveField)) {
     return (
-      <Input
+      <KCalendarDateInput
         type="date"
-        className="h-8 min-w-[9rem] flex-1"
         value={displayValue}
-        aria-label={tr('k.filter.value', 'Value')}
-        onChange={(event) => onChange({ ...leaf, value: event.target.value })}
+        onChange={(next) => onChange({ ...leaf, value: next })}
       />
     )
   }
 
   if (isDateTimeKind(effectiveField)) {
     return (
-      <Input
-        type="datetime-local"
-        className="h-8 min-w-[12rem] flex-1"
+      <KCalendarDateInput
+        type="datetime"
         value={displayValue.slice(0, 16)}
-        aria-label={tr('k.filter.value', 'Value')}
-        onChange={(event) => onChange({ ...leaf, value: event.target.value })}
+        onChange={(next) => onChange({ ...leaf, value: next })}
       />
     )
   }

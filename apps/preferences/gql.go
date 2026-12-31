@@ -4,7 +4,9 @@ import (
 	"context"
 
 	"kaizengo/internal/host/module"
+	"kaizengo/internal/platform/config"
 	"kaizengo/internal/platform/i18n"
+	ptime "kaizengo/internal/platform/time"
 	sdkgql "kaizengo/internal/runtime/gql"
 
 	"github.com/graphql-go/graphql"
@@ -35,6 +37,24 @@ func registerGQL(host *module.Host, store *Store) {
 		},
 	})
 
+	calendarOptionType := graphql.NewObject(graphql.ObjectConfig{
+		Name: "PreferenceCalendar",
+		Fields: graphql.Fields{
+			"id": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.String),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(ptime.Calendar).ID(), nil
+				},
+			},
+			"name": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.String),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(ptime.Calendar).Name(), nil
+				},
+			},
+		},
+	})
+
 	defaultsType := graphql.NewObject(graphql.ObjectConfig{
 		Name: "UserPreferenceDefaults",
 		Fields: graphql.Fields{
@@ -42,6 +62,18 @@ func registerGQL(host *module.Host, store *Store) {
 				Type: graphql.NewNonNull(graphql.String),
 				Resolve: func(p graphql.ResolveParams) (any, error) {
 					return p.Source.(preferenceDefaults).Locale, nil
+				},
+			},
+			"calendar": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.String),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(preferenceDefaults).Calendar, nil
+				},
+			},
+			"timezone": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.String),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(preferenceDefaults).Timezone, nil
 				},
 			},
 			"menuDisplay": &graphql.Field{
@@ -74,6 +106,18 @@ func registerGQL(host *module.Host, store *Store) {
 					return string(i18n.Info(p.Source.(preferenceSnapshot).Locale).Dir), nil
 				},
 			},
+			"calendar": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.String),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(preferenceSnapshot).Calendar, nil
+				},
+			},
+			"timezone": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.String),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(preferenceSnapshot).Timezone, nil
+				},
+			},
 			"menuDisplay": &graphql.Field{
 				Type: graphql.NewNonNull(graphql.String),
 				Resolve: func(p graphql.ResolveParams) (any, error) {
@@ -104,6 +148,12 @@ func registerGQL(host *module.Host, store *Store) {
 					return p.Source.(preferenceSnapshot).Locales, nil
 				},
 			},
+			"calendars": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(calendarOptionType))),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(preferenceSnapshot).Calendars, nil
+				},
+			},
 		},
 	})
 
@@ -132,6 +182,8 @@ func registerGQL(host *module.Host, store *Store) {
 		Type: graphql.NewNonNull(preferencesType),
 		Args: graphql.FieldConfigArgument{
 			"locale":      &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
+			"calendar":    &graphql.ArgumentConfig{Type: graphql.String},
+			"timezone":    &graphql.ArgumentConfig{Type: graphql.String},
 			"menuDisplay": &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
 			"theme":       &graphql.ArgumentConfig{Type: graphql.NewNonNull(graphql.String)},
 		},
@@ -141,9 +193,17 @@ func registerGQL(host *module.Host, store *Store) {
 				return nil, err
 			}
 			locale, _ := p.Args["locale"].(string)
+			calendar, _ := p.Args["calendar"].(string)
+			timezone, _ := p.Args["timezone"].(string)
 			menuDisplay, _ := p.Args["menuDisplay"].(string)
 			theme, _ := p.Args["theme"].(string)
-			pref, err := validatePreference(locale, menuDisplay, theme)
+			if calendar == "" {
+				calendar = config.DefaultCalendar()
+			}
+			if timezone == "" {
+				timezone = config.DefaultTimezone()
+			}
+			pref, err := validateDisplayPreference(locale, calendar, timezone, menuDisplay, theme)
 			if err != nil {
 				return nil, err
 			}

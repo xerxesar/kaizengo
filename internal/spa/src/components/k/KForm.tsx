@@ -1,3 +1,4 @@
+import { KCalendarDateInput } from './KCalendarDateInput'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -804,13 +805,23 @@ export function KForm(props: Props) {
       )
     }
 
+    if (type === 'date' || ['datetime', 'timestamp'].includes(type)) {
+      return (
+        <KCalendarDateInput
+          type={type === 'date' ? 'date' : 'datetime'}
+          value={String(value ?? '')}
+          readOnly={readOnlyField}
+          placeholder={placeholder}
+          invalid={invalid}
+          ariaDescribedBy={errorId}
+          onChange={(next) => setFieldValue(fieldDef.key, next)}
+        />
+      )
+    }
+
     const inputType = ['int', 'number', 'float', 'decimal', 'monetary'].includes(type)
       ? 'number'
-      : type === 'date'
-        ? 'date'
-        : ['datetime', 'timestamp'].includes(type)
-          ? 'datetime-local'
-          : 'text'
+      : 'text'
 
     return (
       <Input

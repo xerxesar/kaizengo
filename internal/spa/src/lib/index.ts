@@ -1,6 +1,35 @@
 /** Platform barrel for app views. */
 
+import { formatCalendarValue } from './calendar-runtime'
+
 export { cn } from './cn'
+export {
+  formatCalendarValue,
+  formatCurrentDate,
+  formatCurrentDateTime,
+  getCalendarRuntime,
+  setCalendarRuntime,
+  useCalendarRuntime,
+  type CalendarFormatOptions,
+  type CalendarRuntimeState,
+} from './calendar-runtime'
+export {
+  addAdapterMonths,
+  addCivilDays,
+  getCalendarAdapter,
+  gregorianAdapter,
+  listCalendarAdapters,
+  localDateOfParts,
+  partsOfLocalDate,
+  persianAdapter,
+  registerCalendarAdapter,
+  resolveCalendarId,
+  sameCivilDay,
+  startOfAdapterMonth,
+  startOfAdapterWeek,
+  type CalendarAdapter,
+  type CalendarParts,
+} from './calendar-adapter'
 export { confirmDelete, requestConfirm, type ConfirmRequest } from './confirm'
 export {
   RECORD_LABEL_FIELDS,
@@ -190,6 +219,7 @@ export {
   resetUserPreferences,
   updateMenuDisplayPreference,
   updateUserPreferences,
+  type PreferenceCalendar,
   type PreferenceDefaults,
   type PreferenceLocale,
   type UserPreferences,
@@ -316,30 +346,18 @@ export {
 
 export function formatDate(iso: string): string {
   if (!iso) return '—'
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    }).format(new Date(iso))
-  } catch {
-    return iso
-  }
+  return formatCalendarValue(iso, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 export function formatDateTime(iso: string): string {
   if (!iso) return '—'
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(iso))
-  } catch {
-    return iso
-  }
+  return formatCalendarValue(iso, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
 export function statusBadgeVariant(status: string): import('./types').BadgeVariant {

@@ -1,6 +1,6 @@
 import type { AppsMenuSettings } from '@/lib/apps-menu'
 
-export type CalendarOption = { id: string; name: string }
+export type CalendarOption = { id: string; name: string; enabled: boolean }
 
 export type LocaleOption = { id: string; name: string; dir: 'ltr' | 'rtl' }
 
@@ -19,6 +19,7 @@ export type PlatformSettings = {
   dir: 'ltr' | 'rtl'
   locales: LocaleOption[]
   defaultCalendar: string
+  timezone: string
   shellTitle: string
   theme: string
   menuDisplay: string
@@ -44,8 +45,8 @@ async function gql<T>(query: string, variables?: Record<string, unknown>): Promi
 const settingsQuery = `{
   settings {
     locale dir locales { id name dir }
-    defaultCalendar shellTitle theme menuDisplay
-    calendars { id name }
+    defaultCalendar timezone shellTitle theme menuDisplay
+    calendars { id name enabled }
     labels { title subtitle locale calendar shell save saved }
   }
 }`
@@ -57,6 +58,7 @@ export function fetchSettings() {
 export function updateSettings(input: {
   locale: string
   defaultCalendar: string
+  timezone: string
   shellTitle: string
   theme: string
   menuDisplay: string
@@ -65,6 +67,8 @@ export function updateSettings(input: {
     `mutation (
       $locale: String,
       $defaultCalendar: String,
+      $timezone: String,
+      $enabledCalendars: [String!],
       $shellTitle: String,
       $theme: String,
       $menuDisplay: String
@@ -72,13 +76,15 @@ export function updateSettings(input: {
       updateSettings(
         locale: $locale,
         defaultCalendar: $defaultCalendar,
+        timezone: $timezone,
+        enabledCalendars: $enabledCalendars,
         shellTitle: $shellTitle,
         theme: $theme,
         menuDisplay: $menuDisplay
       ) {
         locale dir locales { id name dir }
-        defaultCalendar shellTitle theme menuDisplay
-        calendars { id name }
+        defaultCalendar timezone shellTitle theme menuDisplay
+        calendars { id name enabled }
         labels { title subtitle locale calendar shell save saved }
       }
     }`,

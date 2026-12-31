@@ -565,6 +565,9 @@ func (s *modelService) insertRecord(ctx context.Context, p map[string]any) error
 		cols = append(cols, colName(f.Name))
 		args = append(args, projectValue(f, p[f.Name]))
 	}
+	derivedCols, derivedVals := calendarDerivedAssignments(s.model, p)
+	cols = append(cols, derivedCols...)
+	args = append(args, derivedVals...)
 	placeholders := make([]string, len(args))
 	for i := range args {
 		placeholders[i] = fmt.Sprintf("$%d", i+1)
@@ -597,6 +600,12 @@ func (s *modelService) updateRecord(ctx context.Context, id string, p map[string
 		}
 		sets = append(sets, fmt.Sprintf("%s = $%d", quoteIdent(colName(f.Name)), i))
 		args = append(args, projectValue(f, p[f.Name]))
+		i++
+	}
+	derivedCols, derivedVals := calendarDerivedAssignments(s.model, p)
+	for j, col := range derivedCols {
+		sets = append(sets, fmt.Sprintf("%s = $%d", quoteIdent(col), i))
+		args = append(args, derivedVals[j])
 		i++
 	}
 	_, err := s.db(ctx).Exec(ctx, fmt.Sprintf(`UPDATE %s SET %s WHERE id = $1`, s.qtable(), strings.Join(sets, ", ")), args...)

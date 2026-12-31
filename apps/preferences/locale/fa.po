@@ -47,3 +47,15 @@ msgstr "بازنشانی به پیش‌فرض‌ها"
 
 msgid "preferences.saved"
 msgstr "ترجیحات ذخیره شد."
+
+msgid "preferences.calendar"
+msgstr "تقویم"
+
+msgid "preferences.calendar_desc"
+msgstr "تقویم مورد استفاده برای تاریخ‌ها، انتخابگرها و نمای تقویم."
+
+msgid "preferences.timezone"
+msgstr "منطقه زمانی"
+
+msgid "preferences.timezone_desc"
+msgstr "منطقه زمانی مورد استفاده برای نمایش تاریخ و زمان."

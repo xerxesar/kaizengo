@@ -14,6 +14,8 @@ import (
 // StoredPreference is one user's saved preference row.
 type StoredPreference struct {
 	Locale      string
+	Calendar    string
+	Timezone    string
 	MenuDisplay string
 	Theme       string
 }
@@ -34,9 +36,9 @@ func NewStore(pool *pgxpool.Pool, schema string) *Store {
 func (s *Store) Get(ctx context.Context, orgID, userID string) (*StoredPreference, error) {
 	var pref StoredPreference
 	err := s.pool.QueryRow(ctx, fmt.Sprintf(
-		`SELECT locale, menu_display, theme FROM %s WHERE org_id = $1 AND user_id = $2`,
+		`SELECT locale, calendar, timezone, menu_display, theme FROM %s WHERE org_id = $1 AND user_id = $2`,
 		s.t("user_preferences"),
-	), orgID, userID).Scan(&pref.Locale, &pref.MenuDisplay, &pref.Theme)
+	), orgID, userID).Scan(&pref.Locale, &pref.Calendar, &pref.Timezone, &pref.MenuDisplay, &pref.Theme)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -48,15 +50,17 @@ func (s *Store) Get(ctx context.Context, orgID, userID string) (*StoredPreferenc
 
 func (s *Store) Upsert(ctx context.Context, orgID, userID string, pref StoredPreference) error {
 	_, err := s.pool.Exec(ctx, fmt.Sprintf(
-		`INSERT INTO %s (org_id, user_id, locale, menu_display, theme, updated_at)
-		 VALUES ($1, $2, $3, $4, $5, $6)
+		`INSERT INTO %s (org_id, user_id, locale, calendar, timezone, menu_display, theme, updated_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		 ON CONFLICT (org_id, user_id) DO UPDATE SET
 		   locale = EXCLUDED.locale,
+		   calendar = EXCLUDED.calendar,
+		   timezone = EXCLUDED.timezone,
 		   menu_display = EXCLUDED.menu_display,
 		   theme = EXCLUDED.theme,
 		   updated_at = EXCLUDED.updated_at`,
 		s.t("user_preferences"),
-	), orgID, userID, pref.Locale, pref.MenuDisplay, pref.Theme, time.Now().UTC())
+	), orgID, userID, pref.Locale, pref.Calendar, pref.Timezone, pref.MenuDisplay, pref.Theme, time.Now().UTC())
 	return err
 }
 

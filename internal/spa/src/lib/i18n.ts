@@ -1,3 +1,5 @@
+import { setCalendarRuntime } from './calendar-runtime'
+
 /** Platform localization helpers. UI strings come from Vite-compiled `.po` catalogs; GraphQL `i18n` remains for server-side labels. */
 
 export type TextDirection = 'ltr' | 'rtl'
@@ -89,8 +91,10 @@ export async function fetchI18n(opts: {
 
 /** Sync document dir/lang from the active platform locale (shell startup). */
 export async function syncDocumentLocale(): Promise<{ locale: string; dir: TextDirection }> {
-  const data = await gql<{ settings: { locale: string; dir: string } }>(
-    `query { settings { locale dir } }`,
+  const data = await gql<{
+    settings: { locale: string; dir: string; defaultCalendar: string; timezone: string }
+  }>(
+    `query { settings { locale dir defaultCalendar timezone } }`,
   ).catch(() => null)
   if (!data) {
     applyLocale('en', 'ltr')
@@ -98,5 +102,10 @@ export async function syncDocumentLocale(): Promise<{ locale: string; dir: TextD
   }
   const dir = (data.settings.dir === 'rtl' ? 'rtl' : 'ltr') as TextDirection
   applyLocale(data.settings.locale, dir)
+  setCalendarRuntime({
+    locale: data.settings.locale,
+    calendarId: data.settings.defaultCalendar,
+    timezone: data.settings.timezone,
+  })
   return { locale: data.settings.locale, dir }
 }

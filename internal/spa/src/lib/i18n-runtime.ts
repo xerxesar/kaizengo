@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import { catalogs, localeDirs } from 'virtual:kaizengo-i18n'
 import { applyLocale, type TextDirection, type Translator } from './i18n'
+import { setCalendarRuntime } from './calendar-runtime'
 
 let locale = readDocumentLocale()
 const listeners = new Set<() => void>()
@@ -49,6 +50,7 @@ export function setI18nLocale(next: string, dir?: TextDirection) {
   const id = next.trim() || 'en'
   locale = id
   applyLocale(id, dir ?? dirOf(id))
+  setCalendarRuntime({ locale: id })
   emit()
 }
 

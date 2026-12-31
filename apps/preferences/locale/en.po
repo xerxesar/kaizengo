@@ -47,3 +47,15 @@ msgstr "Reset to defaults"
 
 msgid "preferences.saved"
 msgstr "Preferences saved."
+
+msgid "preferences.calendar"
+msgstr "Calendar"
+
+msgid "preferences.calendar_desc"
+msgstr "Calendar system used for dates, pickers, and calendar views."
+
+msgid "preferences.timezone"
+msgstr "Time zone"
+
+msgid "preferences.timezone_desc"
+msgstr "Time zone used to display and interpret date-times."

@@ -78,6 +78,9 @@ func ensureSchema(ctx context.Context, pool *pgxpool.Pool, schema string, spec a
 				return fmt.Errorf("model %s: %w", t.model.Name, err)
 			}
 		}
+		if err := ensureCalendarColumns(ctx, pool, schema, modelTable(t.model), t.model); err != nil {
+			return fmt.Errorf("model %s calendar columns: %w", t.model.Name, err)
+		}
 	}
 	if err := backfillUniqueCodeFields(ctx, pool, schema, spec); err != nil {
 		return fmt.Errorf("code backfill: %w", err)

@@ -30,6 +30,7 @@ type snapshot struct {
 	Locale          string
 	Locales         []i18n.LocaleInfo
 	DefaultCalendar string
+	Timezone        string
 	ShellTitle      string
 	Theme           string
 	MenuDisplay     string
@@ -44,6 +45,12 @@ func setup(host *module.Host, _ *engine.EventsSetup) error {
 				Type: graphql.NewNonNull(graphql.String),
 				Resolve: func(p graphql.ResolveParams) (any, error) {
 					return p.Source.(ptime.Calendar).ID(), nil
+				},
+			},
+			"enabled": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.Boolean),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return ptime.Enabled(p.Source.(ptime.Calendar).ID()), nil
 				},
 			},
 			"name": &graphql.Field{
@@ -106,6 +113,12 @@ func setup(host *module.Host, _ *engine.EventsSetup) error {
 					return p.Source.(snapshot).DefaultCalendar, nil
 				},
 			},
+			"timezone": &graphql.Field{
+				Type: graphql.NewNonNull(graphql.String),
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return p.Source.(snapshot).Timezone, nil
+				},
+			},
 			"shellTitle": &graphql.Field{
 				Type: graphql.NewNonNull(graphql.String),
 				Resolve: func(p graphql.ResolveParams) (any, error) {
@@ -155,6 +168,7 @@ func setup(host *module.Host, _ *engine.EventsSetup) error {
 			Locale:          i18n.Locale(),
 			Locales:         i18n.LocaleInfos(),
 			DefaultCalendar: config.DefaultCalendar(),
+			Timezone:        config.DefaultTimezone(),
 			ShellTitle:      config.ShellTitle(),
 			Theme:           config.Theme(),
 			MenuDisplay:     config.MenuDisplay(),
@@ -172,11 +186,13 @@ func setup(host *module.Host, _ *engine.EventsSetup) error {
 	host.GQL.RegisterMutation("updateSettings", &graphql.Field{
 		Type: graphql.NewNonNull(settingsType),
 		Args: graphql.FieldConfigArgument{
-			"locale":          &graphql.ArgumentConfig{Type: graphql.String},
-			"defaultCalendar": &graphql.ArgumentConfig{Type: graphql.String},
-			"shellTitle":      &graphql.ArgumentConfig{Type: graphql.String},
-			"theme":           &graphql.ArgumentConfig{Type: graphql.String},
-			"menuDisplay":     &graphql.ArgumentConfig{Type: graphql.String},
+			"locale":           &graphql.ArgumentConfig{Type: graphql.String},
+			"defaultCalendar":  &graphql.ArgumentConfig{Type: graphql.String},
+			"timezone":         &graphql.ArgumentConfig{Type: graphql.String},
+			"enabledCalendars": &graphql.ArgumentConfig{Type: graphql.NewList(graphql.NewNonNull(graphql.String))},
+			"shellTitle":       &graphql.ArgumentConfig{Type: graphql.String},
+			"theme":            &graphql.ArgumentConfig{Type: graphql.String},
+			"menuDisplay":      &graphql.ArgumentConfig{Type: graphql.String},
 		},
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			if v, ok := p.Args["locale"].(string); ok && v != "" {
@@ -192,11 +208,36 @@ func setup(host *module.Host, _ *engine.EventsSetup) error {
 				}
 				i18n.SetLocale(v)
 			}
+			if raw, ok := p.Args["enabledCalendars"]; ok {
+				wanted := map[string]bool{}
+				for _, id := range stringListArg(raw) {
+					c, ok := ptime.Get(id)
+					if !ok {
+						return nil, fmt.Errorf("unknown calendar %q", id)
+					}
+					wanted[c.ID()] = true
+				}
+				wanted["gregorian"] = true
+				for _, c := range ptime.List() {
+					if err := ptime.SetEnabled(c.ID(), wanted[c.ID()]); err != nil {
+						return nil, err
+					}
+				}
+			}
 			if v, ok := p.Args["defaultCalendar"].(string); ok && v != "" {
-				if _, ok := ptime.Get(v); !ok {
+				c, ok := ptime.Get(v)
+				if !ok {
 					return nil, fmt.Errorf("unknown calendar %q", v)
 				}
-				config.SetDefaultCalendar(v)
+				if !ptime.Enabled(c.ID()) {
+					return nil, fmt.Errorf("calendar %q is not enabled", c.ID())
+				}
+				config.SetDefaultCalendar(c.ID())
+			}
+			if v, ok := p.Args["timezone"].(string); ok && strings.TrimSpace(v) != "" {
+				if err := config.SetDefaultTimezone(v); err != nil {
+					return nil, fmt.Errorf("unknown timezone %q", v)
+				}
 			}
 			if v, ok := p.Args["shellTitle"].(string); ok && v != "" {
 				config.SetShellTitle(v)

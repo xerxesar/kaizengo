@@ -26,9 +26,23 @@ import {
 } from '@/lib'
 import { KAppStatus } from '@/k'
 
+function timezoneOptions(current: string): string[] {
+  let zones: string[] = []
+  try {
+    const intl = Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] }
+    zones = intl.supportedValuesOf?.('timeZone') ?? []
+  } catch {
+    zones = []
+  }
+  if (!zones.length) zones = ['UTC', 'Asia/Tehran', 'Europe/London', 'America/New_York']
+  return current && !zones.includes(current) ? [current, ...zones] : zones
+}
+
 export default function Preferences() {
   const [preferences, setPreferences] = useState<UserPreferences | null>(null)
   const [locale, setLocale] = useState('')
+  const [calendar, setCalendar] = useState('gregorian')
+  const [timezone, setTimezone] = useState('UTC')
   const [menuDisplay, setMenuDisplay] = useState<MenuDisplay>('top')
   const [theme, setTheme] = useState<ThemeId>('modern-dark')
   const [loading, setLoading] = useState(true)
@@ -39,6 +53,8 @@ export default function Preferences() {
   function applyLoaded(next: UserPreferences) {
     setPreferences(next)
     setLocale(next.locale)
+    setCalendar(next.calendar)
+    setTimezone(next.timezone)
     setMenuDisplay(next.menuDisplay)
     setTheme(next.theme)
   }
@@ -62,7 +78,7 @@ export default function Preferences() {
     setError('')
     setSaved(false)
     try {
-      const next = await updateUserPreferences({ locale, menuDisplay, theme })
+      const next = await updateUserPreferences({ locale, calendar, timezone, menuDisplay, theme })
       applyLoaded(next)
       applyUserPreferences(next)
       setSaved(true)
@@ -141,6 +157,42 @@ export default function Preferences() {
                   {preferences.locales.map((item) => (
                     <SelectItem key={item.id} value={item.id}>
                       {item.name} ({item.dir})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormSection>
+
+            <FormSection
+              title={t('preferences.calendar')}
+              description={t('preferences.calendar_desc')}
+            >
+              <Select value={calendar} onValueChange={setCalendar}>
+                <SelectTrigger aria-label={t('preferences.calendar')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {preferences.calendars.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormSection>
+
+            <FormSection
+              title={t('preferences.timezone')}
+              description={t('preferences.timezone_desc')}
+            >
+              <Select value={timezone} onValueChange={setTimezone}>
+                <SelectTrigger aria-label={t('preferences.timezone')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {timezoneOptions(timezone).map((zone) => (
+                    <SelectItem key={zone} value={zone}>
+                      {zone}
                     </SelectItem>
                   ))}
                 </SelectContent>

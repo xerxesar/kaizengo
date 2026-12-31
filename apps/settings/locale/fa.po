@@ -237,3 +237,9 @@ msgstr "اتصال موفق بود."
 
 msgid "settings.ai.provider_opencode_go"
 msgstr "OpenCode Go"
+
+msgid "settings.timezone"
+msgstr "منطقه زمانی"
+
+msgid "settings.enabled_calendars"
+msgstr "تقویم‌های فعال"

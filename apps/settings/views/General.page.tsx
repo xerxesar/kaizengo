@@ -45,10 +45,24 @@ function OptionSelect(props: {
   )
 }
 
+function timezoneOptions(current: string): string[] {
+  let zones: string[] = []
+  try {
+    const intl = Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] }
+    zones = intl.supportedValuesOf?.('timeZone') ?? []
+  } catch {
+    zones = []
+  }
+  if (!zones.length) zones = ['UTC', 'Asia/Tehran', 'Europe/London', 'America/New_York']
+  return current && !zones.includes(current) ? [current, ...zones] : zones
+}
+
 export default function General() {
   const [settings, setSettings] = useState<PlatformSettings | null>(null)
   const [locale, setLocale] = useState('')
   const [defaultCalendar, setDefaultCalendar] = useState('')
+  const [timezone, setTimezone] = useState('UTC')
+  const [enabledCalendars, setEnabledCalendars] = useState<string[]>(['gregorian'])
   const [shellTitle, setShellTitle] = useState('')
   const [theme, setTheme] = useState<ThemeId>('modern-dark')
   const [menuDisplay, setMenuDisplay] = useState<MenuDisplay>('top')
@@ -66,6 +80,8 @@ export default function General() {
       setSettings(data.settings)
       setLocale(data.settings.locale)
       setDefaultCalendar(data.settings.defaultCalendar)
+      setTimezone(data.settings.timezone)
+      setEnabledCalendars(data.settings.calendars.filter((c) => c.enabled).map((c) => c.id))
       setShellTitle(data.settings.shellTitle)
       setTheme(data.settings.theme as ThemeId)
       setMenuDisplay(data.settings.menuDisplay as MenuDisplay)
@@ -86,6 +102,8 @@ export default function General() {
       const data = await updateSettings({
         locale,
         defaultCalendar,
+        timezone,
+        enabledCalendars,
         shellTitle,
         theme,
         menuDisplay,
@@ -100,6 +118,8 @@ export default function General() {
             shellTitle: data.updateSettings.shellTitle,
             locale: data.updateSettings.locale,
             dir: data.updateSettings.dir,
+            timezone: data.updateSettings.timezone,
+            calendar: data.updateSettings.defaultCalendar,
             theme: data.updateSettings.theme,
             menuDisplay: data.updateSettings.menuDisplay,
           },
@@ -161,9 +181,40 @@ export default function General() {
               <Label>{t('settings.calendar')}</Label>
               <OptionSelect
                 value={defaultCalendar}
-                options={settings.calendars.map((c) => ({ value: c.id, label: c.name }))}
+                options={settings.calendars.filter((c) => enabledCalendars.includes(c.id)).map((c) => ({ value: c.id, label: c.name }))}
                 onChange={setDefaultCalendar}
                 aria-label={t('settings.calendar')}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <Label>{t('settings.enabled_calendars')}</Label>
+              {settings.calendars.map((calendar) => (
+                <label key={calendar.id} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={enabledCalendars.includes(calendar.id)}
+                    disabled={calendar.id === 'gregorian'}
+                    onChange={(e) =>
+                      setEnabledCalendars((prev) =>
+                        e.target.checked
+                          ? [...prev, calendar.id]
+                          : prev.filter((id) => id !== calendar.id),
+                      )
+                    }
+                  />
+                  {calendar.name}
+                </label>
+              ))}
+            </div>
+
+            <div className="flex min-w-[12rem] flex-1 flex-col gap-1">
+              <Label>{t('settings.timezone')}</Label>
+              <OptionSelect
+                value={timezone}
+                options={timezoneOptions(timezone).map((zone) => ({ value: zone, label: zone }))}
+                onChange={setTimezone}
+                aria-label={t('settings.timezone')}
               />
             </div>
 

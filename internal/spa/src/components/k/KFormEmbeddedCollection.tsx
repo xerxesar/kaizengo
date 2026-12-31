@@ -9,6 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import { Trash2 } from 'lucide-react'
+import { KCalendarDateInput } from './KCalendarDateInput'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -198,14 +199,11 @@ function cellEditor(options: EditorOptions) {
 
   if (type === 'date') {
     return (
-      <Input
+      <KCalendarDateInput
         type="date"
-        className="h-8 w-full min-w-0 border-transparent bg-transparent px-2 shadow-none focus-visible:border-[var(--kg-border)] focus-visible:bg-[var(--kg-surface)]"
         value={value == null ? '' : String(value)}
-        disabled={disabled}
-        aria-label={options.ariaLabel}
-        onChange={(event) => onChange(event.target.value)}
-        onBlur={onBlur}
+        onChange={(next) => onChange(next)}
+        ariaDescribedBy={options.ariaLabel}
       />
     )
   }

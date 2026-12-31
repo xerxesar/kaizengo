@@ -4,6 +4,15 @@ import { Button } from '@/components/ui/button'
 import { getI18n } from '@/lib/i18n-context'
 import { translateOr } from '@/lib/labels'
 import { cn } from '@/lib/utils'
+import { formatCalendarValue, useCalendarRuntime, type CalendarRuntimeState } from '@/lib/calendar-runtime'
+import {
+  addAdapterMonths,
+  getCalendarAdapter,
+  partsOfLocalDate,
+  startOfAdapterMonth,
+  startOfAdapterWeek,
+  type CalendarAdapter,
+} from '@/lib/calendar-adapter'
 
 export type KCalendarViewMode = 'month' | 'week' | 'day' | 'agenda'
 
@@ -127,28 +136,46 @@ function eventOverlapsDay(event: KCalendarEvent, day: Date): boolean {
   return start < dayEnd && end > dayStart
 }
 
-export function calendarViewRange(view: KCalendarViewMode, date: Date): KCalendarRange {
+export function calendarViewRange(
+  view: KCalendarViewMode,
+  date: Date,
+  adapter: CalendarAdapter = getCalendarAdapter('gregorian'),
+): KCalendarRange {
   if (view === 'day') {
     const start = startOfDay(date)
     return { start, end: addDays(start, 1) }
   }
   if (view === 'week') {
-    const start = startOfWeek(date)
+    const start = startOfAdapterWeek(date, adapter)
     return { start, end: addDays(start, 7) }
   }
   if (view === 'agenda') {
     const start = startOfDay(date)
     return { start, end: addDays(start, AGENDA_DAYS) }
   }
-  const first = new Date(date.getFullYear(), date.getMonth(), 1)
-  const start = startOfWeek(first)
-  const monthEnd = new Date(date.getFullYear(), date.getMonth() + 1, 1)
+  const first = startOfAdapterMonth(date, adapter)
+  const start = startOfAdapterWeek(first, adapter)
+  const monthEnd = addAdapterMonths(first, 1, adapter)
   const calendarDays =
     (Date.UTC(monthEnd.getFullYear(), monthEnd.getMonth(), monthEnd.getDate()) -
       Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) /
     DAY_MS
   const weeks = Math.max(5, Math.ceil(calendarDays / 7))
   return { start, end: addDays(start, weeks * 7) }
+}
+
+function adapterParts(date: Date, adapter: CalendarAdapter) {
+  return adapter.fromGregorian(partsOfLocalDate(date))
+}
+
+function sameAdapterMonth(a: Date, b: Date, adapter: CalendarAdapter): boolean {
+  const pa = adapterParts(a, adapter)
+  const pb = adapterParts(b, adapter)
+  return pa.year === pb.year && pa.month === pb.month
+}
+
+function adapterDay(date: Date, adapter: CalendarAdapter): number {
+  return adapterParts(date, adapter).day
 }
 
 function daysInRange(range: KCalendarRange): Date[] {
@@ -165,20 +192,21 @@ function intlLocale(locale: string): string | undefined {
 }
 
 function formatMonthYear(date: Date, locale: string): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), { month: 'long', year: 'numeric' }).format(date)
+  return formatCalendarValue(date, { month: 'long', year: 'numeric', locale })
 }
 
 function formatDayLong(date: Date, locale: string): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  return formatCalendarValue(date, {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
     year: 'numeric',
-  }).format(date)
+    locale,
+  })
 }
 
 function formatShortDate(date: Date, locale: string): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), { month: 'short', day: 'numeric' }).format(date)
+  return formatCalendarValue(date, { month: 'short', day: 'numeric', locale })
 }
 
 function formatTime(date: Date, locale: string): string {
@@ -228,7 +256,7 @@ function eventRangeLabel(event: KCalendarEvent, locale: string): string {
   const end = eventEnd(event)
   if (event.allDay) {
     if (sameDay(start, end) || sameDay(start, addDays(end, -1))) {
-      return new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: 'medium' }).format(start)
+      return formatCalendarValue(start, { dateStyle: 'medium', locale })
     }
     return `${formatShortDate(start, locale)} – ${formatShortDate(end, locale)}`
   }
@@ -319,13 +347,15 @@ export function KCalendar({
 }: KCalendarProps) {
   const i18n = getI18n()
   const locale = i18n.translator.locale
+  const cal = useCalendarRuntime()
+  const adapter = cal.adapter
   const tr = (key: string, fallback: string) => translateOr(i18n.t, [key], fallback)
   const [internalView, setInternalView] = useState<KCalendarViewMode>(defaultView)
   const view = controlledView ?? internalView
   const [current, setCurrent] = useState<Date>(() => startOfDay(initialDate ?? new Date()))
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  const range = useMemo(() => calendarViewRange(view, current), [view, current])
+  const range = useMemo(() => calendarViewRange(view, current, adapter), [view, current, adapter])
 
   useEffect(() => {
     onRangeChange?.(range)
@@ -350,13 +380,13 @@ export function KCalendar({
         if (view === 'day') return addDays(prev, direction)
         if (view === 'week') return addDays(prev, 7 * direction)
         if (view === 'agenda') return addDays(prev, AGENDA_DAYS * direction)
-        return addMonths(prev, direction)
+        return addAdapterMonths(prev, direction, adapter)
       })
     },
-    [view],
+    [view, adapter],
   )
 
-  const weekdays = useMemo(() => weekdayLabels(locale), [locale])
+  const weekdays = useMemo(() => adapter.weekdaysForWeekStart(locale, true), [adapter, locale])
   const viewOptions: KCalendarViewMode[] = ['month', 'week', 'day', 'agenda']
   const viewLabel: Record<KCalendarViewMode, string> = {
     month: tr('k.calendar.month', 'Month'),
@@ -439,6 +469,7 @@ export function KCalendar({
           weekdays={weekdays}
           locale={locale}
           current={current}
+          adapter={adapter}
           onEventClick={onEventClick}
           onSlotClick={onSlotClick}
           onOpenDay={(day) => {
@@ -462,6 +493,7 @@ export function KCalendar({
           weekdays={weekdays}
           locale={locale}
           current={current}
+          adapter={adapter}
           scrollRef={scrollRef}
           allDayLabel={tr('k.calendar.all_day', 'All day')}
           onEventClick={onEventClick}
@@ -478,6 +510,7 @@ function MonthView({
   weekdays,
   locale,
   current,
+  adapter,
   onEventClick,
   onSlotClick,
   onOpenDay,
@@ -487,6 +520,7 @@ function MonthView({
   weekdays: string[]
   locale: string
   current: Date
+  adapter: CalendarAdapter
   onEventClick?: (event: KCalendarEvent) => void
   onSlotClick?: (slot: KCalendarSlot) => void
   onOpenDay: (day: Date) => void
@@ -518,7 +552,7 @@ function MonthView({
                   if (Boolean(a.allDay) !== Boolean(b.allDay)) return a.allDay ? -1 : 1
                   return asDate(a.start).getTime() - asDate(b.start).getTime()
                 })
-              const inMonth = day.getMonth() === current.getMonth()
+              const inMonth = sameAdapterMonth(day, current, adapter)
               const isToday = sameDay(day, today)
               const hiddenCount = Math.max(0, dayEvents.length - MONTH_EVENT_LIMIT)
               return (
@@ -547,7 +581,7 @@ function MonthView({
                             : 'text-[var(--kg-text-muted)]',
                       )}
                     >
-                      {day.getDate()}
+                      {adapterDay(day, adapter)}
                     </span>
                   </div>
                   {dayEvents.slice(0, MONTH_EVENT_LIMIT).map((event) => (
@@ -599,6 +633,7 @@ function TimeGridView({
   weekdays,
   locale,
   current,
+  adapter,
   scrollRef,
   allDayLabel,
   onEventClick,
@@ -610,6 +645,7 @@ function TimeGridView({
   weekdays: string[]
   locale: string
   current: Date
+  adapter: CalendarAdapter
   scrollRef: RefObject<HTMLDivElement | null>
   allDayLabel: string
   onEventClick?: (event: KCalendarEvent) => void
@@ -640,7 +676,7 @@ function TimeGridView({
         <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
           {days.map((day, index) => {
             const allDayEvents = events.filter((event) => event.allDay && eventOverlapsDay(event, day))
-            const dayIndex = view === 'day' ? current.getDay() : (weekStart + index) % 7
+            const dayIndex = (day.getDay() - adapter.weekStart + 7) % 7
             return (
               <div key={dateKey(day)} className="min-w-0 border-r border-[var(--kg-border)] last:border-r-0">
                 <div className="border-b border-[var(--kg-border)] px-2 py-1 text-center">
@@ -653,7 +689,7 @@ function TimeGridView({
                         : 'text-[var(--kg-text)]',
                     )}
                   >
-                    {day.getDate()}
+                    {adapterDay(day, adapter)}
                   </div>
                 </div>
                 <div
