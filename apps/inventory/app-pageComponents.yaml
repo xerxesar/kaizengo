@@ -1,0 +1,23 @@
+pageComponents:
+  - id: stock_counts
+    kind: collection
+    model: stock_count
+    label: Stock counts
+    defaultView: table
+    views: [table]
+    itemForm: StockCountForm
+    itemOpen: navigate
+    actions:
+      - id: confirm_count
+        label: Confirm count
+        command: confirmStockCount
+        args:
+          id: $.record.id
+        domain:
+          - [status, "=", draft]
+    view:
+      col:
+        - { field: code, width: 8rem }
+        - { field: warehouseId, width: 2fr }
+        - { field: status, width: 9rem, widget: status }
+        - { field: note, width: 2fr }

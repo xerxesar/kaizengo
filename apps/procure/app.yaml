@@ -323,17 +323,17 @@ menus:
       - id: requisitions
         labelKey: procure.menu.requisitions
         label: Requisitions
-        model: purchase_requisition
+        view: RequisitionList
         order: 1
       - id: orders
         labelKey: procure.menu.orders
         label: Purchase orders
-        model: purchase_order
+        view: PurchaseOrderList
         order: 2
       - id: receipts
         labelKey: procure.menu.receipts
         label: Goods receipts
-        model: goods_receipt
+        view: GoodsReceiptList
         order: 3
   - id: master
     labelKey: procure.menu.master

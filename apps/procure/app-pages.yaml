@@ -1,0 +1,13 @@
+pages:
+  - name: RequisitionList
+    view:
+      col:
+        - component: requisitions
+  - name: PurchaseOrderList
+    view:
+      col:
+        - component: orders
+  - name: GoodsReceiptList
+    view:
+      col:
+        - component: receipts

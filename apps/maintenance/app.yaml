@@ -342,7 +342,7 @@ menus:
       - id: work_orders
         labelKey: maintenance.menu.work_orders
         label: Work orders
-        model: work_order
+        view: WorkOrderList
         order: 1
       - id: plans
         labelKey: maintenance.menu.plans

@@ -1,0 +1,51 @@
+pageComponents:
+  - id: work_orders
+    kind: collection
+    model: work_order
+    label: Work orders
+    defaultView: table
+    views: [table]
+    itemForm: WorkOrderForm
+    itemOpen: navigate
+    actions:
+      - id: submit_wo
+        label: Submit for approval
+        command: submitWorkOrder
+        args:
+          id: $.record.id
+      - id: schedule_wo
+        label: Schedule
+        command: scheduleWorkOrder
+        args:
+          id: $.record.id
+      - id: start_wo
+        label: Start work
+        command: startWorkOrder
+        args:
+          id: $.record.id
+      - id: complete_wo
+        label: Complete
+        command: completeWorkOrder
+        args:
+          id: $.record.id
+        domain:
+          - [status, "=", in_progress]
+      - id: close_wo
+        label: Close
+        command: closeWorkOrder
+        args:
+          id: $.record.id
+      - id: cancel_wo
+        label: Cancel
+        command: cancelWorkOrder
+        args:
+          id: $.record.id
+        variant: danger
+    view:
+      col:
+        - { field: code, width: 8rem }
+        - { field: title, width: 2fr }
+        - { field: assetId, width: 2fr }
+        - { field: priority, width: 7rem, widget: status }
+        - { field: status, width: 9rem, widget: status }
+        - { field: totalCost, width: 7rem }

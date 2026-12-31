@@ -1,0 +1,83 @@
+pageComponents:
+  - id: requisitions
+    kind: collection
+    model: purchase_requisition
+    label: Purchase requisitions
+    defaultView: table
+    views: [table]
+    itemForm: PurchaseRequisitionForm
+    itemOpen: navigate
+    actions:
+      - id: submit_requisition
+        label: Submit for approval
+        command: submitRequisition
+        args:
+          id: $.record.id
+      - id: cancel_requisition
+        label: Cancel
+        command: cancelRequisition
+        args:
+          id: $.record.id
+        variant: danger
+    view:
+      col:
+        - { field: code, width: 8rem }
+        - { field: title, width: 2fr }
+        - { field: status, width: 10rem, widget: status }
+        - { field: neededBy, width: 8rem }
+
+  - id: orders
+    kind: collection
+    model: purchase_order
+    label: Purchase orders
+    defaultView: table
+    views: [table]
+    itemForm: PurchaseOrderForm
+    itemOpen: navigate
+    actions:
+      - id: submit_order
+        label: Submit for approval
+        command: submitPurchaseOrder
+        args:
+          id: $.record.id
+      - id: send_order
+        label: Send to vendor
+        command: sendPurchaseOrder
+        args:
+          id: $.record.id
+      - id: cancel_order
+        label: Cancel
+        command: cancelPurchaseOrder
+        args:
+          id: $.record.id
+        variant: danger
+    view:
+      col:
+        - { field: code, width: 8rem }
+        - { field: vendorId, width: 2fr }
+        - { field: status, width: 10rem, widget: status }
+        - { field: total, width: 7rem }
+        - { field: expectedDate, width: 8rem }
+
+  - id: receipts
+    kind: collection
+    model: goods_receipt
+    label: Goods receipts
+    defaultView: table
+    views: [table]
+    itemForm: GoodsReceiptForm
+    itemOpen: navigate
+    actions:
+      - id: post_receipt
+        label: Post receipt
+        command: postGoodsReceipt
+        args:
+          id: $.record.id
+        domain:
+          - [status, "=", draft]
+    view:
+      col:
+        - { field: code, width: 8rem }
+        - { field: orderId, width: 2fr }
+        - { field: warehouseId, width: 2fr }
+        - { field: status, width: 9rem, widget: status }

@@ -172,7 +172,7 @@ menus:
       - id: bills
         labelKey: billing.menu.bills
         label: Vendor bills
-        model: vendor_bill
+        view: VendorBillList
         order: 1
       - id: payments
         labelKey: billing.menu.payments

@@ -1,0 +1,25 @@
+pageComponents:
+  - id: bills
+    kind: collection
+    model: vendor_bill
+    label: Vendor bills
+    defaultView: table
+    views: [table]
+    itemForm: VendorBillForm
+    itemOpen: navigate
+    actions:
+      - id: submit_bill
+        label: Submit for matching and approval
+        command: submitVendorBill
+        args:
+          id: $.record.id
+        domain:
+          - [status, "=", draft]
+    view:
+      col:
+        - { field: code, width: 8rem }
+        - { field: vendorId, width: 2fr }
+        - { field: vendorInvoiceNo, width: 2fr }
+        - { field: total, width: 7rem }
+        - { field: matchStatus, width: 8rem, widget: status }
+        - { field: status, width: 9rem, widget: status }

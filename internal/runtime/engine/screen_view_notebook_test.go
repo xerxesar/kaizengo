@@ -17,9 +17,12 @@ func TestProcureGeneratedViewsPublished(t *testing.T) {
 	for _, v := range catalog {
 		names[v.Name] = v.Kind
 	}
-	for _, want := range []string{"PurchaseRequisitionList", "PurchaseOrderList", "GoodsReceiptList", "VendorList"} {
+	if names["PurchaseOrderList"] != views.ScreenView || names["RequisitionList"] != views.ScreenView || names["GoodsReceiptList"] != views.ScreenView {
+		t.Fatalf("missing action screens, catalog=%v", names)
+	}
+	for _, want := range []string{"PurchaseOrderList.orders", "RequisitionList.requisitions", "GoodsReceiptList.receipts", "VendorList"} {
 		if names[want] != views.ListView {
-			t.Fatalf("missing generated %s list, catalog=%v", want, names)
+			t.Fatalf("missing %s list, catalog=%v", want, names)
 		}
 	}
 	if names["PurchaseOrderForm"] != views.FormView {

@@ -1,0 +1,5 @@
+pages:
+  - name: WorkOrderList
+    view:
+      col:
+        - component: work_orders

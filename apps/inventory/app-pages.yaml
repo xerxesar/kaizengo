@@ -1,0 +1,5 @@
+pages:
+  - name: StockCountList
+    view:
+      col:
+        - component: stock_counts
