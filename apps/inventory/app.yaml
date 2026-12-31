@@ -1,6 +1,6 @@
 name: inventory
 title: Inventory
-summary: Product and service catalog plus receipt drafts from purchasing
+summary: Items, warehouses, stock ledger, balances and stock counts
 icon: Package
 color: "#d97706"
 categories: ["Operations"]
@@ -9,6 +9,10 @@ depends:
   - identity
   - auth
   - permissions
+provides:
+  - inventory.stock
+uses:
+  - platform.i18n
 autoInstall: true
 
 nav:
@@ -18,56 +22,233 @@ nav:
   order: 56
 
 models:
-  - name: catalog_item
+  - name: item
     internal: true
     fields:
       - name: code
         type: code
         readonly: true
         unique: true
-        prefix: CAT/
+        prefix: ITM/
         padding: 5
       - { name: name, type: string, required: true }
       - name: kind
         type: enum
         required: true
         default: product
-        values: [product, service]
-      - { name: unit, type: string }
-      - { name: description, type: string }
+        values: [product, consumable, spare, rotable, service]
+      - { name: category, type: string }
+      - { name: unit, type: string, default: ea }
+      - { name: description, type: text }
+      - name: tracking
+        type: enum
+        default: none
+        values: [none, lot, serial]
+      - name: costingMethod
+        type: enum
+        default: weighted_average
+        values: [weighted_average, fifo, standard]
+      - { name: standardCost, type: number, default: 0 }
+      - { name: minQty, type: number, default: 0 }
+      - { name: maxQty, type: number, default: 0 }
+      - { name: reorderQty, type: number, default: 0 }
+      - { name: leadDays, type: int, default: 0 }
       - { name: active, type: bool, default: true }
-  - name: receipt_draft
+
+  - name: warehouse
     internal: true
     fields:
-      - { name: requestId, type: string, required: true }
-      - { name: title, type: string, required: true }
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: WH/
+        padding: 3
+      - { name: name, type: string, required: true }
+      - { name: site, type: string }
+      - { name: address, type: text }
+      - { name: active, type: bool, default: true }
+
+  - name: stock_move
+    internal: true
+    fields:
+      - name: itemId
+        type: many2one
+        relation: item
+        required: true
+        onDelete: restrict
+      - name: warehouseId
+        type: many2one
+        relation: warehouse
+        required: true
+        onDelete: restrict
+      - name: direction
+        type: enum
+        required: true
+        values: [in, out]
+      - { name: quantity, type: number, required: true, validate: { min: 0 } }
+      - { name: unitCost, type: number, default: 0 }
+      - { name: value, type: number, default: 0 }
+      - name: refType
+        type: enum
+        default: adjustment
+        values: [receipt, issue, transfer, adjustment, opening, work_order, stock_count]
+      - { name: refId, type: string }
+      - { name: refCode, type: string }
+      - { name: lotCode, type: string }
+      - { name: serialNo, type: string }
+      - { name: note, type: text }
+      - { name: occurredAt, type: datetime }
+
+  - name: stock_balance
+    internal: true
+    fields:
+      - name: itemId
+        type: many2one
+        relation: item
+        required: true
+        onDelete: cascade
+      - name: warehouseId
+        type: many2one
+        relation: warehouse
+        required: true
+        onDelete: cascade
+      - { name: quantity, type: number, default: 0 }
+      - { name: averageCost, type: number, default: 0 }
+      - { name: value, type: number, default: 0 }
+    indexes:
+      - name: stock_balance_item_wh
+        fields: [itemId, warehouseId]
+        unique: true
+
+  - name: stock_count
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: SC/
+        padding: 5
+      - name: warehouseId
+        type: many2one
+        relation: warehouse
+        required: true
+        onDelete: restrict
+      - name: status
+        type: enum
+        readonly: true
+        required: true
+        default: draft
+        values: [draft, confirmed, cancelled]
+        lifecycle:
+          transitions:
+            - { id: confirmStockCount, from: [draft], to: [confirmed], system: true }
+            - { id: cancelStockCount, from: [draft], to: [cancelled], system: true }
+      - { name: note, type: text }
+      - name: lines
+        type: one2many
+        relation: stock_count_line
+        inverse: countId
+
+  - name: stock_count_line
+    internal: true
+    fields:
+      - name: countId
+        type: many2one
+        relation: stock_count
+        required: true
+        onDelete: cascade
+      - name: itemId
+        type: many2one
+        relation: item
+        required: true
+        onDelete: restrict
+      - { name: systemQty, type: number, default: 0 }
+      - { name: countedQty, type: number, required: true, default: 0 }
+      - { name: note, type: string }
 
 queries:
-  - { name: catalogItems, list: catalog_item }
-  - { name: catalogItem, get: catalog_item }
-  - { name: receiptDrafts, list: receipt_draft }
-  - { name: receiptDraft, get: receipt_draft }
+  - { name: items, list: item }
+  - { name: item, get: item }
+  - { name: warehouses, list: warehouse }
+  - { name: warehouse, get: warehouse }
+  - { name: stockMoves, list: stock_move }
+  - { name: stockMove, get: stock_move }
+  - { name: stockBalances, list: stock_balance }
+  - { name: stockBalance, get: stock_balance }
+  - { name: stockCounts, list: stock_count }
+  - { name: stockCount, get: stock_count }
+  - { name: stockCountLines, list: stock_count_line }
+  - { name: stockCountLine, get: stock_count_line }
 
 commands:
-  - { name: createCatalogItem, create: catalog_item }
-  - { name: updateCatalogItem, update: catalog_item }
-  - { name: deleteCatalogItem, delete: catalog_item }
-  - name: createReceiptDraft
+  - { name: createItem, create: item }
+  - { name: updateItem, update: item }
+  - { name: deleteItem, delete: item }
+  - { name: createWarehouse, create: warehouse }
+  - { name: updateWarehouse, update: warehouse }
+  - { name: deleteWarehouse, delete: warehouse }
+  - { name: createStockCount, create: stock_count }
+  - { name: updateStockCount, update: stock_count }
+  - { name: deleteStockCount, delete: stock_count }
+  - { name: createStockCountLine, create: stock_count_line }
+  - { name: updateStockCountLine, update: stock_count_line }
+  - { name: deleteStockCountLine, delete: stock_count_line }
+  - name: transferStock
     args:
-      - { name: requestId, type: string, required: true }
-      - { name: title, type: string, required: true }
-      - { name: fail, type: bool }
-    returns: receipt_draft
+      - { name: itemId, type: string, required: true }
+      - { name: warehouseId, type: string, required: true }
+      - { name: toWarehouseId, type: string, required: true }
+      - { name: quantity, type: number, required: true }
+      - { name: note, type: string }
+    returns: stock_move
+  - name: issueStock
+    args:
+      - { name: itemId, type: string, required: true }
+      - { name: warehouseId, type: string, required: true }
+      - { name: quantity, type: number, required: true }
+      - { name: refType, type: enum, default: issue, values: [issue, work_order, adjustment, receipt] }
+      - { name: refId, type: string }
+      - { name: refCode, type: string }
+      - { name: note, type: string }
+    returns: stock_move
+  - name: confirmStockCount
+    args:
+      - { name: id, type: string, required: true }
+    returns: stock_count
 
 menus:
-  - id: catalog_list
-    labelKey: inventory.menu.catalog
-    view: CatalogList
+  - id: items
+    labelKey: inventory.menu.items
+    label: Items
+    model: item
     order: 1
-  - id: draft_list
-    labelKey: inventory.menu.drafts
-    view: DraftList
+  - id: warehouses
+    labelKey: inventory.menu.warehouses
+    label: Warehouses
+    model: warehouse
     order: 2
+  - id: balances
+    labelKey: inventory.menu.balances
+    label: Stock on hand
+    model: stock_balance
+    order: 3
+  - id: moves
+    labelKey: inventory.menu.moves
+    label: Stock movements
+    model: stock_move
+    order: 4
+  - id: counts
+    labelKey: inventory.menu.counts
+    label: Stock counts
+    model: stock_count
+    order: 5
+  - id: count_lines
+    labelKey: inventory.menu.count_lines
+    label: Count lines
+    model: stock_count_line
+    order: 6
 
 locales:
   - id: en

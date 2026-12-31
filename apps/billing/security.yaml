@@ -1,0 +1,11 @@
+roles:
+  - name: member
+    label: Member
+
+entries:
+  - name: billing-member-app
+    role: member
+    kind: app
+    resource: billing
+    actions: ["*"]
+    fields: "*"

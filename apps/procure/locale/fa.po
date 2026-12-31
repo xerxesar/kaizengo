@@ -3,182 +3,257 @@ msgstr ""
 "Language: fa\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "procure.approval.waiting"
-msgstr "این درخواست در انتظار تأیید شماست."
-
-msgid "procure.approval.request"
-msgstr "درخواست تأیید"
-
-msgid "procure.approval.approve"
-msgstr "تأیید"
-
-msgid "procure.approval.reject"
-msgstr "رد"
-
-msgid "procure.approval.resume"
-msgstr "ادامه"
-
-msgid "procure.purchasing.start"
-msgstr "شروع خرید"
-
-msgid "procure.menu.requests"
-msgstr "درخواست‌های خرید"
-
-msgid "procure.menu.list"
-msgstr "همه درخواست‌ها"
-
-msgid "procure.menu.board"
-msgstr "تابلو"
-
-msgid "procure.menu.purchase_request"
-msgstr "درخواست خرید"
-
-msgid "procure.collection.recent"
-msgstr "اخیر"
-
-msgid "procure.form.request"
-msgstr "درخواست"
-
-msgid "procure.filter.approval"
-msgstr "در انتظار تأیید"
-
-msgid "procure.filter.draft"
-msgstr "پیش‌نویس"
-
-msgid "procure.tab.lines"
-msgstr "ردیف‌ها"
-
-msgid "procure.lines.add"
-msgstr "افزودن ردیف"
-
-msgid "procure.lines.save_first"
-msgstr "ابتدا درخواست را ذخیره کنید، سپس می‌توانید ردیف اضافه کنید."
-
-msgid "procure.tab.catalog"
-msgstr "محصولات و خدمات"
-
-msgid "procure.relations.title"
-msgstr "مرتبط"
-
-msgid "procure.relations.catalog"
-msgstr "اقلام کاتالوگ"
-
-msgid "procure.relations.workflow"
-msgstr "اجراهای گردش‌کار"
-
-msgid "procure.relations.invoices"
-msgstr "صورتحساب‌ها"
-
-msgid "k.relations.creator"
-msgstr "ایجادکننده"
-
 msgid "nav.procure"
-msgstr "خرید"
+msgstr "Purchasing"
 
 msgid "procure.create"
-msgstr "ایجاد"
+msgstr "Create"
 
 msgid "procure.created"
-msgstr "ایجاد شد."
+msgstr "Created"
 
 msgid "procure.empty"
-msgstr "موردی نیست."
+msgstr "No records yet"
 
-msgid "procure.enum.purchase_request.status.approval"
-msgstr "در انتظار تأیید"
+msgid "procure.enum.goods_receipt.status.cancelled"
+msgstr "Cancelled"
 
-msgid "procure.enum.purchase_request.status.approved"
-msgstr "تأییدشده"
+msgid "procure.enum.goods_receipt.status.draft"
+msgstr "Draft"
 
-msgid "procure.enum.purchase_request.status.done"
-msgstr "انجام‌شده"
+msgid "procure.enum.goods_receipt.status.posted"
+msgstr "Posted"
 
-msgid "procure.enum.purchase_request.status.draft"
-msgstr "پیش‌نویس"
+msgid "procure.enum.purchase_order.status.approved"
+msgstr "Approved"
 
-msgid "procure.enum.purchase_request.status.failed"
-msgstr "ناموفق"
+msgid "procure.enum.purchase_order.status.cancelled"
+msgstr "Cancelled"
 
-msgid "procure.enum.purchase_request.status.purchasing"
-msgstr "در حال خرید"
+msgid "procure.enum.purchase_order.status.closed"
+msgstr "Closed"
 
-msgid "procure.enum.purchase_request.status.rejected"
-msgstr "ردشده"
+msgid "procure.enum.purchase_order.status.draft"
+msgstr "Draft"
 
-msgid "procure.error.purchase_request.internal"
-msgstr "خطای داخلی درخواست خرید."
+msgid "procure.enum.purchase_order.status.partially_received"
+msgstr "Partially received"
 
-msgid "procure.error.purchase_request_line.internal"
-msgstr "خطای داخلی ردیف درخواست خرید."
+msgid "procure.enum.purchase_order.status.pending_approval"
+msgstr "Pending approval"
 
-msgid "procure.field.amount"
-msgstr "مبلغ"
+msgid "procure.enum.purchase_order.status.received"
+msgstr "Received"
 
-msgid "procure.field.catalogItemId"
-msgstr "قلم کاتالوگ"
+msgid "procure.enum.purchase_order.status.rejected"
+msgstr "Rejected"
+
+msgid "procure.enum.purchase_order.status.sent"
+msgstr "Sent"
+
+msgid "procure.enum.purchase_requisition.status.approved"
+msgstr "Approved"
+
+msgid "procure.enum.purchase_requisition.status.cancelled"
+msgstr "Cancelled"
+
+msgid "procure.enum.purchase_requisition.status.converted"
+msgstr "Converted"
+
+msgid "procure.enum.purchase_requisition.status.draft"
+msgstr "Draft"
+
+msgid "procure.enum.purchase_requisition.status.rejected"
+msgstr "Rejected"
+
+msgid "procure.enum.purchase_requisition.status.submitted"
+msgstr "Submitted"
+
+msgid "procure.error.goods_receipt.internal"
+msgstr "Internal"
+
+msgid "procure.error.goods_receipt_line.internal"
+msgstr "Internal"
+
+msgid "procure.error.purchase_order.internal"
+msgstr "Internal"
+
+msgid "procure.error.purchase_order_line.internal"
+msgstr "Internal"
+
+msgid "procure.error.purchase_requisition.internal"
+msgstr "Internal"
+
+msgid "procure.error.purchase_requisition_line.internal"
+msgstr "Internal"
+
+msgid "procure.error.vendor.internal"
+msgstr "Internal"
+
+msgid "procure.field.active"
+msgstr "Active"
+
+msgid "procure.field.address"
+msgstr "Address"
+
+msgid "procure.field.approved"
+msgstr "Approved"
+
+msgid "procure.field.billedQty"
+msgstr "Billed Qty"
 
 msgid "procure.field.code"
-msgstr "کد"
+msgstr "Code"
 
 msgid "procure.field.companyId"
-msgstr "شرکت"
+msgstr "Company Id"
+
+msgid "procure.field.contactName"
+msgstr "Contact Name"
+
+msgid "procure.field.currency"
+msgstr "Currency"
 
 msgid "procure.field.description"
-msgstr "توضیح"
+msgstr "Description"
 
-msgid "procure.field.failReceipt"
-msgstr "خطای رسید"
+msgid "procure.field.email"
+msgstr "Email"
+
+msgid "procure.field.expectedDate"
+msgstr "Expected Date"
+
+msgid "procure.field.itemId"
+msgstr "Item Id"
+
+msgid "procure.field.lineTotal"
+msgstr "Line Total"
 
 msgid "procure.field.lines"
-msgstr "ردیف‌ها"
+msgstr "Lines"
+
+msgid "procure.field.name"
+msgstr "Name"
+
+msgid "procure.field.neededBy"
+msgstr "Needed By"
+
+msgid "procure.field.note"
+msgstr "Note"
+
+msgid "procure.field.notes"
+msgstr "Notes"
+
+msgid "procure.field.orderDate"
+msgstr "Order Date"
+
+msgid "procure.field.orderId"
+msgstr "Order Id"
+
+msgid "procure.field.orderLineId"
+msgstr "Order Line Id"
+
+msgid "procure.field.paymentTerms"
+msgstr "Payment Terms"
+
+msgid "procure.field.phone"
+msgstr "Phone"
 
 msgid "procure.field.projectId"
-msgstr "پروژه"
+msgstr "Project Id"
 
 msgid "procure.field.quantity"
-msgstr "تعداد"
+msgstr "Quantity"
 
-msgid "procure.field.requestId"
-msgstr "شناسه درخواست"
+msgid "procure.field.receiptId"
+msgstr "Receipt Id"
+
+msgid "procure.field.receipts"
+msgstr "Receipts"
+
+msgid "procure.field.receivedAt"
+msgstr "Received At"
+
+msgid "procure.field.receivedBy"
+msgstr "Received By"
+
+msgid "procure.field.receivedQty"
+msgstr "Received Qty"
+
+msgid "procure.field.rejectedQty"
+msgstr "Rejected Qty"
+
+msgid "procure.field.requestedBy"
+msgstr "Requested By"
+
+msgid "procure.field.requisitionId"
+msgstr "Requisition Id"
 
 msgid "procure.field.siteId"
-msgstr "سایت"
+msgstr "Site Id"
 
 msgid "procure.field.status"
-msgstr "وضعیت"
+msgstr "Status"
+
+msgid "procure.field.subtotal"
+msgstr "Subtotal"
+
+msgid "procure.field.taxAmount"
+msgstr "Tax Amount"
+
+msgid "procure.field.taxId"
+msgstr "Tax Id"
 
 msgid "procure.field.title"
-msgstr "عنوان"
+msgstr "Title"
+
+msgid "procure.field.total"
+msgstr "Total"
+
+msgid "procure.field.unitPrice"
+msgstr "Unit Price"
+
+msgid "procure.field.vendorId"
+msgstr "Vendor Id"
+
+msgid "procure.field.warehouseId"
+msgstr "Warehouse Id"
 
 msgid "procure.field.workflowRunId"
-msgstr "شناسه اجرای گردش‌کار"
+msgstr "Workflow Run Id"
+
+msgid "procure.menu.master"
+msgstr "Master"
+
+msgid "procure.menu.orders"
+msgstr "Orders"
+
+msgid "procure.menu.purchasing"
+msgstr "Purchasing"
+
+msgid "procure.menu.receipts"
+msgstr "Receipts"
+
+msgid "procure.menu.requisitions"
+msgstr "Requisitions"
+
+msgid "procure.menu.vendors"
+msgstr "Vendors"
 
 msgid "procure.new_placeholder"
-msgstr "عنوان درخواست را وارد کنید…"
+msgstr "New"
 
 msgid "procure.ping"
-msgstr "وضعیت API"
+msgstr "Purchasing"
 
 msgid "procure.save"
-msgstr "ذخیره"
+msgstr "Save"
 
 msgid "procure.saved"
-msgstr "ذخیره شد."
+msgstr "Saved"
 
 msgid "procure.subtitle"
-msgstr "درخواست‌های خرید که گردش‌کار تأیید را آغاز می‌کنند"
+msgstr "Purchasing"
 
 msgid "procure.title"
-msgstr "خرید"
-
-msgid "procure.menu.purchase_request_new"
-msgstr "درخواست خرید جدید"
-
-msgid "procure.model.purchase_request"
-msgstr "درخواست خرید"
-
-msgid "procure.model.purchase_request_line"
-msgstr "ردیف درخواست خرید"
-
-msgid "procure.enum.purchase_request.status.inprogress"
-msgstr "در حال انجام"
+msgstr "Purchasing"

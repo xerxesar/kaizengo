@@ -7,10 +7,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: app.yaml
-msgid "billing.collection.invoice_drafts"
-msgstr ""
-
-#: app.yaml
 msgid "billing.create"
 msgstr ""
 
@@ -23,7 +19,67 @@ msgid "billing.empty"
 msgstr ""
 
 #: app.yaml
-msgid "billing.error.invoice_draft.internal"
+msgid "billing.enum.vendor_bill.matchStatus.exception"
+msgstr ""
+
+#: app.yaml
+msgid "billing.enum.vendor_bill.matchStatus.matched"
+msgstr ""
+
+#: app.yaml
+msgid "billing.enum.vendor_bill.matchStatus.unmatched"
+msgstr ""
+
+#: app.yaml
+msgid "billing.enum.vendor_bill.status.cancelled"
+msgstr ""
+
+#: app.yaml
+msgid "billing.enum.vendor_bill.status.draft"
+msgstr ""
+
+#: app.yaml
+msgid "billing.enum.vendor_bill.status.paid"
+msgstr ""
+
+#: app.yaml
+msgid "billing.enum.vendor_bill.status.posted"
+msgstr ""
+
+#: app.yaml
+msgid "billing.enum.vendor_bill.status.rejected"
+msgstr ""
+
+#: app.yaml
+msgid "billing.enum.vendor_bill.status.submitted"
+msgstr ""
+
+#: app.yaml
+msgid "billing.enum.vendor_payment.method.bank_transfer"
+msgstr ""
+
+#: app.yaml
+msgid "billing.enum.vendor_payment.method.cash"
+msgstr ""
+
+#: app.yaml
+msgid "billing.enum.vendor_payment.method.credit_note"
+msgstr ""
+
+#: app.yaml
+msgid "billing.enum.vendor_payment.method.offset"
+msgstr ""
+
+#: app.yaml
+msgid "billing.error.vendor_bill.internal"
+msgstr ""
+
+#: app.yaml
+msgid "billing.error.vendor_bill_line.internal"
+msgstr ""
+
+#: app.yaml
+msgid "billing.error.vendor_payment.internal"
 msgstr ""
 
 #: app.yaml
@@ -31,7 +87,71 @@ msgid "billing.field.amount"
 msgstr ""
 
 #: app.yaml
+msgid "billing.field.billId"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.code"
+msgstr ""
+
+#: app.yaml
 msgid "billing.field.companyId"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.currency"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.description"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.dueDate"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.invoiceDate"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.itemId"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.lineTotal"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.lines"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.matchStatus"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.method"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.note"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.notes"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.orderId"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.orderLineId"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.paidAt"
 msgstr ""
 
 #: app.yaml
@@ -39,7 +159,11 @@ msgid "billing.field.projectId"
 msgstr ""
 
 #: app.yaml
-msgid "billing.field.requestId"
+msgid "billing.field.quantity"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.reference"
 msgstr ""
 
 #: app.yaml
@@ -47,11 +171,51 @@ msgid "billing.field.siteId"
 msgstr ""
 
 #: app.yaml
-msgid "billing.field.title"
+msgid "billing.field.status"
 msgstr ""
 
 #: app.yaml
-msgid "billing.menu.drafts"
+msgid "billing.field.subtotal"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.taxAmount"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.total"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.unitPrice"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.vendorId"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.vendorInvoiceNo"
+msgstr ""
+
+#: app.yaml
+msgid "billing.field.workflowRunId"
+msgstr ""
+
+#: app.yaml
+msgid "billing.menu.bill_lines"
+msgstr ""
+
+#: app.yaml
+msgid "billing.menu.bills"
+msgstr ""
+
+#: app.yaml
+msgid "billing.menu.payables"
+msgstr ""
+
+#: app.yaml
+msgid "billing.menu.payments"
 msgstr ""
 
 #: app.yaml

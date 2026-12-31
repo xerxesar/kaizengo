@@ -1,67 +1,49 @@
 # Purchasing app
 
-`apps/procure` (UI title **Purchasing**, route `/app/procure`, `autoInstall: true`) models purchase requests and starts the compiled approval workflow that creates inventory receipt drafts and billing invoice drafts. It depends on `home`, `identity`, `auth`, `permissions`, `automation`, `duties`, `inventory`, and `billing`, and uses `workflow.engine`, `jobs.engine`, and `duties.engine`.
+`apps/procure` (`autoInstall: true`, route `/app/procure`) covers source-to-order and goods receipt: vendors, purchase requisitions with duty approval, purchase orders with duty approval, and goods receipts that post stock into [Inventory](inventory.md).
 
-## Screens
+## Menus
 
-| Screen | How to reach | Purpose |
-|---|---|---|
-| **Requests** | `/app/procure` → Requests | Table of purchase requests with status stepper and **Request approval** action |
-| **Board** | Requests → Board | Kanban grouped by status with status filters and the same approval action |
-| **Request form** | Open a request | Request fields plus **Lines** one2many notebook and linked workflow/invoices |
-
-The workflow definitions live in `apps/procure/app-workflows.yaml`; screens and components live in `app-pages.yaml` / `app-pageComponents.yaml`.
+- **Purchasing**: Requisitions, Purchase orders, Goods receipts (model lists with forms).
+- **Master data**: Vendors.
 
 ## Models
 
-| Model | Fields |
+| Model | Purpose |
 |---|---|
-| `purchase_request` | `code` (`PR/00001`, readonly unique), `title`, `amount`, `failReceipt` (sample failure toggle), `status` (`draft`, `inprogress`, `done`, `rejected`, `failed`), readonly `workflowRunId`, one2many `lines` |
-| `purchase_request_line` | `requestId` (cascade), `catalogItemId` (→ `inventory.catalog_item`), `quantity` (default 1), `description` |
+| `vendor` | Supplier master: `code` (`VEN/0001`), `name`, contact fields, currency, payment terms, `approved`, `active` |
+| `purchase_requisition` / `purchase_requisition_line` | Request (`REQ/00001`) with lines (`itemId`, `quantity`, `unitPrice`, computed `lineTotal`), `status`: `draft → submitted → approved → rejected → converted` (`cancelled` from draft/submitted/approved) |
+| `purchase_order` / `purchase_order_line` | Order (`PO/00001`) with vendor, delivery warehouse, lines, totals, `receivedQty`, `billedQty`, `status`: `draft → pending_approval → approved/rejected → sent → partially_received/received → closed` (`cancelled` before receipt) |
+| `goods_receipt` / `goods_receipt_line` | Receipt (`GRN/00001`) against a PO and warehouse, `status`: `draft → posted` (or `cancelled`); lines carry `orderLineId`, `itemId`, `quantity`, `rejectedQty` |
 
-Lifecycle transitions:
+## Workflows and duties
 
-- `requestApproval`: `draft` → `inprogress` (bound to the CQRS command `requestApproval`).
-- `reject`: `inprogress` → `rejected` (system).
-- `complete`: `inprogress` → `done` (system).
-- `fail`: `draft`/`inprogress` → `failed` (system).
+`apps/procure/app-workflows.yaml` defines two approval workflows:
 
-The `Request approval` action is bound to `requestApproval` and shown only while `workflowRunId` is empty.
+- **`requisitionApproval`** — triggered by `submitRequisition`; waits on the **Purchase Requisition Approval** duty (`duties.engine`), writes `approved` on completion or `rejected` on rejection.
+- **`purchaseOrderApproval`** — triggered by `submitPurchaseOrder`; waits on the **Purchase Order Approval** duty, writes `approved` / `rejected`.
 
-## Approval workflow
+Both duties escalate after 60 minutes, repeat every 240 minutes up to 5 times, and notify `role:admin`.
 
-`apps/procure/app-workflows.yaml` defines `purchaseApproval`:
+## Commands
 
-1. Triggered by the `procure.requestApproval` command; record mapping writes `start: inprogress`, `done: done`, `fail: failed`, `reject: rejected`, and stores the run id in `workflowRunId`.
-2. `byAmount` condition checks `$.input.amount >= 100` and branches to `notifyHighx` ("High-value purchase request") or `notifyRoutine` ("Routine purchase request"). Both notify `role:admin`.
-3. `inventoryQc` is a `duty` step of kind `approval` named **Purchase Approval**. Escalation: after 1 minute, repeat every 1 minute, max 3, notifying `role:manager` (`warning`), with an `onEscalate` trigger that also tells `role:admin` at `critical`.
-4. On approval, `draftReceipt` calls `inventory.createReceiptDraft` with `requestId`, `title`, and `failReceipt` → `fail` (join `any`).
-5. `draftInvoice` calls `billing.createInvoiceDraft` with `requestId`, `title`, `amount`.
-6. `notifyDone` tells `role:admin`: "Receipt and invoice drafted".
-
-If `failReceipt: true`, the receipt step fails and the run is marked failed without reaching the invoice step. Rejecting the duty approval cancels the run and moves the request to `rejected`. `role:admin` here is a permissions role name, not the seeded admin role label.
-
-## GraphQL
+- Master/line CRUD for vendors, requisitions, orders, receipts and lines.
+- Transitions: `submitRequisition`, `cancelRequisition`, `submitPurchaseOrder`, `sendPurchaseOrder`, `cancelPurchaseOrder`.
+- `convertRequisitionToOrder(requisitionId, vendorId)` — creates a draft PO from an approved requisition, copies lines/totals and marks the requisition `converted`.
+- `postGoodsReceipt(id)` — validates the receipt against a `sent`/`partially_received` PO, rejects over-receipt, posts `inventory.PostMovement` per line, increments `receivedQty` and advances PO status to `partially_received`/`received`; receipt becomes `posted`.
 
 ```graphql
-query { procurePurchaseRequests { id code title amount status workflowRunId } }
-query { procurePurchaseRequest(id: "…") { id code title amount status lines { id catalogItemId quantity description } } }
-mutation { procureSubmitRequest(title: "Drill bits", amount: 120) { id code status } }
-mutation { procureRequestApproval(id: "…", status: "inprogress") { id status workflowRunId } }
-mutation { procureCreatePurchaseRequestLine(requestId: "…", catalogItemId: "…", quantity: 2) { id } }
+query { procurePurchaseOrders { id code vendorId status total } }
+mutation { procureSubmitPurchaseOrder(id: "…") { id status workflowRunId } }
+mutation { procureConvertRequisitionToOrder(requisitionId: "…", vendorId: "…") { id code status } }
+mutation { procurePostGoodsReceipt(id: "…") { id code status } }
 ```
 
-CQRS names follow the app prefix (`procurePurchaseRequestLines`, `procureUpdatePurchaseRequest`, etc.).
-
-## Permissions and locales
-
-`apps/procure/security.yaml` defines member access to request screens/commands. Locales: English and Persian (RTL).
+`security.yaml` grants the `member` role app access. Locales: English and Persian.
 
 ## Related
 
-- [Approval workflow engine](../guides/workflows-jobs.md)
-- [Duties app](duties.md) — duty steps, escalation, gates
-- [Inventory app](inventory.md) — catalog items and receipt drafts
-- [Billing app](billing.md) — invoice drafts
-- [Automation app](automation.md) — inspect runs and definitions
-- [Apps catalog](index.md)
+- [Inventory app](inventory.md) — stock ledger posted by receipts
+- [Billing app](billing.md) — vendor bills matched to POs and receipts
+- [Workflows and jobs](../guides/workflows-jobs.md)
+- [Duties app](duties.md)

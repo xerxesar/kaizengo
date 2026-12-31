@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"os"
 	"strings"
 	"testing"
 
@@ -75,11 +74,7 @@ workflows:
 }
 
 func TestMergeWorkflowsDeleteIgnoresInvalidUnrelatedTipWorkflow(t *testing.T) {
-	code, err := os.ReadFile("../../../apps/procure/app.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	codeSpec, err := appspec.Parse(code)
+	codeSpec, err := appspec.LoadFile("../../../apps/procure/app.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +82,6 @@ func TestMergeWorkflowsDeleteIgnoresInvalidUnrelatedTipWorkflow(t *testing.T) {
 name: procure
 title: Purchasing
 summary: Purchase requests
-depends: [core, identity, auth, permissions, workflow, inventory, billing]
 models:
   - name: purchase_request
     fields:
@@ -95,7 +89,7 @@ models:
 commands:
   - { name: submitRequest, create: purchase_request }
 workflows:
-  - name: purchaseApproval
+  - name: requisitionApproval
     trigger: { command: submitRequest }
     steps:
       - { id: notifyHigh, type: hold, signal: approval }
@@ -104,9 +98,9 @@ workflows:
     steps:
       - { id: remind, type: notify, to: role:admin, message: reminder }
 `
-	// Editor save after deleting approvalReminder but purchaseApproval still broken in draft.
+	// Editor save after deleting approvalReminder but requisitionApproval still broken in draft.
 	next := `
-- name: purchaseApproval
+- name: requisitionApproval
   trigger: { command: submitRequest }
   steps:
     - { id: notifyHigh, type: hold, signal: approval }
@@ -118,8 +112,8 @@ workflows:
 	if strings.Contains(out, "approvalReminder") {
 		t.Fatalf("deleted workflow still present:\n%s", out)
 	}
-	if !strings.Contains(out, "waitApprove") || strings.Contains(out, "signal: approval") {
-		t.Fatalf("expected code purchaseApproval, got:\n%s", out)
+	if !strings.Contains(out, "requisitionApprovalDuty") || strings.Contains(out, "signal: approval") {
+		t.Fatalf("expected code requisitionApproval, got:\n%s", out)
 	}
 }
 
@@ -159,18 +153,14 @@ commands:
 }
 
 func TestProcureWorkflowParses(t *testing.T) {
-	b, err := os.ReadFile("../../../apps/procure/app.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	spec, err := appspec.Parse(b)
+	spec, err := appspec.LoadFile("../../../apps/procure/app.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := spec.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	if len(spec.Workflows) != 1 || spec.Workflows[0].Name != "purchaseApproval" || spec.Workflows[0].Steps[0].Type != "condition" {
+	if len(spec.Workflows) != 2 || spec.Workflows[0].Name != "requisitionApproval" || spec.Workflows[1].Name != "purchaseOrderApproval" {
 		t.Fatalf("workflow %+v", spec.Workflows)
 	}
 }

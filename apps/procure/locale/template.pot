@@ -6,20 +6,8 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: app-pageComponents.yaml
-msgid "k.relations.creator"
-msgstr ""
-
 #: app.yaml
 msgid "nav.procure"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "procure.approval.request"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "procure.collection.recent"
 msgstr ""
 
 #: app.yaml
@@ -35,39 +23,119 @@ msgid "procure.empty"
 msgstr ""
 
 #: app.yaml
-msgid "procure.enum.purchase_request.status.done"
+msgid "procure.enum.goods_receipt.status.cancelled"
 msgstr ""
 
 #: app.yaml
-msgid "procure.enum.purchase_request.status.draft"
+msgid "procure.enum.goods_receipt.status.draft"
 msgstr ""
 
 #: app.yaml
-msgid "procure.enum.purchase_request.status.failed"
+msgid "procure.enum.goods_receipt.status.posted"
 msgstr ""
 
 #: app.yaml
-msgid "procure.enum.purchase_request.status.inprogress"
+msgid "procure.enum.purchase_order.status.approved"
 msgstr ""
 
 #: app.yaml
-msgid "procure.enum.purchase_request.status.rejected"
+msgid "procure.enum.purchase_order.status.cancelled"
 msgstr ""
 
 #: app.yaml
-msgid "procure.error.purchase_request.internal"
+msgid "procure.enum.purchase_order.status.closed"
 msgstr ""
 
 #: app.yaml
-msgid "procure.error.purchase_request_line.internal"
+msgid "procure.enum.purchase_order.status.draft"
 msgstr ""
 
 #: app.yaml
-msgid "procure.field.amount"
+msgid "procure.enum.purchase_order.status.partially_received"
 msgstr ""
 
 #: app.yaml
-msgid "procure.field.catalogItemId"
+msgid "procure.enum.purchase_order.status.pending_approval"
+msgstr ""
+
+#: app.yaml
+msgid "procure.enum.purchase_order.status.received"
+msgstr ""
+
+#: app.yaml
+msgid "procure.enum.purchase_order.status.rejected"
+msgstr ""
+
+#: app.yaml
+msgid "procure.enum.purchase_order.status.sent"
+msgstr ""
+
+#: app.yaml
+msgid "procure.enum.purchase_requisition.status.approved"
+msgstr ""
+
+#: app.yaml
+msgid "procure.enum.purchase_requisition.status.cancelled"
+msgstr ""
+
+#: app.yaml
+msgid "procure.enum.purchase_requisition.status.converted"
+msgstr ""
+
+#: app.yaml
+msgid "procure.enum.purchase_requisition.status.draft"
+msgstr ""
+
+#: app.yaml
+msgid "procure.enum.purchase_requisition.status.rejected"
+msgstr ""
+
+#: app.yaml
+msgid "procure.enum.purchase_requisition.status.submitted"
+msgstr ""
+
+#: app.yaml
+msgid "procure.error.goods_receipt.internal"
+msgstr ""
+
+#: app.yaml
+msgid "procure.error.goods_receipt_line.internal"
+msgstr ""
+
+#: app.yaml
+msgid "procure.error.purchase_order.internal"
+msgstr ""
+
+#: app.yaml
+msgid "procure.error.purchase_order_line.internal"
+msgstr ""
+
+#: app.yaml
+msgid "procure.error.purchase_requisition.internal"
+msgstr ""
+
+#: app.yaml
+msgid "procure.error.purchase_requisition_line.internal"
+msgstr ""
+
+#: app.yaml
+msgid "procure.error.vendor.internal"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.active"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.address"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.approved"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.billedQty"
 msgstr ""
 
 #: app.yaml
@@ -79,15 +147,71 @@ msgid "procure.field.companyId"
 msgstr ""
 
 #: app.yaml
+msgid "procure.field.contactName"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.currency"
+msgstr ""
+
+#: app.yaml
 msgid "procure.field.description"
 msgstr ""
 
 #: app.yaml
-msgid "procure.field.failReceipt"
+msgid "procure.field.email"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.expectedDate"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.itemId"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.lineTotal"
 msgstr ""
 
 #: app.yaml
 msgid "procure.field.lines"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.name"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.neededBy"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.note"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.notes"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.orderDate"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.orderId"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.orderLineId"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.paymentTerms"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.phone"
 msgstr ""
 
 #: app.yaml
@@ -99,7 +223,35 @@ msgid "procure.field.quantity"
 msgstr ""
 
 #: app.yaml
-msgid "procure.field.requestId"
+msgid "procure.field.receiptId"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.receipts"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.receivedAt"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.receivedBy"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.receivedQty"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.rejectedQty"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.requestedBy"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.requisitionId"
 msgstr ""
 
 #: app.yaml
@@ -111,35 +263,63 @@ msgid "procure.field.status"
 msgstr ""
 
 #: app.yaml
+msgid "procure.field.subtotal"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.taxAmount"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.taxId"
+msgstr ""
+
+#: app.yaml
 msgid "procure.field.title"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.total"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.unitPrice"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.vendorId"
+msgstr ""
+
+#: app.yaml
+msgid "procure.field.warehouseId"
 msgstr ""
 
 #: app.yaml
 msgid "procure.field.workflowRunId"
 msgstr ""
 
-#: app-pageComponents.yaml
-msgid "procure.filter.approval"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "procure.filter.draft"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "procure.form.request"
-msgstr ""
-
-#: app-pageComponents.yaml app.yaml
-msgid "procure.menu.board"
-msgstr ""
-
-#: app-pageComponents.yaml app.yaml
-msgid "procure.menu.list"
+#: app.yaml
+msgid "procure.menu.master"
 msgstr ""
 
 #: app.yaml
-msgid "procure.menu.requests"
+msgid "procure.menu.orders"
+msgstr ""
+
+#: app.yaml
+msgid "procure.menu.purchasing"
+msgstr ""
+
+#: app.yaml
+msgid "procure.menu.receipts"
+msgstr ""
+
+#: app.yaml
+msgid "procure.menu.requisitions"
+msgstr ""
+
+#: app.yaml
+msgid "procure.menu.vendors"
 msgstr ""
 
 #: app.yaml
@@ -148,18 +328,6 @@ msgstr ""
 
 #: app.yaml
 msgid "procure.ping"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "procure.relations.invoices"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "procure.relations.title"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "procure.relations.workflow"
 msgstr ""
 
 #: app.yaml
@@ -172,14 +340,6 @@ msgstr ""
 
 #: app.yaml
 msgid "procure.subtitle"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "procure.tab.catalog"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "procure.tab.lines"
 msgstr ""
 
 #: app.yaml

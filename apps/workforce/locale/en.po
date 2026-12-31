@@ -1,0 +1,163 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "nav.workforce"
+msgstr "Workforce"
+
+msgid "workforce.create"
+msgstr "Create"
+
+msgid "workforce.created"
+msgstr "Created"
+
+msgid "workforce.empty"
+msgstr "No records yet"
+
+msgid "workforce.enum.certification.status.expired"
+msgstr "Expired"
+
+msgid "workforce.enum.certification.status.pending"
+msgstr "Pending"
+
+msgid "workforce.enum.certification.status.valid"
+msgstr "Valid"
+
+msgid "workforce.enum.certification.type.induction"
+msgstr "Induction"
+
+msgid "workforce.enum.certification.type.license"
+msgstr "License"
+
+msgid "workforce.enum.certification.type.medical"
+msgstr "Medical"
+
+msgid "workforce.enum.certification.type.ticket"
+msgstr "Ticket"
+
+msgid "workforce.enum.certification.type.training"
+msgstr "Training"
+
+msgid "workforce.enum.employee.employmentType.contractor"
+msgstr "Contractor"
+
+msgid "workforce.enum.employee.employmentType.employee"
+msgstr "Employee"
+
+msgid "workforce.enum.employee.employmentType.labor_hire"
+msgstr "Labor hire"
+
+msgid "workforce.enum.employee.status.active"
+msgstr "Active"
+
+msgid "workforce.enum.employee.status.on_leave"
+msgstr "On leave"
+
+msgid "workforce.enum.employee.status.terminated"
+msgstr "Terminated"
+
+msgid "workforce.error.certification.internal"
+msgstr "Internal"
+
+msgid "workforce.error.employee.internal"
+msgstr "Internal"
+
+msgid "workforce.field.certifications"
+msgstr "Certifications"
+
+msgid "workforce.field.code"
+msgstr "Code"
+
+msgid "workforce.field.companyId"
+msgstr "Company Id"
+
+msgid "workforce.field.department"
+msgstr "Department"
+
+msgid "workforce.field.email"
+msgstr "Email"
+
+msgid "workforce.field.employeeId"
+msgstr "Employee Id"
+
+msgid "workforce.field.employmentType"
+msgstr "Employment Type"
+
+msgid "workforce.field.endDate"
+msgstr "End Date"
+
+msgid "workforce.field.expiryDate"
+msgstr "Expiry Date"
+
+msgid "workforce.field.firstName"
+msgstr "First Name"
+
+msgid "workforce.field.hireDate"
+msgstr "Hire Date"
+
+msgid "workforce.field.issuedDate"
+msgstr "Issued Date"
+
+msgid "workforce.field.issuer"
+msgstr "Issuer"
+
+msgid "workforce.field.lastName"
+msgstr "Last Name"
+
+msgid "workforce.field.name"
+msgstr "Name"
+
+msgid "workforce.field.notes"
+msgstr "Notes"
+
+msgid "workforce.field.phone"
+msgstr "Phone"
+
+msgid "workforce.field.position"
+msgstr "Position"
+
+msgid "workforce.field.projectId"
+msgstr "Project Id"
+
+msgid "workforce.field.site"
+msgstr "Site"
+
+msgid "workforce.field.siteId"
+msgstr "Site Id"
+
+msgid "workforce.field.status"
+msgstr "Status"
+
+msgid "workforce.field.supervisorId"
+msgstr "Supervisor Id"
+
+msgid "workforce.field.type"
+msgstr "Type"
+
+msgid "workforce.field.userId"
+msgstr "User Id"
+
+msgid "workforce.menu.certifications"
+msgstr "Certifications"
+
+msgid "workforce.menu.employees"
+msgstr "Employees"
+
+msgid "workforce.new_placeholder"
+msgstr "New"
+
+msgid "workforce.ping"
+msgstr "Workforce"
+
+msgid "workforce.save"
+msgstr "Save"
+
+msgid "workforce.saved"
+msgstr "Saved"
+
+msgid "workforce.subtitle"
+msgstr "Workforce"
+
+msgid "workforce.title"
+msgstr "Workforce"

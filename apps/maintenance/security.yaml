@@ -1,0 +1,11 @@
+roles:
+  - name: member
+    label: Member
+
+entries:
+  - name: maintenance-member-app
+    role: member
+    kind: app
+    resource: maintenance
+    actions: ["*"]
+    fields: "*"

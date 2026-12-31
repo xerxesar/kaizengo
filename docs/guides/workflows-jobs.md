@@ -59,13 +59,13 @@ Spec screens may declare **`actions:`** on a collection or form component: each 
 
 The Automation app (`apps/automation`, route `/app/automation`) provides the workflow Definitions/Runs and Jobs Definitions/Runs screens, the shell command `workflow`, and inbox helpers. See [Automation app](../apps/automation.md) for GraphQL fields and the React Flow editor.
 
-The compiled samples are:
+Shipped production workflows:
 
-- **`procure`**: request list and status stepper. `requestApproval` moves a draft request to `inprogress`; the workflow waits on a `duty` step of kind `approval` named `Purchase Approval`, decided through the Duties app. See [Purchasing app](../apps/procure.md).
-- **`inventory`**: receipt drafts created by `inventory.createReceiptDraft`.
-- **`billing`**: invoice drafts created by `billing.createInvoiceDraft`.
+- **`procure`**: `requisitionApproval` and `purchaseOrderApproval`, triggered by `submitRequisition` and `submitPurchaseOrder`; each waits on a `duty` step of kind `approval` and writes the record status back. See [Purchasing app](../apps/procure.md).
+- **`billing`**: `vendorBillApproval`, triggered by `submitVendorBill`; waits on a duty approval then calls `billing.postVendorBill`. See [Billing app](../apps/billing.md).
+- **`maintenance`**: `workOrderApproval`, triggered by `submitWorkOrder`; waits on a duty approval. A daily job creates preventive work orders. See [Maintenance app](../apps/maintenance.md).
 
-Pass `failReceipt: true` on submit to leave the run failed on the receipt step with no invoice. The purchase sample addresses `role:admin`, which is a permissions role name, not the seeded `admin` role.
+Scheduled jobs also include `workforce.certificationExpiry` (certification status refresh). The duty workflows address `role:admin`, which is a permissions role name, not the seeded `admin` role.
 
 ## Jobs
 

@@ -1,0 +1,394 @@
+name: maintenance
+title: Maintenance
+summary: Assets, meters, preventive plans, work orders, spare parts and labour
+icon: Wrench
+color: "#0f766e"
+categories: ["Operations"]
+depends:
+  - home
+  - identity
+  - auth
+  - permissions
+  - automation
+  - duties
+  - inventory
+  - workforce
+provides:
+  - maintenance.assets
+uses:
+  - workflow.engine
+  - jobs.engine
+  - duties.engine
+  - inventory.stock
+  - platform.i18n
+autoInstall: true
+
+security:
+  - security.yaml
+
+nav:
+  labelKey: nav.maintenance
+  label: Maintenance
+  route: maintenance
+  order: 60
+
+models:
+  - name: asset
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: AST/
+        padding: 5
+      - { name: name, type: string, required: true }
+      - name: assetType
+        type: enum
+        required: true
+        default: mobile_plant
+        values: [mobile_plant, fixed_plant, infrastructure, light_vehicle, other]
+      - name: parentId
+        type: many2one
+        relation: asset
+        onDelete: set null
+      - { name: site, type: string }
+      - { name: location, type: string }
+      - name: criticality
+        type: enum
+        default: medium
+        values: [low, medium, high, critical]
+      - name: status
+        type: enum
+        default: operating
+        values: [operating, standby, maintenance, retired]
+      - { name: manufacturer, type: string }
+      - { name: model, type: string }
+      - { name: serialNo, type: string }
+      - { name: meterUnit, type: string, default: hours }
+      - { name: meterValue, type: number, default: 0 }
+      - { name: active, type: bool, default: true }
+      - { name: notes, type: text }
+
+  - name: meter_reading
+    internal: true
+    fields:
+      - name: assetId
+        type: many2one
+        relation: asset
+        required: true
+        onDelete: cascade
+      - { name: readingAt, type: datetime }
+      - { name: value, type: number, required: true }
+      - { name: delta, type: number, default: 0 }
+      - { name: recordedBy, type: string }
+      - { name: note, type: string }
+
+  - name: maintenance_plan
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: PLN/
+        padding: 4
+      - { name: name, type: string, required: true }
+      - name: assetId
+        type: many2one
+        relation: asset
+        required: true
+        onDelete: cascade
+      - name: triggerType
+        type: enum
+        required: true
+        default: time
+        values: [time, meter]
+      - { name: intervalDays, type: int, default: 30 }
+      - { name: intervalMeter, type: number, default: 250 }
+      - { name: lastServiceDate, type: date }
+      - { name: nextDueDate, type: date }
+      - { name: lastServiceMeter, type: number, default: 0 }
+      - { name: nextDueMeter, type: number, default: 0 }
+      - { name: active, type: bool, default: true }
+      - { name: notes, type: text }
+
+  - name: work_order
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: WO/
+        padding: 5
+      - { name: title, type: string, required: true }
+      - name: assetId
+        type: many2one
+        relation: asset
+        required: true
+        onDelete: restrict
+      - name: type
+        type: enum
+        required: true
+        default: corrective
+        values: [preventive, corrective, inspection, overhaul, safety]
+      - name: priority
+        type: enum
+        default: medium
+        values: [low, medium, high, urgent]
+      - name: status
+        type: enum
+        readonly: true
+        required: true
+        default: draft
+        values: [draft, requested, approved, rejected, scheduled, in_progress, on_hold, completed, closed, cancelled]
+        lifecycle:
+          transitions:
+            - { id: submitWorkOrder, from: [draft], to: [requested], command: submitWorkOrder }
+            - { id: approveWorkOrder, from: [requested], to: [approved], system: true }
+            - { id: rejectWorkOrder, from: [requested], to: [rejected], system: true }
+            - { id: scheduleWorkOrder, from: [approved], to: [scheduled], command: scheduleWorkOrder }
+            - { id: startWorkOrder, from: [scheduled], to: [in_progress], command: startWorkOrder }
+            - { id: holdWorkOrder, from: [in_progress], to: [on_hold], command: holdWorkOrder }
+            - { id: resumeWorkOrder, from: [on_hold], to: [in_progress], command: resumeWorkOrder }
+            - { id: finishWorkOrder, from: [in_progress], to: [completed], system: true }
+            - { id: closeWorkOrder, from: [completed], to: [closed], command: closeWorkOrder }
+            - { id: cancelWorkOrder, from: [draft, requested, approved, scheduled, on_hold], to: [cancelled], command: cancelWorkOrder }
+      - name: planId
+        type: many2one
+        relation: maintenance_plan
+        onDelete: set null
+      - { name: description, type: text }
+      - { name: requestedBy, type: string }
+      - { name: assignedTo, type: string }
+      - { name: scheduledDate, type: date }
+      - { name: startedAt, type: datetime }
+      - { name: completedAt, type: datetime }
+      - { name: downtimeHours, type: number, default: 0 }
+      - { name: laborCost, type: number, default: 0 }
+      - { name: partsCost, type: number, default: 0 }
+      - { name: totalCost, type: number, default: 0 }
+      - { name: meterAtCompletion, type: number }
+      - { name: failureNotes, type: text }
+      - { name: workflowRunId, type: string, readonly: true }
+      - { name: notes, type: text }
+      - name: tasks
+        type: one2many
+        relation: work_order_task
+        inverse: workOrderId
+      - name: parts
+        type: one2many
+        relation: work_order_part
+        inverse: workOrderId
+      - name: labor
+        type: one2many
+        relation: work_order_labor
+        inverse: workOrderId
+
+  - name: work_order_task
+    internal: true
+    fields:
+      - name: workOrderId
+        type: many2one
+        relation: work_order
+        required: true
+        onDelete: cascade
+      - { name: description, type: string, required: true }
+      - { name: assignedTo, type: string }
+      - { name: estimatedHours, type: number, default: 0 }
+      - { name: done, type: bool, default: false }
+
+  - name: work_order_part
+    internal: true
+    fields:
+      - name: workOrderId
+        type: many2one
+        relation: work_order
+        required: true
+        onDelete: cascade
+      - name: itemId
+        type: many2one
+        relation: inventory.item
+        required: true
+        onDelete: restrict
+      - { name: quantity, type: number, required: true, default: 1 }
+      - { name: issuedQty, type: number, default: 0 }
+      - { name: unitCost, type: number, default: 0 }
+      - { name: lineCost, type: number, compute: "issuedQty * unitCost", depends: [issuedQty, unitCost] }
+      - { name: note, type: string }
+
+  - name: work_order_labor
+    internal: true
+    fields:
+      - name: workOrderId
+        type: many2one
+        relation: work_order
+        required: true
+        onDelete: cascade
+      - name: employeeId
+        type: many2one
+        relation: workforce.employee
+        onDelete: set null
+      - { name: date, type: date }
+      - { name: hours, type: number, required: true, default: 0 }
+      - { name: rate, type: number, default: 0 }
+      - { name: cost, type: number, compute: "hours * rate", depends: [hours, rate] }
+      - { name: note, type: string }
+
+queries:
+  - { name: assets, list: asset }
+  - { name: asset, get: asset }
+  - { name: meterReadings, list: meter_reading }
+  - { name: meterReading, get: meter_reading }
+  - { name: maintenancePlans, list: maintenance_plan }
+  - { name: maintenancePlan, get: maintenance_plan }
+  - { name: workOrders, list: work_order }
+  - { name: workOrder, get: work_order }
+  - { name: workOrderTasks, list: work_order_task }
+  - { name: workOrderTask, get: work_order_task }
+  - { name: workOrderParts, list: work_order_part }
+  - { name: workOrderPart, get: work_order_part }
+  - { name: workOrderLaborEntries, list: work_order_labor }
+  - { name: workOrderLaborEntry, get: work_order_labor }
+
+commands:
+  - { name: createAsset, create: asset }
+  - { name: updateAsset, update: asset }
+  - { name: deleteAsset, delete: asset }
+  - { name: createMaintenancePlan, create: maintenance_plan }
+  - { name: updateMaintenancePlan, update: maintenance_plan }
+  - { name: deleteMaintenancePlan, delete: maintenance_plan }
+  - { name: createWorkOrder, create: work_order }
+  - { name: updateWorkOrder, update: work_order }
+  - { name: deleteWorkOrder, delete: work_order }
+  - { name: createWorkOrderTask, create: work_order_task }
+  - { name: updateWorkOrderTask, update: work_order_task }
+  - { name: deleteWorkOrderTask, delete: work_order_task }
+  - { name: createWorkOrderPart, create: work_order_part }
+  - { name: updateWorkOrderPart, update: work_order_part }
+  - { name: deleteWorkOrderPart, delete: work_order_part }
+  - { name: createWorkOrderLabor, create: work_order_labor }
+  - { name: updateWorkOrderLabor, update: work_order_labor }
+  - { name: deleteWorkOrderLabor, delete: work_order_labor }
+  - name: recordMeterReading
+    args:
+      - { name: assetId, type: string, required: true }
+      - { name: value, type: number, required: true }
+      - { name: readingAt, type: datetime }
+      - { name: note, type: string }
+    returns: meter_reading
+  - name: submitWorkOrder
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: requested, values: [requested] }
+    returns: work_order
+  - name: scheduleWorkOrder
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: scheduled, values: [scheduled] }
+    returns: work_order
+  - name: startWorkOrder
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: in_progress, values: [in_progress] }
+    returns: work_order
+  - name: holdWorkOrder
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: on_hold, values: [on_hold] }
+    returns: work_order
+  - name: resumeWorkOrder
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: in_progress, values: [in_progress] }
+    returns: work_order
+  - name: closeWorkOrder
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: closed, values: [closed] }
+    returns: work_order
+  - name: cancelWorkOrder
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: cancelled, values: [cancelled] }
+    returns: work_order
+  - name: completeWorkOrder
+    args:
+      - { name: id, type: string, required: true }
+    returns: work_order
+  - name: issueWorkOrderParts
+    args:
+      - { name: workOrderId, type: string, required: true }
+      - { name: warehouseId, type: string, required: true }
+    returns: work_order
+  - name: generateDueWorkOrders
+    args:
+      - { name: dryRun, type: bool }
+    returns: string
+
+jobs:
+  - name: preventiveWorkOrders
+    schedule: "0 6 * * *"
+    as: role:admin
+    command: generateDueWorkOrders
+
+menus:
+  - id: work
+    labelKey: maintenance.menu.work
+    label: Maintenance
+    order: 1
+    children:
+      - id: work_orders
+        labelKey: maintenance.menu.work_orders
+        label: Work orders
+        model: work_order
+        order: 1
+      - id: plans
+        labelKey: maintenance.menu.plans
+        label: Preventive plans
+        model: maintenance_plan
+        order: 2
+  - id: assets_group
+    labelKey: maintenance.menu.assets_group
+    label: Assets
+    order: 2
+    children:
+      - id: assets
+        labelKey: maintenance.menu.assets
+        label: Assets
+        model: asset
+        order: 1
+      - id: meters
+        labelKey: maintenance.menu.meters
+        label: Meter readings
+        model: meter_reading
+        order: 2
+  - id: details
+    labelKey: maintenance.menu.details
+    label: Work details
+    order: 3
+    children:
+      - id: tasks
+        labelKey: maintenance.menu.tasks
+        label: Work order tasks
+        model: work_order_task
+        order: 1
+      - id: parts
+        labelKey: maintenance.menu.parts
+        label: Work order parts
+        model: work_order_part
+        order: 2
+      - id: labor
+        labelKey: maintenance.menu.labor
+        label: Work order labour
+        model: work_order_labor
+        order: 3
+
+locales:
+  - id: en
+    name: English
+    dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

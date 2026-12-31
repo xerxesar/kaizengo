@@ -1,0 +1,33 @@
+workflows:
+  - name: vendorBillApproval
+    trigger:
+      command: submitVendorBill
+    record:
+      model: vendor_bill
+      statusField: status
+      runField: workflowRunId
+      start: submitted
+      done: posted
+      reject: rejected
+      fail: rejected
+    steps:
+      - id: vendorBillApprovalDuty
+        type: duty
+        dutyKind: approval
+        name: Vendor Bill Approval
+        escalation:
+          afterMinutes: 120
+          repeatMinutes: 360
+          max: 5
+          to: role:admin
+          level: warning
+        onEscalate:
+          - action: notify
+            to: role:admin
+            message: Vendor bill still awaiting approval
+            level: warning
+      - id: postBill
+        type: command
+        command: billing.postVendorBill
+        args:
+          id: $.input.id

@@ -3,47 +3,251 @@ msgstr ""
 "Language: en\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "inventory.menu.catalog"
-msgstr "Catalog"
+msgid "inventory.create"
+msgstr "Create"
 
-msgid "inventory.menu.list"
-msgstr "All items"
+msgid "inventory.created"
+msgstr "Created"
 
-msgid "inventory.menu.new"
-msgstr "New item"
+msgid "inventory.empty"
+msgstr "No records yet"
 
-msgid "inventory.menu.drafts"
-msgstr "Receipt drafts"
+msgid "inventory.enum.item.costingMethod.fifo"
+msgstr "Fifo"
 
-msgid "inventory.menu.draft_list"
-msgstr "Draft receipts"
+msgid "inventory.enum.item.costingMethod.standard"
+msgstr "Standard"
 
-msgid "inventory.collection.recent"
-msgstr "Recent"
+msgid "inventory.enum.item.costingMethod.weighted_average"
+msgstr "Weighted average"
 
-msgid "inventory.form.catalog_item"
-msgstr "Catalog item"
+msgid "inventory.enum.item.kind.consumable"
+msgstr "Consumable"
 
-msgid "inventory.filter.product"
-msgstr "Products"
+msgid "inventory.enum.item.kind.product"
+msgstr "Product"
 
-msgid "inventory.filter.service"
-msgstr "Services"
+msgid "inventory.enum.item.kind.rotable"
+msgstr "Rotable"
 
-msgid "inventory.filter.active"
+msgid "inventory.enum.item.kind.service"
+msgstr "Service"
+
+msgid "inventory.enum.item.kind.spare"
+msgstr "Spare"
+
+msgid "inventory.enum.item.tracking.lot"
+msgstr "Lot"
+
+msgid "inventory.enum.item.tracking.none"
+msgstr "None"
+
+msgid "inventory.enum.item.tracking.serial"
+msgstr "Serial"
+
+msgid "inventory.enum.stock_count.status.cancelled"
+msgstr "Cancelled"
+
+msgid "inventory.enum.stock_count.status.confirmed"
+msgstr "Confirmed"
+
+msgid "inventory.enum.stock_count.status.draft"
+msgstr "Draft"
+
+msgid "inventory.enum.stock_move.direction.in"
+msgstr "In"
+
+msgid "inventory.enum.stock_move.direction.out"
+msgstr "Out"
+
+msgid "inventory.enum.stock_move.refType.adjustment"
+msgstr "Adjustment"
+
+msgid "inventory.enum.stock_move.refType.issue"
+msgstr "Issue"
+
+msgid "inventory.enum.stock_move.refType.opening"
+msgstr "Opening"
+
+msgid "inventory.enum.stock_move.refType.receipt"
+msgstr "Receipt"
+
+msgid "inventory.enum.stock_move.refType.stock_count"
+msgstr "Stock count"
+
+msgid "inventory.enum.stock_move.refType.transfer"
+msgstr "Transfer"
+
+msgid "inventory.enum.stock_move.refType.work_order"
+msgstr "Work order"
+
+msgid "inventory.error.item.internal"
+msgstr "Internal"
+
+msgid "inventory.error.stock_balance.internal"
+msgstr "Internal"
+
+msgid "inventory.error.stock_count.internal"
+msgstr "Internal"
+
+msgid "inventory.error.stock_count_line.internal"
+msgstr "Internal"
+
+msgid "inventory.error.stock_move.internal"
+msgstr "Internal"
+
+msgid "inventory.error.warehouse.internal"
+msgstr "Internal"
+
+msgid "inventory.field.active"
 msgstr "Active"
 
-msgid "inventory.menu.catalog_item_new"
-msgstr "New item"
+msgid "inventory.field.address"
+msgstr "Address"
+
+msgid "inventory.field.averageCost"
+msgstr "Average Cost"
+
+msgid "inventory.field.category"
+msgstr "Category"
+
+msgid "inventory.field.code"
+msgstr "Code"
+
+msgid "inventory.field.companyId"
+msgstr "Company Id"
+
+msgid "inventory.field.costingMethod"
+msgstr "Costing Method"
+
+msgid "inventory.field.countId"
+msgstr "Count Id"
+
+msgid "inventory.field.countedQty"
+msgstr "Counted Qty"
+
+msgid "inventory.field.description"
+msgstr "Description"
+
+msgid "inventory.field.direction"
+msgstr "Direction"
+
+msgid "inventory.field.itemId"
+msgstr "Item Id"
+
+msgid "inventory.field.kind"
+msgstr "Kind"
+
+msgid "inventory.field.leadDays"
+msgstr "Lead Days"
+
+msgid "inventory.field.lines"
+msgstr "Lines"
+
+msgid "inventory.field.lotCode"
+msgstr "Lot Code"
+
+msgid "inventory.field.maxQty"
+msgstr "Max Qty"
+
+msgid "inventory.field.minQty"
+msgstr "Min Qty"
+
+msgid "inventory.field.name"
+msgstr "Name"
+
+msgid "inventory.field.note"
+msgstr "Note"
+
+msgid "inventory.field.occurredAt"
+msgstr "Occurred At"
+
+msgid "inventory.field.projectId"
+msgstr "Project Id"
+
+msgid "inventory.field.quantity"
+msgstr "Quantity"
+
+msgid "inventory.field.refCode"
+msgstr "Ref Code"
+
+msgid "inventory.field.refId"
+msgstr "Ref Id"
+
+msgid "inventory.field.refType"
+msgstr "Ref Type"
+
+msgid "inventory.field.reorderQty"
+msgstr "Reorder Qty"
+
+msgid "inventory.field.serialNo"
+msgstr "Serial No"
+
+msgid "inventory.field.site"
+msgstr "Site"
+
+msgid "inventory.field.siteId"
+msgstr "Site Id"
+
+msgid "inventory.field.standardCost"
+msgstr "Standard Cost"
+
+msgid "inventory.field.status"
+msgstr "Status"
+
+msgid "inventory.field.systemQty"
+msgstr "System Qty"
+
+msgid "inventory.field.tracking"
+msgstr "Tracking"
+
+msgid "inventory.field.unit"
+msgstr "Unit"
+
+msgid "inventory.field.unitCost"
+msgstr "Unit Cost"
+
+msgid "inventory.field.value"
+msgstr "Value"
+
+msgid "inventory.field.warehouseId"
+msgstr "Warehouse Id"
+
+msgid "inventory.menu.balances"
+msgstr "Balances"
+
+msgid "inventory.menu.count_lines"
+msgstr "Count lines"
+
+msgid "inventory.menu.counts"
+msgstr "Counts"
+
+msgid "inventory.menu.items"
+msgstr "Items"
+
+msgid "inventory.menu.moves"
+msgstr "Moves"
+
+msgid "inventory.menu.warehouses"
+msgstr "Warehouses"
+
+msgid "inventory.new_placeholder"
+msgstr "New"
+
+msgid "inventory.ping"
+msgstr "Inventory"
+
+msgid "inventory.save"
+msgstr "Save"
+
+msgid "inventory.saved"
+msgstr "Saved"
+
+msgid "inventory.subtitle"
+msgstr "Inventory"
 
 msgid "inventory.title"
 msgstr "Inventory"
 
-msgid "inventory.subtitle"
-msgstr "Product and service catalog plus receipt drafts from purchasing"
-
-msgid "inventory.model.catalog_item"
-msgstr "Catalog item"
-
-msgid "inventory.model.receipt_draft"
-msgstr "Receipt draft"
+msgid "nav.inventory"
+msgstr "Inventory"

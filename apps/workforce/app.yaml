@@ -1,0 +1,141 @@
+name: workforce
+title: Workforce
+summary: Employees, contractors, roles and certification expiry tracking
+icon: UsersRound
+color: "#7c3aed"
+categories: ["Operations"]
+depends:
+  - home
+  - identity
+  - auth
+  - permissions
+  - automation
+provides:
+  - workforce.employees
+uses:
+  - jobs.engine
+  - platform.i18n
+autoInstall: true
+
+security:
+  - security.yaml
+
+nav:
+  labelKey: nav.workforce
+  label: Workforce
+  route: workforce
+  order: 55
+
+models:
+  - name: employee
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: EMP/
+        padding: 5
+      - name: userId
+        type: many2one
+        relation: identity.user
+        onDelete: set null
+      - { name: firstName, type: string, required: true }
+      - { name: lastName, type: string, required: true }
+      - { name: name, type: string, compute: "firstName + \" \" + lastName", depends: [firstName, lastName] }
+      - name: employmentType
+        type: enum
+        required: true
+        default: employee
+        values: [employee, contractor, labor_hire]
+      - { name: position, type: string }
+      - { name: department, type: string }
+      - { name: site, type: string }
+      - name: supervisorId
+        type: many2one
+        relation: employee
+        onDelete: set null
+      - { name: phone, type: string }
+      - { name: email, type: string }
+      - { name: hireDate, type: date }
+      - { name: endDate, type: date }
+      - name: status
+        type: enum
+        default: active
+        values: [active, on_leave, terminated]
+      - { name: notes, type: text }
+      - name: certifications
+        type: one2many
+        relation: certification
+        inverse: employeeId
+
+  - name: certification
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: CERT/
+        padding: 5
+      - name: employeeId
+        type: many2one
+        relation: employee
+        required: true
+        onDelete: cascade
+      - { name: name, type: string, required: true }
+      - name: type
+        type: enum
+        required: true
+        default: ticket
+        values: [license, ticket, medical, induction, training]
+      - { name: issuer, type: string }
+      - { name: issuedDate, type: date }
+      - { name: expiryDate, type: date }
+      - name: status
+        type: enum
+        default: valid
+        values: [valid, expired, pending]
+      - { name: notes, type: text }
+
+queries:
+  - { name: employees, list: employee }
+  - { name: employee, get: employee }
+  - { name: certifications, list: certification }
+  - { name: certification, get: certification }
+
+commands:
+  - { name: createEmployee, create: employee }
+  - { name: updateEmployee, update: employee }
+  - { name: deleteEmployee, delete: employee }
+  - { name: createCertification, create: certification }
+  - { name: updateCertification, update: certification }
+  - { name: deleteCertification, delete: certification }
+  - name: refreshCertificationStatuses
+    returns: string
+
+jobs:
+  - name: certificationExpiry
+    schedule: "0 7 * * *"
+    as: role:admin
+    command: refreshCertificationStatuses
+
+menus:
+  - id: employees
+    labelKey: workforce.menu.employees
+    label: Employees
+    model: employee
+    order: 1
+  - id: certifications
+    labelKey: workforce.menu.certifications
+    label: Certifications
+    model: certification
+    order: 2
+
+locales:
+  - id: en
+    name: English
+    dir: ltr
+  - id: fa
+    name: Persian
+    dir: rtl

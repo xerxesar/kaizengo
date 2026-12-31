@@ -3,59 +3,179 @@ msgstr ""
 "Language: en\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "billing.collection.invoice_drafts"
-msgstr "Invoice drafts"
-
 msgid "billing.create"
 msgstr "Create"
 
 msgid "billing.created"
-msgstr "Created."
+msgstr "Created"
 
 msgid "billing.empty"
-msgstr "No invoice drafts yet."
+msgstr "No records yet"
 
-msgid "billing.error.invoice_draft.internal"
-msgstr "Internal error"
+msgid "billing.enum.vendor_bill.matchStatus.exception"
+msgstr "Exception"
+
+msgid "billing.enum.vendor_bill.matchStatus.matched"
+msgstr "Matched"
+
+msgid "billing.enum.vendor_bill.matchStatus.unmatched"
+msgstr "Unmatched"
+
+msgid "billing.enum.vendor_bill.status.cancelled"
+msgstr "Cancelled"
+
+msgid "billing.enum.vendor_bill.status.draft"
+msgstr "Draft"
+
+msgid "billing.enum.vendor_bill.status.paid"
+msgstr "Paid"
+
+msgid "billing.enum.vendor_bill.status.posted"
+msgstr "Posted"
+
+msgid "billing.enum.vendor_bill.status.rejected"
+msgstr "Rejected"
+
+msgid "billing.enum.vendor_bill.status.submitted"
+msgstr "Submitted"
+
+msgid "billing.enum.vendor_payment.method.bank_transfer"
+msgstr "Bank transfer"
+
+msgid "billing.enum.vendor_payment.method.cash"
+msgstr "Cash"
+
+msgid "billing.enum.vendor_payment.method.credit_note"
+msgstr "Credit note"
+
+msgid "billing.enum.vendor_payment.method.offset"
+msgstr "Offset"
+
+msgid "billing.error.vendor_bill.internal"
+msgstr "Internal"
+
+msgid "billing.error.vendor_bill_line.internal"
+msgstr "Internal"
+
+msgid "billing.error.vendor_payment.internal"
+msgstr "Internal"
 
 msgid "billing.field.amount"
 msgstr "Amount"
 
+msgid "billing.field.billId"
+msgstr "Bill Id"
+
+msgid "billing.field.code"
+msgstr "Code"
+
 msgid "billing.field.companyId"
-msgstr "Company"
+msgstr "Company Id"
+
+msgid "billing.field.currency"
+msgstr "Currency"
+
+msgid "billing.field.description"
+msgstr "Description"
+
+msgid "billing.field.dueDate"
+msgstr "Due Date"
+
+msgid "billing.field.invoiceDate"
+msgstr "Invoice Date"
+
+msgid "billing.field.itemId"
+msgstr "Item Id"
+
+msgid "billing.field.lineTotal"
+msgstr "Line Total"
+
+msgid "billing.field.lines"
+msgstr "Lines"
+
+msgid "billing.field.matchStatus"
+msgstr "Match Status"
+
+msgid "billing.field.method"
+msgstr "Method"
+
+msgid "billing.field.note"
+msgstr "Note"
+
+msgid "billing.field.notes"
+msgstr "Notes"
+
+msgid "billing.field.orderId"
+msgstr "Order Id"
+
+msgid "billing.field.orderLineId"
+msgstr "Order Line Id"
+
+msgid "billing.field.paidAt"
+msgstr "Paid At"
 
 msgid "billing.field.projectId"
-msgstr "Project"
+msgstr "Project Id"
 
-msgid "billing.field.requestId"
-msgstr "Purchase request"
+msgid "billing.field.quantity"
+msgstr "Quantity"
+
+msgid "billing.field.reference"
+msgstr "Reference"
 
 msgid "billing.field.siteId"
-msgstr "Site"
+msgstr "Site Id"
 
-msgid "billing.field.title"
-msgstr "Title"
+msgid "billing.field.status"
+msgstr "Status"
 
-msgid "billing.menu.drafts"
-msgstr "Invoice drafts"
+msgid "billing.field.subtotal"
+msgstr "Subtotal"
 
-msgid "billing.model.invoice_draft"
-msgstr "Invoice draft"
+msgid "billing.field.taxAmount"
+msgstr "Tax Amount"
+
+msgid "billing.field.total"
+msgstr "Total"
+
+msgid "billing.field.unitPrice"
+msgstr "Unit Price"
+
+msgid "billing.field.vendorId"
+msgstr "Vendor Id"
+
+msgid "billing.field.vendorInvoiceNo"
+msgstr "Vendor Invoice No"
+
+msgid "billing.field.workflowRunId"
+msgstr "Workflow Run Id"
+
+msgid "billing.menu.bill_lines"
+msgstr "Bill lines"
+
+msgid "billing.menu.bills"
+msgstr "Bills"
+
+msgid "billing.menu.payables"
+msgstr "Payables"
+
+msgid "billing.menu.payments"
+msgstr "Payments"
 
 msgid "billing.new_placeholder"
-msgstr "New invoice"
+msgstr "New"
 
 msgid "billing.ping"
-msgstr "API status"
+msgstr "Billing"
 
 msgid "billing.save"
 msgstr "Save"
 
 msgid "billing.saved"
-msgstr "Saved."
+msgstr "Saved"
 
 msgid "billing.subtitle"
-msgstr "Draft purchase invoices created by the purchasing workflow"
+msgstr "Billing"
 
 msgid "billing.title"
 msgstr "Billing"

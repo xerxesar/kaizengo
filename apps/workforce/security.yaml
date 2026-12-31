@@ -1,0 +1,11 @@
+roles:
+  - name: member
+    label: Member
+
+entries:
+  - name: workforce-member-app
+    role: member
+    kind: app
+    resource: workforce
+    actions: ["*"]
+    fields: "*"

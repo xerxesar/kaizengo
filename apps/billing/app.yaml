@@ -1,6 +1,6 @@
 name: billing
 title: Billing
-summary: Draft purchase invoices created by the purchasing workflow
+summary: Vendor bills, three-way matching and vendor payments
 icon: ReceiptText
 color: "#059669"
 categories: ["Operations"]
@@ -9,7 +9,20 @@ depends:
   - identity
   - auth
   - permissions
+  - automation
+  - duties
+  - inventory
+  - procure
+provides:
+  - billing.payables
+uses:
+  - workflow.engine
+  - duties.engine
+  - platform.i18n
 autoInstall: true
+
+security:
+  - security.yaml
 
 nav:
   labelKey: nav.billing
@@ -18,47 +31,159 @@ nav:
   order: 57
 
 models:
-  - name: invoice_draft
+  - name: vendor_bill
     internal: true
     fields:
-      - { name: requestId, type: string, required: true }
-      - { name: title, type: string, required: true }
-      - { name: amount, type: int, required: true }
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: BILL/
+        padding: 5
+      - name: vendorId
+        type: many2one
+        relation: procure.vendor
+        required: true
+        onDelete: restrict
+      - name: orderId
+        type: many2one
+        relation: procure.purchase_order
+        onDelete: set null
+      - { name: vendorInvoiceNo, type: string, required: true }
+      - { name: invoiceDate, type: date }
+      - { name: dueDate, type: date }
+      - { name: currency, type: string, default: USD }
+      - { name: subtotal, type: number, default: 0 }
+      - { name: taxAmount, type: number, default: 0 }
+      - { name: total, type: number, default: 0 }
+      - name: matchStatus
+        type: enum
+        readonly: true
+        default: unmatched
+        values: [unmatched, matched, exception]
+      - name: status
+        type: enum
+        readonly: true
+        required: true
+        default: draft
+        values: [draft, submitted, posted, paid, rejected, cancelled]
+        lifecycle:
+          transitions:
+            - { id: submitBill, from: [draft], to: [submitted], system: true }
+            - { id: postBill, from: [submitted], to: [posted], system: true }
+            - { id: payBill, from: [posted], to: [paid], system: true }
+            - { id: rejectBill, from: [submitted], to: [rejected], system: true }
+            - { id: cancelBill, from: [draft, submitted, posted], to: [cancelled], system: true }
+      - { name: workflowRunId, type: string, readonly: true }
+      - { name: notes, type: text }
+      - name: lines
+        type: one2many
+        relation: vendor_bill_line
+        inverse: billId
+
+  - name: vendor_bill_line
+    internal: true
+    fields:
+      - name: billId
+        type: many2one
+        relation: vendor_bill
+        required: true
+        onDelete: cascade
+      - name: orderLineId
+        type: many2one
+        relation: procure.purchase_order_line
+        onDelete: set null
+      - name: itemId
+        type: many2one
+        relation: inventory.item
+        onDelete: set null
+      - { name: description, type: string }
+      - { name: quantity, type: number, required: true, default: 1 }
+      - { name: unitPrice, type: number, required: true, default: 0 }
+      - { name: lineTotal, type: number, compute: "quantity * unitPrice", depends: [quantity, unitPrice] }
+
+  - name: vendor_payment
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: PAY/
+        padding: 5
+      - name: vendorId
+        type: many2one
+        relation: procure.vendor
+        required: true
+        onDelete: restrict
+      - name: billId
+        type: many2one
+        relation: vendor_bill
+        required: true
+        onDelete: restrict
+      - { name: amount, type: number, required: true, validate: { min: 0 } }
+      - name: method
+        type: enum
+        default: bank_transfer
+        values: [bank_transfer, cash, credit_note, offset]
+      - { name: reference, type: string }
+      - { name: paidAt, type: datetime }
+      - { name: note, type: text }
 
 queries:
-  - { name: invoiceDrafts, list: invoice_draft }
-  - { name: invoiceDraft, get: invoice_draft }
+  - { name: vendorBills, list: vendor_bill }
+  - { name: vendorBill, get: vendor_bill }
+  - { name: vendorBillLines, list: vendor_bill_line }
+  - { name: vendorBillLine, get: vendor_bill_line }
+  - { name: vendorPayments, list: vendor_payment }
+  - { name: vendorPayment, get: vendor_payment }
 
 commands:
-  - name: createInvoiceDraft
+  - { name: createVendorBill, create: vendor_bill }
+  - { name: updateVendorBill, update: vendor_bill }
+  - { name: deleteVendorBill, delete: vendor_bill }
+  - { name: createVendorBillLine, create: vendor_bill_line }
+  - { name: updateVendorBillLine, update: vendor_bill_line }
+  - { name: deleteVendorBillLine, delete: vendor_bill_line }
+  - name: submitVendorBill
     args:
-      - { name: requestId, type: string, required: true }
-      - { name: title, type: string, required: true }
-      - { name: amount, type: int, required: true }
-    returns: invoice_draft
-
-views:
-  - name: Drafts
-    view: column
-    components:
-      - id: list
-        kind: collection
-        model: invoice_draft
-        labelKey: billing.collection.invoice_drafts
-        label: Invoice drafts
-        defaultView: table
-        views: [table]
-        itemClick: none
-        columns:
-          - { field: title, width: 2fr, order: 1 }
-          - { field: requestId, order: 2 }
-          - { field: amount, order: 3 }
+      - { name: id, type: string, required: true }
+    returns: vendor_bill
+  - name: postVendorBill
+    args:
+      - { name: id, type: string, required: true }
+    returns: vendor_bill
+  - name: createVendorPayment
+    args:
+      - { name: vendorId, type: string, required: true }
+      - { name: billId, type: string, required: true }
+      - { name: amount, type: number, required: true }
+      - { name: method, type: enum, default: bank_transfer, values: [bank_transfer, cash, credit_note, offset] }
+      - { name: reference, type: string }
+      - { name: note, type: string }
+    returns: vendor_payment
 
 menus:
-  - id: drafts
-    labelKey: billing.menu.drafts
-    label: Invoice drafts
-    view: Drafts
+  - id: payables
+    labelKey: billing.menu.payables
+    label: Payables
+    order: 1
+    children:
+      - id: bills
+        labelKey: billing.menu.bills
+        label: Vendor bills
+        model: vendor_bill
+        order: 1
+      - id: payments
+        labelKey: billing.menu.payments
+        label: Vendor payments
+        model: vendor_payment
+        order: 2
+  - id: bill_lines
+    labelKey: billing.menu.bill_lines
+    label: Bill lines
+    model: vendor_bill_line
+    order: 3
 
 locales:
   - id: en

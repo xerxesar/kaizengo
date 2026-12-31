@@ -55,6 +55,10 @@ msgid "nav.inventory"
 msgstr ""
 
 #: app.yaml
+msgid "nav.maintenance"
+msgstr ""
+
+#: app.yaml
 msgid "nav.maps"
 msgstr ""
 
@@ -92,6 +96,10 @@ msgstr ""
 
 #: app.yaml
 msgid "nav.website"
+msgstr ""
+
+#: app.yaml
+msgid "nav.workforce"
 msgstr ""
 
 #: app.yaml

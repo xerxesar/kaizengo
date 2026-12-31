@@ -11,44 +11,34 @@ func TestPurchaseWorkflowSpec(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(spec.Workflows) != 1 || spec.Workflows[0].Name != "purchaseApproval" || spec.Workflows[0].TriggerRef("procure") != "procure.requestApproval" {
-		t.Fatalf("workflow %+v", spec.Workflows)
+	if len(spec.Workflows) != 2 {
+		t.Fatalf("workflows %+v", spec.Workflows)
 	}
-	if spec.Workflows[0].Record.Start != "inprogress" || spec.Workflows[0].Record.Reject != "rejected" || spec.Workflows[0].Record.Done != "done" {
-		t.Fatalf("record %+v", spec.Workflows[0].Record)
+	byName := map[string]appspec.WorkflowSpec{}
+	for _, w := range spec.Workflows {
+		byName[w.Name] = w
 	}
-	var approvalDuty *appspec.WorkflowStepSpec
-	for i := range spec.Workflows[0].Steps {
-		step := &spec.Workflows[0].Steps[i]
-		if step.ID == "inventoryQc" {
-			approvalDuty = step
+	req, ok := byName["requisitionApproval"]
+	if !ok || req.TriggerRef("procure") != "procure.submitRequisition" || req.Record.Model != "purchase_requisition" {
+		t.Fatalf("requisition workflow %+v", req)
+	}
+	po, ok := byName["purchaseOrderApproval"]
+	if !ok || po.TriggerRef("procure") != "procure.submitPurchaseOrder" || po.Record.Model != "purchase_order" || po.Record.Start != "pending_approval" || po.Record.Done != "approved" {
+		t.Fatalf("purchase order workflow %+v", po)
+	}
+	if len(req.Steps) != 1 || req.Steps[0].Kind() != appspec.StepDuty || req.Steps[0].Name != "Purchase Requisition Approval" {
+		t.Fatalf("requisition steps %+v", req.Steps)
+	}
+	if len(po.Steps) != 1 || po.Steps[0].Kind() != appspec.StepDuty || po.Steps[0].Name != "Purchase Order Approval" {
+		t.Fatalf("purchase order steps %+v", po.Steps)
+	}
+	models := map[string]bool{}
+	for _, m := range spec.Models {
+		models[m.Name] = true
+	}
+	for _, want := range []string{"vendor", "purchase_requisition", "purchase_order", "goods_receipt"} {
+		if !models[want] {
+			t.Fatalf("missing model %s", want)
 		}
-		if step.Kind() == appspec.StepHold || step.Kind() == appspec.StepJob {
-			t.Fatalf("duty approval workflow should not hand-code hold/job escalation: %+v", *step)
-		}
-	}
-	if approvalDuty == nil || approvalDuty.Kind() != appspec.StepDuty || approvalDuty.DutyKind != "approval" || approvalDuty.Name != "Purchase Approval" {
-		t.Fatalf("duty step %+v", approvalDuty)
-	}
-	if approvalDuty.Escalation == nil || approvalDuty.Escalation.AfterMinutes != 1 || approvalDuty.Escalation.RepeatMinutes != 1 || approvalDuty.Escalation.Max != 3 {
-		t.Fatalf("escalation %+v", approvalDuty.Escalation)
-	}
-	if len(approvalDuty.OnEscalate) != 2 || approvalDuty.OnEscalate[0].To != "role:manager" || approvalDuty.OnEscalate[1].Level != "critical" {
-		t.Fatalf("escalation triggers %+v", approvalDuty.OnEscalate)
-	}
-	var receipt, invoice string
-	for _, step := range spec.Workflows[0].Steps {
-		switch step.ID {
-		case "draftReceipt":
-			receipt = step.OpRef("procure")
-		case "draftInvoice":
-			invoice = step.OpRef("procure")
-		}
-	}
-	if receipt != "inventory.createReceiptDraft" {
-		t.Fatalf("receipt step %s", receipt)
-	}
-	if invoice != "billing.createInvoiceDraft" {
-		t.Fatalf("invoice step %s", invoice)
 	}
 }

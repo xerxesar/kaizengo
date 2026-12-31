@@ -14,6 +14,7 @@ import (
 	_ "kaizengo/apps/home"
 	_ "kaizengo/apps/identity"
 	_ "kaizengo/apps/inventory"
+	_ "kaizengo/apps/maintenance"
 	_ "kaizengo/apps/maps"
 	_ "kaizengo/apps/mines"
 	_ "kaizengo/apps/permissions"
@@ -24,4 +25,5 @@ import (
 	_ "kaizengo/apps/duties"
 	_ "kaizengo/apps/typesense"
 	_ "kaizengo/apps/website"
+	_ "kaizengo/apps/workforce"
 )

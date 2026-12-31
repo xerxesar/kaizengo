@@ -1,84 +1,56 @@
 workflows:
-  - name: purchaseApproval
+  - name: requisitionApproval
     trigger:
-      command: requestApproval
+      command: submitRequisition
     record:
-      model: purchase_request
+      model: purchase_requisition
       statusField: status
       runField: workflowRunId
-      start: inprogress
-      done: done
-      fail: failed
+      start: submitted
+      done: approved
       reject: rejected
-    flow:
-      edges:
-        - from: byAmount
-          to: notifyHighx
-          when: "yes"
-        - from: byAmount
-          to: notifyRoutine
-          when: "no"
-        - from: notifyHighx
-          to: inventoryQc
-        - from: notifyRoutine
-          to: inventoryQc
-        - from: inventoryQc
-          to: draftReceipt
-        - from: draftReceipt
-          to: draftInvoice
-        - from: draftInvoice
-          to: notifyDone
-        - from: trigger
-          to: byAmount
+      fail: rejected
     steps:
-      - id: byAmount
-        type: condition
-        field: $.input.amount
-        op: gte
-        value: "100"
-      - id: notifyHighx
-        type: notify
-        to: role:admin
-        message: High-value purchase request
-      - id: notifyRoutine
-        type: notify
-        to: role:admin
-        message: Routine purchase request
-      - id: inventoryQc
+      - id: requisitionApprovalDuty
         type: duty
         dutyKind: approval
-        name: Purchase Approval
+        name: Purchase Requisition Approval
         escalation:
-          afterMinutes: 1
-          repeatMinutes: 1
-          max: 3
-          to: role:manager
+          afterMinutes: 60
+          repeatMinutes: 240
+          max: 5
+          to: role:admin
           level: warning
         onEscalate:
           - action: notify
-            to: role:manager
-            message: Purchase request still awaiting approval
+            to: role:admin
+            message: Purchase requisition still awaiting approval
             level: warning
+
+  - name: purchaseOrderApproval
+    trigger:
+      command: submitPurchaseOrder
+    record:
+      model: purchase_order
+      statusField: status
+      runField: workflowRunId
+      start: pending_approval
+      done: approved
+      reject: rejected
+      fail: rejected
+    steps:
+      - id: purchaseOrderApprovalDuty
+        type: duty
+        dutyKind: approval
+        name: Purchase Order Approval
+        escalation:
+          afterMinutes: 60
+          repeatMinutes: 240
+          max: 5
+          to: role:admin
+          level: warning
+        onEscalate:
           - action: notify
             to: role:admin
-            message: Critical — approval overdue
-            level: critical
-      - id: draftReceipt
-        type: command
-        command: inventory.createReceiptDraft
-        args:
-          fail: $.input.failReceipt
-          requestId: $.input.id
-          title: $.input.title
-        join: any
-      - id: draftInvoice
-        type: command
-        command: billing.createInvoiceDraft
-        args:
-          amount: $.input.amount
-          requestId: $.input.id
-          title: $.input.title
-      - id: notifyDone
-        type: notify
-        to: role:admin
-        message: Receipt and invoice drafted
+            message: Purchase order still awaiting approval
+            level: warning

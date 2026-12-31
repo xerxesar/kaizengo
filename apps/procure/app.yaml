@@ -1,6 +1,6 @@
 name: procure
 title: Purchasing
-summary: Purchase requests that start the duty approval workflow
+summary: Vendors, purchase requisitions, purchase orders and goods receipts
 icon: ShoppingCart
 color: "#ea580c"
 categories: ["Operations"]
@@ -12,14 +12,17 @@ depends:
   - automation
   - duties
   - inventory
-  - billing
+provides:
+  - procure.purchasing
 uses:
   - workflow.engine
-  - jobs.engine
   - duties.engine
+  - inventory.stock
+  - platform.i18n
+autoInstall: true
+
 security:
   - security.yaml
-autoInstall: true
 
 nav:
   labelKey: nav.procure
@@ -28,85 +31,320 @@ nav:
   order: 58
 
 models:
-  - name: purchase_request
+  - name: vendor
     internal: true
     fields:
       - name: code
         type: code
         readonly: true
         unique: true
-        prefix: PR/
-        padding: 5
-      - { name: title, type: string, required: true, editableIn: [draft] }
-      - { name: amount, type: int, required: true, editableIn: [draft] }
-      - { name: failReceipt, type: bool, editableIn: [draft] }
-      - name: status
-        type: enum
-        required: true
-        readonly: true
-        default: draft
-        values: [draft, inprogress, done, rejected, failed]
-        lifecycle:
-          transitions:
-            - { id: requestApproval, from: [draft], to: [inprogress], command: requestApproval }
-            - { id: reject, from: [inprogress], to: [rejected], system: true }
-            - { id: complete, from: [inprogress], to: [done], system: true }
-            - { id: fail, from: [draft, inprogress], to: [failed], system: true }
-      - { name: workflowRunId, type: string, readonly: true }
-      - name: lines
-        type: one2many
-        relation: purchase_request_line
-        inverse: requestId
-  - name: purchase_request_line
+        prefix: VEN/
+        padding: 4
+      - { name: name, type: string, required: true }
+      - { name: contactName, type: string }
+      - { name: email, type: string }
+      - { name: phone, type: string }
+      - { name: taxId, type: string }
+      - { name: currency, type: string, default: USD }
+      - { name: paymentTerms, type: string, default: "Net 30" }
+      - { name: address, type: text }
+      - { name: approved, type: bool, default: true }
+      - { name: active, type: bool, default: true }
+
+  - name: purchase_requisition
     internal: true
     fields:
-      - name: requestId
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: REQ/
+        padding: 5
+      - { name: title, type: string, required: true }
+      - { name: requestedBy, type: string }
+      - name: warehouseId
         type: many2one
-        relation: purchase_request
-        required: true
-        onDelete: cascade
-      - name: catalogItemId
-        type: many2one
-        relation: inventory.catalog_item
-        required: true
-      - { name: quantity, type: int, required: true, default: 1 }
-      - { name: description, type: string }
-
-queries:
-  - { name: purchaseRequests, list: purchase_request }
-  - { name: purchaseRequest, get: purchase_request }
-  - { name: purchaseRequestLines, list: purchase_request_line }
-  - { name: purchaseRequestLine, get: purchase_request_line }
-
-commands:
-  - { name: submitRequest, create: purchase_request }
-  - { name: updatePurchaseRequest, update: purchase_request }
-  - { name: createPurchaseRequestLine, create: purchase_request_line }
-  - { name: updatePurchaseRequestLine, update: purchase_request_line }
-  - { name: deletePurchaseRequestLine, delete: purchase_request_line }
-  - name: requestApproval
-    args:
-      - { name: id, type: string, required: true }
+        relation: inventory.warehouse
+        onDelete: set null
+      - { name: neededBy, type: date }
       - name: status
         type: enum
+        readonly: true
         required: true
-        default: inprogress
-        values: [inprogress]
-    returns: purchase_request
+        default: draft
+        values: [draft, submitted, approved, rejected, converted, cancelled]
+        lifecycle:
+          transitions:
+            - { id: submitRequisition, from: [draft], to: [submitted], command: submitRequisition }
+            - { id: approveRequisition, from: [submitted], to: [approved], system: true }
+            - { id: rejectRequisition, from: [submitted], to: [rejected], system: true }
+            - { id: convertRequisition, from: [approved], to: [converted], system: true }
+            - { id: cancelRequisition, from: [draft, submitted, approved], to: [cancelled], command: cancelRequisition }
+      - { name: workflowRunId, type: string, readonly: true }
+      - { name: notes, type: text }
+      - name: lines
+        type: one2many
+        relation: purchase_requisition_line
+        inverse: requisitionId
+
+  - name: purchase_requisition_line
+    internal: true
+    fields:
+      - name: requisitionId
+        type: many2one
+        relation: purchase_requisition
+        required: true
+        onDelete: cascade
+      - name: itemId
+        type: many2one
+        relation: inventory.item
+        required: true
+        onDelete: restrict
+      - { name: description, type: string }
+      - { name: quantity, type: number, required: true, default: 1 }
+      - { name: unitPrice, type: number, default: 0 }
+      - { name: lineTotal, type: number, compute: "quantity * unitPrice", depends: [quantity, unitPrice] }
+
+  - name: purchase_order
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: PO/
+        padding: 5
+      - name: vendorId
+        type: many2one
+        relation: vendor
+        required: true
+        onDelete: restrict
+      - name: requisitionId
+        type: many2one
+        relation: purchase_requisition
+        onDelete: set null
+      - name: warehouseId
+        type: many2one
+        relation: inventory.warehouse
+        required: true
+        onDelete: restrict
+      - name: status
+        type: enum
+        readonly: true
+        required: true
+        default: draft
+        values: [draft, pending_approval, approved, rejected, sent, partially_received, received, closed, cancelled]
+        lifecycle:
+          transitions:
+            - { id: submitPurchaseOrder, from: [draft], to: [pending_approval], command: submitPurchaseOrder }
+            - { id: approvePurchaseOrder, from: [pending_approval], to: [approved], system: true }
+            - { id: rejectPurchaseOrder, from: [pending_approval], to: [rejected], system: true }
+            - { id: sendPurchaseOrder, from: [approved], to: [sent], command: sendPurchaseOrder }
+            - { id: receivePartially, from: [sent], to: [partially_received], system: true }
+            - { id: receiveFullyFromSent, from: [sent], to: [received], system: true }
+            - { id: receiveFully, from: [partially_received], to: [received], system: true }
+            - { id: closePurchaseOrder, from: [received, partially_received], to: [closed], system: true }
+            - { id: cancelPurchaseOrder, from: [draft, pending_approval, approved, sent], to: [cancelled], command: cancelPurchaseOrder }
+      - { name: orderDate, type: date }
+      - { name: expectedDate, type: date }
+      - { name: currency, type: string, default: USD }
+      - { name: subtotal, type: number, default: 0 }
+      - { name: taxAmount, type: number, default: 0 }
+      - { name: total, type: number, default: 0 }
+      - { name: workflowRunId, type: string, readonly: true }
+      - { name: notes, type: text }
+      - name: lines
+        type: one2many
+        relation: purchase_order_line
+        inverse: orderId
+      - name: receipts
+        type: one2many
+        relation: goods_receipt
+        inverse: orderId
+
+  - name: purchase_order_line
+    internal: true
+    fields:
+      - name: orderId
+        type: many2one
+        relation: purchase_order
+        required: true
+        onDelete: cascade
+      - name: itemId
+        type: many2one
+        relation: inventory.item
+        required: true
+        onDelete: restrict
+      - { name: description, type: string }
+      - { name: quantity, type: number, required: true, default: 1 }
+      - { name: unitPrice, type: number, default: 0 }
+      - { name: lineTotal, type: number, compute: "quantity * unitPrice", depends: [quantity, unitPrice] }
+      - { name: receivedQty, type: number, default: 0 }
+      - { name: billedQty, type: number, default: 0 }
+
+  - name: goods_receipt
+    internal: true
+    fields:
+      - name: code
+        type: code
+        readonly: true
+        unique: true
+        prefix: GRN/
+        padding: 5
+      - name: orderId
+        type: many2one
+        relation: purchase_order
+        required: true
+        onDelete: restrict
+      - name: warehouseId
+        type: many2one
+        relation: inventory.warehouse
+        required: true
+        onDelete: restrict
+      - name: status
+        type: enum
+        readonly: true
+        required: true
+        default: draft
+        values: [draft, posted, cancelled]
+        lifecycle:
+          transitions:
+            - { id: postGoodsReceipt, from: [draft], to: [posted], system: true }
+            - { id: cancelGoodsReceipt, from: [draft], to: [cancelled], system: true }
+      - { name: receivedAt, type: datetime }
+      - { name: receivedBy, type: string }
+      - { name: notes, type: text }
+      - name: lines
+        type: one2many
+        relation: goods_receipt_line
+        inverse: receiptId
+
+  - name: goods_receipt_line
+    internal: true
+    fields:
+      - name: receiptId
+        type: many2one
+        relation: goods_receipt
+        required: true
+        onDelete: cascade
+      - name: orderLineId
+        type: many2one
+        relation: purchase_order_line
+        required: true
+        onDelete: restrict
+      - name: itemId
+        type: many2one
+        relation: inventory.item
+        required: true
+        onDelete: restrict
+      - { name: quantity, type: number, required: true, default: 0 }
+      - { name: rejectedQty, type: number, default: 0 }
+      - { name: note, type: string }
+
+queries:
+  - { name: vendors, list: vendor }
+  - { name: vendor, get: vendor }
+  - { name: purchaseRequisitions, list: purchase_requisition }
+  - { name: purchaseRequisition, get: purchase_requisition }
+  - { name: purchaseRequisitionLines, list: purchase_requisition_line }
+  - { name: purchaseRequisitionLine, get: purchase_requisition_line }
+  - { name: purchaseOrders, list: purchase_order }
+  - { name: purchaseOrder, get: purchase_order }
+  - { name: purchaseOrderLines, list: purchase_order_line }
+  - { name: purchaseOrderLine, get: purchase_order_line }
+  - { name: goodsReceipts, list: goods_receipt }
+  - { name: goodsReceipt, get: goods_receipt }
+  - { name: goodsReceiptLines, list: goods_receipt_line }
+  - { name: goodsReceiptLine, get: goods_receipt_line }
+
+commands:
+  - { name: createVendor, create: vendor }
+  - { name: updateVendor, update: vendor }
+  - { name: deleteVendor, delete: vendor }
+  - { name: createPurchaseRequisition, create: purchase_requisition }
+  - { name: updatePurchaseRequisition, update: purchase_requisition }
+  - { name: deletePurchaseRequisition, delete: purchase_requisition }
+  - { name: createPurchaseRequisitionLine, create: purchase_requisition_line }
+  - { name: updatePurchaseRequisitionLine, update: purchase_requisition_line }
+  - { name: deletePurchaseRequisitionLine, delete: purchase_requisition_line }
+  - { name: createPurchaseOrder, create: purchase_order }
+  - { name: updatePurchaseOrder, update: purchase_order }
+  - { name: deletePurchaseOrder, delete: purchase_order }
+  - { name: createPurchaseOrderLine, create: purchase_order_line }
+  - { name: updatePurchaseOrderLine, update: purchase_order_line }
+  - { name: deletePurchaseOrderLine, delete: purchase_order_line }
+  - { name: createGoodsReceipt, create: goods_receipt }
+  - { name: updateGoodsReceipt, update: goods_receipt }
+  - { name: deleteGoodsReceipt, delete: goods_receipt }
+  - { name: createGoodsReceiptLine, create: goods_receipt_line }
+  - { name: updateGoodsReceiptLine, update: goods_receipt_line }
+  - { name: deleteGoodsReceiptLine, delete: goods_receipt_line }
+  - name: submitRequisition
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: submitted, values: [submitted] }
+    returns: purchase_requisition
+  - name: cancelRequisition
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: cancelled, values: [cancelled] }
+    returns: purchase_requisition
+  - name: submitPurchaseOrder
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: pending_approval, values: [pending_approval] }
+    returns: purchase_order
+  - name: sendPurchaseOrder
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: sent, values: [sent] }
+    returns: purchase_order
+  - name: cancelPurchaseOrder
+    args:
+      - { name: id, type: string, required: true }
+      - { name: status, type: enum, default: cancelled, values: [cancelled] }
+    returns: purchase_order
+  - name: convertRequisitionToOrder
+    args:
+      - { name: requisitionId, type: string, required: true }
+      - { name: vendorId, type: string, required: true }
+    returns: purchase_order
+  - name: postGoodsReceipt
+    args:
+      - { name: id, type: string, required: true }
+    returns: goods_receipt
 
 menus:
-  - id: requests
-    labelKey: procure.menu.requests
+  - id: purchasing
+    labelKey: procure.menu.purchasing
+    label: Purchasing
     order: 1
     children:
-      - id: request_list
-        labelKey: procure.menu.list
-        view: RequestList
+      - id: requisitions
+        labelKey: procure.menu.requisitions
+        label: Requisitions
+        model: purchase_requisition
         order: 1
-      - id: request_board
-        labelKey: procure.menu.board
-        view: RequestBoard
+      - id: orders
+        labelKey: procure.menu.orders
+        label: Purchase orders
+        model: purchase_order
         order: 2
+      - id: receipts
+        labelKey: procure.menu.receipts
+        label: Goods receipts
+        model: goods_receipt
+        order: 3
+  - id: master
+    labelKey: procure.menu.master
+    label: Master data
+    order: 2
+    children:
+      - id: vendors
+        labelKey: procure.menu.vendors
+        label: Vendors
+        model: vendor
+        order: 1
 
 locales:
   - id: en

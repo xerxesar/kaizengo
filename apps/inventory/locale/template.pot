@@ -6,10 +6,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: app-pageComponents.yaml
-msgid "inventory.collection.recent"
-msgstr ""
-
 #: app.yaml
 msgid "inventory.create"
 msgstr ""
@@ -23,23 +19,135 @@ msgid "inventory.empty"
 msgstr ""
 
 #: app.yaml
-msgid "inventory.enum.catalog_item.kind.product"
+msgid "inventory.enum.item.costingMethod.fifo"
 msgstr ""
 
 #: app.yaml
-msgid "inventory.enum.catalog_item.kind.service"
+msgid "inventory.enum.item.costingMethod.standard"
 msgstr ""
 
 #: app.yaml
-msgid "inventory.error.catalog_item.internal"
+msgid "inventory.enum.item.costingMethod.weighted_average"
 msgstr ""
 
 #: app.yaml
-msgid "inventory.error.receipt_draft.internal"
+msgid "inventory.enum.item.kind.consumable"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.item.kind.product"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.item.kind.rotable"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.item.kind.service"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.item.kind.spare"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.item.tracking.lot"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.item.tracking.none"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.item.tracking.serial"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.stock_count.status.cancelled"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.stock_count.status.confirmed"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.stock_count.status.draft"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.stock_move.direction.in"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.stock_move.direction.out"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.stock_move.refType.adjustment"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.stock_move.refType.issue"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.stock_move.refType.opening"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.stock_move.refType.receipt"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.stock_move.refType.stock_count"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.stock_move.refType.transfer"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.enum.stock_move.refType.work_order"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.error.item.internal"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.error.stock_balance.internal"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.error.stock_count.internal"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.error.stock_count_line.internal"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.error.stock_move.internal"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.error.warehouse.internal"
 msgstr ""
 
 #: app.yaml
 msgid "inventory.field.active"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.address"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.averageCost"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.category"
 msgstr ""
 
 #: app.yaml
@@ -51,7 +159,27 @@ msgid "inventory.field.companyId"
 msgstr ""
 
 #: app.yaml
+msgid "inventory.field.costingMethod"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.countId"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.countedQty"
+msgstr ""
+
+#: app.yaml
 msgid "inventory.field.description"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.direction"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.itemId"
 msgstr ""
 
 #: app.yaml
@@ -59,7 +187,35 @@ msgid "inventory.field.kind"
 msgstr ""
 
 #: app.yaml
+msgid "inventory.field.leadDays"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.lines"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.lotCode"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.maxQty"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.minQty"
+msgstr ""
+
+#: app.yaml
 msgid "inventory.field.name"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.note"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.occurredAt"
 msgstr ""
 
 #: app.yaml
@@ -67,7 +223,31 @@ msgid "inventory.field.projectId"
 msgstr ""
 
 #: app.yaml
-msgid "inventory.field.requestId"
+msgid "inventory.field.quantity"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.refCode"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.refId"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.refType"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.reorderQty"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.serialNo"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.site"
 msgstr ""
 
 #: app.yaml
@@ -75,43 +255,59 @@ msgid "inventory.field.siteId"
 msgstr ""
 
 #: app.yaml
-msgid "inventory.field.title"
+msgid "inventory.field.standardCost"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.status"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.systemQty"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.field.tracking"
 msgstr ""
 
 #: app.yaml
 msgid "inventory.field.unit"
 msgstr ""
 
-#: app-pageComponents.yaml
-msgid "inventory.filter.active"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "inventory.filter.product"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "inventory.filter.service"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "inventory.form.catalog_item"
+#: app.yaml
+msgid "inventory.field.unitCost"
 msgstr ""
 
 #: app.yaml
-msgid "inventory.menu.catalog"
-msgstr ""
-
-#: app-pageComponents.yaml
-msgid "inventory.menu.draft_list"
+msgid "inventory.field.value"
 msgstr ""
 
 #: app.yaml
-msgid "inventory.menu.drafts"
+msgid "inventory.field.warehouseId"
 msgstr ""
 
-#: app-pageComponents.yaml
-msgid "inventory.menu.list"
+#: app.yaml
+msgid "inventory.menu.balances"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.menu.count_lines"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.menu.counts"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.menu.items"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.menu.moves"
+msgstr ""
+
+#: app.yaml
+msgid "inventory.menu.warehouses"
 msgstr ""
 
 #: app.yaml

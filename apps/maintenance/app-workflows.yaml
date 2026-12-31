@@ -1,0 +1,28 @@
+workflows:
+  - name: workOrderApproval
+    trigger:
+      command: submitWorkOrder
+    record:
+      model: work_order
+      statusField: status
+      runField: workflowRunId
+      start: requested
+      done: approved
+      reject: rejected
+      fail: rejected
+    steps:
+      - id: workOrderApprovalDuty
+        type: duty
+        dutyKind: approval
+        name: Work Order Approval
+        escalation:
+          afterMinutes: 60
+          repeatMinutes: 240
+          max: 5
+          to: role:admin
+          level: warning
+        onEscalate:
+          - action: notify
+            to: role:admin
+            message: Work order still awaiting approval
+            level: warning
